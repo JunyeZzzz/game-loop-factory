@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectReceipt, verifyReceipt } from './review-receipt.mjs';
+import { checkFocus, factoryGaps } from './factory.mjs';
 import { allExperiences } from '../src/act/plays.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -14,6 +15,7 @@ const stages = {
   fusion: ['基础工程', '完整经历', '融合对照'],
   generation: ['基础工程', '完整经历', '手工对照', '陌生愿望', '追改与重开'],
   gameplay: ['设计取舍', '基础工程', '完整经历', '手工样例', '陌生愿望', '追改与重开', '融合对照'],
+  product: ['陌生愿望', '追改与重开', '融合对照', '版本比较'],
 };
 const text = (s) => typeof s === 'string' && !!s.trim();
 const list = (a) => Array.isArray(a) ? a : [];
@@ -57,7 +59,10 @@ export function reviewGaps(scope, record = {}, report) {
     if (row?.result !== 'passed' || !text(row.observed) || !localProof(row.source)) gaps.push(stage);
   }
   const last = list(record.feedback).at(-1);
-  if (last?.decision === 'rejected') gaps.push('本人未通过');
+  // A refusal with no revision applies to the named work. A refusal of a
+  // specific older build is history, never a verdict on a replacement.
+  if (last?.decision === 'rejected' && (!work || last.work === work)
+    && (!version || !/^[a-f0-9]{7,64}$/i.test(last.version || '') || last.version === version)) gaps.push('本人未通过');
   else if (!current(last) || last.decision !== 'accepted' || last.by !== 'user' || !text(last.source) || !text(last.reason)) gaps.push('待本人确认这版');
   return gaps;
 }
@@ -65,10 +70,14 @@ export function reviewGaps(scope, record = {}, report) {
 export function qualification(plan) {
   const errors = []; const blocked = new Set(); const notices = []; const reviews = [];
   const order = plan.qualification;
-  if (!order && !plan.route) return { errors, blocked, notices, reviews };
+  if (!order && !plan.route && !plan.factory) return { errors, blocked, notices, reviews };
+  errors.push(...checkFocus(plan, localProof, blocked));
+  if (plan.route && (!plan.routeEnd || list(order?.product).at(-1) !== plan.routeEnd
+    || list(order?.product).length < 2)) errors.push('完整创作未接入工厂验收');
   const items = new Map(plan.items.map((it) => [it.id, it]));
   const enrolled = new Set();
-  const moments = new Set(allExperiences().map((e) => e.id));
+  const replayed = new Set();
+  const moments = new Map(allExperiences().map((e) => [e.id, e]));
   const fail = (id, reason) => { blocked.add(id); errors.push(id + '：' + reason); };
   let previous = [];
   for (const scope of Object.keys(stages)) {
@@ -85,6 +94,7 @@ export function qualification(plan) {
       if (it.status !== 'todo' && previous.some((d) => blocked.has(d) || items.get(d)?.status !== 'done'))
         fail(id, '前一步验收未通过');
       const cases = it.acceptance || {};
+      if (scope === 'product' && id === plan.routeEnd && !Object.hasOwn(cases, '整条创作流程')) fail(id, '缺少整条创作流程');
       if (!Object.keys(cases).length) fail(id, '缺少验收场景');
       if (scope === 'solo' || scope === 'gameplay') {
         for (const name of it.why?.gameplay || []) if (!Object.hasOwn(cases, name)) fail(id, name + ' 缺独立验收');
@@ -95,13 +105,15 @@ export function qualification(plan) {
           try {
             if (!/^[a-z][a-z0-9-]*$/.test(sample)) throw new Error();
             const file = path.join(root, 'docs/data/acceptance', sample + '.json');
-            const { scenario, checks } = JSON.parse(fs.readFileSync(file, 'utf8'));
+            const { scenario, checks, sha256 } = JSON.parse(fs.readFileSync(file, 'utf8'));
+            for (const hash of sha256) replayed.add(hash);
             if (!checks.length || checks.some((k) => !list(cases[scenario]?.checks).includes(k)))
               fail(id, scenario + ' 未覆盖原先要求的经历');
           } catch { fail(id, '无法核对生成样本 ' + sample); }
         }
       }
       const versions = new Set();
+      const designs = new Set();
       for (const [name, record] of Object.entries(cases)) {
         if (!text(name) || !record || typeof record !== 'object') { fail(id, '验收场景无效'); continue; }
         const checks = list(record.checks);
@@ -113,14 +125,25 @@ export function qualification(plan) {
         if (record.version && versions.has(record.version)) fail(id, name + ' 不能重复使用另一个场景的版本');
         versions.add(record.version);
         const gaps = reviewGaps(scope, record, report);
-        reviews.push({ id, name, scope, record, gaps });
+        if (scope === 'generation' && report?.row?.design) {
+          if (designs.has(report.row.design)) gaps.push('不同意图使用了相同设计');
+          designs.add(report.row.design);
+        }
+        if (['generation', 'gameplay', 'product'].includes(scope)) {
+          for (const key of checks) {
+            const entry = moments.get(key);
+            if (entry && (!entry.first.length || !entry.edit.length)) gaps.push(entry.name + '缺少首版或追改入口');
+          }
+          gaps.push(...factoryGaps(report?.row, record, id === plan.routeEnd ? 5 : 2, loadReport, replayed));
+        }
+        reviews.push({ id, name, scope, record, row: report?.row, gaps });
         if (it.status === 'done' && gaps.length) fail(id, name + ' 尚缺 ' + gaps.join('、'));
         const last = list(record?.feedback).at(-1);
         if (last?.decision === 'rejected') notices.push(id + ' ' + name + ' · ' + last.work + ' 本人未通过。' + last.reason);
       }
-      if (scope === 'gameplay') previous = [id];
+      if (scope === 'gameplay' || scope === 'product') previous = [id];
     }
-    if (scope !== 'gameplay') previous = ids;
+    if (!['gameplay', 'product'].includes(scope)) previous = ids;
   }
   for (const it of plan.items) {
     if (it.acceptance && !enrolled.has(it.id)) fail(it.id, '验收场景未接入路线');
@@ -139,8 +162,7 @@ export function reviewSummary(plan) {
   const labels = { passed: '有记录', partial: '部分', failed: '未过' };
   return qualification(plan).reviews.map(({ id, name, scope, record, gaps }) => {
     const rows = required(scope, record).map((k) => k + ' ' + (labels[evidenceFor(record, k)?.result] || '待验'));
-    const by = record.feedback?.at(-1);
-    rows.push('本人' + (by?.decision === 'rejected' ? '未通过' : gaps.includes('待本人确认这版') ? '待确认' : '已确认'));
+    rows.push('本人' + (gaps.includes('本人未通过') ? '未通过' : gaps.includes('待本人确认这版') ? '待确认' : '已确认'));
     return id + ' ' + name + ' · ' + rows.join(' / ') + (gaps.length ? '\n  尚缺 ' + gaps.join('、') : '');
   }).join('\n');
 }

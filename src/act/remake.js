@@ -21,6 +21,7 @@
 // All drafts must build. The solver can additionally check progression and reachability.
 // What is wrong goes back to the model, up to twice. Kept in the browser with its undo (edit.js's store).
 import { FOES, SAMPLE_FOES, foeKind } from './combat.js';
+import { makeScene, run } from './sim.js';
 import { itemTable } from './items.js';
 import { checkQuests } from './quests.js';
 import { buildLevel, spotsNear } from './level.js';
@@ -354,6 +355,37 @@ export function checkBuild(name, game) {
   return out;
 }
 
+// A disposable scene exercises the real controller without touching a save.
+// A wall in one direction does not mean the controls are broken.
+function startDraft(R, camp) {
+  const sc = makeScene(R, camp, { combat: true });
+  try {
+    const [x, , z] = sc.ch.feet;
+    for (const move of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      run(sc, 0.15, () => ({ move }));
+      const pos = sc.ch.feet;
+      if (!pos.every(Number.isFinite)) throw new Error('开场人物位置无效');
+      if (Math.hypot(pos[0] - x, pos[2] - z) > 0.01) return;
+    }
+    throw new Error('开场人物无法移动，检查出发点和周围障碍');
+  } finally {
+    try { sc.cb.nav.dispose(); } finally { sc.phys.world.free(); }
+  }
+}
+
+// The same disposable startup for first creation, follow-ups, manual saves and import.
+// Check references across maps. Never test a strategy or write a player's progress here.
+export function checkDraft(R, name, game) {
+  try {
+    const problems = checkBuild(name, game);
+    if (problems.length) return problems;
+    startDraft(R, game.camp);
+    return [];
+  } catch (e) {
+    return ['草稿无法启动：' + e.message];
+  }
+}
+
 // Explicit progression check. Reuse the solver result for the studio's report.
 export function check(R, name, game, added = { foes: [], critters: [], waves: [] }, seen = {}) {
   const out = checkBuild(name, game);
@@ -394,7 +426,7 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 {"op":"rename","level":"地方编号","place":"位置名，省略就是改地方本身的名字","name":"新名字"}
 {"op":"set","of":"组件","id":"条目编号","k":"字段","v":新值}  改“能配的东西”里的任何一样；“每样几个”的字段加 "key":"那一样的编号"（比如商人上架、某处加几个某种敌人）
 {"op":"part","id":"部件","v":true或false或"选项"}  “部件”里的要不要、选哪种：关掉一个部件（不要钩索）、打开关掉的、换一种（视角）；关掉的东西还在，打开就回来；游戏里没有的部件打开没用，得先加它的东西
-规则：从玩家想要的感觉出发，往往要几层一起改（比如“夜里改成守城”= 夜里在镇上一处地方分三波来敌人，最后一波强一些，守住有赏）。改数值、名字、颜色、动作片段、装备样子都用 set，值照“能配的东西”里写的范围和意思来定，想清楚改了对玩家有什么影响。不要删掉已有的东西（玩家不要哪一部分，用 part 把那个部件关掉，东西留着），游戏要还能通关。做不出来的（比如新的建筑、动作库里没有的动作、新的天气）写进 cannot，不要硬凑。
+规则：从玩家想要的感觉出发，往往要几层一起改（比如“夜里改成守城”= 夜里在镇上一处地方分三波来敌人，最后一波强一些，守住有赏）。改数值、名字、颜色、动作片段、装备样子都用 set，值照“能配的东西”里写的范围和意思来定，想清楚改了对玩家有什么影响。不要删掉已有的东西（玩家不要哪一部分，用 part 把那个部件关掉，东西留着），按原愿望保留难度，不为试跑方便改动其他数值。做不出来的（比如新的建筑、动作库里没有的动作、新的天气）写进 cannot，不要硬凑。
 只回一个 JSON：{"said":["给玩家看的一句话改了什么",...],"changes":[...],"cannot":["做不出来的，一句话一条"]}`;
 
 export const firstPrompt = (name, game, text, { edits, scene } = {}) => `游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${partsContext(name, game)}\n\n${reactContext(game.camp)}\n\n${behaveContext()}\n\n${aiContext(name, game)}\n\n${intentContext(edits, scene)}只改本次要求涉及的内容，别顺手改名、重写整张地图。无法做到的愿望逐条放进 cannot。\n玩家说：「${text}」`;
@@ -429,11 +461,10 @@ export async function ask(key, messages, { fetchImpl = globalThis.fetch, model =
 }
 
 /**
- * One sentence, through the model: { game, said, changes, cannot, added, solved } when the changed game is kept, { why,
- * cannot } when it was not (the game as it was). The model's answer is applied, checked and played
- * through; what is wrong goes back to it, up to `rounds` more times. answer(messages) → the model's JSON.
+ * Return a draft or { why, cannot }. Repair invalid edits or startup errors only.
+ * Use checkRoutes separately for explicit diagnostics, outside the model retry loop.
  */
-export async function remake(R, name, game, text, { answer, rounds = 2, onStep = () => {}, edits, scene, draft = false } = {}) {
+export async function remake(R, name, game, text, { answer, rounds = 2, onStep = () => {}, edits, scene } = {}) {
   const messages = [{ role: 'system', content: SYSTEM }, { role: 'user', content: firstPrompt(name, game, text, { edits, scene }) }];
   let last = null;
   for (let round = 0; round <= rounds; round++) {
@@ -441,17 +472,15 @@ export async function remake(R, name, game, text, { answer, rounds = 2, onStep =
     const out = await answer(messages);
     const cannot = [].concat(out?.cannot || []).map(String).slice(0, 12);
     if (!Array.isArray(out?.changes) || !out.changes.length) return { why: cannot.length ? '这一句现在做不出来' : '模型没有给出有效改动', cannot };
-    onStep(draft ? '正在检查场景和引用…' : '检查改了以后还能不能通关（要十几秒）…');
-    if (!draft) await new Promise((res) => setTimeout(res, 60)); // the page says so before the solver holds it
+    onStep('正在检查场景、引用和操作…');
     let problems;
     try {
       const changes = resolveScene(out.changes, scene);
       const a = apply(name, game, changes);
-      const seen = {};
       const review = a.why ? { problems: [a.why] } : inspectEdit(name, game, a.game, text, changes, cannot);
-      problems = review.problems.length ? review.problems : draft ? checkBuild(name, a.game) : check(R, name, a.game, a.added, seen);
+      problems = review.problems.length ? review.problems : checkDraft(R, name, a.game);
       if (!problems.length) return { game: a.game, titles: review.titles, said: a.said, changes, cannot, model: [].concat(out.said || []).map(String),
-        experience: reviewEdit(game, a.game, edits), added: a.added, solved: seen.solved, calls: round + 1 };
+        experience: reviewEdit(game, a.game, edits), added: a.added, checks: 'basic', calls: round + 1 };
     } catch (e) { problems = [`改动格式不对：${e.message}`]; }
     last = { problems, cannot };
     onStep(`没过检查：${problems.slice(0, 2).join('；')}`);
@@ -467,23 +496,22 @@ function reviewEdit(game, next, edits) {
 }
 
 /**
- * Changes made by hand (the studio's data page, SU.6; each one a 'set' from a component's declaration, SU.12), kept like a sentence: applied, checked, played through,
+ * Changes made by hand (the studio's data page, SU.6; each one a 'set' from a component's declaration, SU.12), kept like a sentence: applied, startup checked,
  * saved with the game before them so an undo, the two-versions page and the blind link work the same.
- * { game, said, changes, added, solved } or { why } (nothing kept). text: what the history shows for it.
+ * { game, said, changes, added, checks } or { why } (nothing kept). text: what the history shows for it.
  */
 export function keepChanges(R, store, name, game, history, changes, { text = '手改', as = null } = {}) {
   const a = apply(name, game, changes);
   if (a.why) return { why: a.why };
   if (JSON.stringify(a.game) === JSON.stringify(game)) return { why: '游戏内容没有变化' };
-  const seen = {};
-  const problems = check(R, name, a.game, a.added, seen);
+  const problems = checkDraft(R, name, a.game);
   if (problems.length) return { why: problems.slice(0, 3).join('；'), problems };
   const slot = as || name;
   const before = readEdits(store, slot);
   const experience = reviewEdit(game, a.game, before);
   const kept = addEdit(store, slot, before, game, history, { text, said: a.said, changes, manual: true }, a.game);
   if (kept.why) return kept;
-  return { game: a.game, said: a.said, changes, added: a.added, solved: seen.solved, experience };
+  return { game: a.game, said: a.said, changes, added: a.added, checks: 'basic', experience };
 }
 
 /**

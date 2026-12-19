@@ -304,8 +304,8 @@ function Rail({ p, chat, input, compare, wide, visible, direction, scene, clearS
             {[].concat(x.them).map((l) => <p key={l}>{l}</p>)}
             {x.cannot?.length > 0 && <p className="cannot">还做不出来：{x.cannot.join('；')}</p>}
             {x.failed && <p className="muted">游戏没变。</p>}
-            {x.done && <p className="muted">{x.done.none ? x.done.none : x.done.done ? `已保存，${wide ? '中间' : '上面'}可以直接试。` : '没找到通关路线，可以撤销这一句。'}</p>}
-            {x.done && <div className="links"><button type="button" className="link" onClick={compare}>和改之前比 <ChevronRight /></button></div>}
+            {x.saved && <p className="muted">已保存，{wide ? '中间' : '上面'}可以直接试。</p>}
+            {x.saved && <div className="links"><button type="button" className="link" onClick={compare}>和改之前比 <ChevronRight /></button></div>}
           </div>
         )))}
         {chat.busy && <div className="them working"><p><LoaderCircle className="spin" />{chat.step || '在改…'}</p><p className="muted">这期间可以接着玩。</p></div>}

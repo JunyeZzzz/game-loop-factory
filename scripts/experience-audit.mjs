@@ -96,13 +96,17 @@ export function auditVersion(row, { nights = 0, expected = row.checks || [] } = 
   }
   const review = reviewExperience(camp, evidence, { expected, before: before && withParts(before) });
   if (digest(game) !== fingerprint) throw new Error('试玩改变了作品原始数据');
-  return { title: row.name || camp.title, build, version, fingerprint, nights, expected, review, limits, evidence };
+  // The same map with a new display name or description is still the same design.
+  const { name, title, about, theme, ...rules } = game.camp;
+  const design = digest({ camp: rules, dungeons: game.dungeons });
+  return { title: row.name || camp.title, build, version, fingerprint, design, nights, expected, review, limits, evidence };
 }
 
 const labels = { gap: '缺口', risk: '风险', unknown: '待测', observed: '事实' };
 export function formatAudit(r) {
   return [
     [r.title, r.version == null ? '导入版' : ['首版', '追改一', '追改二'][r.version], r.fingerprint.slice(0, 12)].join(' · '),
+    ...(r.factory?.edits || []).map((e, i) => '  第 ' + (i + 1) + ' 次追改实际涉及 ' + e.changed.join('、')),
     ...r.review.changes.map((x) => '  变动 ' + x),
     ...r.review.items.map((e) => '  ' + labels[e.status] + ' · ' + e.name + '（' + e.basis + '）' + e.fact + '\n    试玩时看 ' + e.ask),
     ...r.limits.map((x) => '  未覆盖 ' + x),
@@ -110,18 +114,59 @@ export function formatAudit(r) {
   ].join('\n');
 }
 
+// The positional file is exported again after reopening. Read the snapshots
+// separately so that neither a pasted digest nor an edit count proves a chain.
+export function factoryRecord(manifest, reopened) {
+  const data = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+  const { origin, wish, calls, playableMs, interventions, promises, first, edits, reuse } = data;
+  if (!Array.isArray(edits) || !Array.isArray(promises)) throw new Error('缺少愿望对照或追改清单');
+  const read = (name) => {
+    const file = parseWork(fs.readFileSync(path.resolve(path.dirname(manifest), name), 'utf8'));
+    if (file.why) throw new Error(file.why);
+    if (file.base !== reopened.base || file.build !== reopened.build) throw new Error('追改混用了不同底座或构建');
+    return file.game;
+  };
+  let game = read(first);
+  const original = digest(game);
+  const steps = edits.map(({ file, request, actual, preserved, unintended }) => {
+    const next = read(file);
+    const changed = [];
+    // Derive the actual changed fields, including edits to the same object.
+    // The tester compares them with the request and records unintended effects.
+    function compare(before, after, field) {
+      if (before === after) return;
+      if (before && after && typeof before === 'object' && typeof after === 'object'
+        && Array.isArray(before) === Array.isArray(after)) {
+        for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+          compare(before[key], after[key], field ? field + '.' + key : key);
+        }
+      } else changed.push(field);
+    }
+    compare(game, next, '');
+    const step = { request, actual, preserved, unintended, changed, before: digest(game), after: digest(next) };
+    game = next;
+    return step;
+  });
+  if (digest(game) !== digest(reopened.game)) throw new Error('重开后的作品和最后一次追改不同');
+  const { work, version, report, check, observed } = reuse || {};
+  return { origin, wish, calls, playableMs, interventions, first: original, edits: steps, reopened: digest(reopened.game),
+    promises: promises.map(({ want, actual, result }) => ({ want, actual, result })),
+    reuse: { work, version, report, check, observed } };
+}
+
 async function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     fixture: { type: 'string' }, version: { type: 'string' }, nights: { type: 'string', default: '0' },
-    expect: { type: 'string' }, save: { type: 'string' }, help: { type: 'boolean' },
+    expect: { type: 'string' }, factory: { type: 'string' }, save: { type: 'string' }, help: { type: 'boolean' },
   } });
   if (values.help) {
-    console.log('node scripts/experience-audit.mjs [作品.glf.json | --fixture field|arena|hills] [--version 0|1|2] [--nights 0..10] [--expect explore,inventory] [--save 新文件.json]\n默认重放 field 三版。不联网。夜数为零时只核对作品和野外经历。');
+    console.log('node scripts/experience-audit.mjs [作品.glf.json | --fixture field|arena|hills] [--version 0|1|2] [--nights 0..10] [--expect explore,inventory] [--factory 创作记录.json] [--save 新文件.json]\n默认重放 field 三版。不联网。夜数为零时只核对作品和野外经历。');
     return;
   }
   const nights = Number(values.nights);
   if (!Number.isInteger(nights) || nights < 0 || nights > 10) throw new Error('夜数应为 0 到 10 的整数');
   if (positionals.length > 1 || (positionals.length && (values.fixture || values.version != null))) throw new Error('选择一个导出文件或一组记录');
+  if (values.factory && !positionals.length) throw new Error('工厂实测需要重开后导出的作品，不能使用历史回复');
   let rows;
   if (positionals.length) {
     const file = parseWork(fs.readFileSync(positionals[0], 'utf8'));
@@ -135,7 +180,9 @@ async function main() {
   await R.init();
   const results = []; const runtime = runtimeId();
   for (const row of rows) {
-    const r = receipt(runtime, auditVersion(row, { nights, expected }));
+    const result = auditVersion(row, { nights, expected });
+    if (values.factory) result.factory = factoryRecord(values.factory, row);
+    const r = receipt(runtime, result);
     results.push(r);
     console.log(formatAudit(r));
   }

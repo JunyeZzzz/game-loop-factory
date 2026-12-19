@@ -1,6 +1,6 @@
 // The studio's chat with the game (plan SU.2): the same sentences, the same save and the same undo as the
 // chat inside the game (src/act/remake.js, edit.js): what one changes, the other sees. The model, the checks
-// and the solver run in a worker (remake.worker.js); here the page keeps the save in the browser and the
+// and the startup probe run in a worker (remake.worker.js); here the page keeps the save in the browser and the
 // canvas of the changed game beside it. A pending result is private until the author accepts it.
 import { published } from '../../src/act/release.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -111,7 +111,7 @@ export function useChat(p) {
     if (saved.why) { say({ them: saved.why, failed: true }); return saved; }
     remember(p.game, next, result.project); show(next, result.project); setRev((x) => x + 1);
     if (hand) say({ me: text });
-    say({ them: result.said, cannot: result.cannot, done: result.project.solve });
+    say({ them: result.said, cannot: result.cannot, saved: true });
     return result;
   };
 

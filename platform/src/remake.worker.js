@@ -1,5 +1,5 @@
 // The studio's chat, off the page's thread (plan SU.2): one sentence changes the game by the same code as
-// the in-game chat. First drafts and reopening a work do not need a solver run.
+// the in-game chat. Creating, editing and opening a work do not need a solver run.
 // Saves stay with the page (a worker has no localStorage): it hands over
 // what it read, and gets back what to write.
 //   → { id, type: 'remake', project, text, key, edits }   edits: the game as the chat left it ({ game, history }) or null
@@ -12,11 +12,11 @@
 //   ← { id, done: { config } }                              declarations (src/act/config.js, SU.12)
 //   → { id, type: 'dry', project, edits, changes }         what the changes would do, without the solver (quick), and the game so changed
 //   ← { id, done: { said } | { why } }
-//   → { id, type: 'keep', project, edits, changes, text }  hand changes kept like a sentence: checked, solved, saved
+//   → { id, type: 'keep', project, edits, changes, text }  hand changes kept like a sentence: checked and saved
 //   ← { id, done: { said, save, project, config } | { why } }
 import { published } from '../../src/act/release.js';
 import R from '@dimforge/rapier3d-compat';
-import { gameOf, remake, remakeAndKeep, keepChanges, check, apply, ask } from '../../src/act/remake.js';
+import { gameOf, remake, remakeAndKeep, keepChanges, checkDraft, apply, ask } from '../../src/act/remake.js';
 import { IDEAS, canStart } from './ideas.js';
 import { editKey } from '../../src/act/edit.js';
 import { parseWork } from './works.js';
@@ -52,7 +52,7 @@ async function run(m, step) {
   if (m.type === 'import') {
     const parsed = parseWork(m.body);
     if (parsed.why) return parsed;
-    const errors = check(R, entryOf(parsed.base).level, parsed.game);
+    const errors = checkDraft(R, entryOf(parsed.base).level, parsed.game);
     return errors.length ? { why: errors.slice(0, 3).join('，') } : parsed;
   }
   const entry = entryOf(m.project);
@@ -75,7 +75,7 @@ async function run(m, step) {
     if (m.idea && !idea) return { why: '这份点子已更新，请重新打开创作台。' };
     if (entry.kind !== 'game' || !canStart(base.camp)) return { why: '请先选一个起点。' };
     const r = await remake(R, entry.level, base, m.text, {
-      draft: true, onStep: step, rounds: idea ? 0 : 2, answer: idea ? async () => idea : (msgs) => ask(m.key, msgs),
+      onStep: step, rounds: idea ? 0 : 2, answer: idea ? async () => idea : (msgs) => ask(m.key, msgs),
     });
     if (r.why) return { why: r.why, cannot: r.cannot };
     step('正在准备试玩…');
@@ -92,19 +92,19 @@ async function run(m, step) {
   if (m.type === 'dry') { const a = apply(entry.level, base, m.changes); return a.why ? { why: a.why } : { said: a.said, game: a.game }; } // game: the stages open on it (SU.19)
   const store = memStore(m.edits);
   if (m.type === 'keep') {
-    step('检查改了以后还能不能通关（要十几秒）…');
+    step('正在检查场景、引用和操作…');
     const k = keepChanges(R, store, entry.level, base, history, m.changes, { text: m.text, as });
     if (k.why) return { why: k.why, cannot: [] };
     step('改好了，重新算画布…');
     const kept = JSON.parse(store.put()[1]);
-    const project = await projectOf(entry, k.game, { R, designs, load, experience: k.experience, added: k.added, said: await saidOf(entry, kept.history), solve: { run: k.solved } });
+    const project = await projectOf(entry, k.game, { R, designs, load, experience: k.experience, added: k.added, said: await saidOf(entry, kept.history), solve: false });
     return { said: k.said, cannot: [], save: store.put(), project, config: configOf(entry.level, k.game) };
   }
   const r = await remakeAndKeep(R, store, entry.level, base, history, m.text, { answer: (msgs) => ask(m.key, msgs), onStep: step, as, scene: m.scene });
   if (r.why) return { why: r.why, cannot: r.cannot || [] };
   step('改好了，重新算画布…');
   const kept = JSON.parse(store.put()[1]);
-  const project = await projectOf(entry, r.game, { R, designs, load, experience: r.experience, added: r.added, said: await saidOf(entry, kept.history), solve: { run: r.solved } });
+  const project = await projectOf(entry, r.game, { R, designs, load, experience: r.experience, added: r.added, said: await saidOf(entry, kept.history), solve: false });
   if (store.put()[0] !== editKey(as)) throw new Error('作品编号不一致');
   return { said: r.said, cannot: r.cannot, titles: r.titles, calls: r.calls, save: store.put(), project };
 }

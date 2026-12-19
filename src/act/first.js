@@ -4,8 +4,7 @@ import { firstMap, TRIAL_NIGHTS, firstFieldWords, firstAnimalKeys, EAST_NORTH, s
 import { FIRST_EXAMPLE, FIRST_LEVEL, FIRST_STARTERS } from './first-example.js';
 import { PLAYS, allExperiences, playWords } from './plays.js';
 import { MOVES } from './bodies.js';
-import { ask, checkBuild, checkRoutes } from './remake.js';
-import { makeScene, run } from './sim.js';
+import { ask, checkDraft, checkRoutes } from './remake.js';
 import { proveNights } from './hold.js';
 import { meet, collect, retryEncounter } from './first-journey.js';
 import { reviewExperience } from './experience.js';
@@ -172,24 +171,6 @@ function routeProblem(camp, solved, bad, coordinates) {
     + '。核对起点、目标和山脊之间的通道，保留愿望中的路程。' + bad[0];
 }
 
-// A disposable scene exercises the real controller without touching a save.
-// A wall in one direction does not mean the controls are broken.
-function startDraft(R, camp) {
-  const sc = makeScene(R, camp, { combat: true });
-  try {
-    const [x, , z] = sc.ch.feet;
-    for (const move of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      run(sc, 0.15, () => ({ move }));
-      const pos = sc.ch.feet;
-      if (!pos.every(Number.isFinite)) throw new Error('开场人物位置无效');
-      if (Math.hypot(pos[0] - x, pos[2] - z) > 0.01) return;
-    }
-    throw new Error('开场人物无法移动，检查出发点和周围障碍');
-  } finally {
-    try { sc.cb.nav.dispose(); } finally { sc.phys.world.free(); }
-  }
-}
-
 // Diagnostics run only on request. A failed route never re-enters generation.
 function diagnoseDraft(R, game, added, out, onStep, expected, partial) {
   const { camp } = game;
@@ -250,10 +231,9 @@ export async function firstGeneration(R, text, { answer, diagnose = false, round
       candidate = game.camp;
       const added = { foes: [], waves: game.camp.line ? [FIRST_LEVEL] : [], critters: game.camp.pieces.filter((p) => p.pet).map((p) => ({ lv: FIRST_LEVEL, id: p.id })) };
       stage = '启动'; onStep('正在检查场景和操作…');
-      const bad = checkBuild(FIRST_LEVEL, game);
+      const bad = checkDraft(R, FIRST_LEVEL, game);
       if (bad.length) throw new Error(bad.slice(0, 3).join('，'));
       const { camp } = game;
-      startDraft(R, camp);
       const partial = [...(out.partial || [])];
       // Hills may deliberately straddle the edge. Report only those whose
       // entire footprint misses the ground. Keep the author's layout intact.

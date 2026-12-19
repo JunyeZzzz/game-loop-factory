@@ -19,7 +19,7 @@ const HELP = `glf — 玩法工坊（Game Loop Factory）
   act check [--out 目录]                  按需跑一次完整主线（含 npm test）、能力表、打包、手机和桌面页面、姿势图
   act bundle <目录> [--cdn]               打包成静态页面（--cdn：three.js 和 Rapier 从 jsDelivr 加载，发布成 claude.ai 页面用这个）
   act first "<一句话>" [--out 文件]       基础检查后返回草稿。--sample 离线示例，--diagnose 另查通路、收集或十夜
-  act remake "<一句话>" [--level harbor] [--out 文件]   一句话改游戏（模型改四层：数值、机制、玩法、世界），改前用求解器验证能通关；要 DEEPSEEK_API_KEY
+  act remake "<一句话>" [--level harbor] [--out 文件]   一句话改游戏，基础检查后给草稿。--diagnose 另查通路
   act config [--level harbor] [--game 文件]   这一局能配什么、是什么意思、现在是多少，写成给 AI 读的说明（聊天改游戏的模型读的就是它）；--game 读 act remake --out 写出的改过的游戏
   act feel '<JSON>'                       把手感面板"复制数值"得到的 JSON 写成默认值
 
@@ -79,7 +79,7 @@ async function act(args) {
         await fs.access(path.dirname(path.resolve(args.out)), fs.constants.W_OK);
       }
     }
-    if (sub === 'remake' && !text) throw new Error('用法：glf act remake "<一句话>" [--level harbor] [--out 文件]');
+    if (sub === 'remake' && !text) throw new Error('用法：glf act remake "<一句话>" [--level harbor] [--out 文件] [--diagnose]');
     const key = process.env.DEEPSEEK_API_KEY;
     if (!sample && !key) throw new Error('请先在环境中配置调用密钥。离线体验运行 glf act first --sample');
     const R = (await import('@dimforge/rapier3d-compat')).default; await R.init();
@@ -96,7 +96,7 @@ async function act(args) {
       process.exitCode = r.why || r.issue ? 1 : 0;
       return;
     }
-    const { gameOf, remake, ask } = await import('../src/act/remake.js');
+    const { gameOf, remake, ask, checkRoutes } = await import('../src/act/remake.js');
     const dir = new URL('../src/act/levels/', import.meta.url);
     const name = args.level || 'harbor';
     const game = await gameOf(name, async (n) => JSON.parse(readFileSync(new URL(`${n}.json`, dir), 'utf8')));
@@ -105,7 +105,9 @@ async function act(args) {
     else process.stdout.write(`改好了：\n${r.said.map((l) => `- ${l}`).join('\n')}\n`);
     if (r.cannot?.length) process.stdout.write(`还做不出来：\n${r.cannot.map((l) => `- ${l}`).join('\n')}\n`);
     if (!r.why && args.out) { await fs.writeFile(path.resolve(args.out), JSON.stringify({ text, changes: r.changes, game: r.game }, null, 1)); process.stdout.write(`改过的游戏写在 ${args.out}\n`); }
-    process.exitCode = r.why ? 1 : 0;
+    const issues = r.game && args.diagnose === true ? checkRoutes(R, name, r.game, r.added, {}) : [];
+    if (issues.length) process.stderr.write('通路诊断（保留草稿）' + issues.join('，') + '\n');
+    process.exitCode = r.why || issues.length ? 1 : 0;
     return;
   }
   if (sub === 'config') {

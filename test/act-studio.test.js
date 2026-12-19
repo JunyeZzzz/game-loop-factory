@@ -77,12 +77,13 @@ test('studio: a sentence in the chat (the worker\'s path): kept under the try\'s
   const answer = async () => ({ said: ['加个捉精灵'], changes: tryOf('catch').changes, cannot: ['精灵会飞还做不出来'] });
   const r = await remakeAndKeep(R, store, 'harbor', base, [], '加个捉精灵', { answer, as: 'harbor~waves' });
   assert.equal(r.why, undefined, r.why);
-  assert.ok(r.solved?.done, 'the check\'s own solver run comes back, to show without solving again');
+  assert.equal(r.solved, undefined);
+  assert.equal(r.checks, 'basic');
   assert.deepEqual(Object.keys(put), ['glf-edit:harbor~waves'], 'kept under the try\'s save, where the game reads it');
   const kept = readEdits({ getItem: (k) => put[k] }, 'harbor~waves');
   assert.equal(kept.history[0].text, '加个捉精灵');
   assert.ok(kept.game.camp.pieces.some((x) => x.type === 'raider' || x.wave), 'the try\'s own changes are still in the game');
-  const p = await projectOf(entry, r.game, { R, designs: DESIGNS, load, added: r.added, said: kept.history.flatMap((h) => h.said), solve: { run: r.solved } });
+  const p = await projectOf(entry, r.game, { R, designs: DESIGNS, load, added: r.added, said: kept.history.flatMap((h) => h.said), solve: true });
   assert.ok(p.solve.done && p.solve.steps > 0);
   assert.ok(p.modules.some((m) => m.id === 'catch') && p.modules.some((m) => m.id === 'waves'), 'both gameplays on');
   assert.ok(p.data.critters.includes('海精灵'));

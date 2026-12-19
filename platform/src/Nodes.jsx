@@ -163,7 +163,7 @@ export function blocksFor(p, { go, playAt, view, setView, ask, show }) {
         <ol className="steps">
           <li><b>玩一会儿</b><span>点“试玩”，在画面里玩；存档单独一份，不动别的进度</span></li>
           <li><b>哪里不对，说一句</b><span>在左边说，比如“{p.chat === 'model' ? '加个捉精灵' : '货郎多卖一把铁刃'}”</span></li>
-          <li><b>改完先过检查和求解</b><span>证明还打得完才换上；不对能撤销</span></li>
+          <li><b>改完先试</b><span>基础检查通过就能玩，不合适可以撤销</span></li>
         </ol>
         <p className="note"><Undo2 />这里没有机器替你判断哪版好玩</p>
         <div className="foot">

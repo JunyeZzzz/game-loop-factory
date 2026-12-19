@@ -144,7 +144,7 @@ export function Detail({ what, p, close }) {
         ),
       };
     }
-    if (kind === 'changes') return { title: `一句话：“${p.said}”`, el: <><p className="muted">这一句改成了这些（和聊天里改的同一套：remake.js），改完检查、求解器证明还打得完、加的东西走得到：</p><ul className="plain">{p.changes.map((x) => <li key={x}>{x}</li>)}</ul></> };
+    if (kind === 'changes') return { title: `一句话：“${p.said}”`, el: <><p className="muted">这些是实际改动。基础检查通过即可试玩，通关路线可另行验证。</p><ul className="plain">{p.changes.map((x) => <li key={x}>{x}</li>)}</ul></> };
     if (kind === 'focus') {
       const f = p.focus;
       return { title: `「${f.name}」的四关`, el: <><div className="marks">{Object.entries(f.marks).map(([k, m]) => <span key={k}>{k} <Mark m={m} /></span>)}</div>{f.choice && <p><b>给玩家的选择：</b>{f.choice}</p>}{f.cost && <p><b>代价：</b>{f.cost}</p>}{f.answer && <p><b>对手怎么回应：</b>{f.answer}</p>}{!f.ok && <p className="muted">没过的先读作底座缺口（{f.gaps.join('、')}），看“策划骨架”里的体检。</p>}</> };

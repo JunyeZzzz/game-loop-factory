@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
 import { COMPONENTS, configOf, contextOf, setValue } from '../src/act/config.js';
-import { gameOf, apply, keepChanges } from '../src/act/remake.js';
+import { gameOf, apply, keepChanges, remakeAndKeep, checkRoutes } from '../src/act/remake.js';
 import { readEdits, undoLast } from '../src/act/edit.js';
 import { buildLevel } from '../src/act/level.js';
 import { withGame } from '../src/act/trip.js';
@@ -109,12 +109,13 @@ test('a module\'s numbers set for a game reach the running game, in the camp and
   assert.ok(before > 0 && after === (before / 3) * 6, `each flock has 6 birds now (${before} → ${after})`);
 });
 
-test('hand changes are kept like a sentence (undo, versions), and a change that breaks the game is not kept', () => {
+test('manual saves and chat drafts keep the wish even when optional route diagnostics fail', async () => {
   const store = mem();
   const ch = [{ op: 'set', of: 'foe', id: 'brute', k: 'hp', v: 20 }, { op: 'set', of: 'quest', id: 'q-silver', k: 'gold', v: 120 }];
   const k = keepChanges(R, store, 'harbor', harbor, [], ch, { text: '手改 2 处' });
   assert.ok(!k.why, k.why);
-  assert.ok(k.solved.done, 'the solver played the changed game through');
+  assert.equal(k.solved, undefined);
+  assert.deepEqual(checkRoutes(R, 'harbor', k.game, k.added, {}), []);
   const e = readEdits(store, 'harbor');
   assert.equal(e.history[0].text, '手改 2 处');
   assert.deepEqual(e.history[0].changes, ch, 'kept with its changes: the blind link can make it again');
@@ -123,6 +124,22 @@ test('hand changes are kept like a sentence (undo, versions), and a change that 
   assert.equal(readEdits(store, 'harbor')?.history?.length || 0, 0);
   // the dock foreman taken away: a bounty asks him felled, so the game cannot be finished
   const night = C('place').entries.find((x) => x.values.foes.foreman);
-  const bad = keepChanges(R, mem(), 'harbor', harbor, [], [{ op: 'set', of: 'place', id: night.id, k: 'foes', key: 'foreman', v: 0 }]);
-  assert.match(bad.why, /通不了关/);
+  const changes = [{ op: 'set', of: 'place', id: night.id, k: 'foes', key: 'foreman', v: 0 }];
+  const hand = keepChanges(R, store, 'harbor', harbor, [], changes);
+  assert.ifError(hand.why);
+  assert.match(checkRoutes(R, 'harbor', hand.game, hand.added, {}).join(), /通不了关/);
+  assert.deepEqual(readEdits(store, 'harbor').game, hand.game);
+  const chat = mem();
+  let asks = 0;
+  const draft = await remakeAndKeep(R, chat, 'harbor', harbor, [], '去掉码头的工头', {
+    answer: () => { asks++; return { changes }; },
+  });
+  assert.ifError(draft.why);
+  assert.equal(asks, 1);
+  assert.equal(draft.solved, undefined);
+  assert.deepEqual(readEdits(chat, 'harbor').game, hand.game);
+  const before = readEdits(chat, 'harbor');
+  const invalid = keepChanges(R, chat, 'harbor', hand.game, before.history, [{ ...changes[0], id: 'missing' }]);
+  assert.ok(invalid.why);
+  assert.deepEqual(readEdits(chat, 'harbor'), before);
 });

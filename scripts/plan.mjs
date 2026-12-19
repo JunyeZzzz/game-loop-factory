@@ -1,6 +1,7 @@
 // The implementation plan (docs/plan.json, docs/21): check that it holds together, say where we are,
 // and keep the table in docs/21 in step with it.
 //   node scripts/plan.mjs          where we are: the stage, the item being done, what is ready next
+//   node scripts/plan.mjs --factory  capability map and evidence for each work
 //   node scripts/plan.mjs --write  rewrite the table in docs/21 and the entry page docs/现在.md from docs/plan.json
 //   node scripts/plan.mjs --log W2.6 [分钟] [美元]
 //                                  write what an item took into docs/plan.json (spent); with no minutes they
@@ -10,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { priorities, factorySummary } from './factory.mjs';
 import { qualification, reviewSummary } from './plan-review.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -175,7 +177,8 @@ export function table(plan) {
       const note = it.note ? `<br>${it.note}` : '';
       const wait = it.wait && it.status !== 'done' ? `<br>等用户：${it.wait}` : '';
       const spent = it.spent ? `<br>用了 ${spentText(it.spent)}` : '';
-      lines.push(`| ${it.id} | ${it.title} | ${it.from || '—'} | ${it.serves.join(' ')} | ${it.deps.join(' ') || '—'} | ${it.done.join('；')} | ${STATUS[it.status]}${spent}${wait}${note} |`);
+      const target = it.factory ? `<br>创作收益　${it.factory.gain}<br>停手条件　${it.factory.stop}` : '';
+      lines.push(`| ${it.id} | ${it.title}${target} | ${it.from || '—'} | ${it.serves.join(' ')} | ${it.deps.join(' ') || '—'} | ${it.done.join('；')} | ${STATUS[it.status]}${spent}${wait}${note} |`);
     }
     lines.push('');
   }
@@ -212,7 +215,11 @@ export function minutesFromGit(id) {
 
 /** The items waiting on the user (a decision, something to send, a play), not yet done. */
 // what waits on the user, outside paused stages (a paused stage's playtests are not asked for while it is paused)
-export const waiting = (plan) => plan.items.filter((it) => it.wait && !over(it) && !['paused', 'closed'].includes(plan.stages.find((s) => s.id === it.stage)?.status));
+export function waiting(plan) {
+  const priority = priorities(plan);
+  return plan.items.filter((it) => it.wait && !over(it) && (!priority.length || priority.includes(it.id))
+    && !['paused', 'closed'].includes(plan.stages.find((s) => s.id === it.stage)?.status));
+}
 
 // the stage being done, the item being done, and the items that can start (their deps done, their stage not paused)
 function state(plan) {
@@ -221,9 +228,12 @@ function state(plan) {
   const doing = plan.items.find((it) => it.status === 'doing');
   const paused = new Set(plan.stages.filter((s) => s.status === 'paused' || s.status === 'closed').map((s) => s.id));
   const { blocked } = qualification(plan);
-  const ready = plan.items.filter((it) => it.status === 'todo' && !paused.has(it.stage) && !blocked.has(it.id)
+  const priority = priorities(plan);
+  const available = plan.items.filter((it) => it.status === 'todo' && it.from !== '我提的' && !paused.has(it.stage) && !blocked.has(it.id)
     && it.deps.every((d) => items.get(d)?.status === 'done' && !blocked.has(d)));
-  return { stage, doing, ready, mine: plan.items.filter((it) => it.stage === stage?.id) };
+  const ready = doing ? [] : available.filter((it) => !priority.length || priority.includes(it.id));
+  const later = available.filter((it) => !ready.includes(it));
+  return { stage, doing, ready, later, mine: plan.items.filter((it) => it.stage === stage?.id) };
 }
 
 export const NOW = 'docs/现在.md';
@@ -233,8 +243,32 @@ const STAGE = { done: '完成', doing: '**正在做**', paused: '暂停', todo: 
 export const whyText = (it) => (it.why ? `${it.why.reason}（玩法：${it.why.gameplay.join(' / ')}；地基：${it.why.foundation.join(' / ')}${it.why.dropped && it.why.dropped !== '无' ? `；放弃了：${it.why.dropped}` : ''}）` : '');
 const link = (p) => `[${p}](${p.startsWith('docs/') ? p.slice(5) : `../${p}`})`;
 /** docs/现在.md: the one page anyone (a person, a new session) reads first; made from docs/plan.json. */
+function focus(plan, doing, ready) {
+  const active = doing ? [doing] : ready;
+  const { reviews } = qualification(plan);
+  return active.flatMap((it) => {
+    if (!it.factory) return [];
+    const { layer, gain, stop, followUp } = it.factory;
+    const mine = reviews.filter((r) => r.id === it.id);
+    const after = plan.items.filter((next) => next.acceptance && next.status === 'todo' && next.deps.includes(it.id)
+      && next.deps.every((id) => id === it.id || plan.items.find((i) => i.id === id)?.status === 'done'));
+    const waitingOnly = mine.some((r) => r.gaps.length) && mine.every((r) => r.gaps.every((g) => g === '待本人确认这版'));
+    return ['- **' + it.id + ' · ' + layer + '**　' + gain, '  - 停手条件　' + stop,
+      ...(waitingOnly ? ['  - 工程证据齐全，等本人确认这版。只处理新反馈或可复现的问题。'] : []),
+      ...(after.length ? ['  - 通过后可选　' + after.map((i) => i.id + ' ' + Object.keys(i.acceptance).join('、')).join(' / ')] : []),
+      ...(followUp ? ['  - 后续验证　' + followUp] : [])];
+  });
+}
+
+export function factoryPage(plan) {
+  return ['## 从底座到创作', '',
+    '按玩法声明列出创作入口。字段仅说明能表达的范围。实测和本人结论限于对应作品，未选择的经历不要求补齐。', '',
+    factorySummary(qualification(plan).reviews), '',
+    '跨作品复查用 `node scripts/factory-check.mjs`。它不会调用模型或给作品判定好玩。详见[工厂验收](31-工厂验收.md)。', ''].join('\n');
+}
+
 export function nowPage(plan) {
-  const { doing, ready } = state(plan);
+  const { doing, ready, later } = state(plan);
   const e = plan.entry;
   const count = (st) => { const m = plan.items.filter((it) => it.stage === st.id); const shut = m.filter((it) => it.status === 'closed').length; return m.length ? `${m.filter((it) => it.status === 'done').length}/${m.length - shut}${shut ? `（另收起 ${shut}）` : ''}` : '—'; };
   const list = (xs, f) => (xs.length ? xs.map((x) => `- ${f(x)}`) : ['- 无']);
@@ -244,6 +278,7 @@ export function nowPage(plan) {
     '> 由 `node scripts/plan.mjs --write` 从 `docs/plan.json` 生成，不要手改；和计划不一致时 `npm test` 不过。agent 先读仓库根目录的 `CLAUDE.md`（方法和检查表），再读这一页；人进来先读这一页。',
     '',
     '## 一句话', '', e.now, '',
+    '## 当前优先项', '', ...focus(plan, doing, ready), '',
     ...(plan.route ? [
       '## 路线：做一个游戏的八步（docs/20 第 1.1 节）', '',
       '每一步先定“要不要、选哪种”，再调“好不好”。', '',
@@ -261,6 +296,8 @@ export function nowPage(plan) {
     '',
     '## 正在做', '', ...list(doing ? [doing] : [], (it) => `${it.id} ${it.title}${it.why ? `\n  - 为什么：${whyText(it)}` : ''}${it.note ? `\n  - 写到哪了：${it.note}` : ''}`), '',
     '## 可以开始', '', ...list(ready, (it) => `${it.id} ${it.title}`), '',
+    '## 已有前提，当前不排入主线', '', later.map((it) => it.id).join('、') || '无', '',
+    factoryPage(plan),
     '## 等用户', '', ...list(waiting(plan), (it) => `${it.id}：${it.wait}`), '',
     '## 先读这些（现行）', '', '| 文件 | 讲什么 |', '|---|---|', ...e.read.map((x) => `| ${link(x.path)} | ${x.what} |`), '',
     ...(e.ref?.length ? ['## 用到时再读', '', '| 文件 | 讲什么 |', '|---|---|', ...e.ref.map((x) => `| ${link(x.path)} | ${x.what} |`), ''] : []),
@@ -269,9 +306,10 @@ export function nowPage(plan) {
     '## 看现状的命令', '',
     '| 想知道 | 用什么 |', '|---|---|',
     '| 做到哪、正在做什么、在等用户什么、花了多少 | `node scripts/plan.mjs` |',
+    '| 首版和追改能表达什么、还缺哪段实测 | `node scripts/plan.mjs --factory` |',
     '| 哪版作品通过了哪些验收，具体卡在哪里 | `node scripts/plan.mjs --review`，重放三版《雾原守灯》用 `node scripts/experience-audit.mjs` |',
     '| 一个游戏的策划骨架，每个部件挂在哪、过没过四关 | `node scripts/design.mjs`（`--write` 重新生成 docs/25） |',
-    '| 开发中按影响选测 | 计划用 `node --test test/plan.test.js`，翻滚用 `npm run test:roll`，跨局成长用 `npm run test:growth`。见 [开发检查](14-白模运行时.md#11-怎么接着做) |',
+    '| 开发中按影响选测 | 计划用 `node --test test/plan.test.js test/factory.test.js`，翻滚用 `npm run test:roll`，跨局成长用 `npm run test:growth`。见 [开发检查](14-白模运行时.md#11-怎么接着做) |',
     '| 组合完成多久能玩 | 基础运行通过即给线上草稿，保留原档。玩法检查按反馈和风险选做 |',
     '| 需要完整回归时 | 底座用下方 `act check`。其他按需用 `npm test`，两条不叠跑 |',
     '| 存档那条路（archive/）有没有坏 | `npm run test:archive`（约 2 分钟） |',
@@ -290,8 +328,9 @@ export function where(plan = readPlan()) {
   return [
     `这一步：${stage ? `${stage.id} ${stage.name}` : '全部做完'}（${mine.filter((it) => it.status === 'done').length}/${mine.filter((it) => it.status !== 'closed').length} 项完成）`,
     `正在做：${doing ? `${doing.id} ${doing.title}${doing.note ? `（${doing.note}）` : ''}` : '无'}`,
+    ...focus(plan, doing, ready),
     ...(doing?.why ? [`为什么：${whyText(doing)}`] : []),
-    `可以开始：${ready.length ? ready.map((it) => `${it.id} ${it.title}`).join('\n          ') : '无（先做完正在做的）'}`,
+    `可以开始：${ready.length ? ready.map((it) => `${it.id} ${it.title}`).join('\n          ') : doing ? '无（先做完正在做的）' : '无'}`,
     `等用户：${waiting(plan).map((it) => `${it.id} ${it.wait}`).join('\n        ') || '无'}`,
     ...qualification(plan).notices, ...costLines(plan, mine),
   ].join('\n');
@@ -318,7 +357,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     fs.writeFileSync(at(DOC), `${doc.slice(0, a + BEGIN.length)}\n\n${table(plan)}\n${doc.slice(b)}`);
     if (plan.entry) fs.writeFileSync(at(NOW), nowPage(plan));
   }
-  console.log(process.argv.includes('--review') ? reviewSummary(plan) : where(plan));
+  console.log(process.argv.includes('--factory') ? factoryPage(plan)
+    : process.argv.includes('--review') ? reviewSummary(plan) : where(plan));
   const bad = checkPlan(plan);
   if (bad.length) { console.log(`\n计划有 ${bad.length} 处不自洽：\n- ${bad.join('\n- ')}`); process.exitCode = 1; } else console.log('\n计划自洽。');
 }

@@ -42,7 +42,7 @@ const STATE_PILL = { on: ['开着', 'info'], off: ['关了', 'warn'], none: ['�
  * The parts' draft (SU.23: what was the 部件 page's state, now the main screen's): every component and field as the
  * AI sees them, what people may set (forPeople), the changes waiting (a value, a part switched), each tried at once
  * without the solver (dryRun: what it would do, or what is wrong, and the game as it would be, for the stage), and
- * kept with one 检查并保存 like a sentence (chat.keep: applied, checked, played through, saved).
+ * kept with one 检查并保存 like a sentence (chat.keep: applied, startup checked and saved).
  */
 export function usePartDraft(p, chat) {
   const [full, setConfig] = useState(null); // every component and field, as the AI sees them

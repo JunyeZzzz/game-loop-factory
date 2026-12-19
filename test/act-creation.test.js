@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
 import { IDEAS, canStart } from '../platform/src/ideas.js';
 import { makeScene, run } from '../src/act/sim.js';
-import { gameOf, remake, apply, firstPrompt } from '../src/act/remake.js';
+import { gameOf, remake, apply, firstPrompt, checkRoutes } from '../src/act/remake.js';
 import { inspectEdit } from '../src/act/intent.js';
 import { waveSummary } from '../src/act/waveEdit.js';
 import { sceneOf, resolveScene, trialRun, trialNights } from '../src/act/trial.js';
@@ -58,7 +58,8 @@ test('first games change the actual waves, partner skill and training cost', asy
     const wanted = structuredClone(base);
     const r = await remake(R, idea.base, base, idea.text, { answer: () => idea, rounds: 0 });
     assert.ifError(r.why);
-    assert.ok(r.solved.done && !r.solved.stuck.length);
+    assert.equal(r.solved, undefined);
+    assert.deepEqual(checkRoutes(R, idea.base, r.game, r.added, {}), []);
     assert.deepEqual(base, wanted);
     assert.deepEqual(apply(idea.base, base, r.changes).game, r.game);
     const spec = r.game.camp;

@@ -53,7 +53,7 @@ export function WorkDialog({ mode, p, chat, close, open }) {
         <h3 id="work-title">{TITLE[mode]}</h3>
         {mode === 'copy' && <><p>从当前版本开始，单独保存之后的修改和游玩进度。</p>
           <label>作品名称<input required maxLength={36} value={name} onChange={(e) => setName(e.target.value)} /></label></>}
-        {mode === 'import' && <><p>先检查关卡和通关条件，成功后作为新作品打开。已有作品会保留。</p>
+        {mode === 'import' && <><p>先检查关卡引用和启动操作，成功后作为新作品打开。已有作品会保留。</p>
           <input type="file" aria-label="选择作品文件" required accept=".json" onChange={(e) => setFile(e.target.files[0])} /></>}
         {mode === 'export' && <p>下载「{p.name}」当前版本的完整游戏数据，换设备可导入。聊天、密钥和玩家进度留在本机。</p>}
         {mode === 'brief' && <><p>写下想保留的体验，之后每次聊天都会参考。你随时可以改。这里不会直接改游戏。</p>
