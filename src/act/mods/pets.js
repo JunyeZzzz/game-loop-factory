@@ -21,6 +21,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   const kinds = cfg.kinds; const nameOf = (t) => level.foeKinds[t].name;
   const crew = cleanCrew(world.state.crew, kinds); world.state.crew = crew;
   const wild = combat.foes.filter((f) => f.pet);
+  const mayWait = cfg.orders === 'field' || cfg.orders === 'menu';
   const search = cfg.tracking === 'habitat';
   const stunned = new Set();
   const bearings = new Map();
@@ -113,7 +114,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     u.record.skill = move; notice(`${u.f.name}用上了${s.name}`); return true;
   }
   function free(u) {
-    u.leave?.(); u.at = null; u.leave = null; u.target = null;
+    u.leave?.(); u.at = null; u.leave = null; u.target = null; u.waiting = false;
     combat.order([u.f.id], null); flashes.delete(u.f.id);
   }
   function recall(id) {
@@ -121,13 +122,26 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     if (done || !u?.record || !activeActor(u.f)) return false;
     free(u); moveTo(u.f, here(u.n)); return true;
   }
+  // A position is an ordinary movement order, never a reserved building slot.
+  function stay(u) {
+    if (!mayWait || done || u.at || !activeActor(u.f)) return;
+    free(u); u.waiting = true;
+    combat.order([u.f.id], u.f.ch.feet);
+    notice(`${u.f.name}留在原地，点伙伴可召回`);
+  }
+  function nearby() {
+    if (cfg.orders !== 'field' || page || done) return null;
+    return team().filter(({ f }) => activeActor(f) && near(combat.hero, f, CATCH.reach)
+      && combat.clearLine(combat.hero, f))
+      .sort((a, b) => dist(a.f.ch.feet, hero.feet) - dist(b.f.ch.feet, hero.feet))[0];
+  }
   function deployables() {
     if (done) return [];
     return team().filter((u) => activeActor(u.f) && !u.at).map((u) => ({
       id: u.id, name: u.f.name, foot: u.f.ch.T.radius,
       about: `${stats(u).lv} 级 · ${u.kind.element} · ${stats(u).skill.name} · 召回可腾出位置`,
       station(t, leave) {
-        u.target = null; u.at = t; u.leave = leave;
+        u.waiting = false; u.target = null; u.at = t; u.leave = leave;
         moveTo(u.f, t.at); combat.order([u.f.id], t.at); flashes.delete(u.f.id);
       },
       recall: () => recall(u.id),
@@ -139,7 +153,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     const u = units.get(id); const f = combat.foes.find((x) => x.id === target);
     if (done || !u?.record || !activeActor(u.f) || !attackable(f)) return false;
     if (u.at && (!near(u.f, f, stats(u).skill.r) || !combat.clearLine(u.f, f))) { notice('目标太远，先召回再追'); return false; }
-    u.target = f; notice(`${u.f.name}锁定了${f.name}`); return true;
+    u.waiting = false; u.target = f; notice(`${u.f.name}锁定了${f.name}`); return true;
   }
   const element = (f) => kinds[f.type]?.element || f.def.element;
   const ready = (a, t, s) => near(a, t, s.r) && combat.clearLine(a, t);
@@ -205,7 +219,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       u.target = null; if (!u.at) combat.order([a.id], null);
     }
     if (u.target && !u.at) combat.order([a.id], ready(a, u.target, skill) ? a.ch.feet : u.target.ch.feet);
-    if (!u.at && !u.target && dist(a.ch.feet, hero.feet) > 24) moveTo(a, here(u.n));
+    if (!u.waiting && !u.at && !u.target && dist(a.ch.feet, hero.feet) > 24) moveTo(a, here(u.n));
     u.cool = Math.max(0, u.cool - dt);
     if (u.cool || a.freeze > 0 || a.act?.kind === 'stagger') return;
     const possible = targets.filter((f) => !f.pet || f === u.target || f.aware || f.hp < f.hpMax || near(a, f, f.def.notice || 0));
@@ -214,10 +228,14 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       u.cool = skill.every; cast(a, t, possible, skill, dmg, u);
     }
   }
-  function step(dt) {
+  function step(dt, intent) {
     events.length = 0;
     events.push(...pending.splice(0));
     if (done) return;
+    if (intent?.talkPressed) {
+      const u = nearby();
+      if (u) page = { id: u.id };
+    }
     for (const [id, fx] of flashes) { fx.t -= dt; if (fx.t <= 0) flashes.delete(id); }
     for (const f of wild) {
       if (units.get(f.id)?.record) { if (!f.gone) hide(f); continue; }
@@ -254,7 +272,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       if (waves?.held) crew.results = group.map(({ id, hits, assists }) => ({ id, hits, assists }));
     }
   }
-  const status = (u) => u.rest ? `休息 ${Math.ceil(u.rest)} 秒` : u.at ? `驻守 · ${u.at.name || '空地'}` : u.target ? `追击${u.target.name}` : '跟随';
+  const status = (u) => u.rest ? `休息 ${Math.ceil(u.rest)} 秒` : u.at ? `驻守 · ${u.at.name || '空地'}`
+    : u.waiting ? '原地等候' : u.target ? `追击${u.target.name}` : '跟随';
   const money = () => world.state.wallet.gold;
   const knownDistance = (f) => dist(hero.feet, f.obscured ? f.home : f.ch.feet);
   const nearest = (choices) => choices.sort((a, b) => knownDistance(a) - knownDistance(b))[0];
@@ -286,7 +305,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const about = `${status(u)} · 生命 ${Math.ceil(u.f.hp)}/${u.f.hpMax} · 经验 ${r.xp % cfg.xpStep}/${cfg.xpStep}\n${v.skill.name} · ${skill}`;
       if (page.joined) add('跟随出战', `跟在身边，用${v.skill.name}迎敌`, () => notice(`${u.f.name}跟随你`));
       if (activeActor(u.f)) {
-        if (u.at || u.target) add('召回跟随', '回到身边，原来的位置可以再用', () => recall(u.id));
+        if (u.at || u.target || u.waiting) add('召回跟随', '回到身边，原来的位置可以再用', () => recall(u.id));
+        if (mayWait && !u.at && !u.waiting) add('留在原地', '在这里等你，仍会对付射程内的敌人', () => stay(u));
         const targets = combat.foes.filter(attackable).sort((a, b) => Number(b === combat.lock) - Number(a === combat.lock)
           || dist(a.ch.feet, hero.feet) - dist(b.ch.feet, hero.feet));
         if (targets.length) {
@@ -328,6 +348,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const v = stats(u);
       return { ...u.record, learned: [...u.record.learned], name: u.f.name, element: u.kind.element, hp: u.f.hp, hpMax: u.f.hpMax,
         lv: v.lv, dmg: v.dmg, every: v.skill.every, at: [...u.f.ch.feet], post: u.at?.spot || (u.at ? u.at.id : null),
+        ...(u.waiting ? { waiting: true } : {}),
         target: u.target?.id || null, rest: u.rest, hits: u.hits, kills: u.kills, assists: u.assists, damage: u.damage };
     });
   }
@@ -335,11 +356,15 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     const owned = book();
     return { seen: [...seen], caught: [...owned], roster: roster(), goal: cfg.goal || 1,
       complete: owned.size >= (cfg.goal || 1) && crew.roster.some((r) => r.training > 0 || r.learned.length || r.xp >= cfg.xpStep),
-      open: !!page };
+      ...(page?.id ? { detail: page.id } : {}), open: !!page };
   }
   const over = () => !!(line?.lost || (level.plays?.includes('td') && waves?.held));
   return {
     events, step, recruit, welcome, deployables, train, equip, recall, focus, readout, guide,
+    fallback: true,
+    reach() { const u = nearby(); return u ? dist(hero.feet, u.f.ch.feet) : Infinity; },
+    spot() { const u = nearby(); return u ? { at: u.f.ch.feet, name: u.f.name, h: u.f.ch.T.height } : null; },
+    act() { return '下令'; },
     join(mods) {
       line = mods.find((m) => m.id === 'line'); waves = mods.find((m) => m.id === 'waves');
       done = over();
@@ -374,7 +399,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       return [{ id: 'crew', text: `图鉴 ${book().size}/${Object.keys(kinds).length}` }, ...(hint ? [{ id: 'wild', text: hint }] : [])];
     },
     summary() { return roster().map((r) => `${r.name} ${r.lv} 级 · ${r.hits} 次命中 · ${r.assists} 次助攻`); },
-    reset() { page = null; flashes.clear(); stunned.clear(); bearings.clear(); for (const u of team()) if (u.at || u.target) recall(u.id); },
+    reset() { page = null; flashes.clear(); stunned.clear(); bearings.clear(); for (const u of team()) if (u.at || u.target || u.waiting) recall(u.id); },
     shapes() {
       return [...flashes.values(), ...team().filter((u) => activeActor(u.f)).map((u) => ({
         type: 'bond', id: `bond:${u.id}`, at: u.f.ch.feet, stationed: !!u.at, color: stats(u).skill.color || '#65ffdc',

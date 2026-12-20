@@ -2,6 +2,7 @@
 // These findings never assign a fun score or adjust the author's game.
 import { allExperiences, nextWords, selectedExperiences } from './plays.js';
 import { SPOT_KINDS } from './level.js';
+import { CATCH } from './mods/catch.js';
 import { BUTTONS } from './actions.js';
 
 const result = (status, fact, basis = '配置') => ({ status, fact, basis });
@@ -24,6 +25,47 @@ function explore(s) {
   const report = !stops.length ? '没找到其他可交互地点。'
     : !activities.length ? '只找到路牌。' : '另有 ' + activities.length + ' 处可能的活动，尚未验证是否值得绕路。';
   return result(activities.length ? 'observed' : 'risk', places + wild(s).length + ' 只野生伙伴。除布防和出兵点外，' + report);
+}
+
+// The first nearby interaction and the scripted retry are different events.
+// A chosen instant start is valid. Only the requested pursuit needs a decision.
+function approach(s, { visit }) {
+  const o = visit?.opening;
+  if (!o) return missing('待从出生点核对第一次接触。');
+  if (o.direct) return result('risk', '开场原地按一次互动就收下了' + (visit.contact?.name || o.id)
+    + '。另找清醒目标不能证明这一次经历了接近和反应。', run);
+  const a = o.attempt;
+  if (!a?.joinedAt) return missing('首次接近未完成，不能判断收服过程。');
+  return result(a.asleep || !a.movement ? 'risk' : 'observed', '先遇见' + a.name + '，接近至入队期间目标累计移动 '
+    + a.movement + ' 米，' + (a.asleep ? '起初在睡觉。' : '起初清醒。') + '路线预知位置。', run);
+}
+
+function petContact(s, { visit }) {
+  const c = visit?.contact;
+  if (!c) return missing('待从近处对入队的那一只下令。');
+  const ok = c.prompt && c.label === c.name && c.opened === c.id && c.title?.includes(c.name);
+  return result(ok ? 'observed' : 'gap', ok ? '走近' + c.name + '，看到「' + c.prompt + '」，互动打开同一个体的详情。'
+    : '入队后未能从身边的提示打开对应个体。', run);
+}
+
+function waitHere(s, { visit }) {
+  if (!visit?.contact) return missing('待入队后试原地等候。');
+  const w = visit.wait;
+  if (!w || w.id !== visit.contact.id || !w.waiting || w.post) return result('gap', '未能让这只伙伴在塔位以外原地等候。', run);
+  const fact = '人宠相距 ' + w.separation + ' 米，伙伴偏移 ' + w.drift + ' 米。';
+  if (!w.recalled || !w.returned) return result('gap', fact + '未能通过伙伴页召回同一只。', run);
+  if (w.drift >= CATCH.reach) return result('gap', fact + '已离开等候位置。', run);
+  if (!(w.separation > CATCH.reach)) return missing(fact + '未走出交互范围。');
+  return result('observed', fact + '召回后它回到身边。', run);
+}
+
+function petFight(s, { visit }) {
+  const f = visit?.fight;
+  if (!f) return missing('还未遇到下一个清醒目标。');
+  const h = f.hit;
+  if (f.id !== visit.contact?.id || h?.by !== 'ally:' + f.id || h.to !== f.opponent || !(h.dmg > 0))
+    return missing('这条路线没有记录到该伙伴对目标造成的实际伤害。');
+  return result('observed', visit.contact.name + '用 ' + h.skill + ' 命中另一只野生伙伴，实伤 ' + +h.dmg.toFixed(2) + '。', run);
 }
 
 function capture(s, { journey, retry }) {
@@ -124,7 +166,7 @@ function nextNight(s, { towers, nights }) {
     + (last.held ? '。' : '，第 ' + last.night + ' 夜未守住。'), run);
 }
 
-export const observations = { explore, capture, inventory, profile, training, together, defence, nextNight };
+export const observations = { explore, approach, capture, petContact, waitHere, petFight, inventory, profile, training, together, defence, nextNight };
 
 // Keep explicit requirements independent of what a model happened to emit.
 // An author can still choose a compact game or an easy catch. A missing

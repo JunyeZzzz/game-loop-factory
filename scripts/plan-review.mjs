@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectReceipt, verifyReceipt } from './review-receipt.mjs';
 import { checkFocus, factoryGaps } from './factory.mjs';
-import { allExperiences } from '../src/act/plays.js';
+import { PLAYS, allExperiences, experiencesFor } from '../src/act/plays.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const stages = {
@@ -34,7 +34,7 @@ function loadReport(record) {
   } catch { return { error: '实测记录无法核对' }; }
 }
 
-const required = (scope, record) => scope === 'generation' && list(record.checks).includes('together')
+const required = (scope, record) => scope === 'generation' && (list(record.plays).length > 1 || list(record.checks).includes('together'))
   ? [...stages[scope], '融合对照'] : stages[scope];
 const evidenceFor = (record, stage) => list(record.evidence).findLast((r) =>
   r?.work === record.work && r?.version === record.version && r?.stage === stage);
@@ -67,6 +67,37 @@ export function reviewGaps(scope, record = {}, report) {
   return gaps;
 }
 
+// A research baseline comes from design or earlier solo choices, never the
+// subset returned by the new work. A compact wish may opt out explicitly.
+export function selectionErrors(scope, record, solos = []) {
+  const errors = [];
+  const plays = list(record.plays);
+  if (!plays.length || new Set(plays).size !== plays.length || plays.some((p) => !Object.hasOwn(PLAYS, p)))
+    return ['缺少已声明的玩法范围'];
+  if (scope === 'solo' && plays.length !== 1) errors.push('单玩必须单独核对');
+  if (scope === 'fusion' && plays.length < 2)
+    errors.push('组合漏掉单玩来源');
+  const possible = experiencesFor(plays);
+  const required = new Set();
+  for (const p of plays) {
+    const sources = solos.filter((r) => list(r.plays).includes(p));
+    if (scope === 'fusion' && !sources.length) errors.push('缺少单玩来源 ' + p);
+    if (sources.length) for (const row of sources) for (const k of list(row.checks)) required.add(k);
+    else for (const k of experiencesFor([p])) required.add(k);
+  }
+  for (const e of allExperiences()) if (e.with && possible.includes(e.id)) required.add(e.id);
+  const selected = list(record.checks);
+  const omissions = list(record.omit);
+  for (const o of omissions) {
+    if (!required.has(o?.id) || selected.includes(o.id) || !text(o.reason) || !text(o.source)
+      || !['user', 'wish'].includes(o.by)) errors.push('省略须有明确的创作者选择、来源和原因');
+    else required.delete(o.id);
+  }
+  for (const k of required) if (!selected.includes(k)) errors.push('漏验已选经历 ' + k);
+  for (const k of selected) if (!possible.includes(k)) errors.push('所选玩法不提供 ' + k);
+  return errors;
+}
+
 export function qualification(plan) {
   const errors = []; const blocked = new Set(); const notices = []; const reviews = [];
   const order = plan.qualification;
@@ -77,6 +108,7 @@ export function qualification(plan) {
   const items = new Map(plan.items.map((it) => [it.id, it]));
   const enrolled = new Set();
   const replayed = new Set();
+  const solos = list(order?.solo).flatMap((id) => Object.values(items.get(id)?.acceptance || {}));
   const moments = new Map(allExperiences().map((e) => [e.id, e]));
   const fail = (id, reason) => { blocked.add(id); errors.push(id + '：' + reason); };
   let previous = [];
@@ -120,6 +152,10 @@ export function qualification(plan) {
         if (!['direction', 'foundation'].includes(scope) && it.status === 'doing' && !checks.length)
           fail(id, name + ' 开工前须选定关键经历');
         if (checks.some((x) => !moments.has(x)) || new Set(checks).size !== checks.length) fail(id, name + ' 有未声明或重复的经历');
+        if (['solo', 'fusion', 'generation'].includes(scope) || (['gameplay', 'product'].includes(scope) && it.status !== 'todo')) {
+          const sources = scope === 'solo' ? [] : solos;
+          for (const problem of selectionErrors(scope, record, sources)) fail(id, name + ' ' + problem);
+        }
         const report = record.report && loadReport(record);
         if (report?.error) fail(id, name + ' ' + report.error);
         if (record.version && versions.has(record.version)) fail(id, name + ' 不能重复使用另一个场景的版本');

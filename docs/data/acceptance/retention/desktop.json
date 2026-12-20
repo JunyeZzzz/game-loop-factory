@@ -1,0 +1,121 @@
+{
+  "device": "desktop",
+  "work": "风铃原野·寻踪",
+  "fingerprint": "8d241cb7db51334e6a61d767034396858468a7782a4368e6c825e54daa083da1",
+  "first": {
+    "pos": [
+      0,
+      0,
+      -9.35
+    ],
+    "gold": 45,
+    "seen": [
+      "bell"
+    ],
+    "guide": {
+      "text": "往东北找 · 赤枫林",
+      "why": "habitat"
+    },
+    "team": [
+      {
+        "id": "bank",
+        "lv": 1,
+        "skill": "hail",
+        "hpMax": 22,
+        "dmg": 2,
+        "training": 0
+      }
+    ],
+    "equip": {
+      "weapon": "knife",
+      "body": null,
+      "charm": null
+    },
+    "tea": 0,
+    "run": 5.5,
+    "stamina": 100,
+    "opened": []
+  },
+  "left": [
+    0.49999999174722043,
+    6.075424607843161e-9,
+    -8.000000013264053
+  ],
+  "before": "原地等候 · 生命 22/22 · 经验 0/4\n冰珠 · 当前伤害 2 · 10 米 · 1.1 秒一次 · 克炎 · 减速 35%，持续 1.6 秒",
+  "after": "原地等候 · 生命 26/26 · 经验 0/4\n冰珠 · 当前伤害 2.4 · 10 米 · 1.1 秒一次 · 克炎 · 减速 35%，持续 1.6 秒",
+  "drift": 0,
+  "separation": 3.390722638520275,
+  "worn": {
+    "pos": [
+      -2.61,
+      0,
+      -5.57
+    ],
+    "gold": 20,
+    "seen": [
+      "bell"
+    ],
+    "guide": {
+      "text": "往东北找 · 赤枫林",
+      "why": "habitat"
+    },
+    "team": [
+      {
+        "id": "bank",
+        "lv": 2,
+        "skill": "hail",
+        "hpMax": 26,
+        "dmg": 2.4,
+        "training": 1
+      }
+    ],
+    "equip": {
+      "weapon": "knife",
+      "body": null,
+      "charm": "bell-charm"
+    },
+    "tea": 1,
+    "run": 6.5,
+    "stamina": 112,
+    "opened": [
+      "trail-kit"
+    ]
+  },
+  "recalled": "跟随 · 生命 26/26 · 经验 0/4\n冰珠 · 当前伤害 2.4 · 10 米 · 1.1 秒一次 · 克炎 · 减速 35%，持续 1.6 秒",
+  "reopened": {
+    "pos": [
+      0,
+      0,
+      -9.35
+    ],
+    "gold": 20,
+    "seen": [
+      "bell"
+    ],
+    "guide": {
+      "text": "往东北找 · 赤枫林",
+      "why": "habitat"
+    },
+    "team": [
+      {
+        "id": "bank",
+        "lv": 2,
+        "skill": "hail",
+        "hpMax": 26,
+        "dmg": 2.4,
+        "training": 1
+      }
+    ],
+    "equip": {
+      "weapon": "knife",
+      "body": null,
+      "charm": "bell-charm"
+    },
+    "tea": 1,
+    "run": 6.5,
+    "stamina": 112,
+    "opened": [
+      "trail-kit"
+    ]
+  }
+}

@@ -49,6 +49,7 @@ export function createCatch({ level, hero, combat, world, react }) {
       world.emit('caught', result);
       events.push({ type: 'caught', ...result, text: f.pet ? partners.welcome?.(f.id) || `${name(f)}入队了` : `捉住了${name(f)}` });
     },
+    candidate() { return near()?.f?.id; },
     reach() { const n = near(); return n ? n.d : Infinity; },
     spot() { const n = near(); return n ? { at: n.f.ch.feet, h: 1.4 } : null; },
     act() { return '捉住'; },

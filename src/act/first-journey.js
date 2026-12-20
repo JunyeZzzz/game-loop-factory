@@ -2,6 +2,7 @@
 // We know the coordinates. Getting there, observing, hitting, recruiting and
 // paying must use the same inputs, navmesh and rules as a real game.
 import { makeScene, run } from './sim.js';
+import { fAction, fSpot, fTarget } from './mods/index.js';
 import { CATCH } from './mods/catch.js';
 import { actorsForMap } from './mapview.js';
 import { actionFor, management } from './actions.js';
@@ -42,7 +43,7 @@ function revisit(sc, partners, tryTraining) {
   return info;
 }
 
-export function meet(sc, partners, { count = 1, first, seek = false, missFirst = false, inspect = false, tryTraining = false } = {}) {
+export function meet(sc, partners, { count = 1, first, seek = false, missFirst = false, inspect = false, tryTraining = false, partnerOnly = false } = {}) {
   const wild = sc.cb.foes.filter((f) => f.pet && !f.gone);
   const timeline = [];
   run(sc, 0.1);
@@ -86,13 +87,14 @@ export function meet(sc, partners, { count = 1, first, seek = false, missFirst =
         const stop = via ? 0.25 : f.obscured ? 0.75 : ready ? CATCH.reach - 0.1 : 1.15;
         return { move: len > stop ? [x / len, z / len] : [0, 0], sprint: true,
           camYaw: Math.atan2(x, z), talk: (!waitForEscape || step.missed > 0) && ready && d(f) < CATCH.reach && t < 0.08,
-          attack: !ready && d(f) < 2.2 && t < 0.08 };
+          attack: !partnerOnly && !ready && d(f) < 2.2 && t < 0.08 };
       });
       let last = here;
       moving += distance(then, f.ch.feet);
       for (const frame of trace) {
         travelled += distance(last, frame.feet); last = frame.feet;
         for (const e of frame.mods || []) {
+          if (e.type === 'skill' && e.to === f.id && e.dmg > 0 && e.by.startsWith('ally:')) step.partnerHit ??= e;
           if (e.type === 'spotted-wild' && !discovered.has(e.id)) discovered.set(e.id, round(now + frame.t));
           if (e.id === f.id && e.type === 'escaped') {
             step.missed++;
@@ -126,6 +128,71 @@ export function meet(sc, partners, { count = 1, first, seek = false, missFirst =
   report.caught = partners.readout().caught.length;
   if (inspect) report.management = revisit(sc, partners, tryTraining);
   return report;
+}
+
+// Start at spawn, including any free starter. A separate retry run deliberately
+// seeks an awake animal. Never substitute that run for the player's first input.
+export function fieldVisit(R, camp) {
+  const sc = makeScene(R, camp, { combat: true });
+  try {
+    const pets = sc.mods.find((m) => m.id === 'pets');
+    const choose = (prefix) => {
+      const i = pets.choice()?.options.findIndex((o) => o.name.startsWith(prefix));
+      if (!(i >= 0)) return false;
+      pets.choose(i);
+      return true;
+    };
+    run(sc, 0.1);
+    const target = fTarget(sc.mods);
+    const opening = { prompt: fAction(sc.mods), id: target?.candidate?.() };
+    if (opening.id) {
+      const frame = run(sc, 1 / 60, () => ({ talk: true }))[0];
+      opening.direct = frame.mods.some((e) => e.type === 'caught' && e.id === opening.id);
+      pets.cancel();
+    }
+    const visit = { opening };
+    if (!pets.readout().roster.length) {
+      opening.attempt = meet(sc, pets).timeline[0];
+    }
+    const first = pets.readout().roster[0];
+    if (!first) return visit;
+    const read = () => pets.readout().roster.find((p) => p.id === first.id);
+    run(sc, 0.2);
+    const contact = visit.contact = { id: first.id, name: first.name, prompt: fAction(sc.mods), label: fSpot(sc.mods)?.name };
+    if (fTarget(sc.mods) === pets) {
+      run(sc, 1 / 60, () => ({ talk: true }));
+      contact.opened = pets.readout().detail;
+      contact.title = pets.choice()?.title;
+    }
+    const book = () => {
+      pets.cancel();
+      pets.open();
+      return choose(first.name + ' · ') && pets.readout().detail === first.id;
+    };
+    if (!pets.choice()) book();
+    const at = read().at;
+    if (choose('留在原地')) {
+      // Travel horizontally away from this individual. A blocked walk cannot
+      // demonstrate separation, even if a label says the companion stayed.
+      const dx = sc.ch.feet[0] - at[0], dz = sc.ch.feet[2] - at[2];
+      const d = Math.hypot(dx, dz);
+      const move = d ? [dx / d, dz / d] : [1, 0];
+      run(sc, 1, () => ({ move }));
+      const left = read();
+      const wait = visit.wait = { id: first.id, waiting: !!left.waiting, post: left.post,
+        separation: round(distance(left.at, sc.ch.feet)), drift: round(distance(at, left.at)) };
+      wait.recalled = book() && choose('召回跟随');
+      run(sc, 0.2);
+      wait.returned = !read().waiting && !read().post && distance(read().at, sc.ch.feet) < CATCH.reach;
+    }
+    pets.cancel();
+    const opponent = sc.cb.foes.find((f) => f.pet && !f.gone && !f.asleep);
+    if (opponent) {
+      const next = meet(sc, pets, { first: opponent.id, partnerOnly: true }).timeline[0];
+      visit.fight = { id: first.id, opponent: opponent.id, hit: next?.partnerHit, stop: next?.stop };
+    }
+    return visit;
+  } finally { sc.cb.nav.dispose(); sc.phys.world.free(); }
 }
 
 /** Independent fresh world. Let the first awake target recover before trying again. */

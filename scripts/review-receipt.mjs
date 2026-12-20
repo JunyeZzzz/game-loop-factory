@@ -2,6 +2,7 @@
 // tested. It is a revision identifier, not a signature or a player verdict.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
+import { PLAYS, experiencesFor, allExperiences } from '../src/act/plays.js';
 
 export const digest = (value) => createHash('sha256').update(JSON.stringify(value, (_, v) =>
   v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v)).digest('hex');
@@ -38,17 +39,43 @@ export function verifyReceipt(results, record) {
   return { row };
 }
 
+// Recompute the obligations from the preselected checks. A green combined
+// trace cannot stand in for either of the two runs with one side removed.
 export function inspectReceipt(results, record) {
   const { row, error } = verifyReceipt(results, record);
   if (error) return [error];
   const gaps = [];
-  if (row.limits?.length) gaps.push('试跑有未覆盖项');
   const last = record.feedback?.at(-1);
-  for (const id of record.checks) {
-    const item = row.review.items.find((e) => e.id === id);
-    if (!item || !row.expected.includes(id) || !item.expected || !item.fact || !item.ask
-      || !['observed', 'risk'].includes(item.status)) gaps.push((item?.name || id) + '缺失或未验证');
-    else if (item.status === 'risk' && !last?.addressed?.[id]?.trim()) gaps.push(item.name + '风险待回应');
+  const answers = last?.by === 'user' && last.work === record.work && last.version === record.version ? last.addressed : {};
+  const labels = new Map(allExperiences().map((e) => [e.id, e.name]));
+  function check(run, ids, prefix = '', key = '') {
+    if (run.limits?.length) gaps.push(prefix + '试跑有未覆盖项');
+    for (const id of ids) {
+      const item = run.review?.items?.find?.((e) => e?.id === id);
+      const answer = answers?.[key + id];
+      if (!item || !Array.isArray(run.expected) || !run.expected.includes(id) || !item.expected || !item.fact || !item.ask
+        || !['observed', 'risk'].includes(item.status)) gaps.push(prefix + (item?.name || labels.get(id) || id) + '缺失或未验证');
+      else if (item.status === 'risk' && !(typeof answer === 'string' && answer.trim())) gaps.push(prefix + item.name + '风险待回应');
+    }
+  }
+  check(row, record.checks);
+  const plays = Array.isArray(record.plays) ? record.plays : [];
+  const sameSet = (a, b) => Array.isArray(a) && a.length === b.length && b.every((p) => a.includes(p));
+  if (plays.length && !sameSet(row.plays, plays)) gaps.push('实测缺少对应的玩法范围');
+  if (plays.length < 2) return gaps;
+  const variants = Array.isArray(row.without) ? row.without : [];
+  const seen = new Set([row.fingerprint]);
+  for (const drop of plays) {
+    const kept = plays.filter((p) => p !== drop);
+    const prefix = '移除' + (PLAYS[drop]?.name || drop) + '后';
+    const matches = variants.filter((c) => c?.drop === drop);
+    const v = matches[0];
+    if (matches.length !== 1 || !sameSet(v.plays, kept) || v.from !== row.fingerprint || v.nights !== row.nights
+      || !/^[a-f0-9]{64}$/.test(v.fingerprint) || seen.has(v.fingerprint)) {
+      gaps.push(prefix + '缺同版对照'); continue;
+    }
+    seen.add(v.fingerprint);
+    check(v, experiencesFor(kept, record.checks), prefix, 'without.' + drop + '.');
   }
   return gaps;
 }

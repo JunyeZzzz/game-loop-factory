@@ -49,12 +49,41 @@ export function checkFocus(plan, localProof, blocked = new Set()) {
   return errors;
 }
 
+// Start from the final choices locked in the plan. Walk backwards through
+// declared changes, so a later restoration cannot conceal an intermediate loss.
+// These are structural checks only. A snapshot never proves a player action.
+export function editGaps(record, f) {
+  const gaps = [];
+  const needed = new Set(list(record.checks));
+  const check = (keys, name) => {
+    if (!Array.isArray(keys)) { gaps.push(name + '缺少作品经历对照'); return; }
+    for (const id of needed) if (!keys.includes(id)) gaps.push(name + '丢失已选经历 ' + id);
+  };
+  const changes = list(record.transitions);
+  if (changes.some((t) => !Number.isInteger(t?.edit) || t.edit < 1 || t.edit > list(f.edits).length))
+    gaps.push('取舍未对应实际追改');
+  for (const [i, edit] of [...list(f.edits).entries()].reverse()) {
+    check(edit?.available, '第 ' + (i + 1) + ' 次追改');
+    for (const change of changes.filter((t) => t?.edit === i + 1)) {
+      if (change.by !== 'user' || !text(change.source) || change.request !== edit?.request
+        || !allExperiences().some((e) => e.id === change.id)) {
+        gaps.push('追改取舍缺少本人要求或来源'); continue;
+      }
+      if (change.action === 'add' && needed.has(change.id)) needed.delete(change.id);
+      else if (change.action === 'remove' && !needed.has(change.id)) needed.add(change.id);
+      else gaps.push('追改取舍与保留范围冲突 ' + change.id);
+    }
+  }
+  check(f.available, '首版');
+  return gaps;
+}
+
 // These observations belong to the exact revision in the existing acceptance receipt.
 // The offline fixtures never yield a fresh generation or a player's decision.
 export function factoryGaps(row, record, minimum, loadReport, replayed = new Set()) {
   const f = row?.factory;
   if (!f) return ['缺工厂实测记录'];
-  const gaps = [];
+  const gaps = editGaps(record, f);
   if (replayed.has(f.first)) gaps.push('历史稿不能代替陌生愿望');
   if (f.origin !== 'fresh' || !text(f.wish) || !Number.isFinite(f.playableMs) || f.playableMs <= 0
     || !Number.isSafeInteger(f.calls) || f.calls < 1) gaps.push('缺陌生愿望、请求数或首次可玩耗时');

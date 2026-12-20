@@ -1,21 +1,29 @@
 // SB.6c. Import the saved field work into a fresh local browser. After loading,
 // only player controls change the game. No travel, console commands or seeded progress.
-// node scripts/grove-check.mjs http://127.0.0.1:4600/act/ [shots] [desktop|touch]
+// node scripts/grove-check.mjs http://127.0.0.1:4600/act/ [shots] [desktop|touch] [--orders]
 import { createRequire } from 'node:module';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { parseWork, createWork } from '../platform/src/works.js';
+import { apply } from '../src/act/remake.js';
 import { digest } from './review-receipt.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = new URL(process.argv[2] || 'http://127.0.0.1:4600/act/');
 assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname), '请用本地游戏页面');
-if (process.argv[4]) assert.ok(['desktop', 'touch'].includes(process.argv[4]));
+const orders = process.argv.includes('--orders');
+const deviceArg = process.argv.slice(4).find((arg) => arg !== '--orders');
+if (deviceArg) assert.ok(['desktop', 'touch'].includes(deviceArg));
 const out = process.argv[3];
 if (out) await fs.mkdir(out, { recursive: true });
 const file = parseWork(await fs.readFile(new URL('../docs/data/acceptance/grove-field.glf.json', import.meta.url), 'utf8'));
 assert.ifError(file.why);
+if (orders) {
+  const next = apply(file.base, file.game, [{ op: 'set', of: 'pets', id: file.base, k: 'orders', v: 'field' }]);
+  assert.ifError(next.why);
+  file.game = next.game;
+}
 
 // Approach the front of the chest where both drops land. Use the camera's
 // current heading, releasing the keys or joystick by distance on slow frames.
@@ -63,7 +71,7 @@ async function walkToChest(p, touch) {
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
   for (const device of ['desktop', 'touch']) {
-    if (process.argv[4] && device !== process.argv[4]) continue;
+    if (deviceArg && device !== deviceArg) continue;
     const touch = device === 'touch', viewport = touch ? { width: 390, height: 844 } : { width: 1120, height: 720 };
     const p = await browser.newPage({ viewport, isMobile: touch, hasTouch: touch });
     const errors = [];
@@ -123,7 +131,17 @@ try {
       await snap('welcome');
       await choose('跟随出战');
       await book.waitFor({ state: 'hidden' });
+      if (orders) {
+        await p.waitForFunction(() => window.__act.mods.find((m) => m.id === 'pets').spot()?.name === '铃雪团');
+        await snap('near');
+        await interact();
+        await book.locator('.title').filter({ hasText: '铃雪团' }).waitFor();
+        await choose('留在原地');
+        await book.waitFor({ state: 'hidden' });
+        trace.left = await p.evaluate(() => window.__act.mods.find((m) => m.id === 'pets').readout().roster[0].at);
+      }
       trace.before = await detail();
+      if (orders) assert.match(trace.before, /原地等候/);
       assert.match(trace.before, /生命 22\/22.*经验 0\/4/);
       assert.match(trace.before, /当前伤害 2 .*1\.1 秒一次/);
       await snap('profile');
@@ -137,6 +155,14 @@ try {
 
       await walkToChest(p, touch);
       await p.waitForFunction(() => window.__act.mods.find((m) => m.id === 'things').readout().near?.id === 'trail-kit');
+      if (orders) {
+        const pet = await p.evaluate(() => window.__act.mods.find((m) => m.id === 'pets').readout().roster[0]);
+        assert.ok(pet.waiting && !pet.post);
+        const pos = (await state()).pos;
+        trace.drift = Math.hypot(pet.at[0] - trace.left[0], pet.at[2] - trace.left[2]);
+        trace.separation = Math.hypot(pet.at[0] - pos[0], pet.at[2] - pos[2]);
+        assert.ok(trace.drift < 1 && trace.separation > 3);
+      }
       await snap('kit');
       await interact();
       await p.waitForFunction(() => window.__act.world.bag.count('tea') && window.__act.world.bag.count('bell-charm'));
@@ -160,12 +186,20 @@ try {
       assert.deepEqual(trace.worn.opened, ['trail-kit']);
       assert.equal(trace.worn.team[0].training, 1);
 
+      if (orders) {
+        assert.equal(await detail(), trace.after);
+        await choose('召回跟随');
+        await book.waitFor({ state: 'hidden' });
+        trace.recalled = await detail();
+        assert.match(trace.recalled, /跟随.*生命 26\/26/);
+        await tap(book.locator('button.skip'));
+      }
       await p.reload();
       await ready();
       trace.reopened = await state();
       for (const k of ['team', 'seen', 'equip', 'gold', 'run', 'stamina', 'tea', 'opened'])
         assert.deepEqual(trace.reopened[k], trace.worn[k], k);
-      assert.equal(await detail(), trace.after);
+      assert.equal(await detail(), trace.recalled ?? trace.after);
       await snap('reopen');
       assert.deepEqual(errors, []);
       if (out) await fs.writeFile(path.join(out, device + '.json'), JSON.stringify(trace, null, 2) + '\n');

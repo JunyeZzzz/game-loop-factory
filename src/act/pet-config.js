@@ -12,6 +12,10 @@ const wild = (ctx) => Object.entries(ctx.levels).flatMap(([lv, s]) =>
   }));
 const yesNo = [{ id: 'yes', name: '睡着', value: true }, { id: 'no', name: '清醒', value: false }];
 export const TRAIL = [
+  { k: 'orders', name: '伙伴指挥', type: 'choice', options: [
+    { id: 'basic', name: '原有跟随与攻击' }, { id: 'menu', name: '伙伴页可留在原地、召回' },
+    { id: 'field', name: '走近也能当面下令，可留在原地、召回' },
+  ], get: (e) => e.now?.orders ?? 'basic' },
   { k: 'tracking', name: '野外线索', type: 'choice', options: [
     { id: 'exact', name: '给出精确位置，可直接指挥' }, { id: 'habitat', name: '只给栖息地方向，靠近并看见才显示位置' },
   ], get: (e) => e.now?.tracking ?? 'exact' },

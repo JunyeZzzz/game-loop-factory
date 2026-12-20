@@ -45,24 +45,42 @@ export const BASES = {
 
 export const PLAYS = {
   pets: {
+    // Keep ordinary catching (e.g. bounties) when removing companions.
+    detach: { parts: ['pets'], fields: [], progression: ['pets'] },
     id: 'pets', name: '捉宠养成', alongside: true, breakdown: 'pet',
     experiences: [
       { id: 'explore', when: 'field', name: '探索', parts: ['build', 'view', 'moves', 'pets'],
         first: ['terrain', 'partners'], edit: ['field', 'wild', 'species'],
         design: '寻踪时让沿途发现能改变去向，只写场上真实存在的事物', ask: '暂时不追目标，沿路还有什么让你想停下或绕过去？' },
+      { id: 'approach', when: 'field', name: '初遇反应', parts: ['pets', 'behave', 'catch'],
+        first: ['partners'], edit: ['wild'],
+        design: '单独核对出生点能否直接捉到第一只，想追逐时让它实际察觉、逃跑或还击；速战可以直接收服',
+        ask: '第一只在你靠近时做了什么？你有机会决定怎么接近它吗？' },
       { id: 'capture', when: 'awake', name: '收服', parts: ['fight', 'behave', 'pets'],
         first: ['partners'], edit: ['foe', 'wild'],
         design: '考虑失手后重新接近要做什么，速战可省略追逐', ask: '第一次放走它，第二次靠近时需要改变做法吗？' },
-      { id: 'inventory', when: 'field', name: '随身物品', parts: ['gear', 'goods', 'ui'],
+      { id: 'inventory', when: 'carrying', name: '随身物品', parts: ['gear', 'goods', 'ui'],
         first: [], edit: [],
         design: '区分近身交互与随时管理，无法提供的背包功能如实说明', ask: '离开目标后，从哪里查看、使用身上的东西？' },
       { id: 'profile', name: '查看伙伴', parts: ['pets', 'ui'],
         first: ['partners'], edit: ['species'],
         design: '入队后能重新查看个体状态，不能靠改数值改变界面布局', ask: '关掉入队提示，再找到它。能一眼看清状态、比较同伴吗？画面吸引你吗？' },
+      { id: 'petContact', when: 'nearPet', name: '当面下令', parts: ['pets', 'ui'],
+        first: ['pets'], edit: ['pets'],
+        design: '选当面指挥时用 pets.orders=field，走近看得见的伙伴，对眼前这只下令，离开仍可从队伍查看',
+        ask: '走近时知道能对哪只伙伴做什么吗？旁边还有东西时能操作吗？' },
+      { id: 'waitHere', when: 'canWait', name: '等候与召回', parts: ['pets', 'behave'],
+        first: ['pets'], edit: ['pets'],
+        design: 'field 和 menu 都能原地等候并召回，不需要守点。只用原来的跟随攻击可选 basic',
+        ask: '让它留下再走远，回来的是同一只吗？加上塔防以后还能在普通地方等你吗？' },
+      { id: 'petFight', when: 'opponent', name: '伙伴参战', parts: ['pets', 'fight'],
+        first: ['partners'], edit: ['species'],
+        design: '需要伙伴互斗时，让可指挥的同伴有机会真正命中另一只野生伙伴',
+        ask: '带哪一只、用哪招，改变了你对付下一只的做法吗？' },
       { id: 'training', name: '培养', parts: ['pets', 'ui'],
         first: ['pets', 'startGold'], edit: ['pets'],
         design: '说明花钱培养与只带它出战会怎样影响后续选择', ask: '下次你想主动培养哪一只？为此愿意放弃什么？' },
-      { id: 'together', when: 'combined', name: '伙伴与守夜', parts: ['pets', 'line'],
+      { id: 'together', when: 'combined', with: 'td', name: '伙伴与守夜', parts: ['pets', 'line'],
         first: ['partners', 'posts', 'tower'], edit: ['line', 'wild'],
         design: '合玩时考虑带或不带伙伴怎样改变布防', ask: '带伙伴回来以后，你会改动哪处布防？' },
     ],
@@ -84,6 +102,8 @@ export const PLAYS = {
     },
   },
   td: {
+    detach: { parts: ['line', 'waves'], fields: ['grow', 'harder'],
+      progression: ['harder', 'upgrades', 'hero', 'boons', 'tree', 'combo', 'streak', 'early', 'next'] },
     id: 'td', name: '塔防', breakdown: 'td',
     experiences: [
       { id: 'defence', name: '布防', parts: ['line', 'waves', 'modes'],
@@ -146,6 +166,8 @@ export function checkPlay(p, { modes = [], mods = [] } = {}) {
         || ids.has(e.id) || (e.when && !Object.hasOwn(SITUATION, e.when))) bad.push(n + '：经历需有独立编号、适用情形、设计和试玩问题');
       if (!e?.parts?.length || ['parts', 'first', 'edit'].some((k) => !Array.isArray(e[k]) || e[k].some((x) => typeof x !== 'string' || !x)))
         bad.push(n + '：需说明每段经历的部件、首版字段和修改能力');
+      if (e?.when === 'combined' && (!e.with || !Object.hasOwn(PLAYS, e.with) || e.with === p.id))
+        bad.push(n + '：组合经历要声明另一种玩法');
       ids.add(e?.id);
     }
   }
@@ -230,14 +252,28 @@ export function checkPlaysOf(ids = [], used = null) {
 }
 
 const SITUATION = {
+  nearPet: (s) => s.pets?.orders === 'field',
+  canWait: (s) => ['field', 'menu'].includes(s.pets?.orders),
+  opponent: (s) => s.pieces?.filter((p) => p.pet).length > 1 && s.pieces.some((p) => p.pet && !p.resting),
+  // A change of directions must not drop a real backpack from the audit.
+  carrying: (s) => !!s.items?.length || s.pets?.tracking === 'habitat',
   field: (s) => s.pets?.tracking === 'habitat',
   awake: (s) => s.pieces?.some((p) => p.pet && !p.resting),
-  combined: (s) => s.plays?.includes('td') && s.plays?.includes('pets'),
+  combined: (s, e) => s.plays?.includes(e.with),
   series: (s) => s.grow?.next || (s.harder && (!s.progression || s.progression.includes('harder'))),
 };
 
 export function experiencesOf(play, spec) {
-  return play.experiences.filter((e) => !spec || !e.when || SITUATION[e.when](spec));
+  return play.experiences.filter((e) => !spec || ((!e.when || SITUATION[e.when](spec, e))
+    && !e.parts.some((part) => spec.parts?.[part] === false)));
+}
+
+// Use the declared owners, never the generated map, to decide what must
+// survive. Only the interaction between two plays leaves with either owner.
+export function experiencesFor(plays, selected) {
+  const wanted = selected && new Set(selected);
+  return [...new Set(plays.flatMap((id) => PLAYS[id]?.experiences.filter((e) =>
+    (!wanted || wanted.has(e.id)) && (!e.with || plays.includes(e.with))).map((e) => e.id) || []))];
 }
 
 export const allExperiences = () => Object.values(PLAYS).flatMap((p) => p.experiences);

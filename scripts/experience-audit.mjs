@@ -9,9 +9,10 @@ import R from '@dimforge/rapier3d-compat';
 import { parseWork } from '../platform/src/works.js';
 import { apply } from '../src/act/remake.js';
 import { firstMap } from '../src/act/first-layout.js';
+import { PLAYS, experiencesFor } from '../src/act/plays.js';
 import { withParts } from '../src/act/parts.js';
 import { reviewExperience } from '../src/act/experience.js';
-import { meet, retryEncounter } from '../src/act/first-journey.js';
+import { meet, retryEncounter, fieldVisit } from '../src/act/first-journey.js';
 import { proveNights } from '../src/act/hold.js';
 
 export function recording(id) {
@@ -70,7 +71,21 @@ function stationary(camp, mode, nights) {
 }
 
 const piecesOf = (s, k) => s.pieces.filter((p) => p.kind === k);
-export function auditVersion(row, { nights = 0, expected = row.checks || [] } = {}) {
+// A counterfactual uses the same map and the existing component off switches.
+// No re-generation, new enemies, compensation money or edits to the source.
+export function withoutPlay(camp, drop) {
+  const cut = PLAYS[drop]?.detach;
+  if (!camp.plays?.includes(drop) || !cut) throw new Error('未声明移除方式 ' + drop);
+  const plays = camp.plays.filter((id) => id !== drop);
+  if (!plays.length) throw new Error('至少保留一种玩法');
+  const off = Object.fromEntries(cut.parts.filter((id) => !plays.some((p) => PLAYS[p].mods.includes(id))).map((id) => [id, false]));
+  const out = { ...withParts(camp, off), plays };
+  for (const key of cut.fields) delete out[key];
+  if (out.progression) out.progression = out.progression.filter((id) => !cut.progression.includes(id));
+  return out;
+}
+
+export function auditVersion(row, { nights = 0, expected = row.checks || [], isolate = false } = {}) {
   const { game, fingerprint = digest(game), version, before, build } = row;
   const camp = withParts(game.camp);
   const evidence = {};
@@ -78,6 +93,9 @@ export function auditVersion(row, { nights = 0, expected = row.checks || [] } = 
   if (camp.plays?.includes('pets')) {
     try {
       evidence.journey = retryEncounter(R, camp);
+      if (expected.some((k) => ['approach', 'petContact', 'waitHere', 'petFight'].includes(k))) {
+        evidence.visit = fieldVisit(R, camp);
+      }
       if (!evidence.journey?.caught) limits.push('按已知位置的路线未收下伙伴。');
     } catch (e) { limits.push('野外试跑未完成，' + e.message); }
   }
@@ -99,7 +117,18 @@ export function auditVersion(row, { nights = 0, expected = row.checks || [] } = 
   // The same map with a new display name or description is still the same design.
   const { name, title, about, theme, ...rules } = game.camp;
   const design = digest({ camp: rules, dungeons: game.dungeons });
-  return { title: row.name || camp.title, build, version, fingerprint, design, nights, expected, review, limits, evidence };
+  const plays = camp.plays || [];
+  const out = { title: row.name || camp.title, build, version, fingerprint, design, plays, nights, expected, review, limits, evidence };
+  if (isolate) {
+    if (plays.length < 2) throw new Error('移除对照需要多种玩法');
+    out.without = plays.map((drop) => {
+      const reduced = withoutPlay(camp, drop);
+      const keep = experiencesFor(reduced.plays, expected);
+      const control = auditVersion({ game: { ...game, camp: reduced } }, { nights, expected: keep });
+      return { drop, from: fingerprint, ...control };
+    });
+  }
+  return out;
 }
 
 const labels = { gap: '缺口', risk: '风险', unknown: '待测', observed: '事实' };
@@ -128,6 +157,9 @@ export function factoryRecord(manifest, reopened) {
   };
   let game = read(first);
   const original = digest(game);
+  // Recompute each snapshot, including changes disabled by a part switch.
+  const available = (g) => reviewExperience(withParts(g.camp)).items.filter((e) => e.status !== 'gap').map((e) => e.id);
+  const initial = available(game);
   const steps = edits.map(({ file, request, actual, preserved, unintended }) => {
     const next = read(file);
     const changed = [];
@@ -143,13 +175,13 @@ export function factoryRecord(manifest, reopened) {
       } else changed.push(field);
     }
     compare(game, next, '');
-    const step = { request, actual, preserved, unintended, changed, before: digest(game), after: digest(next) };
+    const step = { request, actual, preserved, unintended, changed, available: available(next), before: digest(game), after: digest(next) };
     game = next;
     return step;
   });
   if (digest(game) !== digest(reopened.game)) throw new Error('重开后的作品和最后一次追改不同');
   const { work, version, report, check, observed } = reuse || {};
-  return { origin, wish, calls, playableMs, interventions, first: original, edits: steps, reopened: digest(reopened.game),
+  return { origin, wish, calls, playableMs, interventions, first: original, available: initial, edits: steps, reopened: digest(reopened.game),
     promises: promises.map(({ want, actual, result }) => ({ want, actual, result })),
     reuse: { work, version, report, check, observed } };
 }
@@ -157,10 +189,10 @@ export function factoryRecord(manifest, reopened) {
 async function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     fixture: { type: 'string' }, version: { type: 'string' }, nights: { type: 'string', default: '0' },
-    expect: { type: 'string' }, factory: { type: 'string' }, save: { type: 'string' }, help: { type: 'boolean' },
+    isolate: { type: 'boolean' }, expect: { type: 'string' }, factory: { type: 'string' }, save: { type: 'string' }, help: { type: 'boolean' },
   } });
   if (values.help) {
-    console.log('node scripts/experience-audit.mjs [作品.glf.json | --fixture field|arena|hills] [--version 0|1|2] [--nights 0..10] [--expect explore,inventory] [--factory 创作记录.json] [--save 新文件.json]\n默认重放 field 三版。不联网。夜数为零时只核对作品和野外经历。');
+    console.log('node scripts/experience-audit.mjs [作品.glf.json | --fixture field|arena|hills] [--version 0|1|2] [--nights 0..10] [--expect explore,inventory] [--isolate] [--factory 创作记录.json] [--save 新文件.json]\n默认重放 field 三版。不联网。夜数为零时只核对作品和野外经历。');
     return;
   }
   const nights = Number(values.nights);
@@ -180,15 +212,16 @@ async function main() {
   await R.init();
   const results = []; const runtime = runtimeId();
   for (const row of rows) {
-    const result = auditVersion(row, { nights, expected });
+    const result = auditVersion(row, { nights, expected, isolate: values.isolate });
     if (values.factory) result.factory = factoryRecord(values.factory, row);
     const r = receipt(runtime, result);
     results.push(r);
     console.log(formatAudit(r));
+    for (const control of r.without || []) console.log('移除' + PLAYS[control.drop].name + '以后\n' + formatAudit(control));
   }
   if (values.save) fs.writeFileSync(values.save, JSON.stringify({ nights, expected, results }, null, 2) + '\n', { flag: 'wx' });
-  if (results.some((r) => r.limits.length || (values.expect && r.review.items.some((e) =>
-    expected.includes(e.id) && ['gap', 'unknown'].includes(e.status))))) process.exitCode = 2;
+  if (results.flatMap((r) => [r, ...(r.without || [])]).some((r) => r.limits.length || (values.expect && r.review.items.some((e) =>
+    r.expected.includes(e.id) && ['gap', 'unknown'].includes(e.status))))) process.exitCode = 2;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

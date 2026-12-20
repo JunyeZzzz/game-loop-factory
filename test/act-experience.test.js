@@ -29,6 +29,8 @@ test('each selected experience has a scene, responses, a possible omission and a
     const scene = plan.items.find((it) => it.id === acceptance.item).acceptance[acceptance.scenario];
     assert.ok(scene, name);
     assert.deepEqual(new Set(inspect.flatMap((row) => row.checks)), new Set(p.experiences.map((m) => m.id)), name);
+    assert.ok(p.detach.parts.length, p.id);
+    for (const part of p.detach.parts) assert.ok(PARTS.find((x) => x.id === part)?.off, part);
     for (const e of p.experiences) {
       assert.ok(!ids.has(e.id), e.id);
       ids.add(e.id);
@@ -41,7 +43,7 @@ test('each selected experience has a scene, responses, a possible omission and a
       assert.ok(Object.hasOwn(observations, e.id) && typeof observations[e.id] === 'function', e.id);
       assert.ok(playWords(p).includes(e.design), e.id);
       assert.ok(prompt.includes(e.design), '首版未声明 ' + e.id);
-      if (e.when !== 'combined') assert.ok(scene.checks.includes(e.id), '单玩漏验 ' + e.id);
+      if (e.when !== 'combined') assert.ok(scene.checks.includes(e.id) || scene.omit?.some((o) => o.id === e.id), '单玩漏验 ' + e.id);
       else assert.ok(plan.qualification.fusion.some((id) => Object.values(plan.items.find((it) => it.id === id).acceptance)
         .some((r) => r.checks.includes(e.id))), '组合漏验 ' + e.id);
     }
@@ -88,7 +90,8 @@ test('the published windmill, both real edits and the authored controls expose t
     assert.equal(o.seen.length, 1); assert.equal(o.wild.filter((x) => x.marked).length, 3);
     assert.ok(o.wild.every((x) => x.travelled < 0.1));
     assert.ok(o.wild[0].metres < o.reach && o.wild[0].asleep);
-    assert.ok(p.first.includes('霜菇') && p.details.title.includes('冷雾'));
+    assert.ok(p.first.includes('霜菇') && p.details.title.includes('霜菇'));
+    assert.match(p.details.about, /冷雾.*当前伤害/);
     assert.equal(p.atSpawn, 1); assert.ok(p.focus && p.hit && p.dazedAt && p.joined);
     assert.ok(p.seconds < 5 && p.roster.length === 2);
   }

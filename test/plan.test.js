@@ -23,7 +23,7 @@ test('a fresh observation can clear a check. Missing data, a different build or 
     const row = receipt(r.runtime, { ...data, review: { items: [{ ...item, status }] } });
     const extra = { version: row.revision };
     assert.ok(gaps(row, extra).length);
-    extra.feedback = [{ addressed: { explore: '愿意保留这条短路线。' } }];
+    extra.feedback = [{ by: 'user', work: r.title, version: row.revision, addressed: { explore: '愿意保留这条短路线。' } }];
     assert.equal(gaps(row, extra).length === 0, status === 'risk');
   }
 });

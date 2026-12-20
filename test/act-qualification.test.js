@@ -146,7 +146,12 @@ test('the historical failure remains reproducible from night rows, not a manuall
   assert.equal(verifyReceipt(results, record).row, r);
   assert.equal(r.fingerprint, current.fingerprint);
   assert.equal(r.version, 2);
-  assert.deepEqual(reviewExperience(s, r.evidence, { expected: current.checks, before: current.before }), r.review);
+  // Compare every archived observation. Additional probes must be reported
+  // as unknown on this old run, never reconstructed as successful.
+  const fresh = reviewExperience(s, r.evidence, { expected: current.checks, before: current.before });
+  const added = new Set(['approach', 'petFight']);
+  assert.deepEqual({ ...fresh, items: fresh.items.filter((e) => !added.has(e.id)) }, r.review);
+  for (const id of added) assert.equal(get(fresh, id).status, 'unknown');
   const { towers, baseline, trained } = r.evidence;
   assert.deepEqual(towers.map((x) => x.guard === s.line.guard.hp), [true, true, true, true, true, true, false, false, false]);
   assert.equal(towers.at(-1).held, false);

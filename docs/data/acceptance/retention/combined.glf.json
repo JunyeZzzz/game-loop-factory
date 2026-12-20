@@ -1,0 +1,1465 @@
+{
+  "format": "glf-work",
+  "v": 1,
+  "name": "赤岩暮钟",
+  "base": "original",
+  "build": "SU.36",
+  "game": {
+    "camp": {
+      "name": "original",
+      "title": "赤岩暮钟",
+      "camp": true,
+      "chat": "model",
+      "keep": true,
+      "plays": [
+        "td",
+        "pets"
+      ],
+      "modes": {
+        "start": "body"
+      },
+      "about": "在暮钟旁捉电栗，沿路布防，守住暮钟。",
+      "spawn": [
+        4.95,
+        0,
+        -4.24
+      ],
+      "spawnGround": true,
+      "spawnYaw": 0,
+      "killY": -20,
+      "views": {
+        "start": {
+          "at": [
+            4.95,
+            0,
+            -4.24
+          ],
+          "name": "暮钟旁",
+          "yaw": 0,
+          "ground": true
+        }
+      },
+      "theme": {
+        "sky": "#f7ad84",
+        "tint": "#ffe9c8",
+        "colors": {
+          "grass": "#ce7851",
+          "sand": "#ce7851",
+          "rock": "#8c4645",
+          "path": "#ffca78"
+        }
+      },
+      "start": {
+        "gold": 90,
+        "equip": {
+          "weapon": "knife"
+        }
+      },
+      "items": [
+        {
+          "id": "knife",
+          "name": "行路刀",
+          "kind": "gear",
+          "slot": "weapon",
+          "value": 9,
+          "fight": {
+            "weapon": "blade"
+          },
+          "text": "在野外用的随身短刀。"
+        },
+        {
+          "id": "bell-charm",
+          "name": "踏风铃",
+          "kind": "gear",
+          "slot": "charm",
+          "value": 8,
+          "move": {
+            "run": "+1"
+          },
+          "fight": {
+            "staminaMax": "+12"
+          },
+          "text": "戴上后跑得更快，体力上限增加 12。"
+        },
+        {
+          "id": "tea",
+          "name": "暖身茶",
+          "kind": "consumable",
+          "value": 3,
+          "stack": 6,
+          "use": [
+            {
+              "heal": 4
+            }
+          ],
+          "text": "受伤时喝一碗，恢复 4 点生命。"
+        }
+      ],
+      "bodies": {
+        "kind1": {
+          "name": "电栗",
+          "move": "roll",
+          "frame": "made",
+          "parts": [
+            {
+              "shape": "ball",
+              "size": [
+                0.88
+              ],
+              "at": [
+                0,
+                0.53,
+                0
+              ],
+              "color": "#ffba1a"
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.67
+              ],
+              "at": [
+                0,
+                0.48,
+                0.21
+              ],
+              "color": "#ffedd0"
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.135
+              ],
+              "at": [
+                -0.146,
+                0.53,
+                0.513
+              ],
+              "color": "#202032"
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.052
+              ],
+              "at": [
+                -0.132,
+                0.556,
+                0.565
+              ],
+              "color": "#fffdf1"
+            },
+            {
+              "shape": "cone",
+              "size": [
+                0.28,
+                0.46
+              ],
+              "at": [
+                -0.24,
+                0.96,
+                0
+              ],
+              "color": "#47f6ff",
+              "turn": [
+                0,
+                0,
+                26
+              ]
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.33
+              ],
+              "at": [
+                -0.39,
+                0.54,
+                0
+              ],
+              "color": "#47f6ff"
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.135
+              ],
+              "at": [
+                0.146,
+                0.53,
+                0.513
+              ],
+              "color": "#202032"
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.052
+              ],
+              "at": [
+                0.132,
+                0.556,
+                0.565
+              ],
+              "color": "#fffdf1"
+            },
+            {
+              "shape": "cone",
+              "size": [
+                0.28,
+                0.46
+              ],
+              "at": [
+                0.24,
+                0.96,
+                0
+              ],
+              "color": "#47f6ff",
+              "turn": [
+                0,
+                0,
+                -26
+              ]
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.33
+              ],
+              "at": [
+                0.39,
+                0.54,
+                0
+              ],
+              "color": "#47f6ff"
+            }
+          ],
+          "collider": {
+            "radius": 0.4,
+            "height": 1.15,
+            "crouch": 1.1
+          }
+        },
+        "kind2": {
+          "name": "熔羽",
+          "move": "fly",
+          "frame": "made",
+          "hover": 0.52,
+          "parts": [
+            {
+              "shape": "cone",
+              "size": [
+                0.88,
+                0.78
+              ],
+              "at": [
+                0,
+                0.53,
+                0
+              ],
+              "color": "#f94d38"
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.67
+              ],
+              "at": [
+                0,
+                0.48,
+                0.21
+              ],
+              "color": "#ffedd0"
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.135
+              ],
+              "at": [
+                -0.146,
+                0.53,
+                0.513
+              ],
+              "color": "#202032"
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.052
+              ],
+              "at": [
+                -0.132,
+                0.556,
+                0.565
+              ],
+              "color": "#fffdf1"
+            },
+            {
+              "shape": "box",
+              "size": [
+                0.82,
+                0.13,
+                0.52
+              ],
+              "at": [
+                -0.31,
+                0.56,
+                0
+              ],
+              "color": "#ffe98a",
+              "role": "wing",
+              "off": [
+                -0.35,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "cone",
+              "size": [
+                0.31,
+                0.78
+              ],
+              "at": [
+                -0.17,
+                0.57,
+                -0.5
+              ],
+              "color": "#f94d38",
+              "turn": [
+                -102,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.135
+              ],
+              "at": [
+                0.146,
+                0.53,
+                0.513
+              ],
+              "color": "#202032"
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.052
+              ],
+              "at": [
+                0.132,
+                0.556,
+                0.565
+              ],
+              "color": "#fffdf1"
+            },
+            {
+              "shape": "box",
+              "size": [
+                0.82,
+                0.13,
+                0.52
+              ],
+              "at": [
+                0.31,
+                0.56,
+                0
+              ],
+              "color": "#ffe98a",
+              "role": "wing",
+              "off": [
+                0.35,
+                0,
+                0
+              ]
+            },
+            {
+              "shape": "cone",
+              "size": [
+                0.31,
+                0.78
+              ],
+              "at": [
+                0.17,
+                0.57,
+                -0.5
+              ],
+              "color": "#f94d38",
+              "turn": [
+                -102,
+                0,
+                0
+              ]
+            }
+          ],
+          "collider": {
+            "radius": 0.4,
+            "height": 1.15,
+            "crouch": 1.1
+          }
+        },
+        "kind3": {
+          "name": "矿甲虫",
+          "move": "scuttle",
+          "frame": "made",
+          "parts": [
+            {
+              "shape": "box",
+              "size": [
+                0.88,
+                0.78,
+                0.88
+              ],
+              "at": [
+                0,
+                0.53,
+                0
+              ],
+              "color": "#544368"
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.67
+              ],
+              "at": [
+                0,
+                0.48,
+                0.21
+              ],
+              "color": "#ffedd0"
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.135
+              ],
+              "at": [
+                -0.146,
+                0.53,
+                0.513
+              ],
+              "color": "#202032"
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.052
+              ],
+              "at": [
+                -0.132,
+                0.556,
+                0.565
+              ],
+              "color": "#fffdf1"
+            },
+            {
+              "shape": "box",
+              "size": [
+                0.14,
+                0.55,
+                0.14
+              ],
+              "at": [
+                -0.49,
+                0.26,
+                -0.32
+              ],
+              "color": "#cb85ff",
+              "role": "leg",
+              "turn": [
+                0,
+                0,
+                -22
+              ]
+            },
+            {
+              "shape": "box",
+              "size": [
+                0.14,
+                0.55,
+                0.14
+              ],
+              "at": [
+                -0.49,
+                0.26,
+                0
+              ],
+              "color": "#cb85ff",
+              "role": "leg",
+              "turn": [
+                0,
+                0,
+                -22
+              ]
+            },
+            {
+              "shape": "box",
+              "size": [
+                0.14,
+                0.55,
+                0.14
+              ],
+              "at": [
+                -0.49,
+                0.26,
+                0.32
+              ],
+              "color": "#cb85ff",
+              "role": "leg",
+              "turn": [
+                0,
+                0,
+                -22
+              ]
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.135
+              ],
+              "at": [
+                0.146,
+                0.53,
+                0.513
+              ],
+              "color": "#202032"
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.052
+              ],
+              "at": [
+                0.132,
+                0.556,
+                0.565
+              ],
+              "color": "#fffdf1"
+            },
+            {
+              "shape": "box",
+              "size": [
+                0.14,
+                0.55,
+                0.14
+              ],
+              "at": [
+                0.49,
+                0.26,
+                -0.32
+              ],
+              "color": "#cb85ff",
+              "role": "leg",
+              "turn": [
+                0,
+                0,
+                22
+              ]
+            },
+            {
+              "shape": "box",
+              "size": [
+                0.14,
+                0.55,
+                0.14
+              ],
+              "at": [
+                0.49,
+                0.26,
+                0
+              ],
+              "color": "#cb85ff",
+              "role": "leg",
+              "turn": [
+                0,
+                0,
+                22
+              ]
+            },
+            {
+              "shape": "box",
+              "size": [
+                0.14,
+                0.55,
+                0.14
+              ],
+              "at": [
+                0.49,
+                0.26,
+                0.32
+              ],
+              "color": "#cb85ff",
+              "role": "leg",
+              "turn": [
+                0,
+                0,
+                22
+              ]
+            }
+          ],
+          "collider": {
+            "radius": 0.4,
+            "height": 1.15,
+            "crouch": 1.1
+          }
+        }
+      },
+      "foeKinds": {
+        "kind1": {
+          "name": "电栗",
+          "base": "dog",
+          "body": "kind1",
+          "hp": 4,
+          "notice": 3,
+          "speed": 4,
+          "gnaw": 2,
+          "worth": 5,
+          "plate": 0,
+          "dazed": 9,
+          "flies": false,
+          "look": {
+            "color": "#ffba1a"
+          }
+        },
+        "kind2": {
+          "name": "熔羽",
+          "base": "dog",
+          "body": "kind2",
+          "hp": 3,
+          "notice": 3,
+          "speed": 4,
+          "gnaw": 2,
+          "worth": 6,
+          "plate": 0,
+          "dazed": 9,
+          "flies": true,
+          "look": {
+            "color": "#f94d38"
+          }
+        },
+        "kind3": {
+          "name": "矿甲虫",
+          "base": "dog",
+          "body": "kind3",
+          "hp": 5,
+          "notice": 3,
+          "speed": 4,
+          "gnaw": 2,
+          "worth": 7,
+          "plate": 0.4,
+          "dazed": 9,
+          "flies": false,
+          "look": {
+            "color": "#544368"
+          }
+        }
+      },
+      "pets": {
+        "tracking": "habitat",
+        "welcome": "choose",
+        "cost": 25,
+        "gift": 10,
+        "xpStep": 4,
+        "power": 0.25,
+        "advantage": 2,
+        "rest": 8,
+        "orders": "field",
+        "kinds": {
+          "kind1": {
+            "home": "暮钟旁",
+            "element": "雷",
+            "hp": 27,
+            "speed": 6,
+            "skills": [
+              {
+                "name": "小电弧",
+                "dmg": 2,
+                "every": 0.7,
+                "r": 9,
+                "color": "#ffe430",
+                "id": "move1",
+                "beats": "铁"
+              },
+              {
+                "name": "跳电",
+                "cost": 30,
+                "dmg": 4,
+                "every": 0.8,
+                "r": 12,
+                "color": "#33ffff",
+                "pierce": true,
+                "id": "move2",
+                "beats": "铁",
+                "splash": 6
+              }
+            ]
+          },
+          "kind2": {
+            "home": "北边两根石柱之间",
+            "element": "火",
+            "hp": 22,
+            "speed": 7,
+            "skills": [
+              {
+                "name": "烛星",
+                "dmg": 2,
+                "every": 1,
+                "r": 8,
+                "color": "#ff722d",
+                "id": "move1",
+                "beats": "雷"
+              },
+              {
+                "name": "余烬",
+                "cost": 26,
+                "dmg": 3,
+                "every": 0.7,
+                "r": 10,
+                "color": "#ff5736",
+                "id": "move2",
+                "splash": 4,
+                "slow": {
+                  "by": 0.5,
+                  "secs": 2
+                }
+              }
+            ]
+          },
+          "kind3": {
+            "home": "东边山脚",
+            "element": "铁",
+            "hp": 32,
+            "speed": 4,
+            "skills": [
+              {
+                "name": "矿针",
+                "dmg": 1,
+                "every": 1.2,
+                "r": 6,
+                "color": "#c26fff",
+                "id": "move1",
+                "beats": "火"
+              },
+              {
+                "name": "裂地",
+                "cost": 35,
+                "dmg": 6,
+                "every": 1,
+                "r": 9,
+                "color": "#dc99ff",
+                "id": "move2",
+                "splash": 3
+              }
+            ]
+          }
+        }
+      },
+      "pieces": [
+        {
+          "kind": "terrain",
+          "id": "field",
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "size": [
+            48,
+            44
+          ],
+          "cell": 1,
+          "base": 0,
+          "features": [
+            {
+              "at": [
+                -8,
+                2
+              ],
+              "size": [
+                10,
+                8
+              ],
+              "h": 4,
+              "type": "plateau",
+              "edge": 3
+            },
+            {
+              "at": [
+                -5,
+                15
+              ],
+              "size": [
+                6,
+                9
+              ],
+              "h": 5,
+              "type": "plateau",
+              "edge": 3
+            },
+            {
+              "at": [
+                11,
+                16
+              ],
+              "size": [
+                5,
+                8
+              ],
+              "h": 6,
+              "type": "plateau",
+              "edge": 3
+            },
+            {
+              "at": [
+                -18,
+                -11
+              ],
+              "size": [
+                8,
+                12
+              ],
+              "h": 4,
+              "type": "plateau",
+              "edge": 3
+            },
+            {
+              "at": [
+                19,
+                3
+              ],
+              "size": [
+                6,
+                14
+              ],
+              "h": 5,
+              "type": "plateau",
+              "edge": 3
+            },
+            {
+              "at": [
+                0,
+                -18
+              ],
+              "size": [
+                16,
+                6
+              ],
+              "h": 3,
+              "type": "plateau",
+              "edge": 3
+            },
+            {
+              "type": "road",
+              "from": [
+                -15,
+                10
+              ],
+              "to": [
+                -1,
+                10
+              ],
+              "w": 3.6,
+              "edge": 1.5
+            },
+            {
+              "type": "road",
+              "from": [
+                -1,
+                10
+              ],
+              "to": [
+                1,
+                -4
+              ],
+              "w": 3.6,
+              "edge": 1.5
+            },
+            {
+              "type": "road",
+              "from": [
+                1,
+                -4
+              ],
+              "to": [
+                10,
+                -9
+              ],
+              "w": 3.6,
+              "edge": 1.5
+            },
+            {
+              "type": "road",
+              "from": [
+                -13,
+                -16
+              ],
+              "to": [
+                -6,
+                -8
+              ],
+              "w": 3.6,
+              "edge": 1.5
+            },
+            {
+              "type": "road",
+              "from": [
+                -6,
+                -8
+              ],
+              "to": [
+                10,
+                -9
+              ],
+              "w": 3.6,
+              "edge": 1.5
+            }
+          ]
+        },
+        {
+          "kind": "spawner",
+          "id": "gate-road1",
+          "name": "燕尾弯",
+          "lane": "road1",
+          "at": [
+            -15,
+            0,
+            10
+          ],
+          "ground": true
+        },
+        {
+          "kind": "spawner",
+          "id": "gate-road2",
+          "name": "落日坡",
+          "lane": "road2",
+          "at": [
+            -13,
+            0,
+            -16
+          ],
+          "ground": true
+        },
+        {
+          "kind": "post",
+          "id": "post1",
+          "name": "钟前",
+          "at": [
+            4,
+            0,
+            -7
+          ],
+          "ground": true
+        },
+        {
+          "kind": "post",
+          "id": "post2",
+          "name": "分水岭",
+          "at": [
+            -1,
+            0,
+            -6
+          ],
+          "ground": true
+        },
+        {
+          "kind": "post",
+          "id": "post3",
+          "name": "红石哨",
+          "at": [
+            4,
+            0,
+            5
+          ],
+          "ground": true
+        },
+        {
+          "kind": "post",
+          "id": "post4",
+          "name": "斜坡",
+          "at": [
+            -6,
+            0,
+            -10
+          ],
+          "ground": true
+        },
+        {
+          "kind": "foe",
+          "id": "wild-kind1",
+          "type": "kind1",
+          "at": [
+            6,
+            0,
+            -3
+          ],
+          "ground": true,
+          "pet": true,
+          "resting": true,
+          "yaw": 180
+        },
+        {
+          "kind": "foe",
+          "id": "wild-kind2",
+          "type": "kind2",
+          "at": [
+            4,
+            0,
+            16
+          ],
+          "ground": true,
+          "pet": true,
+          "resting": false,
+          "yaw": 180
+        },
+        {
+          "kind": "foe",
+          "id": "wild-kind3",
+          "type": "kind3",
+          "at": [
+            -15,
+            0,
+            -4
+          ],
+          "ground": true,
+          "pet": true,
+          "resting": false,
+          "yaw": 180
+        },
+        {
+          "kind": "chest",
+          "id": "trail-kit",
+          "at": [
+            -2.8,
+            0,
+            -4.5
+          ],
+          "ground": true,
+          "name": "行装箱",
+          "yaw": 150,
+          "restock": "never",
+          "drops": [
+            {
+              "item": "bell-charm"
+            },
+            {
+              "item": "tea"
+            }
+          ]
+        }
+      ],
+      "line": {
+        "guard": {
+          "name": "暮钟",
+          "at": [
+            10,
+            -9
+          ],
+          "hp": 46,
+          "r": 2.2,
+          "parts": [
+            {
+              "shape": "cyl",
+              "size": [
+                2.9,
+                0.4
+              ],
+              "at": [
+                0,
+                0.2,
+                0
+              ],
+              "color": "#615360"
+            },
+            {
+              "shape": "cyl",
+              "size": [
+                2.35,
+                0.34
+              ],
+              "at": [
+                0,
+                0.56,
+                0
+              ],
+              "color": "#ffa741"
+            },
+            {
+              "shape": "cone",
+              "size": [
+                2.15,
+                2.15
+              ],
+              "at": [
+                0,
+                1.8,
+                0
+              ],
+              "color": "#ffa741"
+            },
+            {
+              "shape": "ball",
+              "size": [
+                0.7
+              ],
+              "at": [
+                0,
+                3,
+                0
+              ],
+              "color": "#fff2a8",
+              "role": "flame"
+            },
+            {
+              "shape": "box",
+              "size": [
+                0.29,
+                3.5,
+                0.4
+              ],
+              "at": [
+                -1.32,
+                1.75,
+                0
+              ],
+              "color": "#654041"
+            },
+            {
+              "shape": "box",
+              "size": [
+                0.29,
+                3.5,
+                0.4
+              ],
+              "at": [
+                1.32,
+                1.75,
+                0
+              ],
+              "color": "#654041"
+            },
+            {
+              "shape": "box",
+              "size": [
+                3.42,
+                0.34,
+                0.6
+              ],
+              "at": [
+                0,
+                3.55,
+                0
+              ],
+              "color": "#ffa741"
+            }
+          ]
+        },
+        "lanes": [
+          {
+            "id": "road1",
+            "name": "燕尾弯",
+            "path": [
+              [
+                -15,
+                10
+              ],
+              [
+                -1,
+                10
+              ],
+              [
+                1,
+                -4
+              ],
+              [
+                10,
+                -9
+              ]
+            ]
+          },
+          {
+            "id": "road2",
+            "name": "落日坡",
+            "path": [
+              [
+                -13,
+                -16
+              ],
+              [
+                -6,
+                -8
+              ],
+              [
+                10,
+                -9
+              ]
+            ]
+          }
+        ],
+        "free": true,
+        "builds": [
+          {
+            "id": "turret",
+            "name": "流火铳",
+            "cost": 30,
+            "hp": 14,
+            "about": "每 0.8 秒射击一次，能升为贯日铳",
+            "shoots": {
+              "dmg": 3,
+              "every": 0.8,
+              "r": 11
+            },
+            "upgrades": [
+              {
+                "name": "贯日铳",
+                "cost": 22,
+                "shoots": {
+                  "dmg": 6,
+                  "pierce": true
+                }
+              }
+            ],
+            "parts": [
+              {
+                "shape": "cyl",
+                "size": [
+                  1.35,
+                  0.42
+                ],
+                "at": [
+                  0,
+                  0.21,
+                  0
+                ],
+                "color": "#705567"
+              },
+              {
+                "shape": "cyl",
+                "size": [
+                  1.15,
+                  1.18
+                ],
+                "at": [
+                  0,
+                  0.97,
+                  0
+                ],
+                "color": "#3096a9"
+              },
+              {
+                "shape": "ball",
+                "size": [
+                  0.68
+                ],
+                "at": [
+                  0,
+                  1.56,
+                  0
+                ],
+                "color": "#ffdf82"
+              },
+              {
+                "shape": "box",
+                "size": [
+                  0.35,
+                  0.34,
+                  1.18
+                ],
+                "at": [
+                  0,
+                  1.55,
+                  0
+                ],
+                "color": "#3096a9",
+                "role": "aim",
+                "off": [
+                  0,
+                  0,
+                  0.45
+                ]
+              }
+            ]
+          },
+          {
+            "id": "barricade",
+            "name": "铜栅",
+            "cost": 16,
+            "hp": 20,
+            "way": "around",
+            "blocks": 0.82,
+            "about": "让来敌绕路，不能封死通路",
+            "parts": [
+              {
+                "shape": "box",
+                "size": [
+                  1.72,
+                  0.68,
+                  0.38
+                ],
+                "at": [
+                  0,
+                  0.62,
+                  0
+                ],
+                "color": "#82404c"
+              },
+              {
+                "shape": "cone",
+                "size": [
+                  0.32,
+                  1.5
+                ],
+                "at": [
+                  -0.62,
+                  0.75,
+                  0
+                ],
+                "color": "#82404c"
+              },
+              {
+                "shape": "cone",
+                "size": [
+                  0.32,
+                  1.5
+                ],
+                "at": [
+                  0,
+                  0.75,
+                  0
+                ],
+                "color": "#82404c"
+              },
+              {
+                "shape": "cone",
+                "size": [
+                  0.32,
+                  1.5
+                ],
+                "at": [
+                  0.62,
+                  0.75,
+                  0
+                ],
+                "color": "#82404c"
+              }
+            ]
+          }
+        ]
+      },
+      "waves": {
+        "at": [
+          10,
+          -9
+        ],
+        "r": 24,
+        "manual": true,
+        "gap": 4,
+        "gold": 50,
+        "name": "暮钟",
+        "flag": "held:original",
+        "table": [
+          {
+            "budget": 4,
+            "kinds": [
+              "kind3"
+            ],
+            "from": [
+              "gate-road1"
+            ]
+          },
+          {
+            "budget": 6,
+            "kinds": [
+              "kind3",
+              "kind2"
+            ],
+            "from": [
+              "gate-road2",
+              "gate-road1"
+            ]
+          }
+        ]
+      },
+      "harder": {
+        "hp": 0.2,
+        "dmg": 0.1,
+        "more": 0.08,
+        "carry": 0.5,
+        "notice": 0
+      },
+      "grow": {
+        "hero": {
+          "xp": [
+            8,
+            20,
+            45,
+            85,
+            150,
+            260
+          ],
+          "per": {
+            "fight": {
+              "dmgMul": "x1.1",
+              "hpMax": "+2"
+            }
+          },
+          "share": 0.5
+        },
+        "boons": [
+          {
+            "id": "boost",
+            "name": "雷刃",
+            "cost": 25,
+            "fight": {
+              "dmgMul": "x1.2"
+            },
+            "max": 4
+          }
+        ],
+        "points": {
+          "base": 1,
+          "held": 1
+        },
+        "tree": [
+          {
+            "id": "forge",
+            "name": "淬火",
+            "cost": 2,
+            "about": "塔每击多 2 点伤害",
+            "builds": {
+              "turret": {
+                "shoots": {
+                  "dmg": "+2"
+                }
+              }
+            }
+          },
+          {
+            "id": "heart",
+            "name": "铜钟护体",
+            "cost": 1,
+            "about": "生命上限多 10 点",
+            "hero": {
+              "fight": {
+                "hpMax": "+10"
+              }
+            }
+          }
+        ]
+      },
+      "progression": [
+        "pets",
+        "harder",
+        "upgrades",
+        "hero",
+        "boons",
+        "tree"
+      ]
+    },
+    "dungeons": {}
+  }
+}

@@ -125,9 +125,9 @@ test('factory claims need new input, an unbroken edit sequence, the reopened res
   const record = { checks: [check] };
   const read = (r) => verifyReceipt([ref], r);
   const f = { origin: 'fresh', wish: '守城', calls: 1, playableMs: 50, interventions: [],
-    promises: [{ want: '守城', actual: '守点失血', result: 'met' }], first: digest(0), reopened: row.fingerprint,
+    promises: [{ want: '守城', actual: '守点失血', result: 'met' }], first: digest(0), available: [check], reopened: row.fingerprint,
     edits: Array.from({ length: 5 }, (_, i) => ({ before: digest(i), after: digest(i + 1), request: '改波次',
-      actual: '数量变化', preserved: '原有塔', unintended: [], changed: ['camp.waves'] })),
+      actual: '数量变化', available: [check], preserved: '原有塔', unintended: [], changed: ['camp.waves'] })),
     reuse: { work: ref.title, version: ref.revision, report: 'test.json', check, observed: '两地都要守住塔楼' } };
   const gaps = (changes, r = row, min = 5) => factoryGaps({ ...r, factory: { ...f, ...changes } }, record, min, read).join();
   assert.equal(gaps({}), '');

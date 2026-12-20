@@ -36,9 +36,9 @@ import { pointAt } from '../modes.js';
 export const MODS = [tide, hook, people, cards, things, raid, town, tricks, storm, powers, waves, catcher, life, pets, line, grow];
 
 /**
- * Steps the modules. F (talkPressed) goes to one module only: the one whose thing is nearest (its
- * reach(): 0 while it has something open, Infinity when nothing of it is in reach), so a merchant by
- * a board, or a chest by an altar, does not open both.
+ * Steps the modules. F (talkPressed) goes to the nearest primary interaction
+ * in reach, then to a fallback such as a follower. The prompt uses the same
+ * selection. An open interaction has zero distance, an unavailable one Infinity.
  */
 export function stepMods(mods, dt, intent) {
   const to = intent.talkPressed ? fTarget(mods) : null;
@@ -50,11 +50,17 @@ export function stepMods(mods, dt, intent) {
 /** Where the thing F would work on now is, for the key chip over it (ui.js, SQ.1): { at, h } or null. */
 export function fSpot(mods) { const m = fTarget(mods); return m?.spot?.() || null; }
 
-/** The module F would go to now (the nearest thing in reach), or null: nothing. */
+/** A follower always in reach must not mask a chest, a person or a capture. */
 export function fTarget(mods) {
-  let to = null; let best = Infinity;
-  for (const m of mods) { const d = m.reach ? m.reach() : Infinity; if (d < best) { best = d; to = m; } }
-  return to;
+  let to = null; let best = Infinity; let fallback = null; let distance = Infinity;
+  for (const m of mods) {
+    if (!m.reach) continue;
+    const d = m.reach();
+    if (m.fallback) {
+      if (d < distance) { distance = d; fallback = m; }
+    } else if (d < best) { best = d; to = m; }
+  }
+  return to || fallback;
 }
 
 /**

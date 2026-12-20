@@ -56,7 +56,7 @@ const fields = (id, keys) => {
 };
 const common = {
   pets: fields('pets', 'cost gift xpStep power advantage rest'),
-  discovery: fields('pets', 'sight tracking welcome'),
+  discovery: fields('pets', 'sight tracking welcome orders'),
   collection: fields('pets', 'goal'),
   wild: fields('wild', 'behave resting wildSpeed notice dazed'),
   species: fields('species', 'home element hp speed'),

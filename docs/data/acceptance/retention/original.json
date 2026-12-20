@@ -1,0 +1,239 @@
+{
+  "nights": 0,
+  "expected": [
+    "explore",
+    "approach",
+    "capture",
+    "inventory",
+    "profile",
+    "petContact",
+    "waitHere",
+    "petFight",
+    "training"
+  ],
+  "results": [
+    {
+      "runtime": "91dac69b6818bdda3918ffb3914e8f00a62a629e74e9f6d97d83a75c3e14b37e",
+      "title": "风铃原野·寻踪",
+      "build": "SB.6c",
+      "fingerprint": "a0672cd74fb5335551ff8ee7142a5630177179d46bda68b148df177e1996691e",
+      "design": "44f62c4068a1df3ff1874434d0b25e45f9c3756c321a25a2eb7c119964f7cad6",
+      "plays": [
+        "pets"
+      ],
+      "nights": 0,
+      "expected": [
+        "explore",
+        "approach",
+        "capture",
+        "inventory",
+        "profile",
+        "petContact",
+        "waitHere",
+        "petFight",
+        "training"
+      ],
+      "review": {
+        "items": [
+          {
+            "id": "explore",
+            "name": "探索",
+            "ask": "暂时不追目标，沿路还有什么让你想停下或绕过去？",
+            "expected": true,
+            "status": "observed",
+            "fact": "74 × 78 米，3 只野生伙伴。除布防和出兵点外，另有 1 处可能的活动，尚未验证是否值得绕路。",
+            "basis": "配置"
+          },
+          {
+            "id": "approach",
+            "name": "初遇反应",
+            "ask": "第一只在你靠近时做了什么？你有机会决定怎么接近它吗？",
+            "expected": true,
+            "status": "risk",
+            "fact": "开场原地按一次互动就收下了铃雪团。另找清醒目标不能证明这一次经历了接近和反应。",
+            "basis": "试跑"
+          },
+          {
+            "id": "capture",
+            "name": "收服",
+            "ask": "第一次放走它，第二次靠近时需要改变做法吗？",
+            "expected": true,
+            "status": "risk",
+            "fact": "开局 2.9 秒首次打晕，故意错过收服。焰尾兽醒来时剩 1 血，距人 1.7 米。立即追赶，1 次命中，0.21 秒后再次打晕。",
+            "basis": "试跑"
+          },
+          {
+            "id": "inventory",
+            "name": "随身物品",
+            "ask": "离开目标后，从哪里查看、使用身上的东西？",
+            "expected": true,
+            "status": "observed",
+            "fact": "B 键打开背包。",
+            "basis": "试跑"
+          },
+          {
+            "id": "profile",
+            "name": "查看伙伴",
+            "ask": "关掉入队提示，再找到它。能一眼看清状态、比较同伴吗？画面吸引你吗？",
+            "expected": true,
+            "status": "observed",
+            "fact": "重开后可以直接查看生命、经验、伤害和出手间隔。",
+            "basis": "试跑"
+          },
+          {
+            "id": "petFight",
+            "name": "伙伴参战",
+            "ask": "带哪一只、用哪招，改变了你对付下一只的做法吗？",
+            "expected": true,
+            "status": "observed",
+            "fact": "铃雪团用 hail 命中另一只野生伙伴，实伤 4。",
+            "basis": "试跑"
+          },
+          {
+            "id": "training",
+            "name": "培养",
+            "ask": "下次你想主动培养哪一只？为此愿意放弃什么？",
+            "expected": true,
+            "status": "risk",
+            "fact": "试花 25 金，生命上限 26→31，伤害 2.5→3。出战也能升级，还要比较不花这笔钱会怎样。",
+            "basis": "试跑"
+          },
+          {
+            "id": "petContact",
+            "name": "当面下令",
+            "ask": "走近时知道能对哪只伙伴做什么吗？旁边还有东西时能操作吗？",
+            "expected": true,
+            "status": "gap",
+            "fact": "选定的经历没有接入这份作品。",
+            "basis": "配置"
+          },
+          {
+            "id": "waitHere",
+            "name": "等候与召回",
+            "ask": "让它留下再走远，回来的是同一只吗？加上塔防以后还能在普通地方等你吗？",
+            "expected": true,
+            "status": "gap",
+            "fact": "选定的经历没有接入这份作品。",
+            "basis": "配置"
+          }
+        ],
+        "changes": []
+      },
+      "limits": [],
+      "evidence": {
+        "journey": {
+          "wild": 3,
+          "seen": 1,
+          "unobstructed": 3,
+          "markers": 1,
+          "timeline": [
+            {
+              "id": "grove",
+              "name": "焰尾兽",
+              "asleep": false,
+              "distance": 17.41,
+              "hits": 4,
+              "missed": 1,
+              "dazedAt": 12.68,
+              "firstDazedAt": 2.9,
+              "retry": {
+                "hp": 1,
+                "distance": 1.7,
+                "hits": 1,
+                "seconds": 0.21
+              },
+              "wokeAt": 12.47,
+              "joinedAt": 12.7,
+              "feedback": "焰尾兽入队 · 炎系 1 级 · 火星",
+              "choices": [
+                "跟随出战",
+                "培养一级　25 金",
+                "学会焰浪　40 金"
+              ],
+              "seenAt": 1.27,
+              "walked": 16.21,
+              "movement": 1.87,
+              "displacement": 0.61
+            }
+          ],
+          "caught": 1,
+          "management": {
+            "hasBag": true,
+            "action": "bag",
+            "label": "背包",
+            "weapon": "刀",
+            "equipped": "knife",
+            "catalog": 3,
+            "menu": [
+              "焰尾兽 · 炎 · 1 级",
+              "已见 · 铃雪团",
+              "未见 · 雷系"
+            ],
+            "detail": {
+              "title": "焰尾兽 · 炎系 · 1 级　45 金",
+              "about": "跟随 · 生命 26/26 · 经验 0/4\n火星 · 当前伤害 2.5 · 8 米 · 1 秒一次 · 克雷",
+              "options": [
+                {
+                  "name": "培养一级　25 金",
+                  "text": "生命上限 26 → 31 · 伤害 2.5 → 3"
+                },
+                {
+                  "name": "学会焰浪　40 金",
+                  "text": "4 伤害 · 9 米 · 1.35 秒一次 · 克雷 · 穿甲 · 波及 3.5 米"
+                },
+                {
+                  "name": "返回图鉴",
+                  "text": "查看伙伴和栖息地"
+                }
+              ]
+            },
+            "training": {
+              "available": true,
+              "before": {
+                "gold": 45,
+                "lv": 1,
+                "hpMax": 26,
+                "dmg": 2.5,
+                "every": 1
+              },
+              "after": {
+                "gold": 20,
+                "lv": 2,
+                "hpMax": 31,
+                "dmg": 3,
+                "every": 1
+              }
+            }
+          }
+        },
+        "visit": {
+          "opening": {
+            "prompt": "捉住",
+            "id": "bank",
+            "direct": true
+          },
+          "contact": {
+            "id": "bank",
+            "name": "铃雪团",
+            "prompt": null
+          },
+          "fight": {
+            "id": "bank",
+            "opponent": "grove",
+            "hit": {
+              "mod": "pets",
+              "type": "skill",
+              "by": "ally:bank",
+              "to": "grove",
+              "skill": "hail",
+              "strong": true,
+              "dmg": 4,
+              "res": "hit"
+            }
+          }
+        }
+      },
+      "revision": "32d80538e3d2a7c4157dd97030a916c37308a7710c8531b6ba2821fcbc5acf3a"
+    }
+  ]
+}

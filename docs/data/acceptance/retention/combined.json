@@ -1,0 +1,749 @@
+{
+  "nights": 2,
+  "expected": [
+    "defence",
+    "nextNight",
+    "explore",
+    "approach",
+    "capture",
+    "inventory",
+    "profile",
+    "petContact",
+    "waitHere",
+    "petFight",
+    "training",
+    "together"
+  ],
+  "results": [
+    {
+      "runtime": "91dac69b6818bdda3918ffb3914e8f00a62a629e74e9f6d97d83a75c3e14b37e",
+      "title": "赤岩暮钟",
+      "build": "SU.36",
+      "fingerprint": "50b70d15dd835388581491151f2b50299fcac8ed7bd5c823e81c351f8e17172f",
+      "design": "46edfd5e65fa9d899ac4d497b3c03487d696113693761968df7d05921cf73545",
+      "plays": [
+        "td",
+        "pets"
+      ],
+      "nights": 2,
+      "expected": [
+        "defence",
+        "nextNight",
+        "explore",
+        "approach",
+        "capture",
+        "inventory",
+        "profile",
+        "petContact",
+        "waitHere",
+        "petFight",
+        "training",
+        "together"
+      ],
+      "review": {
+        "items": [
+          {
+            "id": "defence",
+            "name": "布防",
+            "ask": "开战前你先守哪里？哪里需要补救？",
+            "expected": true,
+            "status": "risk",
+            "fact": "主角原地不打，只建塔和升塔。首夜守住，守点剩 46/46 血。",
+            "basis": "试跑"
+          },
+          {
+            "id": "nextNight",
+            "name": "下一夜",
+            "ask": "首夜结束时，有什么让你想再出发或换一种部署？",
+            "expected": true,
+            "status": "risk",
+            "fact": "第二夜预告为数值变化，敌人比第一夜血多 20%、打人疼 10%、每波多来 8%。只用塔和结算强化，开头连续 2 夜守点满血。",
+            "basis": "试跑"
+          },
+          {
+            "id": "explore",
+            "name": "探索",
+            "ask": "暂时不追目标，沿路还有什么让你想停下或绕过去？",
+            "expected": true,
+            "status": "observed",
+            "fact": "48 × 44 米，3 只野生伙伴。除布防和出兵点外，另有 1 处可能的活动，尚未验证是否值得绕路。",
+            "basis": "配置"
+          },
+          {
+            "id": "approach",
+            "name": "初遇反应",
+            "ask": "第一只在你靠近时做了什么？你有机会决定怎么接近它吗？",
+            "expected": true,
+            "status": "risk",
+            "fact": "开场原地按一次互动就收下了电栗。另找清醒目标不能证明这一次经历了接近和反应。",
+            "basis": "试跑"
+          },
+          {
+            "id": "capture",
+            "name": "收服",
+            "ask": "第一次放走它，第二次靠近时需要改变做法吗？",
+            "expected": true,
+            "status": "risk",
+            "fact": "开局 2.92 秒首次打晕，故意错过收服。熔羽醒来时剩 1 血，距人 1.68 米。立即追赶，1 次命中，0.31 秒后再次打晕。",
+            "basis": "试跑"
+          },
+          {
+            "id": "inventory",
+            "name": "随身物品",
+            "ask": "离开目标后，从哪里查看、使用身上的东西？",
+            "expected": true,
+            "status": "observed",
+            "fact": "B 键打开背包。",
+            "basis": "试跑"
+          },
+          {
+            "id": "profile",
+            "name": "查看伙伴",
+            "ask": "关掉入队提示，再找到它。能一眼看清状态、比较同伴吗？画面吸引你吗？",
+            "expected": true,
+            "status": "observed",
+            "fact": "重开后可以直接查看生命、经验、伤害和出手间隔。",
+            "basis": "试跑"
+          },
+          {
+            "id": "petContact",
+            "name": "当面下令",
+            "ask": "走近时知道能对哪只伙伴做什么吗？旁边还有东西时能操作吗？",
+            "expected": true,
+            "status": "observed",
+            "fact": "走近电栗，看到「下令」，互动打开同一个体的详情。",
+            "basis": "试跑"
+          },
+          {
+            "id": "waitHere",
+            "name": "等候与召回",
+            "ask": "让它留下再走远，回来的是同一只吗？加上塔防以后还能在普通地方等你吗？",
+            "expected": true,
+            "status": "observed",
+            "fact": "人宠相距 6.15 米，伙伴偏移 0 米。召回后它回到身边。",
+            "basis": "试跑"
+          },
+          {
+            "id": "petFight",
+            "name": "伙伴参战",
+            "ask": "带哪一只、用哪招，改变了你对付下一只的做法吗？",
+            "expected": true,
+            "status": "observed",
+            "fact": "电栗用 move1 命中另一只野生伙伴，实伤 2。",
+            "basis": "试跑"
+          },
+          {
+            "id": "training",
+            "name": "培养",
+            "ask": "下次你想主动培养哪一只？为此愿意放弃什么？",
+            "expected": true,
+            "status": "risk",
+            "fact": "试花 25 金，生命上限 22→28，伤害 2→2.5。出战也能升级，还要比较不花这笔钱会怎样。",
+            "basis": "试跑"
+          },
+          {
+            "id": "together",
+            "name": "伙伴与守夜",
+            "ask": "带伙伴回来以后，你会改动哪处布防？",
+            "expected": true,
+            "status": "risk",
+            "fact": "主角不出手。只用塔守住 2 夜，换一个位置给伙伴守住 2 夜。两种安排的收入和花费会不同。",
+            "basis": "同版对照"
+          }
+        ],
+        "changes": []
+      },
+      "limits": [],
+      "evidence": {
+        "journey": {
+          "wild": 3,
+          "seen": 1,
+          "unobstructed": 3,
+          "markers": 1,
+          "timeline": [
+            {
+              "id": "wild-kind2",
+              "name": "熔羽",
+              "asleep": false,
+              "distance": 20.26,
+              "hits": 3,
+              "missed": 1,
+              "dazedAt": 12.68,
+              "firstDazedAt": 2.92,
+              "retry": {
+                "hp": 1,
+                "distance": 1.68,
+                "hits": 1,
+                "seconds": 0.31
+              },
+              "wokeAt": 12.37,
+              "joinedAt": 12.7,
+              "feedback": "熔羽入队 · 火系 1 级 · 烛星",
+              "choices": [
+                "跟随出战",
+                "留在原地",
+                "培养一级　25 金",
+                "学会余烬　26 金"
+              ],
+              "seenAt": 1.37,
+              "walked": 19.43,
+              "movement": 1.33,
+              "displacement": 1.32
+            }
+          ],
+          "caught": 1,
+          "management": {
+            "hasBag": true,
+            "action": "bag",
+            "label": "背包",
+            "weapon": "刀",
+            "equipped": "knife",
+            "catalog": 3,
+            "menu": [
+              "开始守夜",
+              "熔羽 · 火 · 1 级",
+              "已见 · 电栗",
+              "未见 · 铁系"
+            ],
+            "detail": {
+              "title": "熔羽 · 火系 · 1 级　100 金",
+              "about": "跟随 · 生命 22/22 · 经验 0/4\n烛星 · 当前伤害 2 · 8 米 · 1 秒一次 · 克雷",
+              "options": [
+                {
+                  "name": "留在原地",
+                  "text": "在这里等你，仍会对付射程内的敌人"
+                },
+                {
+                  "name": "培养一级　25 金",
+                  "text": "生命上限 22 → 28 · 伤害 2 → 2.5"
+                },
+                {
+                  "name": "学会余烬　26 金",
+                  "text": "3 伤害 · 10 米 · 0.7 秒一次 · 波及 4 米 · 减速 50%，持续 2 秒"
+                },
+                {
+                  "name": "返回图鉴",
+                  "text": "查看伙伴和栖息地"
+                }
+              ]
+            },
+            "training": {
+              "available": true,
+              "before": {
+                "gold": 100,
+                "lv": 1,
+                "hpMax": 22,
+                "dmg": 2,
+                "every": 1
+              },
+              "after": {
+                "gold": 75,
+                "lv": 2,
+                "hpMax": 28,
+                "dmg": 2.5,
+                "every": 1
+              }
+            }
+          }
+        },
+        "visit": {
+          "opening": {
+            "prompt": "捉住",
+            "id": "wild-kind1",
+            "direct": true
+          },
+          "contact": {
+            "id": "wild-kind1",
+            "name": "电栗",
+            "prompt": "下令",
+            "label": "电栗",
+            "opened": "wild-kind1",
+            "title": "电栗 · 雷系 · 1 级　100 金"
+          },
+          "wait": {
+            "id": "wild-kind1",
+            "waiting": true,
+            "post": null,
+            "separation": 6.15,
+            "drift": 0,
+            "recalled": true,
+            "returned": true
+          },
+          "fight": {
+            "id": "wild-kind1",
+            "opponent": "wild-kind2",
+            "hit": {
+              "mod": "pets",
+              "type": "skill",
+              "by": "ally:wild-kind1",
+              "to": "wild-kind2",
+              "skill": "move1",
+              "strong": false,
+              "dmg": 2,
+              "res": "hit"
+            }
+          }
+        },
+        "towers": [
+          {
+            "night": 1,
+            "held": true,
+            "guard": 46,
+            "put": 3,
+            "tree": [],
+            "start": 90,
+            "spent": {
+              "build": 90,
+              "upgrade": 44,
+              "hero": 0
+            },
+            "left": 72
+          },
+          {
+            "night": 2,
+            "held": true,
+            "guard": 46,
+            "put": 4,
+            "tree": [
+              "forge"
+            ],
+            "start": 126,
+            "spent": {
+              "build": 120,
+              "upgrade": 44,
+              "hero": 0
+            },
+            "left": 78
+          }
+        ],
+        "baseline": [
+          {
+            "night": 1,
+            "held": true,
+            "guard": 46,
+            "put": 3,
+            "tree": [],
+            "start": 90,
+            "spent": {
+              "build": 90,
+              "upgrade": 66,
+              "hero": 0
+            },
+            "left": 60,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "电栗",
+              "post": "post1",
+              "hits": 0,
+              "xp": 0,
+              "lv": 1,
+              "training": 0,
+              "learned": [],
+              "hpMax": 27,
+              "damage": 2
+            }
+          },
+          {
+            "night": 2,
+            "held": true,
+            "guard": 46,
+            "put": 3,
+            "tree": [
+              "forge"
+            ],
+            "start": 120,
+            "spent": {
+              "build": 90,
+              "upgrade": 66,
+              "hero": 0
+            },
+            "left": 80,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "电栗",
+              "post": "post1",
+              "hits": 0,
+              "xp": 0,
+              "lv": 1,
+              "training": 0,
+              "learned": [],
+              "hpMax": 27,
+              "damage": 2
+            }
+          }
+        ],
+        "trained": [
+          {
+            "night": 1,
+            "held": true,
+            "guard": 46,
+            "put": 3,
+            "tree": [],
+            "start": 90,
+            "spent": {
+              "build": 90,
+              "upgrade": 66,
+              "hero": 0
+            },
+            "left": 60,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "电栗",
+              "post": "post1",
+              "hits": 0,
+              "xp": 0,
+              "lv": 1,
+              "training": 0,
+              "learned": [],
+              "hpMax": 27,
+              "damage": 2
+            }
+          },
+          {
+            "night": 2,
+            "held": true,
+            "guard": 46,
+            "put": 3,
+            "tree": [
+              "forge"
+            ],
+            "start": 120,
+            "spent": {
+              "build": 90,
+              "upgrade": 66,
+              "hero": 0
+            },
+            "left": 80,
+            "pet": {
+              "id": "wild-kind1",
+              "name": "电栗",
+              "post": "post1",
+              "hits": 0,
+              "xp": 0,
+              "lv": 1,
+              "training": 0,
+              "learned": [],
+              "hpMax": 27,
+              "damage": 2
+            }
+          }
+        ]
+      },
+      "without": [
+        {
+          "drop": "td",
+          "from": "50b70d15dd835388581491151f2b50299fcac8ed7bd5c823e81c351f8e17172f",
+          "title": "赤岩暮钟",
+          "fingerprint": "e7bc89e6ba16cfdf134e1b95487e85a145d5c60b9eb07b04ffc81e08f4675dba",
+          "design": "2038d988e0ae5ef524d7105ddce2657aa59261f8a008fcea37b54aebc1e3cb8f",
+          "plays": [
+            "pets"
+          ],
+          "nights": 2,
+          "expected": [
+            "explore",
+            "approach",
+            "capture",
+            "inventory",
+            "profile",
+            "petContact",
+            "waitHere",
+            "petFight",
+            "training"
+          ],
+          "review": {
+            "items": [
+              {
+                "id": "explore",
+                "name": "探索",
+                "ask": "暂时不追目标，沿路还有什么让你想停下或绕过去？",
+                "expected": true,
+                "status": "observed",
+                "fact": "48 × 44 米，3 只野生伙伴。除布防和出兵点外，另有 1 处可能的活动，尚未验证是否值得绕路。",
+                "basis": "配置"
+              },
+              {
+                "id": "approach",
+                "name": "初遇反应",
+                "ask": "第一只在你靠近时做了什么？你有机会决定怎么接近它吗？",
+                "expected": true,
+                "status": "risk",
+                "fact": "开场原地按一次互动就收下了电栗。另找清醒目标不能证明这一次经历了接近和反应。",
+                "basis": "试跑"
+              },
+              {
+                "id": "capture",
+                "name": "收服",
+                "ask": "第一次放走它，第二次靠近时需要改变做法吗？",
+                "expected": true,
+                "status": "risk",
+                "fact": "开局 2.92 秒首次打晕，故意错过收服。熔羽醒来时剩 1 血，距人 1.68 米。立即追赶，1 次命中，0.31 秒后再次打晕。",
+                "basis": "试跑"
+              },
+              {
+                "id": "inventory",
+                "name": "随身物品",
+                "ask": "离开目标后，从哪里查看、使用身上的东西？",
+                "expected": true,
+                "status": "observed",
+                "fact": "B 键打开背包。",
+                "basis": "试跑"
+              },
+              {
+                "id": "profile",
+                "name": "查看伙伴",
+                "ask": "关掉入队提示，再找到它。能一眼看清状态、比较同伴吗？画面吸引你吗？",
+                "expected": true,
+                "status": "observed",
+                "fact": "重开后可以直接查看生命、经验、伤害和出手间隔。",
+                "basis": "试跑"
+              },
+              {
+                "id": "petContact",
+                "name": "当面下令",
+                "ask": "走近时知道能对哪只伙伴做什么吗？旁边还有东西时能操作吗？",
+                "expected": true,
+                "status": "observed",
+                "fact": "走近电栗，看到「下令」，互动打开同一个体的详情。",
+                "basis": "试跑"
+              },
+              {
+                "id": "waitHere",
+                "name": "等候与召回",
+                "ask": "让它留下再走远，回来的是同一只吗？加上塔防以后还能在普通地方等你吗？",
+                "expected": true,
+                "status": "observed",
+                "fact": "人宠相距 6.15 米，伙伴偏移 0 米。召回后它回到身边。",
+                "basis": "试跑"
+              },
+              {
+                "id": "petFight",
+                "name": "伙伴参战",
+                "ask": "带哪一只、用哪招，改变了你对付下一只的做法吗？",
+                "expected": true,
+                "status": "observed",
+                "fact": "电栗用 move1 命中另一只野生伙伴，实伤 2。",
+                "basis": "试跑"
+              },
+              {
+                "id": "training",
+                "name": "培养",
+                "ask": "下次你想主动培养哪一只？为此愿意放弃什么？",
+                "expected": true,
+                "status": "risk",
+                "fact": "试花 25 金，生命上限 22→28，伤害 2→2.5。出战也能升级，还要比较不花这笔钱会怎样。",
+                "basis": "试跑"
+              }
+            ],
+            "changes": []
+          },
+          "limits": [],
+          "evidence": {
+            "journey": {
+              "wild": 3,
+              "seen": 1,
+              "unobstructed": 3,
+              "markers": 1,
+              "timeline": [
+                {
+                  "id": "wild-kind2",
+                  "name": "熔羽",
+                  "asleep": false,
+                  "distance": 20.26,
+                  "hits": 3,
+                  "missed": 1,
+                  "dazedAt": 12.68,
+                  "firstDazedAt": 2.92,
+                  "retry": {
+                    "hp": 1,
+                    "distance": 1.68,
+                    "hits": 1,
+                    "seconds": 0.31
+                  },
+                  "wokeAt": 12.37,
+                  "joinedAt": 12.7,
+                  "feedback": "熔羽入队 · 火系 1 级 · 烛星",
+                  "choices": [
+                    "跟随出战",
+                    "留在原地",
+                    "培养一级　25 金",
+                    "学会余烬　26 金"
+                  ],
+                  "seenAt": 1.37,
+                  "walked": 19.43,
+                  "movement": 1.33,
+                  "displacement": 1.32
+                }
+              ],
+              "caught": 1,
+              "management": {
+                "hasBag": true,
+                "action": "bag",
+                "label": "背包",
+                "weapon": "刀",
+                "equipped": "knife",
+                "catalog": 3,
+                "menu": [
+                  "熔羽 · 火 · 1 级",
+                  "已见 · 电栗",
+                  "未见 · 铁系"
+                ],
+                "detail": {
+                  "title": "熔羽 · 火系 · 1 级　100 金",
+                  "about": "跟随 · 生命 22/22 · 经验 0/4\n烛星 · 当前伤害 2 · 8 米 · 1 秒一次 · 克雷",
+                  "options": [
+                    {
+                      "name": "留在原地",
+                      "text": "在这里等你，仍会对付射程内的敌人"
+                    },
+                    {
+                      "name": "培养一级　25 金",
+                      "text": "生命上限 22 → 28 · 伤害 2 → 2.5"
+                    },
+                    {
+                      "name": "学会余烬　26 金",
+                      "text": "3 伤害 · 10 米 · 0.7 秒一次 · 波及 4 米 · 减速 50%，持续 2 秒"
+                    },
+                    {
+                      "name": "返回图鉴",
+                      "text": "查看伙伴和栖息地"
+                    }
+                  ]
+                },
+                "training": {
+                  "available": true,
+                  "before": {
+                    "gold": 100,
+                    "lv": 1,
+                    "hpMax": 22,
+                    "dmg": 2,
+                    "every": 1
+                  },
+                  "after": {
+                    "gold": 75,
+                    "lv": 2,
+                    "hpMax": 28,
+                    "dmg": 2.5,
+                    "every": 1
+                  }
+                }
+              }
+            },
+            "visit": {
+              "opening": {
+                "prompt": "捉住",
+                "id": "wild-kind1",
+                "direct": true
+              },
+              "contact": {
+                "id": "wild-kind1",
+                "name": "电栗",
+                "prompt": "下令",
+                "label": "电栗",
+                "opened": "wild-kind1",
+                "title": "电栗 · 雷系 · 1 级　100 金"
+              },
+              "wait": {
+                "id": "wild-kind1",
+                "waiting": true,
+                "post": null,
+                "separation": 6.15,
+                "drift": 0,
+                "recalled": true,
+                "returned": true
+              },
+              "fight": {
+                "id": "wild-kind1",
+                "opponent": "wild-kind2",
+                "hit": {
+                  "mod": "pets",
+                  "type": "skill",
+                  "by": "ally:wild-kind1",
+                  "to": "wild-kind2",
+                  "skill": "move1",
+                  "strong": false,
+                  "dmg": 2,
+                  "res": "hit"
+                }
+              }
+            }
+          }
+        },
+        {
+          "drop": "pets",
+          "from": "50b70d15dd835388581491151f2b50299fcac8ed7bd5c823e81c351f8e17172f",
+          "title": "赤岩暮钟",
+          "fingerprint": "c45befc00823bf2d8f7eb329d89b5c8fbae8ff856a24020a7af73d37409ba9eb",
+          "design": "9ca9f3f4e3250deabb1fd90a25170cc75faf699ef9ae965a5454f963b19e675a",
+          "plays": [
+            "td"
+          ],
+          "nights": 2,
+          "expected": [
+            "defence",
+            "nextNight"
+          ],
+          "review": {
+            "items": [
+              {
+                "id": "defence",
+                "name": "布防",
+                "ask": "开战前你先守哪里？哪里需要补救？",
+                "expected": true,
+                "status": "risk",
+                "fact": "主角原地不打，只建塔和升塔。首夜守住，守点剩 46/46 血。",
+                "basis": "试跑"
+              },
+              {
+                "id": "nextNight",
+                "name": "下一夜",
+                "ask": "首夜结束时，有什么让你想再出发或换一种部署？",
+                "expected": true,
+                "status": "risk",
+                "fact": "第二夜预告为数值变化，敌人比第一夜血多 20%、打人疼 10%、每波多来 8%。只用塔和结算强化，开头连续 2 夜守点满血。",
+                "basis": "试跑"
+              }
+            ],
+            "changes": []
+          },
+          "limits": [],
+          "evidence": {
+            "towers": [
+              {
+                "night": 1,
+                "held": true,
+                "guard": 46,
+                "put": 3,
+                "tree": [],
+                "start": 90,
+                "spent": {
+                  "build": 90,
+                  "upgrade": 44,
+                  "hero": 0
+                },
+                "left": 72
+              },
+              {
+                "night": 2,
+                "held": true,
+                "guard": 46,
+                "put": 4,
+                "tree": [
+                  "forge"
+                ],
+                "start": 126,
+                "spent": {
+                  "build": 120,
+                  "upgrade": 44,
+                  "hero": 0
+                },
+                "left": 78
+              }
+            ]
+          }
+        }
+      ],
+      "revision": "03b1d90f8a6779b25f156a1fc35ec7d78dfa50442732ff7de90b859f07ebd48d"
+    }
+  ]
+}

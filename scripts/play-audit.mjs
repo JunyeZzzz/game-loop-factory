@@ -123,7 +123,7 @@ export function recruitTrial(spec, targetId, { waitOut = false, seconds = 30 } =
       const i = crew.choice().options.findIndex((o) => o.name.startsWith(r.name));
       if (i >= 0) {
         crew.choose(i); const info = crew.choice();
-        out.details = { title: info.title, choices: info.options.map((o) => [o.name, o.text]) };
+        out.details = { title: info.title, about: info.about, choices: info.options.map((o) => [o.name, o.text]) };
       }
       crew.cancel();
     }
