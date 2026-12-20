@@ -1,0 +1,71 @@
+// The frame and its contents share one quad. A nearby bar can cover a distant
+// one, but its fill can never be drawn separately over somebody else's frame.
+import * as THREE from 'three';
+
+const quad = new THREE.PlaneGeometry(1, 1);
+const back = new THREE.Color('#1e2228');
+
+export function createHealthBar(f, hover = 0) {
+  const color = new THREE.Color(f.side === 'ally' ? '#38e2a8' : f.pet ? '#ffd873' : '#d94b3d');
+  const ink = new THREE.Vector3(); // left, bottom and right of the filled area, in UVs
+  const mesh = new THREE.Mesh(quad, new THREE.ShaderMaterial({
+    transparent: true, depthTest: false, depthWrite: false,
+    uniforms: { back: { value: back }, color: { value: color }, ink: { value: ink } },
+    vertexShader: `
+      varying vec2 at;
+      void main() {
+        at = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec2 at;
+      uniform vec3 color, back, ink;
+      void main() {
+        bool filled = at.x >= ink.x && at.x < ink.z && at.y >= ink.y && at.y < 1.0 - ink.y;
+        gl_FragColor = vec4(filled ? color : back, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  mesh.name = 'healthbar';
+  mesh.renderOrder = 20;
+  mesh.visible = false;
+
+  function update(feet, camera, canvas, pixelRatio) {
+    // Three skips only literal false. Ordinary foes have no 'pet' property.
+    // A lane attacker can be marching on the gate without pursuing the hero.
+    mesh.visible = !f.gone && !f.obscured && f.act?.kind !== 'down'
+      && !!(f.aware || f.lane || f.hp < f.hpMax || f.side === 'ally' || f.pet);
+    if (!mesh.visible) return;
+
+    // Start at the interpolated body centre. Raise the bar in camera space so
+    // looking down at a foe near the edge never pushes it sideways.
+    const grow = f.grow || 1;
+    const half = f.ch.T.height * grow / 2;
+    const p = mesh.position.copy(feet);
+    p.y += half + hover * grow;
+    p.applyMatrix4(camera.matrixWorldInverse);
+    if (-p.z < camera.near || -p.z > camera.far || !canvas.height) { mesh.visible = false; return; }
+    const pixel = -2 * p.z / (camera.projectionMatrix.elements[5] * canvas.height);
+    const dpr = Math.max(1, pixelRatio);
+    const w = Math.round(Math.max(0.94 / pixel, 14 * dpr));
+    const h = Math.round(Math.max(0.13 / pixel, 4 * dpr));
+    const edge = Math.round(Math.max(0.02 / pixel, dpr));
+    const ratio = f.hpMax > 0 ? THREE.MathUtils.clamp(f.hp / f.hpMax, 0, 1) : 0;
+    const inside = w - 2 * edge;
+    // A living, wounded foe keeps at least one lit and one empty pixel.
+    const fill = ratio > 0 && ratio < 1
+      ? THREE.MathUtils.clamp(Math.round(inside * ratio), 1, inside - 1)
+      : inside * ratio;
+    ink.set(edge / w, edge / h, (edge + fill) / w);
+
+    // Snap the outer edges to drawing-buffer pixels, including on high-DPI screens.
+    const x = (canvas.width - w) / 2, y = (canvas.height - h) / 2;
+    p.y += half + Math.max(0.35, (h / 2 + 2 * dpr) * pixel);
+    p.x = (Math.round(x + p.x / pixel) - x) * pixel;
+    p.y = (Math.round(y + p.y / pixel) - y) * pixel;
+    p.applyMatrix4(camera.matrixWorld);
+    mesh.scale.set(w * pixel, h * pixel, 1);
+    mesh.quaternion.copy(camera.quaternion);
+  }
+  return { mesh, update };
+}

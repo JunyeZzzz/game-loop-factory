@@ -46,8 +46,8 @@ test('it moves the way it says: a roller turns over, a flier hangs up and beats 
   const r = createMade(bodiesOf({ roller }).roller);
   for (let t = 0; t < 1; t += DT) r.update({ speed: 3 }, DT);
   assert.equal(r.state(), 'move');
-  const ball = r.root.children[0].children[0].children[0].children[0]; // inner > lift > spinAt > spin
-  assert.ok(Math.abs(ball.rotation.x - 3 / 0.5) < 0.2, `rolled ${ball.rotation.x}`);
+  const pivot = r.root.children[0].children[0].children[0]; // inner > lift > spinAt
+  assert.ok(Math.abs(pivot.rotation.x - 3 / 0.5) < 0.2, `rolled ${pivot.rotation.x}`);
   const b = createMade(bodiesOf({ bat }).bat);
   const wing = b.rig.wings[0].joint; const zs = new Set();
   for (let t = 0; t < 1; t += DT) { b.update({ speed: 0 }, DT); zs.add(wing.rotation.z.toFixed(2)); }
@@ -62,4 +62,22 @@ test('it moves the way it says: a roller turns over, a flier hangs up and beats 
   assert.ok(Math.max(...ys) - Math.min(...ys) > 0.5, 'the legs step');
   assert.equal(madeState({ fight: { pose: 'swing' } }), 'attack');
   assert.equal(madeState({ fight: { pose: 'gone' } }), 'gone');
+});
+
+test('a growing roller keeps its visible centre above its feet through a full rotation', () => {
+  const r = createMade(bodiesOf({ roller }).roller);
+  let sphere;
+  r.root.traverse(m => { if (m.geometry?.type === 'SphereGeometry') sphere = m; });
+  r.root.position.set(2, 1, -4);
+  const radius = roller.collider.radius;
+  for (let i = 0; i < 60; i++) {
+    const grow = 1 + i / 60;
+    r.root.scale.setScalar(grow);
+    r.root.rotation.y = i / 20;
+    r.update({ speed: 2 * Math.PI * radius }, DT);
+    const centre = sphere.getWorldPosition(r.root.position.clone());
+    const expected = r.root.position.clone();
+    expected.y += radius * grow;
+    assert.ok(centre.distanceTo(expected) < 1e-6, `frame ${i}: ${centre.toArray()}`);
+  }
 });

@@ -2,7 +2,7 @@
 // 5 m) so sizes read at a glance, water as a see-through volume, labels for
 // the anchors, the figure (figure.js), and a dark disc under the hero to judge jumps.
 // In a fight: the foes (figures coloured by kind, the brute bigger), a bar
-// over each foe that has noticed the hero or been hurt, arrows, a marker on
+// over attackers and wounded foes, arrows, a marker on
 // the locked-on foe, and plain colour cues (a foe winding up glows orange, a
 // body that is hit flashes red, one that is stunned yellow). The mechanisms
 // (doors, keys, crates...) are drawn by mechview.js.
@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { published } from './release.js';
 import { DEG } from './level.js';
 import { createFigure } from './figure.js';
+import { createHealthBar } from './healthbar.js';
 import { dressFigure } from './gear.js';
 import { createQuad } from './quad.js';
 import { bodyOf, bodiesOf } from './bodies.js';
@@ -170,18 +171,6 @@ export function fitLabel(label, eye, at = label.position) {
   const distance = eye.distanceTo(at);
   const k = Math.min(1, Math.max(0.2, distance / 9));
   label.scale.set(base.x * k, base.y * k, 1);
-}
-
-/** A bar that faces the camera: a dark back and a fill that shrinks toward its left end. */
-function barSprite(color, w = 0.9, h = 0.09) {
-  const g = new THREE.Group();
-  const back = new THREE.Sprite(new THREE.SpriteMaterial({ color: '#1e2228', transparent: true, opacity: 0.7, depthTest: false }));
-  back.scale.set(w + 0.04, h + 0.04, 1);
-  const fill = new THREE.Sprite(new THREE.SpriteMaterial({ color, transparent: true, depthTest: false, depthWrite: false }));
-  fill.center.set(0, 0.5); fill.position.x = -w / 2; fill.scale.set(w, h, 1);
-  back.renderOrder = 20; fill.renderOrder = 21;
-  g.add(back, fill);
-  return { g, set(k) { fill.scale.x = Math.max(0.001, w * k); } };
 }
 
 // A still of the same body and sockets for a menu, using the game's one
@@ -407,8 +396,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     scene.add(m.root);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry((body.frame === 'quad' ? body.size.length * 0.5 : body.frame === 'made' ? body.collider.radius : 0.32) * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
-    const bar = barSprite(f.side === 'ally' ? '#38e2a8' : f.pet ? '#ffd873' : '#d94b3d'); scene.add(bar.g);
-    return { f, m, shadow, bar, hitT: 0, hover: (body.hover || 0) * (f.def.scale || 1) };
+    const bar = createHealthBar(f, (body.hover || 0) * (f.def.scale || 1)); scene.add(bar.mesh);
+    return { f, m, shadow, bar, hitT: 0 };
   });
   const lockMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#e8402f', depthTest: false }));
   lockMark.renderOrder = 22; lockMark.visible = false; scene.add(lockMark);
@@ -587,9 +576,6 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           const below = Number.isFinite(f.ch.below) ? f.ch.below : 1e9;
           v.shadow.visible = !f.gone && !(fromAbove && f.obscured) && below < 30;
           v.shadow.position.set(p[0], p[1] - below + 0.02, p[2]);
-          const top = (f.ch.T.height + v.hover) * (f.grow || 1) + 0.35;
-          v.bar.g.visible = !f.gone && !f.obscured && f.act?.kind !== 'down' && (f.aware || f.hp < f.hpMax || f.side === 'ally' || f.pet);
-          v.bar.g.position.set(p[0], p[1] + top, p[2]); v.bar.set(f.hp / f.hpMax);
         }
         const lk = combat.lock;
         lockMark.visible = !!lk;
@@ -620,9 +606,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (lines.visible && phys) this.setColliders(true, phys);
       camera.lookAt(...cam.look);
       if (roll) camera.rotateZ(roll); // a ship's deck rolling (mods/storm.js): the horizon tips with it
-      // Sprites turn themselves, their relative offset does not. Set the
-      // group's right axis after the camera turns (including a rolling deck).
-      for (const v of foes) if (v.bar.g.visible) v.bar.g.quaternion.copy(camera.quaternion);
+      camera.updateMatrixWorld();
+      for (const v of foes) v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio());
       renderer.render(scene, camera);
     },
     DEG,

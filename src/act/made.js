@@ -71,7 +71,7 @@ export function createMade(body, { color = '#c8ccd2', scale = 1 } = {}) {
       const v = anim.speed || 0;
       const ease = (now, want, rate) => now + (want - now) * (dt > 0 ? 1 - Math.exp(-rate * dt) : 0);
       // the way it goes
-      if (body.move === 'roll' && s !== 'down') { st.roll += v * dt / Math.max(r, 0.1); spin.rotation.x = st.roll; }
+      if (body.move === 'roll' && s !== 'down') { st.roll += v * dt / Math.max(r, 0.1); spinAt.rotation.x = st.roll; }
       if (body.move === 'fly') {
         st.hover = ease(st.hover, s === 'down' ? 0.15 : body.hover, s === 'down' ? 4 : 2);
         lift.position.y = st.hover + (s === 'down' ? 0 : 0.1 * Math.sin(st.t * 3.1));

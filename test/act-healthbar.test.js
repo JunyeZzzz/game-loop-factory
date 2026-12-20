@@ -1,0 +1,72 @@
+// Runtime bars (SB.5c). Pixel readback in both full games: scripts/healthbar-check.mjs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { createHealthBar } from '../src/act/healthbar.js';
+
+const foe = () => ({ ch: { T: { height: 1.2 } }, hp: 40, hpMax: 40, aware: false, side: 'foe' });
+const size = { width: 1200, height: 720 };
+const camera = (s = size) => new THREE.PerspectiveCamera(62, s.width / s.height, 0.05, 900);
+
+test('ordinary foes without pet have boolean visibility, including while marching without noticing the hero', () => {
+  const f = foe(), bar = createHealthBar(f), cam = camera();
+  function visible(changes, want) {
+    Object.assign(f, changes);
+    bar.update(new THREE.Vector3(0, 0, -65), cam, size, 1);
+    assert.equal(bar.mesh.visible, want);
+  }
+  visible({}, false); // Three renders undefined, so a falsy check would miss the regression.
+  visible({ lane: {} }, true);
+  visible({ obscured: true }, false);
+  visible({ obscured: false, gone: true }, false);
+  visible({ gone: false, act: { kind: 'down' } }, false);
+  visible({ act: null, lane: null, hp: 18 }, true);
+  visible({ hp: 40 }, false);
+  visible({ aware: true }, true);
+  visible({ aware: false, pet: true }, true);
+  visible({ pet: false, side: 'ally' }, true);
+});
+
+test('growth, hover, camera roll and a full turn leave the frame centred on the rendered body', () => {
+  const f = { ...foe(), lane: {}, grow: 1.6 };
+  const hover = 0.4, bar = createHealthBar(f, hover);
+  const feet = new THREE.Vector3(8, 1, -2);
+  const body = feet.clone();
+  body.y += f.grow * (f.ch.T.height / 2 + hover);
+  for (const s of [size, { width: 781, height: 1689 }, { width: 1688, height: 780 }]) {
+    const cam = camera(s);
+    for (let i = 0; i < 360; i++) {
+      const yaw = i * Math.PI / 180;
+      cam.position.set(36 * Math.sin(yaw), 6 + 30 * Math.abs(Math.cos(yaw)), 36 * Math.cos(yaw));
+      cam.lookAt(0, 1, 0);
+      cam.rotateZ(0.14 * Math.sin(yaw));
+      cam.updateMatrixWorld();
+      bar.update(feet, cam, s, s === size ? 1 : 2);
+      assert.equal(bar.mesh.visible, true);
+      const centre = body.clone().project(cam), at = bar.mesh.position.clone().project(cam);
+      assert.ok(Math.abs(centre.x - at.x) * s.width / 2 <= 0.50001);
+      assert.ok(at.y > centre.y);
+      assert.ok(Math.abs(bar.mesh.quaternion.dot(cam.quaternion)) > 0.999999);
+    }
+  }
+  bar.update(new THREE.Vector3(0, 0, 3), camera(), size, 1);
+  assert.equal(bar.mesh.visible, false);
+});
+
+test('one quad retains its border for empty, almost empty, wounded, full and excessive HP', () => {
+  const f = { ...foe(), aware: true }, bar = createHealthBar(f), cam = camera();
+  for (const dpr of [0.5, 1, 1.25, 1.5, 2]) for (const z of [-3, -60, -150]) {
+    for (const hp of [-1, 0, 0.01, 18, 39.99, 40, 91]) {
+      f.hp = hp;
+      bar.update(new THREE.Vector3(0, 1, z), cam, size, dpr);
+      const { x: left, y: edge, z: end } = bar.mesh.material.uniforms.ink.value;
+      const ppm = cam.projectionMatrix.elements[5] * size.height / (-2 * z);
+      const w = bar.mesh.scale.x * ppm, h = bar.mesh.scale.y * ppm;
+      assert.ok(left * w >= 0.999 && edge * h >= 0.999);
+      assert.ok(end >= left && end <= 1 - left + 1e-8);
+      assert.equal(Math.round(w * (end - left)) === 0, hp <= 0);
+      assert.equal(Math.round(w * (1 - left - end)) === 0, hp >= f.hpMax);
+      if (hp === 18) assert.ok(Math.abs(w * (end - left) - 0.45 * w * (1 - 2 * left)) <= 0.50001);
+    }
+  }
+});
