@@ -3156,7 +3156,7 @@
     {
       "stage": "SL",
       "systems": [],
-      "status": "todo",
+      "status": "doing",
       "id": "SB.5c",
       "title": "第 2 步·用户试玩两款塔防的成长与换图",
       "from": "用户",
@@ -3180,7 +3180,7 @@
         ],
         "dropped": "不把无头模拟或浏览器走查算作用户验收。"
       },
-      "note": "两款均可连续打到第四夜换图。工程模拟见 docs/29 §2.6，不代表真人验收。",
+      "note": "12-20 先试[《沙泉守卫》](https://coolnextai.github.io/game-loop-factory/act/?level=oasis&v=d23cf2c)空地布防，再试[《雪夜驿站》](https://coolnextai.github.io/game-loop-factory/act/?level=snowpost&v=d23cf2c)固定塔位。线上 d23cf2c 两款均以独立进度进入第一夜，电脑和模拟触屏均能点出弩塔或弩台的建造菜单。仅复核入口。两种打法的历史模拟见 docs/29 第 2.6 节。完整经历与本人反馈按作品分别记录。",
       "history": [
         {
           "asOf": "f48351c",
@@ -3193,6 +3193,14 @@
           "checks": [
             "defence",
             "nextNight"
+          ],
+          "work": "沙泉守卫"
+        },
+        "固定塔位": {
+          "work": "雪夜驿站",
+          "checks": [
+            "defence",
+            "nextNight"
           ]
         }
       },
@@ -3200,7 +3208,8 @@
         "layer": "玩法",
         "gain": "创作者可让防御设施和人物共同成长，玩家决定强化谁。",
         "stop": "两款塔防连玩到换图，记录下一夜决策及本人感受。先不加塔种。"
-      }
+      },
+      "wait": "先看《沙泉守卫》第一夜结束后想不想换个打法再守一夜。愿意继续就试到第三夜后换图，再对照《雪夜驿站》。中途停下也记录是哪一步、为什么。"
     },
     {
       "stage": "SL",
