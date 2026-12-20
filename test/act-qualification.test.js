@@ -58,8 +58,10 @@ test('original + two edits: let a catch expire, catch again, reopen the actual m
     assert.equal(j.management.action, 'orders');
     assert.equal(j.management.catalog, 0);
     assert.equal(j.management.equipped, null);
-    assert.equal(get(review, 'profile').status, 'gap');
-    assert.match(get(review, 'profile').fact, /生命、经验、当前伤害.*培养一级.*出手间隔.*返回图鉴/);
+    assert.equal(get(review, 'profile').status, 'observed');
+    const { detail } = j.management;
+    assert.match(detail.about, /生命 .*经验 .*当前伤害 .*秒一次/s);
+    assert.match(detail.options.find(o => o.name.startsWith('培养一级')).text, /生命上限 .*→.*伤害 .*→/);
     const { before, after } = j.management.training;
     assert.ok(after.lv > before.lv && after.gold < before.gold && after.dmg > before.dmg);
     assert.equal(get(review, 'training').status, 'risk');
@@ -163,7 +165,9 @@ test('the historical failure remains reproducible from night rows, not a manuall
   assert.deepEqual([baseline.at(-1).pet.lv, trained.at(-1).pet.lv], [35, 47]);
   const reasons = inspectReceipt(results, record).join(' ');
   assert.match(reasons, /布防风险.*下一夜风险|下一夜风险.*布防风险/);
+  // The archived version still had no independent stat line.
   assert.match(reasons, /查看伙伴缺失/);
+  assert.match(get(r.review, 'profile').fact, /生命、经验、当前伤害.*培养一级.*出手间隔.*返回图鉴/);
   assert.match(reasons, /随身物品缺失/);
   assert.match(reasons, /培养风险/);
   assert.equal(get(r.review, 'together').status, 'observed');

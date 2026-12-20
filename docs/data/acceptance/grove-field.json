@@ -1,0 +1,166 @@
+{
+  "nights": 0,
+  "expected": [
+    "explore",
+    "capture",
+    "inventory",
+    "profile",
+    "training"
+  ],
+  "results": [
+    {
+      "runtime": "6bc2ab11c71408a317a68942ed214162330cd61523974f2ac3046b66788a4fdf",
+      "title": "风铃原野·寻踪",
+      "build": "SB.6c",
+      "fingerprint": "a0672cd74fb5335551ff8ee7142a5630177179d46bda68b148df177e1996691e",
+      "design": "44f62c4068a1df3ff1874434d0b25e45f9c3756c321a25a2eb7c119964f7cad6",
+      "nights": 0,
+      "expected": [
+        "explore",
+        "capture",
+        "inventory",
+        "profile",
+        "training"
+      ],
+      "review": {
+        "items": [
+          {
+            "id": "explore",
+            "name": "探索",
+            "ask": "暂时不追目标，沿路还有什么让你想停下或绕过去？",
+            "expected": true,
+            "status": "observed",
+            "fact": "74 × 78 米，3 只野生伙伴。除布防和出兵点外，另有 1 处可能的活动，尚未验证是否值得绕路。",
+            "basis": "配置"
+          },
+          {
+            "id": "capture",
+            "name": "收服",
+            "ask": "第一次放走它，第二次靠近时需要改变做法吗？",
+            "expected": true,
+            "status": "risk",
+            "fact": "开局 2.9 秒首次打晕，故意错过收服。焰尾兽醒来时剩 1 血，距人 1.7 米。立即追赶，1 次命中，0.21 秒后再次打晕。",
+            "basis": "试跑"
+          },
+          {
+            "id": "inventory",
+            "name": "随身物品",
+            "ask": "离开目标后，从哪里查看、使用身上的东西？",
+            "expected": true,
+            "status": "observed",
+            "fact": "B 键打开背包。",
+            "basis": "试跑"
+          },
+          {
+            "id": "profile",
+            "name": "查看伙伴",
+            "ask": "关掉入队提示，再找到它。能一眼看清状态、比较同伴吗？画面吸引你吗？",
+            "expected": true,
+            "status": "observed",
+            "fact": "重开后可以直接查看生命、经验、伤害和出手间隔。",
+            "basis": "试跑"
+          },
+          {
+            "id": "training",
+            "name": "培养",
+            "ask": "下次你想主动培养哪一只？为此愿意放弃什么？",
+            "expected": true,
+            "status": "risk",
+            "fact": "试花 25 金，生命上限 26→31，伤害 2.5→3。出战也能升级，还要比较不花这笔钱会怎样。",
+            "basis": "试跑"
+          }
+        ],
+        "changes": []
+      },
+      "limits": [],
+      "evidence": {
+        "journey": {
+          "wild": 3,
+          "seen": 1,
+          "unobstructed": 3,
+          "markers": 1,
+          "timeline": [
+            {
+              "id": "grove",
+              "name": "焰尾兽",
+              "asleep": false,
+              "distance": 17.41,
+              "hits": 4,
+              "missed": 1,
+              "dazedAt": 12.68,
+              "firstDazedAt": 2.9,
+              "retry": {
+                "hp": 1,
+                "distance": 1.7,
+                "hits": 1,
+                "seconds": 0.21
+              },
+              "wokeAt": 12.47,
+              "joinedAt": 12.7,
+              "feedback": "焰尾兽入队 · 炎系 1 级 · 火星",
+              "choices": [
+                "跟随出战",
+                "培养一级　25 金",
+                "学会焰浪　40 金"
+              ],
+              "seenAt": 1.27,
+              "walked": 16.21,
+              "movement": 1.87,
+              "displacement": 0.61
+            }
+          ],
+          "caught": 1,
+          "management": {
+            "hasBag": true,
+            "action": "bag",
+            "label": "背包",
+            "weapon": "刀",
+            "equipped": "knife",
+            "catalog": 3,
+            "menu": [
+              "焰尾兽 · 炎 · 1 级",
+              "已见 · 铃雪团",
+              "未见 · 雷系"
+            ],
+            "detail": {
+              "title": "焰尾兽 · 炎系 · 1 级　45 金",
+              "about": "跟随 · 生命 26/26 · 经验 0/4\n火星 · 当前伤害 2.5 · 8 米 · 1 秒一次 · 克雷",
+              "options": [
+                {
+                  "name": "培养一级　25 金",
+                  "text": "生命上限 26 → 31 · 伤害 2.5 → 3"
+                },
+                {
+                  "name": "学会焰浪　40 金",
+                  "text": "4 伤害 · 9 米 · 1.35 秒一次 · 克雷 · 穿甲 · 波及 3.5 米"
+                },
+                {
+                  "name": "返回图鉴",
+                  "text": "查看伙伴和栖息地"
+                }
+              ]
+            },
+            "training": {
+              "available": true,
+              "before": {
+                "gold": 45,
+                "lv": 1,
+                "hpMax": 26,
+                "dmg": 2.5,
+                "every": 1
+              },
+              "after": {
+                "gold": 20,
+                "lv": 2,
+                "hpMax": 31,
+                "dmg": 3,
+                "every": 1
+              }
+            }
+          }
+        }
+      },
+      "revision": "0b2370adf8621da731468dc3d6ac832fe3264925f81c48f7ddcd1fabc0186c32"
+    }
+  ]
+}

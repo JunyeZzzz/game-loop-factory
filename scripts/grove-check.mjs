@@ -1,0 +1,179 @@
+// SB.6c. Import the saved field work into a fresh local browser. After loading,
+// only player controls change the game. No travel, console commands or seeded progress.
+// node scripts/grove-check.mjs http://127.0.0.1:4600/act/ [shots] [desktop|touch]
+import { createRequire } from 'node:module';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { parseWork, createWork } from '../platform/src/works.js';
+import { digest } from './review-receipt.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const url = new URL(process.argv[2] || 'http://127.0.0.1:4600/act/');
+assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname), '请用本地游戏页面');
+if (process.argv[4]) assert.ok(['desktop', 'touch'].includes(process.argv[4]));
+const out = process.argv[3];
+if (out) await fs.mkdir(out, { recursive: true });
+const file = parseWork(await fs.readFile(new URL('../docs/data/acceptance/grove-field.glf.json', import.meta.url), 'utf8'));
+assert.ifError(file.why);
+
+// Approach the front of the chest where both drops land. Use the camera's
+// current heading, releasing the keys or joystick by distance on slow frames.
+async function walkToChest(p, touch) {
+  const cdp = touch && await p.context().newCDPSession(p);
+  const stick = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
+    type, touchPoints: type === 'touchEnd' ? [] : [{ id: 1, x, y }],
+  });
+  let held = [];
+  if (touch) await stick('touchStart', 68, 550);
+  try {
+    for (let i = 0; i < 120; i++) {
+      const { right, forward, d } = await p.evaluate(async () => {
+        await new Promise(requestAnimationFrame);
+        const { ch, cam } = window.__act;
+        const dx = -2.25 - ch.feet[0], dz = -5.45 - ch.feet[2];
+        const dot = (axis) => {
+          const v = cam.toWorld(axis);
+          return v[0] * dx + v[1] * dz;
+        };
+        return { right: dot([1, 0]), forward: dot([0, 1]), d: Math.hypot(dx, dz) };
+      });
+      if (d < 0.56) return;
+      if (touch) {
+        const k = Math.min(34, 14 * d) / d;
+        await stick('touchMove', 68 + right * k, 550 - forward * k);
+      } else {
+        const next = [];
+        if (Math.abs(right) > 0.38 * d) next.push(right > 0 ? 'd' : 'a');
+        if (Math.abs(forward) > 0.38 * d) next.push(forward > 0 ? 'w' : 's');
+        await Promise.all([
+          ...held.filter((k) => !next.includes(k)).map((k) => p.keyboard.up(k)),
+          ...next.filter((k) => !held.includes(k)).map((k) => p.keyboard.down(k)),
+        ]);
+        held = next;
+      }
+    }
+    throw new Error('没走到行装箱');
+  } finally {
+    if (touch) await stick('touchEnd');
+    else await Promise.all(held.map((k) => p.keyboard.up(k)));
+  }
+}
+
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+try {
+  for (const device of ['desktop', 'touch']) {
+    if (process.argv[4] && device !== process.argv[4]) continue;
+    const touch = device === 'touch', viewport = touch ? { width: 390, height: 844 } : { width: 1120, height: 720 };
+    const p = await browser.newPage({ viewport, isMobile: touch, hasTouch: touch });
+    const errors = [];
+    p.on('pageerror', e => errors.push(e.message));
+    p.setDefaultTimeout(18000);
+    const trace = { device, work: file.name, fingerprint: digest(file.game) };
+    const book = p.locator('.hud.choice');
+    const tap = el => touch ? el.tap() : el.click();
+    const interact = () => touch ? tap(p.locator('.touch-btn.talk')) : p.keyboard.press('f');
+    const ready = () => p.waitForFunction(() => window.__act?.steps > 5 && !document.querySelector('#curtain.on'));
+    const snap = async tag => {
+      if (out) await p.screenshot({ path: path.join(out, device + '-' + tag + '.jpg'), quality: 88 });
+    };
+    const choose = name => tap(book.locator('button b').filter({ hasText: name }).first());
+    const detail = async () => {
+      await tap(p.locator('.modebar button').filter({ hasText: '伙伴' }));
+      await book.getByText(/伙伴图鉴/).waitFor();
+      await choose('铃雪团');
+      await book.locator('.about').waitFor();
+      return book.locator('.about').innerText();
+    };
+    const state = () => p.evaluate(() => {
+      const { ch, world, cb, mods } = window.__act;
+      const pets = mods.find((m) => m.id === 'pets');
+      const r = pets.readout();
+      return { pos: ch.feet.map((n) => +n.toFixed(2)), gold: world.state.wallet.gold, seen: r.seen,
+        guide: pets.guide(), team: r.roster.map(({ id, lv, skill, hpMax, dmg, training }) => ({ id, lv, skill, hpMax, dmg, training })),
+        equip: world.state.equip, tea: world.bag.count('tea'), run: ch.T.run, stamina: cb.hero.staminaMax,
+        opened: mods.find((m) => m.id === 'things').readout().opened };
+    });
+
+    try {
+      const data = new Map();
+      const store = {
+        getItem: (k) => data.get(k) || null, setItem: (k, v) => data.set(k, v), removeItem: (k) => data.delete(k),
+      };
+      const work = createWork(store, file.base, file.name, file.game, { imported: true });
+      assert.ifError(work.why);
+      await p.goto(new URL('build.json', url).href);
+      await p.evaluate(entries => entries.forEach(([k, v]) => localStorage.setItem(k, v)), [...data]);
+      const play = new URL(url);
+      play.searchParams.set('level', file.base);
+      play.searchParams.set('as', work.work.id);
+      await p.goto(play.href);
+      await ready();
+      assert.equal((await state()).team.length, 0);
+      await snap('start');
+
+      await interact();
+      await book.getByText(/新伙伴/).waitFor();
+      trace.first = await state();
+      assert.deepEqual(trace.first.seen, ['bell']);
+      assert.equal(trace.first.guide.why, 'habitat');
+      assert.equal(trace.first.guide.at, undefined);
+      assert.equal(trace.first.gold, 45);
+      assert.match(await book.innerText(), /生命上限 22 → 26.*伤害 2 → 2\.4/);
+      await snap('welcome');
+      await choose('跟随出战');
+      await book.waitFor({ state: 'hidden' });
+      trace.before = await detail();
+      assert.match(trace.before, /生命 22\/22.*经验 0\/4/);
+      assert.match(trace.before, /当前伤害 2 .*1\.1 秒一次/);
+      await snap('profile');
+      await choose('培养一级');
+      await p.waitForFunction(() => window.__act.world.state.crew.roster[0].training === 1);
+      trace.after = await detail();
+      assert.match(trace.after, /生命 26\/26/);
+      assert.match(trace.after, /当前伤害 2\.4/);
+      await tap(book.locator('button.skip'));
+      await book.waitFor({ state: 'hidden' });
+
+      await walkToChest(p, touch);
+      await p.waitForFunction(() => window.__act.mods.find((m) => m.id === 'things').readout().near?.id === 'trail-kit');
+      await snap('kit');
+      await interact();
+      await p.waitForFunction(() => window.__act.world.bag.count('tea') && window.__act.world.bag.count('bell-charm'));
+      if (touch) {
+        await p.setViewportSize({ width: 844, height: 390 });
+        await tap(p.locator('.touch-btn.bag'));
+      } else await p.keyboard.press('b');
+      await p.locator('.panel.loadout').waitFor();
+      // A second tap on an already focused item would equip it immediately.
+      const charm = p.locator('.panel .grid .cell').filter({ hasText: '踏风铃' });
+      if (!await charm.evaluate(el => el.classList.contains('on'))) await tap(charm);
+      await tap(p.locator('.panel .acts button').filter({ hasText: '穿上' }));
+      await p.waitForFunction(() => window.__act.world.state.equip.charm === 'bell-charm');
+      await snap('bag');
+      await tap(p.locator('.panel .x'));
+      trace.worn = await state();
+      assert.equal(trace.worn.run, trace.first.run + 1);
+      assert.equal(trace.worn.stamina, trace.first.stamina + 12);
+      assert.equal(trace.worn.gold, 20);
+      assert.equal(trace.worn.tea, 1);
+      assert.deepEqual(trace.worn.opened, ['trail-kit']);
+      assert.equal(trace.worn.team[0].training, 1);
+
+      await p.reload();
+      await ready();
+      trace.reopened = await state();
+      for (const k of ['team', 'seen', 'equip', 'gold', 'run', 'stamina', 'tea', 'opened'])
+        assert.deepEqual(trace.reopened[k], trace.worn[k], k);
+      assert.equal(await detail(), trace.after);
+      await snap('reopen');
+      assert.deepEqual(errors, []);
+      if (out) await fs.writeFile(path.join(out, device + '.json'), JSON.stringify(trace, null, 2) + '\n');
+      console.log(device, '收服、查看、培养、开箱、穿戴、重开通过', trace.worn.pos, trace.after);
+    } catch (e) {
+      await snap('error').catch(() => {});
+      console.error(device, errors, await state().catch(() => null));
+      throw e;
+    } finally { await p.close(); }
+  }
+} finally { await browser.close(); }

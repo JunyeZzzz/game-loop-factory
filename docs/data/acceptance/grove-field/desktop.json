@@ -1,0 +1,113 @@
+{
+  "device": "desktop",
+  "work": "风铃原野·寻踪",
+  "fingerprint": "a0672cd74fb5335551ff8ee7142a5630177179d46bda68b148df177e1996691e",
+  "first": {
+    "pos": [
+      0,
+      0,
+      -9.35
+    ],
+    "gold": 45,
+    "seen": [
+      "bell"
+    ],
+    "guide": {
+      "text": "往东北找 · 赤枫林",
+      "why": "habitat"
+    },
+    "team": [
+      {
+        "id": "bank",
+        "lv": 1,
+        "skill": "hail",
+        "hpMax": 22,
+        "dmg": 2,
+        "training": 0
+      }
+    ],
+    "equip": {
+      "weapon": "knife",
+      "body": null,
+      "charm": null
+    },
+    "tea": 0,
+    "run": 5.5,
+    "stamina": 100,
+    "opened": []
+  },
+  "before": "跟随 · 生命 22/22 · 经验 0/4\n冰珠 · 当前伤害 2 · 10 米 · 1.1 秒一次 · 克炎 · 减速 35%，持续 1.6 秒",
+  "after": "跟随 · 生命 26/26 · 经验 0/4\n冰珠 · 当前伤害 2.4 · 10 米 · 1.1 秒一次 · 克炎 · 减速 35%，持续 1.6 秒",
+  "worn": {
+    "pos": [
+      -2.2,
+      0,
+      -5.31
+    ],
+    "gold": 20,
+    "seen": [
+      "bell"
+    ],
+    "guide": {
+      "text": "往东北找 · 赤枫林",
+      "why": "habitat"
+    },
+    "team": [
+      {
+        "id": "bank",
+        "lv": 2,
+        "skill": "hail",
+        "hpMax": 26,
+        "dmg": 2.4,
+        "training": 1
+      }
+    ],
+    "equip": {
+      "weapon": "knife",
+      "body": null,
+      "charm": "bell-charm"
+    },
+    "tea": 1,
+    "run": 6.5,
+    "stamina": 112,
+    "opened": [
+      "trail-kit"
+    ]
+  },
+  "reopened": {
+    "pos": [
+      0,
+      0,
+      -9.35
+    ],
+    "gold": 20,
+    "seen": [
+      "bell"
+    ],
+    "guide": {
+      "text": "往东北找 · 赤枫林",
+      "why": "habitat"
+    },
+    "team": [
+      {
+        "id": "bank",
+        "lv": 2,
+        "skill": "hail",
+        "hpMax": 26,
+        "dmg": 2.4,
+        "training": 1
+      }
+    ],
+    "equip": {
+      "weapon": "knife",
+      "body": null,
+      "charm": "bell-charm"
+    },
+    "tea": 1,
+    "run": 6.5,
+    "stamina": 112,
+    "opened": [
+      "trail-kit"
+    ]
+  }
+}

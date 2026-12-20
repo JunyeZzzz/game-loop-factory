@@ -51,9 +51,10 @@ export async function checkManagement({ p, device, url, shots, click }) {
   await book.getByText(/培养一级/).waitFor();
   const buttons = book.locator('button[data-i]');
   assert.deepEqual(await buttons.locator('span').allTextContents(), expected.detail.options.map((o) => o.text));
-  assert.match(await option('培养一级').innerText(), /经验/);
-  assert.match(await option('返回图鉴').innerText(), /秒一次/);
-  assert.equal(await book.locator('.about').count(), 0);
+  const stats = book.locator('.about');
+  assert.equal(await stats.innerText(), expected.detail.about);
+  assert.match(await stats.innerText(), /生命 .*经验 .*当前伤害 .*秒一次/s);
+  assert.match(await option('培养一级').innerText(), /生命上限 .*→.*伤害 .*→/);
   await shots(p, device + '-detail');
   await click(option('培养一级'));
   await p.waitForFunction(() => window.__act.world.state.crew.roster[0].training === 1);
@@ -61,7 +62,7 @@ export async function checkManagement({ p, device, url, shots, click }) {
   await open();
   await click(option('2 级'));
   await book.locator('.title').filter({ hasText: '2 级' }).waitFor();
-  assert.match(await option('培养一级').innerText(), /\/40 血/);
+  assert.match(await stats.innerText(), /生命 \d+\/40/);
   await shots(p, device + '-trained');
   await click(book.locator('button.skip'));
   await book.waitFor({ state: 'hidden' });

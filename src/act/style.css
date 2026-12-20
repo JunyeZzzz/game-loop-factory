@@ -146,7 +146,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
   width: min(96vw, 590px); gap: 8px; background: #161b22; border: 1px solid #5a574e;
   box-shadow: 0 8px 42px #0008; overflow-wrap: anywhere;
 }
-.choice .about { width: 100%; text-align: center; color: #a1ead4; font-size: 13px; margin-bottom: 4px; }
+.choice .about { width: 100%; white-space: pre-line; line-height: 1.55; text-align: center; color: #a1ead4; font-size: 13px; margin-bottom: 4px; }
 .choice:has(.about) .title { font-size: 16px; margin-bottom: 0; }
 .choice:has(.about) button:not(.skip) { width: calc(50% - 4px); min-height: 76px; border-color: #756345; }
 .choice:has(.about) button:hover, .choice:has(.about) button:focus-visible { border-color: #ffd27a; }

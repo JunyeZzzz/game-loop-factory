@@ -282,7 +282,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     }
     if (u?.record) {
       const r = u.record; const v = stats(u);
-      const skill = skillWords(v.skill, v.dmg);
+      const skill = skillWords(v.skill, v.dmg, { current: true });
+      const about = `${status(u)} · 生命 ${Math.ceil(u.f.hp)}/${u.f.hpMax} · 经验 ${r.xp % cfg.xpStep}/${cfg.xpStep}\n${v.skill.name} · ${skill}`;
       if (page.joined) add('跟随出战', `跟在身边，用${v.skill.name}迎敌`, () => notice(`${u.f.name}跟随你`));
       if (activeActor(u.f)) {
         if (u.at || u.target) add('召回跟随', '回到身边，原来的位置可以再用', () => recall(u.id));
@@ -294,16 +295,16 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
           add(`攻击${f.name}`, [element(f) && element(f) + '系', match ? `克制 ×${cfg.advantage}` : '', f === combat.lock ? '已对准' : dirWord(hero.feet, f.ch.feet), `${Math.round(dist(f.ch.feet, hero.feet))} 米`].filter(Boolean).join(' · '), () => focus(u.id, f.id));
         }
       }
-      add(`培养一级　${cfg.cost} 金`, `出战 ${Math.ceil(u.f.hp)}/${u.f.hpMax} 血 · 当前伤害 ${+v.dmg.toFixed(1)} · 经验 ${r.xp % cfg.xpStep}/${cfg.xpStep}`, () => train(u.id));
+      const next = petStats(u.kind, { ...r, training: r.training + 1 }, cfg);
+      add(`培养一级　${cfg.cost} 金`, `生命上限 ${v.hp} → ${next.hp} · 伤害 ${+v.dmg.toFixed(2)} → ${+next.dmg.toFixed(2)}`, () => train(u.id));
       for (const s of u.kind.skills) if (s.id !== r.skill) {
         const cost = r.learned.includes(s.id) ? 0 : s.cost;
         const power = petStats(u.kind, { ...r, skill: s.id }, cfg).dmg;
         add(`${cost ? '学会' : '换用'}${s.name}${cost ? '　' + cost + ' 金' : ''}`, skillWords(s, power), () => equip(u.id, s.id));
       }
-      if (page.joined) return { title: `新伙伴 · ${u.f.name} · ${u.kind.element}系 · ${v.lv} 级　${money()} 金`,
-        about: `${v.skill.name} · ${skill}`, options, skip: '继续游戏' };
-      add('返回图鉴', `现用${v.skill.name} · ${skill}`, back);
-      return { title: `${u.f.name} · ${u.kind.element}系 · ${v.lv} 级 · ${v.skill.name}　${money()} 金`, options, skip: '继续游戏' };
+      if (!page.joined) add('返回图鉴', '查看伙伴和栖息地', back);
+      return { title: `${page.joined ? '新伙伴 · ' : ''}${u.f.name} · ${u.kind.element}系 · ${v.lv} 级　${money()} 金`,
+        about, options, skip: '继续游戏' };
     }
     if (waves?.waitingForCall?.()) add('开始守夜', '伙伴跟你下场，或在俯视时点空位派它驻守', () => waves.call());
     for (const a of team()) {
