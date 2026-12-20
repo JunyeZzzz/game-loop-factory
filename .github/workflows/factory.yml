@@ -17,4 +17,4 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts
-      - run: node --test test/plan.test.js test/factory.test.js test/act-experience.test.js test/act-inheritance.test.js
+      - run: node --test test/plan.test.js test/factory.test.js test/act-experience.test.js test/act-inheritance.test.js test/act-grove.test.js

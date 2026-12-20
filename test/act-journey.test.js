@@ -397,7 +397,7 @@ test('two edits move a habitat, change local flight and resize in either order. 
   assert.deepEqual(a.added.waves, [FIRST_LEVEL]);
   assert.deepEqual(check(R, FIRST_LEVEL, a.game, a.added), []);
   const b = apply(FIRST_LEVEL, a.game, [wild('behave', 'wanderer'), wild('resting', false), wild('notice', 11),
-    wild('wildSpeed', 2.5), wild('dazed', 1.5), set('species', 'home', '西北边', '|kind2')]);
+    wild('wildSpeed', 2.5), wild('dazed', 1.5), wild('wakeHpPct', 70), set('species', 'home', '西北边', '|kind2')]);
   assert.equal(b.why, undefined, b.why);
   const s = b.game.camp;
   assert.deepEqual(check(R, FIRST_LEVEL, b.game, b.added), []);
@@ -410,6 +410,7 @@ test('two edits move a habitat, change local flight and resize in either order. 
     const foe = sc.cb.foes.find((f) => f.wake && f.type === 'kind2');
     const ally = sc.cb.allies.find((f) => f.type === 'kind2');
     assert.deepEqual([wild.def.notice, wild.def.speed, wild.def.dazed], [11, 2.5, 1.5]);
+    assert.deepEqual([wild.def.wakeHpPct, foe.def.wakeHpPct, ally.def.wakeHpPct], [70, undefined, undefined]);
     assert.deepEqual([foe.def.notice, foe.def.speed, foe.def.dazed], [3, 4, 9]);
     assert.equal(ally.def.speed, 7);
     run(sc, 0.2);
@@ -431,14 +432,14 @@ test('invalid encounter values are rejected before play, including values in imp
     const d = structuredClone(data); d.pets[key] = v;
     assert.throws(() => firstMap(d), new RegExp(key));
   }
-  for (const [key, v] of [['dazed', 0], ['wildSpeed', -2], ['resting', 'false'], ['notice', 900], ['behave', 'unknown']]) {
+  for (const [key, v] of [['dazed', 0], ['wakeHpPct', -1], ['wakeHpPct', 101], ['wildSpeed', -2], ['resting', 'false'], ['notice', 900], ['behave', 'unknown']]) {
     const d = structuredClone(data); d.partners[0][key] = v;
     assert.throws(() => firstMap(d), new RegExp(key));
   }
   const s = firstMap(data);
   s.pets.tracking = 'wrong'; s.pets.welcome = true;
-  Object.assign(s.pieces.find((p) => p.pet), { resting: 'no', wildSpeed: '4', notice: -1, dazed: 999 });
-  assert.equal(checkPets(s).length, 6);
+  Object.assign(s.pieces.find((p) => p.pet), { resting: 'no', wildSpeed: '4', notice: -1, dazed: 999, wakeHpPct: '80' });
+  assert.equal(checkPets(s).length, 7);
   assert.throws(() => firstMap({ ...data, plays: ['pets', 'pets'] }), /重复/);
   assert.throws(() => firstMap({ ...data, tower: FIRST_EXAMPLE.tower }), /tower/);
 });

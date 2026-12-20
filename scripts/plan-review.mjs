@@ -175,7 +175,10 @@ export function qualification(plan) {
         reviews.push({ id, name, scope, record, row: report?.row, gaps });
         if (it.status === 'done' && gaps.length) fail(id, name + ' 尚缺 ' + gaps.join('、'));
         const last = list(record?.feedback).at(-1);
-        if (last?.decision === 'rejected') notices.push(id + ' ' + name + ' · ' + last.work + ' 本人未通过。' + last.reason);
+        if (last?.decision === 'rejected') {
+          const label = gaps.includes('本人未通过') ? '' : '旧版反馈 · ';
+          notices.push(id + ' ' + name + ' · ' + label + last.work + ' 本人未通过。' + last.reason);
+        }
       }
       if (scope === 'gameplay' || scope === 'product') previous = [id];
     }

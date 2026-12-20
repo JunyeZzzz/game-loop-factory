@@ -1,0 +1,65 @@
+[
+  {
+    "op": "set",
+    "of": "wild",
+    "id": "grove|bank",
+    "k": "dazed",
+    "v": 4
+  },
+  {
+    "op": "set",
+    "of": "wild",
+    "id": "grove|bank",
+    "k": "wakeHpPct",
+    "v": 100
+  },
+  {
+    "op": "set",
+    "of": "wild",
+    "id": "grove|grove",
+    "k": "dazed",
+    "v": 4
+  },
+  {
+    "op": "set",
+    "of": "wild",
+    "id": "grove|grove",
+    "k": "wakeHpPct",
+    "v": 100
+  },
+  {
+    "op": "set",
+    "of": "wild",
+    "id": "grove|crystal",
+    "k": "dazed",
+    "v": 4
+  },
+  {
+    "op": "set",
+    "of": "wild",
+    "id": "grove|crystal",
+    "k": "wakeHpPct",
+    "v": 100
+  },
+  {
+    "op": "set",
+    "of": "foe",
+    "id": "grove|bell",
+    "k": "hp",
+    "v": 6
+  },
+  {
+    "op": "set",
+    "of": "foe",
+    "id": "grove|ember",
+    "k": "hp",
+    "v": 9
+  },
+  {
+    "op": "set",
+    "of": "skill",
+    "id": "grove|bell|snow",
+    "k": "pierce",
+    "v": "yes"
+  }
+]

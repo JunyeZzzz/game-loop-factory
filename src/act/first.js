@@ -28,7 +28,7 @@ ${[PLAYS.td, PLAYS.pets].map((p) => playWords(p)).join('\n')}
 下面按 JSON 实际路径列出可调项，[] 表示数组的每一项，括号里是范围或选项。不要额外套一层对象。gap、gold 是顶层字段。
 ${firstFieldWords()}
 捉宠字段 partners、pets。pets 只写一层。单独捉宠时示例为 ${JSON.stringify({ ...FIRST_EXAMPLE.pets, sight: 10, tracking: 'habitat', welcome: 'choose', orders: 'field', goal: 3 })}，融合时去掉 goal。
-• partners 有 1~6 项。每项都要写 ${firstAnimalKeys(true)}。各自的 at:[x,z] 彼此至少 3 米。home 只说实际地形线索，方位由游戏按玩家位置实时给出，别虚构没放置的地标。每只另写 behave、resting 布尔值、wildSpeed、notice、dazed 决定野外回应。hp、speed 管入队表现，foeHp 是野外和进攻时的血量。每种 2~4 招，首招双方会用且省略 cost，后续招式必须有学习费用 cost。pierce 用布尔值，slow 用百分数，seconds 是减速时间，beats 只能写 partners 里已有属性名，不需要就省略。
+• partners 有 1~6 项。每项都要写 ${firstAnimalKeys(true)}。各自的 at:[x,z] 彼此至少 3 米。home 只说实际地形线索，方位由游戏按玩家位置实时给出，别虚构没放置的地标。每只另写 behave、resting 布尔值、wildSpeed、notice、dazed 决定野外回应。想让失手后重新交战，可写 wakeHpPct，取 0 到 100 的百分数，省略或 0 保留余血，100 醒来时回满。hp、speed 管入队表现，foeHp 是野外和进攻时的血量。每种 2~4 招，首招双方会用且省略 cost，后续招式必须有学习费用 cost。pierce 用布尔值，slow 用百分数，seconds 是减速时间，beats 只能写 partners 里已有属性名，不需要就省略。
 • 主角冲刺每秒 ${MOVE.sprint} 米，抓取距离 ${CATCH.reach} 米。睡着可直接捉，清醒要先打晕。玩家必须在醒来前靠近，按 F 或点「捉住」才入队。想探索时分开出发点、栖息地和路线，按走多远布地形、遮挡和地标。地图不显示标记时，远处的身体仍然看得到。用山脊遮住初始视线，在旁边留可绕行的路。让野生个体有走动或反应，基于视距 sight 和野外速度留出观察、追逐、失手机会。tracking 选 habitat，只提示栖息地，别在出生点就揭开所有位置。想速战可以场地紧凑、位置公开 tracking=exact、身边给睡着的伙伴。省略 spawn 才按第一只旁边出发。welcome 选 choose 可当场看技能并下令，brief 只提示。
 塔防字段 guard、roads、posts、free、tower、可选 wall、waves、gap、gold、harder、growth。人物下场，俯视布防，手动开战，赢后保留伙伴和强化点，失败重试。1~4 条 roads，path 从入口起最多七个路点，自动连到守点。把入口和道路放在高地以外的平地，沿陡坡侧面绕。入口离守点至少 8 米，第${TRIAL_NIGHTS}夜每波约 budget × (1 + ${TRIAL_NIGHTS - 1} × harder.more) 个敌人，分摊到 from 各路，沿 x 正负交替排开，间距 ${SPAWN.spread} 米。窄场地可从南北两侧进场，给队伍左右留空间。2~10 个 posts 彼此隔两米以上，离守点至少 3 米。free 决定空地布防。wall.way 选 chew 或 around。tower.upgrade 要写 name、cost、dmg、pierce 四个字段。
 • enemies 每项只写 ${firstAnimalKeys(false)}。plate 每次抵挡伤害，worth 是击倒赏金。1~4 波，每波 budget 1~12，kinds 是已有种类名数组，from 是 roads 的名字数组。harder 按夜增幅填小数，carry 为余钱保留比例。试守会建塔、升级、买强化，有伙伴时先尝试捉第一只、驻守首个塔位。留出进攻入口和防守空间，十夜能成长。允许技能极强。
@@ -115,7 +115,8 @@ export function firstSummary(s) {
         const k = s.foeKinds[p.type];
         const response = BEHAVES[p.behave ?? k.behave ?? 'fighter'].about;
         const how = p.resting ? '开场睡着，靠近可直接捉' : `${response}。打晕后 ${p.dazed ?? k.dazed} 秒内可捉`;
-        return `${k.name} · ${s.pets.kinds[p.type].home}。${how}。`;
+        const wake = p.wakeHpPct ? `错过收服，醒来时至少有 ${p.wakeHpPct}% 生命。` : '';
+        return `${k.name} · ${s.pets.kinds[p.type].home}。${how}。${wake}`;
       }),
       `${s.foeKinds[first.type].name}${first.resting ? '在睡觉' : '需要先打晕'}，靠近按 F 或点「捉住」入队。花 ${skill.cost} 金学「${skill.name}」。${skillWords(skill)}。培养一次 ${s.pets.cost} 金。`);
   }

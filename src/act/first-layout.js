@@ -58,7 +58,7 @@ const common = {
   pets: fields('pets', 'cost gift xpStep power advantage rest'),
   discovery: fields('pets', 'sight tracking welcome orders'),
   collection: fields('pets', 'goal'),
-  wild: fields('wild', 'behave resting wildSpeed notice dazed'),
+  wild: fields('wild', 'behave resting wildSpeed notice dazed wakeHpPct'),
   species: fields('species', 'home element hp speed'),
   skill: fields('skill', 'name dmg every r color'),
   effects: fields('skill', 'cost beats splash pierce slow seconds'),

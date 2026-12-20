@@ -14,6 +14,8 @@ import { firstMap } from '../src/act/first-layout.js';
 import { FIRST_EXAMPLE } from '../src/act/first-example.js';
 import { apply } from '../src/act/remake.js';
 import { experiencesFor } from '../src/act/plays.js';
+import { BEHAVE } from '../src/act/behave.js';
+import { CATCH } from '../src/act/mods/catch.js';
 import { fieldVisit } from '../src/act/first-journey.js';
 import { checkPets } from '../src/act/crew.js';
 import { auditVersion, withoutPlay, factoryRecord } from '../scripts/experience-audit.mjs';
@@ -133,6 +135,57 @@ test('waiting is independent of a post, survives distance and is released on a n
     assert.equal(readPet().post, null);
     assert.ok(line.build('east', 'reed'));
   } finally { sc.cb.nav.dispose(); sc.phys.world.free(); }
+});
+
+test('a companion stopping naturally after a walk can still be addressed outside catching distance', () => {
+  const sc = makeScene(R, enable(field()).camp, { combat: true });
+  try {
+    const pet = sc.mods.find((m) => m.id === 'pets');
+    const press = () => run(sc, 0.15, (t) => ({ talk: t > 0.04 && t < 0.08 }));
+    press();
+    pet.cancel();
+    run(sc, 1.2, () => ({ move: [0, -1] }));
+    run(sc, 2);
+    const p = pet.readout().roster[0];
+    const d = Math.hypot(p.at[0] - sc.ch.feet[0], p.at[2] - sc.ch.feet[2]);
+    assert.ok(d > CATCH.reach && d <= BEHAVE.followNear, d);
+    assert.equal(fAction(sc.mods), '下令');
+    press();
+    assert.equal(pet.readout().detail, p.id);
+  } finally { sc.cb.nav.dispose(); sc.phys.world.free(); }
+});
+
+test('wake health is per encounter, optional and applied once after missing a real stun', () => {
+  for (const pct of [undefined, 0, 55, 100]) {
+    const data = structuredClone(FIRST_EXAMPLE);
+    Object.assign(data.partners[0], { resting: false, dazed: 1, foeHp: 7 });
+    if (pct != null) data.partners[0].wakeHpPct = pct;
+    const camp = firstMap(data);
+    const sc = makeScene(R, camp, { combat: true });
+    try {
+      const f = sc.cb.foes.find((f) => f.pet);
+      assert.equal(fAction(sc.mods), '怎么捉');
+      const strike = (dmg) => sc.cb.strike(f.id, { dmg }, sc.ch.feet);
+      strike(20);
+      assert.equal(fAction(sc.mods), '捉住');
+      run(sc, 0.5);
+      assert.equal(f.hp, 1);
+      const wake = run(sc, 0.9).flatMap((t) => t.mods || []).find((e) => e.type === 'escaped');
+      const hp = pct ? Math.ceil(f.hpMax * pct / 100) : 1;
+      assert.equal(f.hp, hp);
+      assert.equal(wake.id, f.id);
+      assert.ok(!sc.mods.find((m) => m.id === 'pets').readout().roster.length);
+      if (pct) {
+        // A later transient stun without exhaustion must not restore it again.
+        strike(1);
+        sc.mods.react.emit({ on: 'blast', at: f.ch.feet, only: [f.id], secs: 0.3, dmg: 0 });
+        assert.ok(f.dazed > 0);
+        run(sc, 0.75);
+        assert.ok(!(f.dazed > 0));
+        assert.equal(f.hp, hp - 1);
+      }
+    } finally { sc.cb.nav.dispose(); sc.phys.world.free(); }
+  }
 });
 
 test('a follower never steals another interaction, prompt and actual recipient agree', () => {

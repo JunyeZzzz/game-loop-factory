@@ -4,6 +4,7 @@
 import { makeScene, run } from './sim.js';
 import { fAction, fSpot, fTarget } from './mods/index.js';
 import { CATCH } from './mods/catch.js';
+import { BEHAVE } from './behave.js';
 import { actorsForMap } from './mapview.js';
 import { actionFor, management } from './actions.js';
 
@@ -183,7 +184,7 @@ export function fieldVisit(R, camp) {
         separation: round(distance(left.at, sc.ch.feet)), drift: round(distance(at, left.at)) };
       wait.recalled = book() && choose('召回跟随');
       run(sc, 0.2);
-      wait.returned = !read().waiting && !read().post && distance(read().at, sc.ch.feet) < CATCH.reach;
+      wait.returned = !read().waiting && !read().post && distance(read().at, sc.ch.feet) <= BEHAVE.followNear;
     }
     pets.cancel();
     const opponent = sc.cb.foes.find((f) => f.pet && !f.gone && !f.asleep);

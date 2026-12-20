@@ -7,9 +7,11 @@ import { PETS, cleanCrew, petStats, skillWords } from '../crew.js';
 import { PET_COMPONENTS, TRAIL } from '../pet-config.js';
 import { dirWord } from '../spawns.js';
 import { CATCH } from './catch.js';
+import { BEHAVE } from '../behave.js';
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
-const near = (a, b, r) => dist(a.ch.feet, b.ch.feet) < r && Math.abs(a.ch.feet[1] - b.ch.feet[1]) < 4;
+const sameHeight = (a, b) => Math.abs(a.ch.feet[1] - b.ch.feet[1]) < 4;
+const near = (a, b, r) => dist(a.ch.feet, b.ch.feet) < r && sameHeight(a, b);
 const center = (f) => [f.ch.feet[0], f.ch.feet[1] + f.ch.T.height * 0.55, f.ch.feet[2]];
 const hide = (f) => { f.gone = true; f.ch.collider.setEnabled(false); };
 const moveTo = (f, at) => { f.ch.teleport(at); f.ch.collider.setEnabled(true); f.dormant = f.gone = false; };
@@ -131,8 +133,9 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   }
   function nearby() {
     if (cfg.orders !== 'field' || page || done) return null;
-    return team().filter(({ f }) => activeActor(f) && near(combat.hero, f, CATCH.reach)
-      && combat.clearLine(combat.hero, f))
+    // The normal stopping point after following must still allow an order.
+    return team().filter(({ f }) => activeActor(f) && dist(hero.feet, f.ch.feet) <= BEHAVE.followNear
+      && sameHeight(combat.hero, f) && combat.clearLine(combat.hero, f))
       .sort((a, b) => dist(a.f.ch.feet, hero.feet) - dist(b.f.ch.feet, hero.feet))[0];
   }
   function deployables() {
@@ -247,7 +250,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       if (f.dazed > 0) {
         if (visibleNow) stunned.add(f.id);
       } else if (stunned.delete(f.id)) {
-        events.push({ type: 'escaped', id: f.id, text: `${f.name}醒了，打晕后再试` });
+        const life = f.def.wakeHpPct ? `，生命 ${Math.ceil(f.hp)}/${f.hpMax}` : '';
+        events.push({ type: 'escaped', id: f.id, text: `${f.name}醒了${life}，打晕后再试` });
       }
     }
     const group = team();

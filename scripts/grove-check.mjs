@@ -1,6 +1,6 @@
 // SB.6c. Import the saved field work into a fresh local browser. After loading,
 // only player controls change the game. No travel, console commands or seeded progress.
-// node scripts/grove-check.mjs http://127.0.0.1:4600/act/ [shots] [desktop|touch] [--orders]
+// node scripts/grove-check.mjs http://127.0.0.1:4600/act/ [shots] [desktop|touch] [--orders|--retry]
 import { createRequire } from 'node:module';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -12,14 +12,16 @@ import { digest } from './review-receipt.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = new URL(process.argv[2] || 'http://127.0.0.1:4600/act/');
 assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname), '请用本地游戏页面');
-const orders = process.argv.includes('--orders');
-const deviceArg = process.argv.slice(4).find((arg) => arg !== '--orders');
+const retry = process.argv.includes('--retry');
+const orders = retry || process.argv.includes('--orders');
+const deviceArg = process.argv.slice(4).find((arg) => !arg.startsWith('--'));
 if (deviceArg) assert.ok(['desktop', 'touch'].includes(deviceArg));
 const out = process.argv[3];
 if (out) await fs.mkdir(out, { recursive: true });
-const file = parseWork(await fs.readFile(new URL('../docs/data/acceptance/grove-field.glf.json', import.meta.url), 'utf8'));
+const source = retry ? 'retry/again' : 'grove-field';
+const file = parseWork(await fs.readFile(new URL('../docs/data/acceptance/' + source + '.glf.json', import.meta.url), 'utf8'));
 assert.ifError(file.why);
-if (orders) {
+if (orders && !retry) {
   const next = apply(file.base, file.game, [{ op: 'set', of: 'pets', id: file.base, k: 'orders', v: 'field' }]);
   assert.ifError(next.why);
   file.game = next.game;
@@ -27,7 +29,7 @@ if (orders) {
 
 // Approach the front of the chest where both drops land. Use the camera's
 // current heading, releasing the keys or joystick by distance on slow frames.
-async function walkToChest(p, touch) {
+async function walkTo(p, touch, x, z) {
   const cdp = touch && await p.context().newCDPSession(p);
   const stick = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
     type, touchPoints: type === 'touchEnd' ? [] : [{ id: 1, x, y }],
@@ -36,16 +38,16 @@ async function walkToChest(p, touch) {
   if (touch) await stick('touchStart', 68, 550);
   try {
     for (let i = 0; i < 120; i++) {
-      const { right, forward, d } = await p.evaluate(async () => {
+      const { right, forward, d } = await p.evaluate(async ([x, z]) => {
         await new Promise(requestAnimationFrame);
         const { ch, cam } = window.__act;
-        const dx = -2.25 - ch.feet[0], dz = -5.45 - ch.feet[2];
+        const dx = x - ch.feet[0], dz = z - ch.feet[2];
         const dot = (axis) => {
           const v = cam.toWorld(axis);
           return v[0] * dx + v[1] * dz;
         };
         return { right: dot([1, 0]), forward: dot([0, 1]), d: Math.hypot(dx, dz) };
-      });
+      }, [x, z]);
       if (d < 0.56) return;
       if (touch) {
         const k = Math.min(34, 14 * d) / d;
@@ -61,14 +63,14 @@ async function walkToChest(p, touch) {
         held = next;
       }
     }
-    throw new Error('没走到行装箱');
+    throw new Error('没走到指定地点 ' + [x, z]);
   } finally {
     if (touch) await stick('touchEnd');
     else await Promise.all(held.map((k) => p.keyboard.up(k)));
   }
 }
 
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
   for (const device of ['desktop', 'touch']) {
     if (deviceArg && device !== deviceArg) continue;
@@ -119,7 +121,45 @@ try {
       await ready();
       assert.equal((await state()).team.length, 0);
       await snap('start');
-
+      if (retry) {
+        const wild = () => p.evaluate(() => {
+          const { cb, ch, mods } = window.__act;
+          const f = cb.foes.find((x) => x.id === 'bank');
+          return { hp: f.hp, dazed: f.dazed > 0, target: mods.find((m) => m.id === 'catch').candidate(),
+            distance: Math.hypot(f.ch.feet[0] - ch.feet[0], f.ch.feet[2] - ch.feet[2]) };
+        });
+        const fight = async () => {
+          const hits = [];
+          for (let i = 0; i < 12; i++) {
+            const before = await wild();
+            if (before.dazed) break;
+            const step = await p.evaluate(() => window.__act.steps);
+            if (touch) await tap(p.locator('.touch-btn.attack'));
+            else await p.keyboard.press('j');
+            await p.waitForFunction((n) => window.__act.steps >= n + 21, step);
+            const after = await wild();
+            if (after.hp < before.hp) hits.push(after.hp);
+          }
+          assert.ok((await wild()).dazed, '未打晕第一只');
+          return hits;
+        };
+        trace.spawn = await wild();
+        assert.equal(trace.spawn.target, undefined);
+        if (touch) assert.ok(await p.locator('.touch-btn.talk').isHidden());
+        else await interact();
+        await walkTo(p, touch, 0, -6);
+        await p.waitForFunction(() => window.__act.mods.find((m) => m.id === 'catch').candidate() === 'bank');
+        await interact();
+        assert.equal((await state()).team.length, 0);
+        trace.firstHits = await fight();
+        await snap('miss');
+        await p.waitForFunction(() => !(window.__act.cb.foes.find((f) => f.id === 'bank').dazed > 0), null, { timeout: 60000 });
+        trace.woke = await wild();
+        assert.equal(trace.woke.hp, trace.spawn.hp);
+        assert.equal((await state()).team.length, 0);
+        trace.secondHits = await fight();
+        assert.equal((await wild()).target, 'bank');
+      }
       await interact();
       await book.getByText(/新伙伴/).waitFor();
       trace.first = await state();
@@ -132,7 +172,13 @@ try {
       await choose('跟随出战');
       await book.waitFor({ state: 'hidden' });
       if (orders) {
+        if (retry) await walkTo(p, touch, 0, -11.2);
         await p.waitForFunction(() => window.__act.mods.find((m) => m.id === 'pets').spot()?.name === '铃雪团');
+        trace.orderDistance = await p.evaluate(() => {
+          const { ch, mods } = window.__act;
+          const { at } = mods.find((m) => m.id === 'pets').readout().roster[0];
+          return Math.hypot(ch.feet[0] - at[0], ch.feet[2] - at[2]);
+        });
         await snap('near');
         await interact();
         await book.locator('.title').filter({ hasText: '铃雪团' }).waitFor();
@@ -153,7 +199,7 @@ try {
       await tap(book.locator('button.skip'));
       await book.waitFor({ state: 'hidden' });
 
-      await walkToChest(p, touch);
+      await walkTo(p, touch, -2.25, -5.45);
       await p.waitForFunction(() => window.__act.mods.find((m) => m.id === 'things').readout().near?.id === 'trail-kit');
       if (orders) {
         const pet = await p.evaluate(() => window.__act.mods.find((m) => m.id === 'pets').readout().roster[0]);

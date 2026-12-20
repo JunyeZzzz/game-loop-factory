@@ -47,6 +47,8 @@ const encounter = { id: 'wild', name: '野生个体', store: { entries: wild },
       } },
     { k: 'dazed', name: '昏迷时间', type: 'number', min: 0.5, max: 30, step: 0.5, unit: ' 秒',
       about: '在醒来前走近按捉住', get: (e) => e.obj.dazed ?? e.def.dazed ?? 5 },
+    { k: 'wakeHpPct', name: '错过收服醒来时的最低生命比例', type: 'number', min: 0, max: 100, step: 1, unit: '%',
+      about: '只在耗尽生命、打晕后生效。0 沿用原有余血，100 醒来时回满。', get: (e) => e.obj.wakeHpPct ?? 0 },
     ...['x', 'z'].map((k, i) => ({ k, name: '栖息地 ' + k.toUpperCase(), type: 'number', min: -FIELD.max / 2, max: FIELD.max / 2, unit: ' 米',
       get: (e) => e.obj.at[i * 2], set(e, v, ctx) {
         e.obj.at[i * 2] = v;

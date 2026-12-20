@@ -2,7 +2,8 @@
 // These findings never assign a fun score or adjust the author's game.
 import { allExperiences, nextWords, selectedExperiences } from './plays.js';
 import { SPOT_KINDS } from './level.js';
-import { CATCH } from './mods/catch.js';
+import { BEHAVE } from './behave.js';
+import { PETS } from './crew.js';
 import { BUTTONS } from './actions.js';
 
 const result = (status, fact, basis = '配置') => ({ status, fact, basis });
@@ -54,8 +55,8 @@ function waitHere(s, { visit }) {
   if (!w || w.id !== visit.contact.id || !w.waiting || w.post) return result('gap', '未能让这只伙伴在塔位以外原地等候。', run);
   const fact = '人宠相距 ' + w.separation + ' 米，伙伴偏移 ' + w.drift + ' 米。';
   if (!w.recalled || !w.returned) return result('gap', fact + '未能通过伙伴页召回同一只。', run);
-  if (w.drift >= CATCH.reach) return result('gap', fact + '已离开等候位置。', run);
-  if (!(w.separation > CATCH.reach)) return missing(fact + '未走出交互范围。');
+  if (w.drift > BEHAVE.near) return result('gap', fact + '已离开等候位置。', run);
+  if (!(w.separation > BEHAVE.followNear)) return missing(fact + '未走出交互范围。');
   return result('observed', fact + '召回后它回到身边。', run);
 }
 
@@ -106,7 +107,31 @@ function profile(s, { journey }) {
   return result(facts.length ? 'gap' : 'observed', facts.length ? '重开资料，' + facts.join('，') + '。' : '重开后可以直接查看生命、经验、伤害和出手间隔。', run);
 }
 
-function training(s, { baseline, trained, journey, retry }) {
+function practiceResult(camp, rows, effect, fight) {
+  const lines = [];
+  let changed = false;
+  for (const alone of [true, false]) {
+    const find = (choice) => rows.find((r) => r.partnerOnly === alone && r.choice === choice);
+    const keep = find('keep'), paid = find('train'), learn = find('learn');
+    const same = (r) => r && !r.stop && r.joined && Number.isFinite(r.seconds) && r.seconds > 0
+      && Number.isInteger(r.hits) && r.hits > 0 && r.id === fight?.id
+      && r.opponent === fight?.opponent && r.target === r.opponent && r.gold === keep?.gold;
+    const hit = (r) => r.hit?.by === 'ally:' + r.id && r.hit.to === r.target && r.hit.skill === r.skill && r.hit.dmg > 0;
+    if (![keep, paid].every(same) || (alone && ![keep, paid].every(hit)))
+      return missing(effect + '未完成同一只伙伴、同一目标的留钱与培养对照。');
+    if (keep.spent !== 0 || paid.spent !== (camp.pets.cost ?? PETS.cost) || !(paid.lv > keep.lv) || paid.skill !== keep.skill)
+      return result('gap', effect + '培养的支出、等级或原有招式与对照不符。', comparison);
+    changed ||= paid.hits !== keep.hits || paid.seconds !== keep.seconds || paid.heroHp !== keep.heroHp;
+    const show = (r) => r.hits + ' 击、' + r.seconds + ' 秒';
+    const other = !learn ? '' : same(learn) && learn.spent > 0 && learn.skill !== keep.skill && (!alone || hit(learn))
+      ? '，花 ' + learn.spent + ' 金学' + learn.move + '后 ' + show(learn) : '，学招未完成同场对照';
+    lines.push((alone ? '人物不出手' : '人物也攻击') + '，对付' + keep.name + '，留钱 ' + show(keep)
+      + '，培养 ' + show(paid) + other + '。');
+  }
+  return result(changed ? 'observed' : 'risk', effect + '从入队后出发到打晕下一只，计入路程。' + lines.join(''), comparison);
+}
+
+function training(s, { baseline, trained, journey, retry, practice, visit }) {
   if (!s.pets || !wild(s).length) return result('gap', '没有可以带走并培养的对象。');
   const test = (retry || journey)?.management?.training;
   let effect = '';
@@ -132,6 +157,7 @@ function training(s, { baseline, trained, journey, retry }) {
       + survival(trained) + ' 夜，末次 ' + paid.lv + ' 级。' + effects, comparison);
   }
   if (!effect) return missing('待对照主动培养和只带着出战。');
+  if (practice) return practiceResult(s, practice, effect, visit?.fight);
   return result('risk', effect + '出战也能升级，还要比较不花这笔钱会怎样。', run);
 }
 

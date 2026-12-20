@@ -1,0 +1,451 @@
+{
+  "nights": 0,
+  "expected": [
+    "explore",
+    "approach",
+    "capture",
+    "inventory",
+    "profile",
+    "petContact",
+    "waitHere",
+    "petFight",
+    "training"
+  ],
+  "results": [
+    {
+      "runtime": "e73d8ae8adb14596a0f41abe71e8b06e7099a0fe22ee99611f023f8322c4b75c",
+      "title": "风铃原野·再遇",
+      "build": "SB.6c",
+      "fingerprint": "8065ea13188829f99c039140b19f4786955a7cc05b7112de87396a5b29762ef6",
+      "design": "e7ad3b7be17bca616bd3bc1882b9e7bd720eb6d00dd08d4d309b69522d49a7e4",
+      "plays": [
+        "pets"
+      ],
+      "nights": 0,
+      "expected": [
+        "explore",
+        "approach",
+        "capture",
+        "inventory",
+        "profile",
+        "petContact",
+        "waitHere",
+        "petFight",
+        "training"
+      ],
+      "review": {
+        "items": [
+          {
+            "id": "explore",
+            "name": "探索",
+            "ask": "暂时不追目标，沿路还有什么让你想停下或绕过去？",
+            "expected": true,
+            "status": "observed",
+            "fact": "74 × 78 米，3 只野生伙伴。除布防和出兵点外，另有 1 处可能的活动，尚未验证是否值得绕路。",
+            "basis": "配置"
+          },
+          {
+            "id": "approach",
+            "name": "初遇反应",
+            "ask": "第一只在你靠近时做了什么？你有机会决定怎么接近它吗？",
+            "expected": true,
+            "status": "observed",
+            "fact": "先遇见铃雪团，接近至入队期间目标累计移动 1.22 米，起初清醒。路线预知位置。",
+            "basis": "试跑"
+          },
+          {
+            "id": "capture",
+            "name": "收服",
+            "ask": "第一次放走它，第二次靠近时需要改变做法吗？",
+            "expected": true,
+            "status": "observed",
+            "fact": "开局 1.35 秒首次打晕，故意错过收服。铃雪团醒来时剩 6 血，距人 1.7 米。立即追赶，2 次命中，0.55 秒后再次打晕。",
+            "basis": "试跑"
+          },
+          {
+            "id": "inventory",
+            "name": "随身物品",
+            "ask": "离开目标后，从哪里查看、使用身上的东西？",
+            "expected": true,
+            "status": "observed",
+            "fact": "B 键打开背包。",
+            "basis": "试跑"
+          },
+          {
+            "id": "profile",
+            "name": "查看伙伴",
+            "ask": "关掉入队提示，再找到它。能一眼看清状态、比较同伴吗？画面吸引你吗？",
+            "expected": true,
+            "status": "observed",
+            "fact": "重开后可以直接查看生命、经验、伤害和出手间隔。",
+            "basis": "试跑"
+          },
+          {
+            "id": "petContact",
+            "name": "当面下令",
+            "ask": "走近时知道能对哪只伙伴做什么吗？旁边还有东西时能操作吗？",
+            "expected": true,
+            "status": "observed",
+            "fact": "走近铃雪团，看到「下令」，互动打开同一个体的详情。",
+            "basis": "试跑"
+          },
+          {
+            "id": "waitHere",
+            "name": "等候与召回",
+            "ask": "让它留下再走远，回来的是同一只吗？加上塔防以后还能在普通地方等你吗？",
+            "expected": true,
+            "status": "observed",
+            "fact": "人宠相距 4.1 米，伙伴偏移 0 米。召回后它回到身边。",
+            "basis": "试跑"
+          },
+          {
+            "id": "petFight",
+            "name": "伙伴参战",
+            "ask": "带哪一只、用哪招，改变了你对付下一只的做法吗？",
+            "expected": true,
+            "status": "observed",
+            "fact": "铃雪团用 hail 命中另一只野生伙伴，实伤 4。",
+            "basis": "试跑"
+          },
+          {
+            "id": "training",
+            "name": "培养",
+            "ask": "下次你想主动培养哪一只？为此愿意放弃什么？",
+            "expected": true,
+            "status": "observed",
+            "fact": "试花 25 金，生命上限 22→26，伤害 2→2.4。从入队后出发到打晕下一只，计入路程。人物不出手，对付焰尾兽，留钱 3 击、4.37 秒，培养 2 击、3.27 秒，花 35 金学落雪阵后 3 击、4.97 秒。人物也攻击，对付焰尾兽，留钱 2 击、2.85 秒，培养 2 击、2.85 秒，花 35 金学落雪阵后 2 击、2.85 秒。",
+            "basis": "同版对照"
+          }
+        ],
+        "changes": []
+      },
+      "limits": [],
+      "evidence": {
+        "journey": {
+          "wild": 3,
+          "seen": 1,
+          "unobstructed": 3,
+          "markers": 1,
+          "timeline": [
+            {
+              "id": "bank",
+              "name": "铃雪团",
+              "asleep": false,
+              "distance": 5.38,
+              "hits": 5,
+              "missed": 1,
+              "dazedAt": 6.48,
+              "firstDazedAt": 1.35,
+              "retry": {
+                "hp": 6,
+                "distance": 1.7,
+                "hits": 2,
+                "seconds": 0.55
+              },
+              "wokeAt": 5.93,
+              "joinedAt": 6.57,
+              "feedback": "铃雪团入队 · 霜系 1 级 · 冰珠",
+              "choices": [
+                "跟随出战",
+                "留在原地",
+                "培养一级　25 金",
+                "学会落雪阵　35 金"
+              ],
+              "seenAt": 0.1,
+              "walked": 4.99,
+              "movement": 1.69,
+              "displacement": 1.6
+            }
+          ],
+          "caught": 1,
+          "management": {
+            "hasBag": true,
+            "action": "bag",
+            "label": "背包",
+            "weapon": "刀",
+            "equipped": "knife",
+            "catalog": 3,
+            "menu": [
+              "铃雪团 · 霜 · 1 级",
+              "未见 · 炎系",
+              "未见 · 雷系"
+            ],
+            "detail": {
+              "title": "铃雪团 · 霜系 · 1 级　45 金",
+              "about": "跟随 · 生命 22/22 · 经验 0/4\n冰珠 · 当前伤害 2 · 10 米 · 1.1 秒一次 · 克炎 · 减速 35%，持续 1.6 秒",
+              "options": [
+                {
+                  "name": "留在原地",
+                  "text": "在这里等你，仍会对付射程内的敌人"
+                },
+                {
+                  "name": "培养一级　25 金",
+                  "text": "生命上限 22 → 26 · 伤害 2 → 2.4"
+                },
+                {
+                  "name": "学会落雪阵　35 金",
+                  "text": "2 伤害 · 10 米 · 1.4 秒一次 · 克炎 · 穿甲 · 波及 4 米 · 减速 60%，持续 2 秒"
+                },
+                {
+                  "name": "返回图鉴",
+                  "text": "查看伙伴和栖息地"
+                }
+              ]
+            },
+            "training": {
+              "available": true,
+              "before": {
+                "gold": 45,
+                "lv": 1,
+                "hpMax": 22,
+                "dmg": 2,
+                "every": 1.1
+              },
+              "after": {
+                "gold": 20,
+                "lv": 2,
+                "hpMax": 26,
+                "dmg": 2.4,
+                "every": 1.1
+              }
+            }
+          }
+        },
+        "visit": {
+          "opening": {
+            "prompt": null,
+            "attempt": {
+              "id": "bank",
+              "name": "铃雪团",
+              "asleep": false,
+              "distance": 5.38,
+              "hits": 2,
+              "missed": 0,
+              "dazedAt": 1.45,
+              "joinedAt": 1.85,
+              "feedback": "铃雪团入队 · 霜系 1 级 · 冰珠",
+              "choices": [
+                "跟随出战",
+                "留在原地",
+                "培养一级　25 金",
+                "学会落雪阵　35 金"
+              ],
+              "seenAt": 0.2,
+              "walked": 4.54,
+              "movement": 1.22,
+              "displacement": 1.14
+            }
+          },
+          "contact": {
+            "id": "bank",
+            "name": "铃雪团",
+            "prompt": "下令",
+            "label": "铃雪团",
+            "opened": "bank",
+            "title": "铃雪团 · 霜系 · 1 级　45 金"
+          },
+          "wait": {
+            "id": "bank",
+            "waiting": true,
+            "post": null,
+            "separation": 4.1,
+            "drift": 0,
+            "recalled": true,
+            "returned": true
+          },
+          "fight": {
+            "id": "bank",
+            "opponent": "grove",
+            "hit": {
+              "mod": "pets",
+              "type": "skill",
+              "by": "ally:bank",
+              "to": "grove",
+              "skill": "hail",
+              "strong": true,
+              "dmg": 4,
+              "res": "hit"
+            }
+          }
+        },
+        "practice": [
+          {
+            "choice": "keep",
+            "partnerOnly": true,
+            "id": "bank",
+            "opponent": "grove",
+            "gold": 45,
+            "spent": 0,
+            "lv": 1,
+            "skill": "hail",
+            "dmg": 2,
+            "move": "冰珠",
+            "target": "grove",
+            "name": "焰尾兽",
+            "hits": 3,
+            "hit": {
+              "mod": "pets",
+              "type": "skill",
+              "by": "ally:bank",
+              "to": "grove",
+              "skill": "hail",
+              "strong": true,
+              "dmg": 4,
+              "res": "hit"
+            },
+            "seconds": 4.37,
+            "joined": true,
+            "heroHp": 10,
+            "left": 55
+          },
+          {
+            "choice": "train",
+            "partnerOnly": true,
+            "id": "bank",
+            "opponent": "grove",
+            "gold": 45,
+            "spent": 25,
+            "lv": 2,
+            "skill": "hail",
+            "dmg": 2.4,
+            "move": "冰珠",
+            "target": "grove",
+            "name": "焰尾兽",
+            "hits": 2,
+            "hit": {
+              "mod": "pets",
+              "type": "skill",
+              "by": "ally:bank",
+              "to": "grove",
+              "skill": "hail",
+              "strong": true,
+              "dmg": 4.8,
+              "res": "hit"
+            },
+            "seconds": 3.27,
+            "joined": true,
+            "heroHp": 10,
+            "left": 30
+          },
+          {
+            "choice": "learn",
+            "partnerOnly": true,
+            "id": "bank",
+            "opponent": "grove",
+            "gold": 45,
+            "spent": 35,
+            "lv": 1,
+            "skill": "snow",
+            "dmg": 2,
+            "move": "落雪阵",
+            "target": "grove",
+            "name": "焰尾兽",
+            "hits": 3,
+            "hit": {
+              "mod": "pets",
+              "type": "skill",
+              "by": "ally:bank",
+              "to": "grove",
+              "skill": "snow",
+              "strong": true,
+              "dmg": 4,
+              "res": "hit"
+            },
+            "seconds": 4.97,
+            "joined": true,
+            "heroHp": 8,
+            "left": 20
+          },
+          {
+            "choice": "keep",
+            "partnerOnly": false,
+            "id": "bank",
+            "opponent": "grove",
+            "gold": 45,
+            "spent": 0,
+            "lv": 1,
+            "skill": "hail",
+            "dmg": 2,
+            "move": "冰珠",
+            "target": "grove",
+            "name": "焰尾兽",
+            "hits": 2,
+            "hit": {
+              "mod": "pets",
+              "type": "skill",
+              "by": "ally:bank",
+              "to": "grove",
+              "skill": "hail",
+              "strong": true,
+              "dmg": 4,
+              "res": "hit"
+            },
+            "seconds": 2.85,
+            "joined": true,
+            "heroHp": 10,
+            "left": 55
+          },
+          {
+            "choice": "train",
+            "partnerOnly": false,
+            "id": "bank",
+            "opponent": "grove",
+            "gold": 45,
+            "spent": 25,
+            "lv": 2,
+            "skill": "hail",
+            "dmg": 2.4,
+            "move": "冰珠",
+            "target": "grove",
+            "name": "焰尾兽",
+            "hits": 2,
+            "hit": {
+              "mod": "pets",
+              "type": "skill",
+              "by": "ally:bank",
+              "to": "grove",
+              "skill": "hail",
+              "strong": true,
+              "dmg": 4.8,
+              "res": "hit"
+            },
+            "seconds": 2.85,
+            "joined": true,
+            "heroHp": 10,
+            "left": 30
+          },
+          {
+            "choice": "learn",
+            "partnerOnly": false,
+            "id": "bank",
+            "opponent": "grove",
+            "gold": 45,
+            "spent": 35,
+            "lv": 1,
+            "skill": "snow",
+            "dmg": 2,
+            "move": "落雪阵",
+            "target": "grove",
+            "name": "焰尾兽",
+            "hits": 2,
+            "hit": {
+              "mod": "pets",
+              "type": "skill",
+              "by": "ally:bank",
+              "to": "grove",
+              "skill": "snow",
+              "strong": true,
+              "dmg": 4,
+              "res": "hit"
+            },
+            "seconds": 2.85,
+            "joined": true,
+            "heroHp": 10,
+            "left": 20
+          }
+        ]
+      },
+      "revision": "ae89aa64da8f7d9c977c2e2de1e27cf8524cfda96394846bac0eddb84efdff8f"
+    }
+  ]
+}

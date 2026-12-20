@@ -37,7 +37,10 @@ export function createCatch({ level, hero, combat, world, react }) {
       if (!intent.talkPressed) return;
       const n = near(); if (!n) return;
       const f = n.f;
-      if (!(f.dazed > 0) && !f.asleep) { events.push({ type: 'loose', id: f.id, text: `${name(f)}还精神着，先打晕它` }); return; }
+      if (!(f.dazed > 0) && !f.asleep) {
+        const text = f.pet ? `${name(f)} · 打晕后 ${f.def.dazed || 5} 秒内靠近捉住` : `${name(f)}还精神着，先打晕它`;
+        events.push({ type: 'loose', id: f.id, text }); return;
+      }
       const item = ids.get(f.id);
       if (f.pet) {
         if (!partners?.recruit(f)) { events.push({ type: 'cannot', id: f.id, text: '这只伙伴没能入队' }); return; }
@@ -52,7 +55,10 @@ export function createCatch({ level, hero, combat, world, react }) {
     candidate() { return near()?.f?.id; },
     reach() { const n = near(); return n ? n.d : Infinity; },
     spot() { const n = near(); return n ? { at: n.f.ch.feet, h: 1.4 } : null; },
-    act() { return '捉住'; },
+    act() {
+      const f = near()?.f;
+      return f?.pet && !f.asleep && !(f.dazed > 0) ? '怎么捉' : '捉住';
+    },
     reset() { caught.clear(); },
     readout() { return { caught: [...caught], left: live().map((f) => ({ id: f.id, dazed: f.dazed > 0 })) }; },
     text() { const l = live(); return l.length ? `还有 ${l.length} 只可以捉` : ''; },

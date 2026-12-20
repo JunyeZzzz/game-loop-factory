@@ -14,6 +14,7 @@ import { withParts } from '../src/act/parts.js';
 import { reviewExperience } from '../src/act/experience.js';
 import { meet, retryEncounter, fieldVisit } from '../src/act/first-journey.js';
 import { proveNights } from '../src/act/hold.js';
+import { makeScene } from '../src/act/sim.js';
 
 export function recording(id) {
   if (!/^[a-z][a-z0-9-]*$/.test(id)) throw new Error('无效的记录名');
@@ -85,6 +86,37 @@ export function withoutPlay(camp, drop) {
   return out;
 }
 
+// Retry the same purchase point in fresh worlds. Use the same first two
+// individuals, route and combat orders, once with and once without hero blows.
+// Training is also exercised through the actual profile in retryEncounter.
+function comparePractice(camp, { id, opponent }) {
+  const kind = camp.pets.kinds[camp.pieces.find((p) => p.id === id).type];
+  const study = kind.skills[1];
+  const choices = study ? ['keep', 'train', 'learn'] : ['keep', 'train'];
+  function trial(choice, partnerOnly) {
+    const sc = makeScene(R, camp, { combat: true });
+    try {
+      const pets = sc.mods.find((m) => m.id === 'pets');
+      const first = meet(sc, pets, { first: id }).timeline[0];
+      const member = () => pets.readout().roster.find((p) => p.id === id);
+      const gold = () => sc.world.state.wallet.gold;
+      const row = { choice, partnerOnly, id, opponent, gold: gold() };
+      if (!first?.joinedAt || !member()) return { ...row, stop: '首只未入队' };
+      if (choice === 'train' && !pets.train(id)) return { ...row, stop: '未能培养' };
+      if (choice === 'learn' && !pets.equip(id, study.id)) return { ...row, stop: '未能学招' };
+      const { lv, skill, dmg } = member();
+      const start = sc.cb.time;
+      const spent = row.gold - gold();
+      const fight = meet(sc, pets, { first: opponent, partnerOnly }).timeline[0];
+      return { ...row, spent, lv, skill, dmg, move: kind.skills.find((s) => s.id === skill)?.name,
+        target: fight?.id, name: fight?.name, hits: fight?.hits, hit: fight?.partnerHit,
+        seconds: fight?.dazedAt == null ? null : +(fight.dazedAt - start).toFixed(2),
+        joined: !!fight?.joinedAt, stop: fight?.stop, heroHp: sc.cb.hero.hp, left: gold() };
+    } finally { sc.cb.nav.dispose(); sc.phys.world.free(); }
+  }
+  return [true, false].flatMap((alone) => choices.map((choice) => trial(choice, alone)));
+}
+
 export function auditVersion(row, { nights = 0, expected = row.checks || [], isolate = false } = {}) {
   const { game, fingerprint = digest(game), version, before, build } = row;
   const camp = withParts(game.camp);
@@ -96,6 +128,8 @@ export function auditVersion(row, { nights = 0, expected = row.checks || [], iso
       if (expected.some((k) => ['approach', 'petContact', 'waitHere', 'petFight'].includes(k))) {
         evidence.visit = fieldVisit(R, camp);
       }
+      if (!camp.plays.includes('td') && expected.includes('training') && expected.includes('petFight') && evidence.visit?.fight)
+        evidence.practice = comparePractice(camp, evidence.visit.fight);
       if (!evidence.journey?.caught) limits.push('按已知位置的路线未收下伙伴。');
     } catch (e) { limits.push('野外试跑未完成，' + e.message); }
   }

@@ -705,7 +705,13 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (sneak) emit('takedown', { by: att.id, to: def.id });
     def.hp -= dmg; def.poise -= blow.poise; def.poiseT = 0;
     // a creature to catch (样板关 SP.19, mods/catch.js) is never killed: worn down, it is stunned and can be caught
-    if (def.side === 'foe' && def.hp <= 0 && propsOfFoe(def).has('catchable')) { def.hp = 1; def.dazed = def.def.dazed || 5; emit('dazed', { by: att.id, to: def.id }); }
+    if (def.side === 'foe' && def.hp <= 0 && propsOfFoe(def).has('catchable')) {
+      def.hp = 1; def.dazed = def.def.dazed || 5;
+      // Only an exhausted wild individual can recover. A stun from a blast
+      // alone, another enemy of the same species or a recruited ally cannot.
+      if (def.pet && def.def.wakeHpPct > 0) def.wakeHp = Math.ceil(def.hpMax * def.def.wakeHpPct / 100);
+      emit('dazed', { by: att.id, to: def.id });
+    }
     // struck, a foe knows (and so do those that see it fall: it shouts)
     if (def.side === 'foe' && def.watch && !sneak) { def.aware = true; def.sus = 1; }
     if (def.base.rage && !def.raged && def.hp > 0 && def.hp <= def.hpMax * def.base.rage.at) rage(def, true);
@@ -1127,7 +1133,14 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const ch = f.ch; const def = f.def;
     if (f.asleep) return { move: [0, 0], drive: { vel: [0, 0] } };
     // dazed (a creature worn down; any foe that stuns caught in a blast: react.js): it stands where it is for a while
-    if (f.dazed > 0) { f.dazed -= dt; f.act = null; return { move: [0, 0], drive: { vel: [0, 0] } }; }
+    if (f.dazed > 0) {
+      f.dazed -= dt; f.act = null;
+      if (f.dazed <= 0 && f.wakeHp) {
+        f.hp = Math.min(f.hpMax, Math.max(f.hp, f.wakeHp));
+        f.wakeHp = 0;
+      }
+      return { move: [0, 0], drive: { vel: [0, 0] } };
+    }
     f.cool -= dt; f.retreat -= dt; if (f.edgyT > 0) f.edgyT -= dt;
     const heroUp = alive(H);
     const toHero = [H.ch.feet[0] - ch.feet[0], H.ch.feet[2] - ch.feet[2]];
@@ -1424,7 +1437,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function resetFoe(f) {
     f.ch.collider.setEnabled(true);
     f.ch.teleport(f.home, f.homeYaw);
-    Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0, body: false, toldNear: false });
+    Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0, wakeHp: 0, body: false, toldNear: false });
     f.raged = true; rage(f, false);
     if (f.wake) sleep(f);
   }
