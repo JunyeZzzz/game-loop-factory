@@ -1,0 +1,142 @@
+{
+  "device": "touch",
+  "work": "风铃原野·再遇",
+  "fingerprint": "adbe3ee60c5441cf13e47b60f70d9349381ddf7c5be6f5e6170641989721c293",
+  "bundle": "05bffbb0df21401cb1ad4787e149fe37e3496218806d91b12a2bbe3b99550409",
+  "drawing": "cel",
+  "spawn": {
+    "hp": 6,
+    "dazed": false,
+    "distance": 5.375404842690647
+  },
+  "firstHits": [
+    4,
+    1
+  ],
+  "woke": {
+    "hp": 6,
+    "dazed": false,
+    "distance": 2.0038382142527196
+  },
+  "secondHits": [
+    4,
+    1
+  ],
+  "first": {
+    "pos": [
+      0.29,
+      0,
+      -6.24
+    ],
+    "gold": 45,
+    "seen": [
+      "bell"
+    ],
+    "guide": {
+      "text": "往东北找 · 赤枫林",
+      "why": "habitat"
+    },
+    "team": [
+      {
+        "id": "bank",
+        "lv": 1,
+        "skill": "hail",
+        "hpMax": 22,
+        "dmg": 2,
+        "training": 0
+      }
+    ],
+    "equip": {
+      "weapon": "knife",
+      "body": null,
+      "charm": null
+    },
+    "tea": 0,
+    "run": 5.5,
+    "stamina": 100,
+    "opened": []
+  },
+  "orderDistance": 2.1496495054144424,
+  "left": [
+    -0.1100699074097008,
+    1.2384248293528799e-8,
+    -9.254042340129793
+  ],
+  "before": "原地等候 · 生命 22/22 · 经验 0/4\n冰珠 · 当前伤害 2 · 10 米 · 1.1 秒一次 · 克炎 · 减速 35%，持续 1.6 秒",
+  "after": "原地等候 · 生命 26/26 · 经验 0/4\n冰珠 · 当前伤害 2.4 · 10 米 · 1.1 秒一次 · 克炎 · 减速 35%，持续 1.6 秒",
+  "drift": 0,
+  "separation": 4.477427471312034,
+  "worn": {
+    "pos": [
+      -2.32,
+      0,
+      -5.34
+    ],
+    "gold": 20,
+    "seen": [
+      "bell"
+    ],
+    "guide": {
+      "text": "往东北找 · 赤枫林",
+      "why": "habitat"
+    },
+    "team": [
+      {
+        "id": "bank",
+        "lv": 2,
+        "skill": "hail",
+        "hpMax": 26,
+        "dmg": 2.4,
+        "training": 1
+      }
+    ],
+    "equip": {
+      "weapon": "knife",
+      "body": null,
+      "charm": "bell-charm"
+    },
+    "tea": 1,
+    "run": 6.5,
+    "stamina": 112,
+    "opened": [
+      "trail-kit"
+    ]
+  },
+  "recalled": "跟随 · 生命 26/26 · 经验 0/4\n冰珠 · 当前伤害 2.4 · 10 米 · 1.1 秒一次 · 克炎 · 减速 35%，持续 1.6 秒",
+  "reopened": {
+    "pos": [
+      0,
+      0,
+      -9.35
+    ],
+    "gold": 20,
+    "seen": [
+      "bell"
+    ],
+    "guide": {
+      "text": "往东北找 · 赤枫林",
+      "why": "habitat"
+    },
+    "team": [
+      {
+        "id": "bank",
+        "lv": 2,
+        "skill": "hail",
+        "hpMax": 26,
+        "dmg": 2.4,
+        "training": 1
+      }
+    ],
+    "equip": {
+      "weapon": "knife",
+      "body": null,
+      "charm": "bell-charm"
+    },
+    "tea": 1,
+    "run": 6.5,
+    "stamina": 112,
+    "opened": [
+      "trail-kit"
+    ]
+  }
+}

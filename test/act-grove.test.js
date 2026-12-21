@@ -98,9 +98,13 @@ test('the retry draft is reproducible from ordinary edits and preserves two real
   assert.ifError(edit.why);
   const { title, about } = retry.game.camp;
   assert.deepEqual({ ...edit.game, camp: { ...edit.game.camp, title, about } }, retry.game);
-  for (const input of ['desktop', 'touch']) {
-    const r = evidence(input);
-    assert.equal(r.fingerprint, digest(retry.game));
+  verifyBothInputs('', retry.game);
+});
+
+function verifyBothInputs(dir, game) {
+  const traces = ['desktop', 'touch'].map(input => evidence(dir + input));
+  for (const r of traces) {
+    assert.equal(r.fingerprint, digest(game));
     assert.ok(!r.spawn.target && !r.spawn.dazed);
     assert.equal(r.woke.hp, r.spawn.hp);
     assert.equal(r.woke.dazed, false);
@@ -112,6 +116,25 @@ test('the retry draft is reproducible from ordinary edits and preserves two real
     for (const k of ['team', 'seen', 'equip', 'gold', 'run', 'stamina', 'tea', 'opened'])
       assert.deepEqual(r.reopened[k], r.worn[k]);
   }
+  return traces;
+}
+
+test('the published field preserves the retry rules and both controls can keep a partner through reload', () => {
+  const field = parseWork(read('docs/data/acceptance/retry/field/companion.glf.json'));
+  assert.ifError(field.why);
+  const { presentation, ...camp } = field.game.camp;
+  assert.equal(presentation.style, 'valley');
+  assert.deepEqual({ ...field.game, camp }, retry.game);
+  const { results } = evidence('field/visit');
+  const { row, error } = verifyReceipt(results, { work: field.name, version: results[0].revision });
+  assert.ifError(error);
+  assert.equal(row.fingerprint, digest(field.game));
+  assert.equal(row.review.items.length, 9);
+  assert.ok(row.review.items.every(i => i.status === 'observed'));
+  const traces = verifyBothInputs('field/', field.game);
+  assert.deepEqual(traces.map(t => t.device), ['desktop', 'touch']);
+  assert.match(traces[0].bundle, /^[a-f0-9]{64}$/);
+  assert.ok(traces.every(t => t.drawing === 'cel' && t.bundle === traces[0].bundle));
 });
 
 test('training evidence needs the same individual, cost and target, with the hero idle and fighting', () => {

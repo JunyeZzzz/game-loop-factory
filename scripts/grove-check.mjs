@@ -1,12 +1,14 @@
 // SB.6c. Import the saved field work into a fresh local browser. After loading,
 // only player controls change the game. No travel, console commands or seeded progress.
 // node scripts/grove-check.mjs http://127.0.0.1:4600/act/ [shots] [desktop|touch] [--orders|--retry]
+// --published tests the actual independent companion link from scene-study,
+// including its drawing, normal saves and a page reload. No local import.
 // SU.37: append ?art=meadow or ?art=snow to the URL with --retry for a separate comparison.
 import { createRequire } from 'node:module';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import { parseWork, createWork } from '../platform/src/works.js';
+import { parseWork, createWork, workFile } from '../platform/src/works.js';
 import { apply } from '../src/act/remake.js';
 import { walkTo } from './walk-to.mjs';
 import { digest } from './review-receipt.mjs';
@@ -14,7 +16,8 @@ import { digest } from './review-receipt.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const url = new URL(process.argv[2] || 'http://127.0.0.1:4600/act/');
 assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname), '请用本地游戏页面');
-const retry = process.argv.includes('--retry');
+const published = process.argv.includes('--published');
+const retry = published || process.argv.includes('--retry');
 const style = url.searchParams.get('art');
 const orders = retry || process.argv.includes('--orders');
 const deviceArg = process.argv.slice(4).find((arg) => !arg.startsWith('--'));
@@ -24,6 +27,20 @@ if (out) await fs.mkdir(out, { recursive: true });
 const source = retry ? 'retry/again' : 'grove-field';
 const file = parseWork(await fs.readFile(new URL('../docs/data/acceptance/' + source + '.glf.json', import.meta.url), 'utf8'));
 assert.ifError(file.why);
+let build;
+if (published) {
+  assert.ok(!style && url.searchParams.get('level') === 'companion' && url.searchParams.has('as'));
+  const { rehearsals } = await import('./scene-study.mjs');
+  const { companion } = await rehearsals();
+  const { presentation, ...base } = companion;
+  assert.deepEqual(base, file.game.camp, 'appearance must leave the selected game intact');
+  assert.deepEqual(await (await fetch(new URL('levels/companion.json', url))).json(), companion);
+  build = await (await fetch(new URL('build.json', url))).json();
+  file.game.camp = companion;
+  const exported = workFile(file, file.game, build.commit);
+  assert.ifError(exported.why);
+  if (out) await fs.writeFile(path.join(out, 'companion.glf.json'), exported.body + '\n');
+}
 if (style) {
   assert.ok(retry && ['meadow', 'snow', 'valley'].includes(style));
   file.game.camp.presentation = JSON.parse(await fs.readFile(new URL('../docs/data/art/shore.json', import.meta.url), 'utf8'));
@@ -43,13 +60,21 @@ try {
     const p = await browser.newPage({ viewport, isMobile: touch, hasTouch: touch });
     const errors = [];
     p.on('pageerror', e => errors.push(e.message));
-    p.setDefaultTimeout(18000);
+    p.setDefaultTimeout(published ? 45000 : 18000);
     const trace = { device, work: file.name, fingerprint: digest(file.game) };
     const book = p.locator('.hud.choice');
     const tap = el => touch ? el.tap() : el.click();
     const interact = () => touch ? tap(p.locator('.touch-btn.talk')) : p.keyboard.press('f');
     const ready = async () => {
       await p.waitForFunction(() => window.__act?.steps > 5 && !document.querySelector('#curtain.on'));
+      if (published) {
+        await p.waitForFunction(d => __act.view.presentation.pack === 'ready' && __act.view.drawing.active === d,
+          url.searchParams.get('drawing') || 'original');
+        const pageBuild = await p.evaluate(() => __act.build);
+        assert.equal(pageBuild.runtime, build.runtime);
+        trace.bundle = build.runtime;
+        trace.drawing = await p.evaluate(() => __act.view.drawing.active);
+      }
       if (style === 'valley') await p.waitForFunction(() => window.__act.view.presentation.pack === 'ready');
     };
     const cue = async (id, state, label) => {
@@ -96,18 +121,20 @@ try {
     });
 
     try {
-      const data = new Map();
-      const store = {
-        getItem: (k) => data.get(k) || null, setItem: (k, v) => data.set(k, v), removeItem: (k) => data.delete(k),
-      };
-      const work = createWork(store, file.base, file.name, file.game, { imported: true });
-      assert.ifError(work.why);
-      await p.goto(new URL('build.json', url).href);
-      await p.evaluate(entries => entries.forEach(([k, v]) => localStorage.setItem(k, v)), [...data]);
       const play = new URL(url);
-      play.searchParams.set('level', file.base);
-      if (style) play.searchParams.set('compare', 'legacy');
-      play.searchParams.set('as', work.work.id);
+      if (!published) {
+        const data = new Map();
+        const store = {
+          getItem: (k) => data.get(k) || null, setItem: (k, v) => data.set(k, v), removeItem: (k) => data.delete(k),
+        };
+        const work = createWork(store, file.base, file.name, file.game, { imported: true });
+        assert.ifError(work.why);
+        await p.goto(new URL('build.json', url).href);
+        await p.evaluate(entries => entries.forEach(([k, v]) => localStorage.setItem(k, v)), [...data]);
+        play.searchParams.set('level', file.base);
+        if (style) play.searchParams.set('compare', 'legacy');
+        play.searchParams.set('as', work.work.id);
+      }
       await p.goto(play.href);
       await ready();
       assert.equal((await state()).team.length, 0);
