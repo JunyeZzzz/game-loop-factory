@@ -272,13 +272,13 @@ export function switchFirstAxes(draft) {
   return d;
 }
 
-export function firstMap(draft) {
+export function firstMap(draft, { prefix = '' } = {}) {
   const { plays, td, pets } = layout(draft);
   const data = draft.coordinates === EAST_NORTH ? switchFirstAxes(draft) : draft;
   const { terrain: t, guard: g, roads = [], partners = [], enemies = [], posts = [] } = data;
-  const species = byName([...partners, ...enemies], 'kind', enemies.length ? 'partners/enemies' : 'partners');
-  const lane = byName(roads, 'road', 'roads');
-  const post = byName(posts, 'post', 'posts');
+  const species = byName([...partners, ...enemies], prefix + 'kind', enemies.length ? 'partners/enemies' : 'partners');
+  const lane = byName(roads, prefix + 'road', 'roads');
+  const post = byName(posts, prefix + 'post', 'posts');
   checkReferences(draft);
   const onLand = (a, key) => {
     if (!inside(t.size, a)) fail(key, `坐标 [${firstX(a[0], draft.coordinates)},${a[1]}] 要在地图 ${t.size.join('×')} 内，离边缘至少 1 米`);

@@ -65,6 +65,9 @@ const towerOnly = {
   title: '燕尾关', plays: ['td'], terrain, startGold, guard, roads, posts, free, tower, wall, waves, gap, gold, harder, growth,
   enemies: partners.map(({ name, move, shape, color, accent, foeHp, worth, plate }) => ({ name, move, shape, color, accent, foeHp, worth, plate })),
 };
+// Shared authoring inputs. Appending a play only takes the new play's own
+// content, with its own placement on the author's existing ground.
+export const PLAY_STARTERS = { pets: ring, td: towerOnly };
 export const FIRST_STARTERS = [
   { text: FIRST_WISH, data: FIRST_EXAMPLE },
   { text: '小场地快捉，开局就有一只。选一招带它去对付第二只。', data: ring },

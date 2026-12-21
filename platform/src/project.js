@@ -19,6 +19,7 @@ import { FOES } from '../../src/act/combat.js';
 import { playOf } from './entries.js';
 import { configOf } from '../../src/act/config.js';
 import { partsOf, playSwitches, withParts, STAGES } from '../../src/act/parts.js';
+import { playOffers } from '../../src/act/add-play.js';
 import { TRIES } from '../../src/act/tries.js';
 
 export const LOOP = { moment: '几秒', run: '一局', long: '长线' };
@@ -157,6 +158,7 @@ export async function projectOf(entry, game, { R, designs, load, added = null, s
     ...(entry.kind === 'game' && canStart(game.camp) ? { starter: true } : {}),
     playNames: playsOf(active).map((p) => p.name),
     playSwitches: playSwitches(game.camp),
+    playOffers: playOffers(Object.values(levelsOf(entry.level, game))),
     experience: experience || reviewExperience(active, {}, { expected: requestedExperiences(edits).map((e) => e.id) }),
     ...(active.plays?.includes('td') ? { nights: campaignNights(entry.level, game) } : {}),
     img: null,

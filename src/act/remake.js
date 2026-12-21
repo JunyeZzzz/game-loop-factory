@@ -32,6 +32,7 @@ import { intentContext, inspectEdit, reviewWords } from './intent.js';
 import { resolveScene } from './trial.js';
 import { contextOf, setValue, checksOf, aiContext } from './config.js';
 import { setPart, checkParts, partsContext, playSwitches, withParts } from './parts.js';
+import { appendPlay, playOffers } from './add-play.js';
 import { PROPS, checkReactions, reactContext, reactionWords, propsOfFoe } from './react.js';
 import { BEHAVES, checkBehave, behaveContext } from './behave.js';
 import { PLAYS, playWords, checkPlaysOf, requestedExperiences } from './plays.js';
@@ -111,6 +112,8 @@ export function hintsOf(raw, others = []) {
   const kinds = { ...(camp.foeKinds || {}) };
   const foe = pieces.find((p) => p.kind === 'foe' && !kinds[p.type]?.critter && !p.catch && !p.pet && (kinds[p.type] || FOES[p.type]));
   const out = playSwitches(raw).filter((p) => !camp.plays.includes(p.id)).map((p) => '恢复' + p.name);
+  const offers = playOffers([raw, ...others]);
+  out.push(...offers.map(p => p.label));
   const move = Object.values(camp.pets?.kinds || {}).flatMap((d) => d.skills).find((s) => s?.splash);
   if (move) out.push(`让${move.name}打到更大一片`);
   if (foe) out.push(`${kinds[foe.type]?.name || FOES[foe.type].name}再凶一点`);
@@ -119,7 +122,7 @@ export function hintsOf(raw, others = []) {
   const sleeper = camp.pieces?.find((p) => p.pet && p.resting);
   if (sleeper && kinds[sleeper.type]?.name) out.push(`让野外的${kinds[sleeper.type].name}醒着游走`);
   else if (camp.pets) out.push(camp.pets.tracking === 'habitat' ? '把发现距离拉远一些' : '只给栖息地方向，靠近再显示位置');
-  if (!raw.pets && !pieces.some((p) => p.catch || p.pet)) out.push('加个捉精灵');
+  if (!offers.length && !raw.pets && !pieces.some((p) => p.catch || p.pet)) out.push('加个捉精灵');
   out.push(specs.some((s) => s.weather === 'snow') ? '雪停了，改成晴天' : '改成下雪天');
   return out.slice(0, 3);
 }
@@ -157,7 +160,11 @@ export function apply(name, game, changes) {
     const lv = c.level != null && c.level !== 'all' ? lvOf(c.level) : null;
     if (c.level != null && c.level !== 'all' && !lv) return { why: `没有叫「${c.level}」的地方` };
     const kindOk = (k) => !!(FOES[k] || camp.foeKinds[k] || lv?.spec.foeKinds?.[k]);
-    if (c.op === 'kind') {
+    if (c.op === 'addPlay') {
+      const result = appendPlay(levels, c, added);
+      if (result.why) return result;
+      said.push(result.said);
+    } else if (c.op === 'kind') {
       const target = lv?.spec || camp;
       const was = target.foeKinds?.[c.id] || camp.foeKinds[c.id];
       const base = c.base || was?.base || (FOES[c.id] ? c.id : null);
@@ -430,11 +437,14 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 {"op":"theme","levels":"all或[地方编号]","colors":{"sand":"#","grass":"#","rock":"#","low":"#","path":"#","stone":"#"},"sky":"#rrggbb","tint":"#rrggbb","weather":"snow"}
 {"op":"rename","level":"地方编号","place":"位置名，省略就是改地方本身的名字","name":"新名字"}
 {"op":"set","of":"组件","id":"条目编号","k":"字段","v":新值}  改“能配的东西”里的任何一样；“每样几个”的字段加 "key":"那一样的编号"（比如商人上架、某处加几个某种敌人）
+{"op":"addPlay","id":"玩法"}  只在下面有“可追加”时使用。加整套玩法时使用对应指令，保留原玩法，所有地图一起追加。已有玩法按部件恢复。只加悬赏或一波怪时不用这条。
 {"op":"part","id":"部件","v":true或false或"选项"}  “部件”里的要不要、选哪种：关掉一个部件（不要钩索）、打开关掉的、换一种（视角）；关掉的东西还在，打开就回来；游戏里没有的部件打开没用，得先加它的东西
 规则：从玩家想要的感觉出发，往往要几层一起改（比如“夜里改成守城”= 夜里在镇上一处地方分三波来敌人，最后一波强一些，守住有赏）。改数值、名字、颜色、动作片段、装备样子都用 set，值照“能配的东西”里写的范围和意思来定，想清楚改了对玩家有什么影响。不要删掉已有的东西（玩家不要哪一部分，用 part 把那个部件关掉，东西留着），按原愿望保留难度，不为试跑方便改动其他数值。做不出来的（比如新的建筑、动作库里没有的动作、新的天气）写进 cannot，不要硬凑。
 只回一个 JSON：{"said":["给玩家看的一句话改了什么",...],"changes":[...],"cannot":["做不出来的，一句话一条"]}`;
 
-export const firstPrompt = (name, game, text, { edits, scene } = {}) => `游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${partsContext(name, game)}\n\n${reactContext(game.camp)}\n\n${behaveContext()}\n\n${aiContext(name, game)}\n\n${intentContext(edits, scene)}只改本次要求涉及的内容，别顺手改名、重写整张地图。无法做到的愿望逐条放进 cannot。\n玩家说：「${text}」`;
+const additions = game => playOffers([game.camp, ...Object.values(game.dungeons || {})])
+  .map(o => '可追加' + o.name + '。' + o.about + JSON.stringify({ op: 'addPlay', id: o.id }) + '\n').join('');
+export const firstPrompt = (name, game, text, { edits, scene } = {}) => `游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${additions(game)}${partsContext(name, game)}\n\n${reactContext(game.camp)}\n\n${behaveContext()}\n\n${aiContext(name, game)}\n\n${intentContext(edits, scene)}只改本次要求涉及的内容，别顺手改名、重写整张地图。无法做到的愿望逐条放进 cannot。\n玩家说：「${text}」`;
 export const againPrompt = (problems) => `这样改不行，游戏检查出来：\n- ${problems.join('\n- ')}\n换个改法，再回一个完整的 JSON。`;
 
 export const API = 'https://api.deepseek.com/chat/completions';

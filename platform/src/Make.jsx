@@ -6,7 +6,7 @@
 // link of its own: picking it is trying it. What the program and the AI need (the flow, the skeleton, the checkup,
 // the base's lists, what the AI reads) is under 给开发者, not here. docs/27 says why, task by task.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Check, ChevronDown, CircleAlert, Puzzle, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Check, ChevronDown, CircleAlert, Plus, Puzzle, RotateCcw } from 'lucide-react';
 import { IconBtn } from './ui.jsx';
 import { draftKey, DraftBar, Differs, PartKnobs, PartPick } from './Data.jsx';
 import { editKey, writeEdits } from '../../src/act/edit.js';
@@ -130,7 +130,26 @@ const STATE = { on: ['开着', 'info'], off: ['关着', 'warn'], picked: ['', 'i
 // One click stages all exclusive parts in the existing draft. Switching
 // back before saving removes those edits and leaves other knobs untouched.
 function PlaySwitches({ p, d, chat, pick }) {
-  if (!p.playSwitches?.length || !p.chat) return null;
+  if (!p.chat) return null;
+  if (p.playOffers?.length) return (
+    <section className="play-switches" aria-label="再加玩法">
+      <h4>再加玩法</h4>
+      {p.playOffers.map(offer => (
+        <div key={offer.id}>
+          <div className="play-options">
+            <button type="button" disabled={chat.busy || !!chat.pending}
+              aria-pressed={d.draft.has('addPlay')}
+              onClick={() => { pick(''); d.addPlay(offer); }}>
+              {d.draft.has('addPlay') ? <>取消添加<Check size={16} /></> : <>{offer.label}<Plus size={16} /></>}
+            </button>
+          </div>
+          <small>{offer.about}</small>
+        </div>
+      ))}
+      <small>沿用原地图，守住当夜后单独存进度。</small>
+    </section>
+  );
+  if (!p.playSwitches?.length) return null;
   const options = p.playSwitches.map((play) => {
     const rows = play.parts.map((id) => p.parts.find((r) => r.id === id));
     const on = rows.every((r) => d.draft.get(draftKey('part', r.id, 'v'))?.ch.v ?? r.value);

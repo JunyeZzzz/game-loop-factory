@@ -340,24 +340,29 @@ export function groundAt(level, x, z) {
   return best;
 }
 
+// Share the same clearance against actual building footprints and water
+// between an isolated placement and a whole incoming lane.
+export function groundBlocked(level, x, z) {
+  const gy = (x, z) => level.groundAt?.(x, z) ?? 0;
+  for (const s of level.solids) {
+    if (s.shape === 'box') {
+      const c = Math.cos(-(s.yaw || 0)); const sn = Math.sin(-(s.yaw || 0));
+      const dx = x - s.at[0]; const dz = z - s.at[2];
+      const lx = dx * c + dz * sn; const lz = -dx * sn + dz * c;
+      if (Math.abs(lx) < s.half[0] + 0.8 && Math.abs(lz) < s.half[2] + 0.8 && s.at[1] + s.half[1] * 2 > gy(x, z) + 0.4) return true;
+    } else if (s.shape === 'cyl' && Math.hypot(x - s.at[0], z - s.at[2]) < s.r + 0.8) return true;
+  }
+  for (const w of level.waters) if (x > w.min[0] && x < w.max[0] && z > w.min[2] && z < w.max[2] && w.max[1] > gy(x, z)) return true;
+  return false;
+}
+
 // a free spot near a place: not inside a building, not under water, about level with the place
 export function spotsNear(spec, phase, at, n, [r0, r1] = [2.5, 6]) {
   let level;
   try { level = buildLevel(spec, { phase }); } catch { return []; }
   const gy = (x, z) => level.groundAt?.(x, z) ?? 0;
   const y0 = gy(at[0], at[2]);
-  const blocked = (x, z) => {
-    for (const s of level.solids) {
-      if (s.shape === 'box') {
-        const c = Math.cos(-(s.yaw || 0)); const sn = Math.sin(-(s.yaw || 0));
-        const dx = x - s.at[0]; const dz = z - s.at[2];
-        const lx = dx * c + dz * sn; const lz = -dx * sn + dz * c;
-        if (Math.abs(lx) < s.half[0] + 0.8 && Math.abs(lz) < s.half[2] + 0.8 && s.at[1] + s.half[1] * 2 > gy(x, z) + 0.4) return true;
-      } else if (s.shape === 'cyl' && Math.hypot(x - s.at[0], z - s.at[2]) < s.r + 0.8) return true;
-    }
-    for (const w of level.waters) if (x > w.min[0] && x < w.max[0] && z > w.min[2] && z < w.max[2] && w.max[1] > gy(x, z)) return true;
-    return Math.abs(gy(x, z) - y0) > 1.2 || gy(x, z) < -0.3;
-  };
+  const blocked = (x, z) => groundBlocked(level, x, z) || Math.abs(gy(x, z) - y0) > 1.2 || gy(x, z) < -0.3;
   const out = [];
   for (let r = r0; r <= r1 && out.length < n; r += 1.5) {
     for (let i = 0; i < 12 && out.length < n; i++) {

@@ -118,16 +118,19 @@ export function useChat(p) {
   const run = async (text, changes, { again, scene } = {}) => {
     if (!p || working.current || pending) return { why: '请先完成当前修改' };
     const hand = !!changes;
-    const key = hand ? null : keyStore.get();
+    // Only an exact shortcut uses the built-in answer. Preserve every extra
+    // clause of a free-form request for the normal editor and its review.
+    const shortcut = !hand && (live || p).playOffers?.find(o => o.label === text || o.aliases?.includes(text))?.id;
+    const key = hand || shortcut ? null : keyStore.get();
     if (!hand && !again) say({ me: text });
-    if (!hand && !key) {
+    if (!hand && !shortcut && !key) {
       say({ them: '先填自己的调用密钥。它只保存在这台设备上，填好后会接着改这一句。', key: text });
       return {};
     }
     const before = base.current;
     const token = ++at.current;
-    setWorking(true, hand ? '正在检查…' : '正在理解你的想法…');
-    const result = await call({ ...message(p, hand ? 'keep' : 'remake', before), text, changes, key, scene },
+    setWorking(true, hand || shortcut ? '正在检查…' : '正在理解你的想法…');
+    const result = await call({ ...message(p, hand ? 'keep' : 'remake', before), text, changes, key, scene, shortcut },
       (s) => { if (at.current === token) setStep(s); });
     if (token !== at.current) return { why: conflict };
     setWorking(false);

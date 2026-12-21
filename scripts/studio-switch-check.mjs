@@ -13,7 +13,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 try {
   for (const device of ['desktop', 'touch']) {
-    if (process.argv[4] && process.argv[4] !== device) continue;
+    if (['desktop', 'touch'].includes(process.argv[4]) && process.argv[4] !== device) continue;
     const touch = device === 'touch';
     const viewport = touch ? { width: 390, height: 844 } : { width: 1360, height: 852 };
     const page = await browser.newPage({ viewport, isMobile: touch, hasTouch: touch });
@@ -33,7 +33,8 @@ try {
       await page.waitForFunction((want) => {
         const w = document.querySelector('iframe.game')?.contentWindow;
         const a = w?.__act;
-        return a?.steps > 5 && a.level.plays.join(',') === want && !w.document.querySelector('#curtain.on');
+        const cover = w?.document.querySelector('#curtain');
+        return a?.steps > 5 && a.level.plays.join(',') === want && (!cover || w.getComputedStyle(cover).opacity === '0');
       }, plays);
       const state = await page.evaluate(() => {
         const a = document.querySelector('iframe.game').contentWindow.__act;
@@ -48,6 +49,84 @@ try {
       return state;
     };
     try {
+      if (process.argv.includes('--add')) {
+        url.searchParams.set('p', touch ? 'grove' : 'oasis');
+        const btn = (name) => page.getByRole('button', { name, exact: true });
+        await page.goto(url.href);
+        await ready(touch ? 'pets' : 'td');
+        if (touch) {
+          // Earn an actual solo save, then append a defence in the parts panel.
+          await press(frame.locator('.touch-btn.talk'));
+          await page.waitForFunction(() => JSON.parse(localStorage.getItem('glf-save:grove'))?.meta?.crew?.roster?.length);
+          await parts();
+          const add = page.getByRole('region', { name: '再加玩法' });
+          await press(add.getByRole('button', { name: '加塔防' }));
+          await press(add.getByRole('button', { name: '取消添加' }));
+          assert.equal(await bar('保存').count(), 0);
+          await press(add.getByRole('button', { name: '加塔防' }));
+          await press(bar('保存'));
+          assert.deepEqual((await ready('pets,td')).slots, []);
+          await shot('added');
+          await press(sw('塔防'));
+          await press(bar('保存'));
+          assert.deepEqual((await ready('pets')).slots, ['bank']);
+          await page.reload();
+          assert.deepEqual((await ready('pets')).slots, ['bank']);
+        } else {
+          // No credentials. Review the actual maps before committing the edit.
+          const say = async () => {
+            await page.locator('.box-in textarea').fill('加捉宠');
+            await press(btn('发送'));
+            await btn('应用改动').waitFor();
+          };
+          await say();
+          await press(btn('保留原版'));
+          await ready('td');
+          await say();
+          await shot('review');
+          await press(btn('应用改动'));
+          await ready('td,pets');
+          await press(frame.getByText('回到主角', { exact: true }).first());
+          const game = await (await page.locator('iframe.game').elementHandle()).contentFrame();
+          await game.waitForFunction(() => __act.modes.now.id === 'body');
+          await page.keyboard.down('w');
+          await game.waitForFunction(() => __act.mods.find(m => m.id === 'catch').candidate());
+          await page.keyboard.up('w');
+          const before = await game.evaluate(() => __act.steps);
+          await page.keyboard.press('f');
+          await game.waitForFunction(step => __act.steps >= step + 5, before);
+          assert.equal(await game.evaluate(() => __act.mods.find(m => m.id === 'pets').readout().roster.length), 0);
+          const read = () => game.evaluate(() => {
+            const a = __act, f = a.cb.foes.find(f => f.pet);
+            return { hp:f.hp, dazed:f.dazed > 0, step:a.steps, distance:Math.hypot(f.ch.feet[0]-a.ch.feet[0], f.ch.feet[2]-a.ch.feet[2]) };
+          });
+          // Close the gap after knockback. A planted swing cannot chase the animal.
+          for (let i = 0; i < 12; i++) {
+            const state = await read();
+            if (state.dazed && state.distance < 1.9) break;
+            const walk = state.distance > 1.65;
+            if (walk) await page.keyboard.down('w');
+            else await page.keyboard.press('j');
+            await game.waitForFunction(step => __act.steps >= step, state.step + (walk ? 4 : 22));
+            if (walk) await page.keyboard.up('w');
+          }
+          assert.ok((await read()).dazed);
+          await page.keyboard.press('f');
+          await game.waitForFunction(() => __act.mods.find(m => m.id === 'pets').readout().roster.length === 1);
+          await shot('added');
+          await page.reload();
+          await ready('td,pets');
+          await page.getByLabel('试哪一夜').selectOption('4');
+          await page.waitForFunction(() => {
+            const a = document.querySelector('iframe.game')?.contentWindow?.__act;
+            return a?.levelName === 'oasis2' && a.mods.some(m => m.id === 'pets');
+          });
+          await press(btn('撤销这一句'));
+          await ready('td');
+        }
+        assert.deepEqual(errors, []);
+        continue;
+      }
       await page.goto(url.href);
       await ready('td,pets');
       if (!touch) {

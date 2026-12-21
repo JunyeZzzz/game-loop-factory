@@ -3,14 +3,18 @@
 import { CATCH } from './mods/catch.js';
 
 export const FIELD = { min: 24, max: 240, edge: 1 };
-const entries = (ctx) => Object.entries(ctx.levels).flatMap(([lv, spec]) => {
+export function editableField(spec) {
   const land = (spec.pieces || []).filter((p) => p.kind === 'terrain');
   const [t] = land;
-  if (land.length !== 1 || t.at?.[0] || t.at?.[2] || !spec.spawnGround || !spec.spawn) return [];
+  if (land.length !== 1 || t.at?.[0] || t.at?.[2] || !spec.spawnGround || !spec.spawn) return null;
   // A sea floor has its own coastline, water and landing places. Moving the
   // edge of that mesh would not create walkable land.
-  if (t.base < 0 || !t.size?.every((n) => n >= FIELD.min && n <= FIELD.max)) return [];
-  return [{ id: lv, lv, obj: t, spec, name: ctx.label(lv) }];
+  if (t.base < 0 || !t.size?.every((n) => n >= FIELD.min && n <= FIELD.max)) return null;
+  return t;
+}
+const entries = (ctx) => Object.entries(ctx.levels).flatMap(([lv, spec]) => {
+  const t = editableField(spec);
+  return t ? [{ id: lv, lv, obj: t, spec, name: ctx.label(lv) }] : [];
 });
 export function onLand(size, [x, z]) {
   return Math.abs(x) <= size[0] / 2 - FIELD.edge && Math.abs(z) <= size[1] / 2 - FIELD.edge;

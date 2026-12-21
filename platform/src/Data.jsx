@@ -83,6 +83,12 @@ export function usePartDraft(p, chat) {
     else n.set(k, { rev: chat.rev, ch: { op: 'part', id: r.id, v }, of: `part:${r.id}`, was: r.value, label: r.name, f: { type: 'choice', name: r.name, options: r.options || ON } });
     return n;
   }), [chat.rev]);
+  const addPlay = useCallback((offer) => setDraft((m) => {
+    const n = new Map(m);
+    if (m.has('addPlay')) n.delete('addPlay');
+    else n.set('addPlay', { rev: chat.rev, ch: { op: 'addPlay', id: offer.id }, label: offer.label });
+    return n;
+  }), [chat.rev]);
   const save = async () => {
     if ([...draft.values()].some((d) => d.rev !== chat.rev)) {
       setRefused('这份草稿来自上一版，请在新版重新选择要改的内容。'); return;
@@ -92,7 +98,7 @@ export function usePartDraft(p, chat) {
   };
   const shown = useMemo(() => (full ? forPeople(full) : []), [full]);
   const mine = (r) => [...draft.values()].filter((d) => d.of === `part:${r.id}` || r.components.includes(d.of)).length;
-  return { full, ai, failed, shown, draft, set, setPart, changes, dry, kept, setKept, refused, save, clear: () => setDraft(new Map()), focus, setFocus, mine, draftGame: changes.length && !dry?.why ? dry?.game : null };
+  return { full, ai, failed, shown, draft, set, setPart, addPlay, changes, dry, kept, setKept, refused, save, clear: () => setDraft(new Map()), focus, setFocus, mine, draftGame: changes.length && !dry?.why ? dry?.game : null };
 }
 
 /** The changes waiting, and what was kept: one bar under the parts. */
@@ -106,7 +112,7 @@ export function DraftBar({ d, chat, compare }) {
       ) : changes.length ? (
         <div className="drafttext">
           <b>还没存：{changes.length} 处</b>
-          {refused ? <span className="bad"><CircleAlert />没存：{refused}</span> : dry?.why ? <span className="bad"><CircleAlert />{dry.why}</span> : <span>{(dry?.said || [...d.draft.values()].map((x) => `${x.label} ${showV(x.f, x.was)} → ${showV(x.f, x.ch.v)}`)).join('；')}</span>}
+          {refused ? <span className="bad"><CircleAlert />没存：{refused}</span> : dry?.why ? <span className="bad"><CircleAlert />{dry.why}</span> : <span>{(dry?.said || [...d.draft.values()].map((x) => x.f ? `${x.label} ${showV(x.f, x.was)} → ${showV(x.f, x.ch.v)}` : x.label)).join('；')}</span>}
         </div>
       ) : (
         <div className="drafttext ok"><b>已检查并保存</b><span>{kept.join('；')}</span></div>

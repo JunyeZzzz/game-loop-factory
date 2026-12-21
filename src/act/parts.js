@@ -75,6 +75,11 @@ const inactive = (spec, set) => playSwitches(spec).filter((p) => p.parts.every((
 // The original combination and every pre-existing solo keep their save key.
 export function playSaveSlot(game, camp) {
   const off = inactive(camp, camp?.parts).map((p) => p.id).sort();
+  const added = camp?.addedPlay;
+  if (added && playSwitches(camp).some((p) => p.id === added)) {
+    if (off.includes(added)) return game;
+    game += ':added:' + added;
+  }
   return off.length ? game + ':off:' + off.join(',') : game;
 }
 
