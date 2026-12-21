@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123831">
+<link rel="icon" href="data:,">
+<title>花草对照 · 风铃山谷</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffe69c;--ink:#103b34;--paper:#fffdf2}
+body{height:100vh;height:100dvh;margin:0;background:#0d302d;color:var(--paper);font:15px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;display:flex;flex-direction:column}
+button,select,a{cursor:pointer;font:inherit;color:inherit;background:none;border:0;text-decoration:none}
+header,footer{padding:12px max(3vw,16px);display:flex;align-items:center;gap:14px}
+header{background:#103933}
+svg{flex:none;width:31px}
+h1{font:700 21px/1.2 "Songti SC","STSong",serif;letter-spacing:.09em;margin:0;white-space:nowrap}
+h1 small{font:500 12px system-ui;letter-spacing:.16em;color:#bad5c9;margin-right:14px}
+nav{display:flex;gap:10px;align-items:center;margin-left:auto;white-space:nowrap}
+select,nav button,nav a{border:1px solid #ffffff40;border-radius:22px;line-height:21px;padding:8px 15px;font-size:14px}
+select{background:#103933;padding-right:8px}
+nav a{color:var(--ink);font-weight:700;background:var(--gold)}
+nav button[aria-pressed=true]{background:#336858}
+main{flex:1;position:relative;isolation:isolate;min-height:0;overflow:hidden;background:radial-gradient(circle,#276054,#133c37)}
+iframe{display:block;border:0;width:100%;height:100%}
+#status{pointer-events:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:20px;background:#123832eb;padding:.6em 1.35em;text-align:center}
+#status:empty{display:none}
+#fps{color:#e2f2d9;font-variant-numeric:tabular-nums;white-space:nowrap}
+footer{flex-direction:column;align-items:stretch;gap:9px;background:linear-gradient(90deg,#113933,#0d302d);padding-top:14px;padding-bottom:max(13px,env(safe-area-inset-bottom))}
+#list{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+#list button{display:flex;gap:.65em;align-items:center;justify-content:center;background:#ffffff09;border:1px solid #cbf1e344;border-radius:13px;padding:11px 3px}
+b{font:italic 700 19px Georgia,serif;color:#b8dbcc}
+#list button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);font-weight:700;color:var(--ink)}
+#list button[aria-pressed=true] b{color:#98622a}
+#list button:hover,nav>*:hover{border-color:var(--gold)}
+section{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;color:#c1dbd1;font-size:13px}
+output{font-variant-numeric:tabular-nums;color:#ffebae}
+#origin{color:#efefe3;text-decoration:underline;text-underline-offset:3px}
+#help{margin-right:auto;margin-left:10px}
+@media(max-width:880px){#help,h1 small{display:none} header,footer{gap:8px;padding:9px 12px}#list{gap:5px}#list button{font-size:13px;gap:5px}nav{gap:6px}select,nav button,nav a{font-size:13px;padding:6px 9px}}
+@media(max-width:680px){#list{grid-template-columns:repeat(3,1fr)} #list button{padding:8px 0}h1{font-size:16px}svg{width:23px}nav{gap:4px}section{font-size:11px;gap:2px}header{padding:8px}footer{padding:8px 8px max(10px,env(safe-area-inset-bottom))}select,nav button,nav a{padding:6px;font-size:12px}}
+@media(max-width:500px){#sourceText{display:none} #stats{font-size:10px}}
+@media(max-width:410px){svg{display:none}h1{letter-spacing:0;font-size:14px}#sourceText{display:none}}
+@media(max-height:510px){header,footer{padding:4px 10px}header{gap:6px}footer section,h1 small{display:none} #list{grid-template-columns:repeat(6,1fr)}#list button{padding:5px 0;font-size:12px}b{font-size:15px}nav>*{padding:3px 10px!important}}
+</style>
+<header>
+<svg viewBox="-20 -20 40 40" aria-hidden="true" fill="#fff7db"><g id="petal"><ellipse rx="4" ry="9" cy="-10"/><ellipse rx="4" ry="9" cy="10"/></g><use href="#petal" transform="rotate(45)"/><use href="#petal" transform="rotate(90)"/><use href="#petal" transform="rotate(135)"/><circle r="7" fill="#efa52d"/></svg>
+<h1><small>风铃山谷</small>花草对照</h1>
+<nav>
+<select id="location" aria-label="切换试玩场景"><option value="motion">林间试刀</option><option value="companion">湖畔捉宠</option></select>
+<button id="low" aria-pressed="false" title="切换画质会重新进入场景">省电档</button>
+<a id="inspect" href="compare.html">同机位对比</a>
+</nav>
+</header>
+<main><iframe title="山谷试玩" allow="fullscreen; gamepad"></iframe><div id="status" role="status">正在进入山谷…</div></main>
+<footer>
+<div id="list" role="group" aria-label="随时换花，不重开游戏"></div>
+<section><span><a id="origin" target="_blank" rel="noopener"></a><span id="sourceText"></span></span>
+<span id="help">WASD 移动 · Esc 松开鼠标换花</span>
+<span id="fps"></span><output id="stats" aria-live="off"></output></section>
+</footer>
+<script type="module">
+import { FLOWERS } from './play/direction.js';
+const $=s=>document.querySelector(s);
+const params=new URLSearchParams(location.search);
+const frame=$('iframe'), status=$('#status'), scene=$('#location'), low=$('#low');
+const keys=FLOWERS.map(o=>o.id);
+const notes=['原有花草图集','三种低面数彩花','勋章菊 · 1K','勋章菊 · 512','Ursinia · 512','两种菊花 · 分区配色'];
+let active=keys.includes(params.get('flowers'))?params.get('flowers'):'mixed', ready=false, catalog;
+let detail=params.get('detail')==='low';
+scene.value=params.get('level')==='companion'?'companion':'motion';
+const view=()=>frame.contentWindow.__act?.view;
+function info(){
+  const i=keys.indexOf(active);
+  for(const b of $('#list').children)b.setAttribute('aria-pressed',String(b.dataset.id===active));
+  const url=new URL(location.pathname,location.origin);
+  url.searchParams.set('flowers',active);url.searchParams.set('level',scene.value);
+  if(detail)url.searchParams.set('detail','low');else url.searchParams.delete('detail');
+  history.replaceState(null,'',url);
+  $('#inspect').href='compare.html'+url.search;
+  $('#origin').textContent=i===0?'工坊':i===1?'Kenney':'Poly Haven';
+  if(i===0)$('#origin').removeAttribute('href');
+  else $('#origin').href=catalog?.sources[i===1?'kenney':i===4?'ursinia':'gazania'].page||'#';
+  $('#sourceText').textContent=' · '+notes[i];
+}
+// Count completed main-scene renders on this device, skipping menus, background tabs and switches.
+let watched, previous, times=[];
+function watch(v){
+  if(v===watched)return;
+  watched=v;times=[];
+  const original=v.scene.onAfterRender;
+  v.scene.onAfterRender=function(...args){
+    original.apply(this,args);
+    if(v!==watched||document.hidden||v.flowers?.status!=='ready')return;
+    const t=performance.now();
+    if(previous!==v.flowers.id||t-times.at(-1)>1000)times=[];
+    previous=v.flowers.id;
+    times.push(t);
+    while(t-times[0]>2000)times.shift();
+  };
+}
+function enter(){
+  ready=false;times=[];status.textContent='正在进入山谷…';
+  low.setAttribute('aria-pressed',String(detail));
+  info();
+  frame.src='play/'+location.search+'&trial=1&session=flower-'+scene.value;
+}
+for(const [index,id] of keys.entries()){
+  const b=document.createElement('button'); b.dataset.id=id;
+  const key=document.createElement('b');key.textContent='ABCDEF'[index];b.append(key,FLOWERS[index].name);
+  b.onclick=()=>{active=id;info();if(ready)view().setFlowers(active)};
+  $('#list').append(b);
+}
+scene.onchange=enter;
+low.onclick=()=>{detail=!detail;enter()};
+enter();
+fetch('play/assets/flowers.json').then(r=>r.json()).then(data=>{catalog=data;info()});
+setInterval(()=>{
+  const v=view(), field=v?.flowers;
+  const span=times.at(-1)-times[0];
+  $('#fps').textContent=field&&span>650&&performance.now()-times.at(-1)<800
+    ?'本机 '+Math.round((times.length-1)*1000/span)+' 帧/秒':'';
+  if(!field){
+    if(ready||v?.presentation.pack==='fallback')status.textContent='请在风铃山谷画风中比较花草';
+    $('#stats').textContent='';
+    return;
+  }
+  ready=true;watch(v);
+  if(field.id!==active&&field.status==='ready')v.setFlowers(active);
+  if(field.status!=='ready')$('#stats').textContent='';
+  status.textContent=field.status==='loading'?'载入花草…':field.status==='fallback'?'素材没有载入，已恢复手绘。点选版本重试。':'';
+  if(field.status!=='ready')return;
+  const ids=FLOWERS.find(o=>o.id===field.id).packs;
+  const bytes=ids.reduce((n,id)=>n+(catalog?.packs['flowers-'+id+'.glb']?.bytes||0),0);
+  $('#stats').textContent='增量 '+(bytes/1000).toFixed(1)+' KB　近景 '+field.plants+' 丛　'+field.triangles.toLocaleString('zh-CN')+' 面';
+},250);
+</script>
+</html>

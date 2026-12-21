@@ -109,6 +109,8 @@ export function scatter(entry, t, { shade, map, area, shore }, low) {
   geo.setAttribute('site', new T.InterleavedBufferAttribute(items, 4, 0));
   geo.setAttribute('size', new T.InterleavedBufferAttribute(items, 3, 4));
   geo.instanceCount = inst.length / 7;
+  items.setUsage(T.DynamicDrawUsage);
+  (entry.flowerBeds ??= []).push({ items, geo, map, shade });
   const material = new T.ShaderMaterial({
     uniforms: { time: entry.time, atlas: { value: atlas }, stamps: { value: map }, area: { value: area } },
     side: T.DoubleSide,
@@ -120,9 +122,14 @@ export function scatter(entry, t, { shade, map, area, shore }, low) {
       attribute vec3 size;
       varying vec2 vUv;
       varying vec3 tint;
+      varying float blend;
       varying float fog;
       void main(){
-        vUv=vec2((site.w+uv.x)*.2,uv.y);
+        // A negative tile encodes the old flower and how much of it the mesh replaces.
+        float tile=abs(site.w);
+        float bloom=site.w<0.?2.*fract(tile):0.;
+        vUv=vec2((floor(tile)+uv.x)*.2,uv.y);
+        blend=bloom;
         float d=distance(site.xyz,cameraPosition);
         float farTree=step(3.5,site.w);
         float k=mix(1.-smoothstep(16.,28.,d),smoothstep(5.,13.,d),farTree);
@@ -139,9 +146,11 @@ export function scatter(entry, t, { shade, map, area, shore }, low) {
       varying vec2 vUv;
       varying vec3 tint;
       varying float fog;
+      varying float blend;
       uniform sampler2D atlas;
       void main(){
         vec4 leaf=texture2D(atlas,vUv);
+        if(blend>0.) leaf=mix(leaf,texture2D(atlas,vec2(fract(vUv.x*5.)*.2,vUv.y)),blend);
         if(leaf.a<.48 || (vUv.x<.8 && vUv.y<.105+.14*abs(fract(vUv.x*5.)-.5))) discard;
         if(vUv.x<.8) leaf.rgb=mix(leaf.rgb,leaf.a*vec3(.51,.716,.257),1.-smoothstep(.1,.37,vUv.y));
         gl_FragColor=vec4(mix(leaf.rgb/leaf.a*tint,vec3(.60,.823,.936),fog),1.);

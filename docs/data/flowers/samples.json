@@ -1,0 +1,408 @@
+{
+  "browser": "156.0.8078.79",
+  "renderer": "SwiftShader",
+  "viewport": [
+    800,
+    480
+  ],
+  "dpr": 1,
+  "results": [
+    {
+      "level": "motion",
+      "low": false,
+      "playableMs": 2699,
+      "pose": {
+        "pos": [
+          -13.292191553752088,
+          2.8918910266903133,
+          -10.479089128826775
+        ],
+        "dir": [
+          0,
+          -0.2763556485641138,
+          0.961055438310771
+        ]
+      },
+      "downloads": [
+        [
+          "flowers-kenney.glb",
+          5608
+        ],
+        [
+          "flowers-gazania.glb",
+          341180
+        ],
+        [
+          "flowers-light.glb",
+          124420
+        ],
+        [
+          "flowers-ursinia.glb",
+          134272
+        ]
+      ],
+      "switches": {
+        "classic": 5,
+        "kenney": 915,
+        "gazania": 548,
+        "light": 170,
+        "ursinia": 242,
+        "mixed": 225
+      },
+      "summary": [
+        {
+          "id": "classic",
+          "medianMs": 227.9,
+          "p95Ms": 484.3,
+          "calls": 89.5,
+          "triangles": 139677,
+          "peakPlants": 0,
+          "peakFlowerTriangles": 0
+        },
+        {
+          "id": "kenney",
+          "medianMs": 162.3,
+          "p95Ms": 236.3,
+          "calls": 92.5,
+          "triangles": 120787,
+          "peakPlants": 39,
+          "peakFlowerTriangles": 3254
+        },
+        {
+          "id": "gazania",
+          "medianMs": 181.9,
+          "p95Ms": 273.3,
+          "calls": 92.5,
+          "triangles": 196175,
+          "peakPlants": 39,
+          "peakFlowerTriangles": 95076
+        },
+        {
+          "id": "light",
+          "medianMs": 174.6,
+          "p95Ms": 285.8,
+          "calls": 92.5,
+          "triangles": 140153,
+          "peakPlants": 39,
+          "peakFlowerTriangles": 26578
+        },
+        {
+          "id": "ursinia",
+          "medianMs": 174.1,
+          "p95Ms": 202.3,
+          "calls": 92.5,
+          "triangles": 149747,
+          "peakPlants": 39,
+          "peakFlowerTriangles": 38759
+        },
+        {
+          "id": "mixed",
+          "medianMs": 178.1,
+          "p95Ms": 212.5,
+          "calls": 94.5,
+          "triangles": 147603,
+          "peakPlants": 39,
+          "peakFlowerTriangles": 34671
+        }
+      ]
+    },
+    {
+      "level": "companion",
+      "low": true,
+      "playableMs": 2089,
+      "pose": {
+        "pos": [
+          1.0455659689425747,
+          3.430824466867026,
+          -14.136637015932338
+        ],
+        "dir": [
+          0,
+          -0.2763556485641138,
+          0.961055438310771
+        ]
+      },
+      "downloads": [
+        [
+          "flowers-kenney.glb",
+          5608
+        ],
+        [
+          "flowers-gazania.glb",
+          341180
+        ],
+        [
+          "flowers-light.glb",
+          124420
+        ],
+        [
+          "flowers-ursinia.glb",
+          134272
+        ]
+      ],
+      "switches": {
+        "classic": 410,
+        "kenney": 673,
+        "gazania": 581,
+        "light": 146,
+        "ursinia": 134,
+        "mixed": 106
+      },
+      "summary": [
+        {
+          "id": "classic",
+          "medianMs": 139.2,
+          "p95Ms": 257.3,
+          "calls": 91,
+          "triangles": 77780,
+          "peakPlants": 0,
+          "peakFlowerTriangles": 0
+        },
+        {
+          "id": "kenney",
+          "medianMs": 107.2,
+          "p95Ms": 220.1,
+          "calls": 94,
+          "triangles": 70127,
+          "peakPlants": 20,
+          "peakFlowerTriangles": 1646
+        },
+        {
+          "id": "gazania",
+          "medianMs": 124.2,
+          "p95Ms": 159.6,
+          "calls": 94,
+          "triangles": 102031,
+          "peakPlants": 20,
+          "peakFlowerTriangles": 49868
+        },
+        {
+          "id": "light",
+          "medianMs": 114.7,
+          "p95Ms": 189.1,
+          "calls": 94,
+          "triangles": 76578,
+          "peakPlants": 20,
+          "peakFlowerTriangles": 13941
+        },
+        {
+          "id": "ursinia",
+          "medianMs": 116,
+          "p95Ms": 142.5,
+          "calls": 94,
+          "triangles": 80410.5,
+          "peakPlants": 20,
+          "peakFlowerTriangles": 20570
+        },
+        {
+          "id": "mixed",
+          "medianMs": 116.4,
+          "p95Ms": 221.1,
+          "calls": 96,
+          "triangles": 79238.5,
+          "peakPlants": 20,
+          "peakFlowerTriangles": 19124
+        }
+      ]
+    },
+    {
+      "level": "motion",
+      "low": true,
+      "playableMs": 2841,
+      "pose": {
+        "pos": [
+          -13.292191553751184,
+          2.891891026663543,
+          -10.479089128837776
+        ],
+        "dir": [
+          0,
+          -0.2763556485641138,
+          0.961055438310771
+        ]
+      },
+      "downloads": [
+        [
+          "flowers-kenney.glb",
+          5608
+        ],
+        [
+          "flowers-gazania.glb",
+          341180
+        ],
+        [
+          "flowers-light.glb",
+          124420
+        ],
+        [
+          "flowers-ursinia.glb",
+          134272
+        ]
+      ],
+      "switches": {
+        "classic": 302,
+        "kenney": 731,
+        "gazania": 432,
+        "light": 143,
+        "ursinia": 171,
+        "mixed": 115
+      },
+      "summary": [
+        {
+          "id": "classic",
+          "medianMs": 132.1,
+          "p95Ms": 196.8,
+          "calls": 62.5,
+          "triangles": 74393,
+          "peakPlants": 0,
+          "peakFlowerTriangles": 0
+        },
+        {
+          "id": "kenney",
+          "medianMs": 112,
+          "p95Ms": 174.3,
+          "calls": 65,
+          "triangles": 66880,
+          "peakPlants": 17,
+          "peakFlowerTriangles": 1450
+        },
+        {
+          "id": "gazania",
+          "medianMs": 130.7,
+          "p95Ms": 179.4,
+          "calls": 65,
+          "triangles": 96280,
+          "peakPlants": 17,
+          "peakFlowerTriangles": 37268
+        },
+        {
+          "id": "light",
+          "medianMs": 107.1,
+          "p95Ms": 135.3,
+          "calls": 65,
+          "triangles": 73738,
+          "peakPlants": 17,
+          "peakFlowerTriangles": 10416
+        },
+        {
+          "id": "ursinia",
+          "medianMs": 118.8,
+          "p95Ms": 396.5,
+          "calls": 65,
+          "triangles": 75883.5,
+          "peakPlants": 17,
+          "peakFlowerTriangles": 13645
+        },
+        {
+          "id": "mixed",
+          "medianMs": 119.2,
+          "p95Ms": 231.8,
+          "calls": 66,
+          "triangles": 75833.5,
+          "peakPlants": 17,
+          "peakFlowerTriangles": 13595
+        }
+      ]
+    },
+    {
+      "level": "companion",
+      "low": false,
+      "playableMs": 2088,
+      "pose": {
+        "pos": [
+          1.0455659689425747,
+          3.4308244670172257,
+          -14.136637015946327
+        ],
+        "dir": [
+          0,
+          -0.2763556485641138,
+          0.961055438310771
+        ]
+      },
+      "downloads": [
+        [
+          "flowers-kenney.glb",
+          5608
+        ],
+        [
+          "flowers-gazania.glb",
+          341180
+        ],
+        [
+          "flowers-light.glb",
+          124420
+        ],
+        [
+          "flowers-ursinia.glb",
+          134272
+        ]
+      ],
+      "switches": {
+        "classic": 10,
+        "kenney": 831,
+        "gazania": 526,
+        "light": 152,
+        "ursinia": 228,
+        "mixed": 178
+      },
+      "summary": [
+        {
+          "id": "classic",
+          "medianMs": 213.3,
+          "p95Ms": 259.6,
+          "calls": 118,
+          "triangles": 143064,
+          "peakPlants": 0,
+          "peakFlowerTriangles": 0
+        },
+        {
+          "id": "kenney",
+          "medianMs": 154.6,
+          "p95Ms": 219.2,
+          "calls": 121,
+          "triangles": 126255,
+          "peakPlants": 60,
+          "peakFlowerTriangles": 4940
+        },
+        {
+          "id": "gazania",
+          "medianMs": 210.8,
+          "p95Ms": 268.8,
+          "calls": 121,
+          "triangles": 264683,
+          "peakPlants": 60,
+          "peakFlowerTriangles": 149880
+        },
+        {
+          "id": "light",
+          "medianMs": 177.7,
+          "p95Ms": 317.6,
+          "calls": 121,
+          "triangles": 161064,
+          "peakPlants": 60,
+          "peakFlowerTriangles": 41900
+        },
+        {
+          "id": "ursinia",
+          "medianMs": 190.4,
+          "p95Ms": 242,
+          "calls": 121,
+          "triangles": 180303.5,
+          "peakPlants": 60,
+          "peakFlowerTriangles": 62385
+        },
+        {
+          "id": "mixed",
+          "medianMs": 192.8,
+          "p95Ms": 247.3,
+          "calls": 124,
+          "triangles": 177167.5,
+          "peakPlants": 60,
+          "peakFlowerTriangles": 59005
+        }
+      ]
+    }
+  ],
+  "runtime": "0ea84a0746086c10856b2a4427172b6a79a5b9e8035e4f66fa733c55f9cc763f"
+}

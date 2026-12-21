@@ -1,0 +1,122 @@
+{
+  "runtime": "0ea84a0746086c10856b2a4427172b6a79a5b9e8035e4f66fa733c55f9cc763f",
+  "conditions": "Chromium SwiftShader, 1120 × 688 desktop and 390 × 844 touch emulation. Abort D once, retry, hold C while choosing B, release C, select F and move. Then switch all six on the second terrain and check snow and plain mode.",
+  "run": [
+    {
+      "initial": {
+        "pos": [
+          -14,
+          2.0227162167429924e-9,
+          -6.99999999880791
+        ],
+        "state": {
+          "id": "classic",
+          "status": "fallback",
+          "plants": 0,
+          "triangles": 0,
+          "calls": 0
+        },
+        "fps": "",
+        "status": "素材没有载入，已恢复手绘。点选版本重试。"
+      },
+      "switched": {
+        "pos": [
+          -14,
+          2.0227162167429924e-9,
+          -6.99999999880791
+        ],
+        "state": {
+          "id": "kenney",
+          "status": "ready",
+          "plants": 44,
+          "triangles": 3660,
+          "calls": 3
+        },
+        "fps": "本机 7 帧/秒",
+        "status": ""
+      },
+      "walked": {
+        "pos": [
+          -13.999994132671425,
+          7.882554200477898e-7,
+          -6.734695275984707
+        ],
+        "state": {
+          "id": "mixed",
+          "status": "ready",
+          "plants": 43,
+          "triangles": 37487,
+          "calls": 5
+        },
+        "fps": "",
+        "status": ""
+      },
+      "attempts": 2
+    },
+    {
+      "switchedTouch": [
+        {
+          "id": "kenney",
+          "status": "ready",
+          "plants": 7,
+          "triangles": 600,
+          "calls": 3
+        },
+        {
+          "id": "gazania",
+          "status": "ready",
+          "plants": 7,
+          "triangles": 15232,
+          "calls": 3
+        },
+        {
+          "id": "light",
+          "status": "ready",
+          "plants": 7,
+          "triangles": 4257,
+          "calls": 3
+        },
+        {
+          "id": "ursinia",
+          "status": "ready",
+          "plants": 7,
+          "triangles": 5712,
+          "calls": 3
+        },
+        {
+          "id": "mixed",
+          "status": "ready",
+          "plants": 7,
+          "triangles": 4914,
+          "calls": 3
+        },
+        {
+          "id": "classic",
+          "status": "ready",
+          "plants": 0,
+          "triangles": 0,
+          "calls": 0
+        }
+      ]
+    },
+    {
+      "option": "level=defense",
+      "style": [
+        "valley",
+        null,
+        "ready"
+      ],
+      "requests": 0
+    },
+    {
+      "option": "level=motion&art=plain",
+      "style": [
+        "plain",
+        null,
+        null
+      ],
+      "requests": 0
+    }
+  ],
+  "errors": []
+}

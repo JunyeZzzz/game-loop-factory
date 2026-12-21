@@ -164,6 +164,7 @@ const canvas = document.getElementById('view');
 const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7)
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, presentation: spec.presentation,
   low: params.get('detail') === 'low',
+  flowers: params.get('flowers') || spec.parts?.flowers,
   worn: () => wornLooks(world.state.equip, world.items, cb.weapon, wearLooks) });
 // B / I opens the bag where available, otherwise the active module's shortcut.
 const { hasBag, command } = management(world, mods);

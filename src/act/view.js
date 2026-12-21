@@ -22,6 +22,7 @@ import { addModMeshes } from './modview.js';
 import { FN, assetFor, fitModel } from './props.js';
 import { landscape } from './artworld.js';
 import { partsOf, costume, clearance, replaceSlot, SLOTS } from './artkit.js';
+import { flowerField } from './flower-field.js';
 import { valley, shoulder } from './valley.js';
 import { traveller, companions } from './artactors.js';
 import { appearance } from './presentation.js';
@@ -238,7 +239,7 @@ function makePortrait(renderer, lib, states) {
   };
 }
 
-export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [], worn = null, presentation = null, low = false } = {}) {
+export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [], worn = null, presentation = null, flowers = 'classic', low = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1 : 2));
   const scene = new THREE.Scene();
@@ -363,7 +364,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       loaded.set(url, import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new Promise((ok, no) => new GLTFLoader().load(url, (g) => {
         const b = new THREE.Box3().setFromObject(g.scene);
         ok({ scene: g.scene, bounds: { min: b.min.toArray(), max: b.max.toArray() } });
-      }, undefined, no))));
+      }, undefined, no))).catch(error => { loaded.delete(url); throw error; }));
     }
     return loaded.get(url);
   };
@@ -472,6 +473,11 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const v3 = new THREE.Vector3();
   return {
     camera, scene, labels, lines,
+    get flowers() { return land?.field?.state; },
+    setFlowers(id) {
+      flowers = id;
+      return land?.field?.select(id);
+    },
     get presentation() { return { id: art.id, pin: art.pin, actors: team?.read() || [],
       ...(art.world?.pack ? { pack: land?.kit ? 'ready' : packs.get(art.world)?.state } : {}) }; },
     setPresentation(style, keep, play = () => {}) {
@@ -496,6 +502,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         const entry = landscape(level, s, presentation?.pieces, kit);
         if (kit) {
           valley(entry, kit, level, presentation?.pieces, grounds, sun, low);
+          if (entry.flowerBeds?.length) entry.field = flowerField(entry, low, path => loadModel(published(path)));
           entry.hiddenRoofs = new Set([...entry.replacements].filter(o => o.fn === 'roof').map(o => o.id));
           for (const slot of Object.keys(SLOTS)) {
             if (!Array.isArray(presentation?.models) || !presentation.models.includes(slot)) continue;
@@ -514,7 +521,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         for (const solid of land.replacements) bound.get(solid).visible = true;
         for (const id of land.propIds || land.treeIds) for (const m of propMeshes.get(id) || []) m.visible = true;
       }
+      const prior = land;
       land = seasons.get(key) || null;
+      if (land !== prior && land?.field) land.field.select(flowers);
       renderer.shadowMap.enabled = sun.castShadow = !!land?.shadows;
       if (!sun.castShadow) { sun.position.set(0.45, 0.8, 0.35); sun.target.position.set(0, 0, 0); }
       sun.intensity = land?.grounds ? 2.7 : originalSun;
@@ -766,6 +775,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       camera.updateMatrixWorld();
       land?.frame(camera, dt);
       land?.feet?.value.copy(blob.position);
+      land?.field?.frame(camera);
       if (sun.castShadow) {
         sun.target.position.set(Math.round(feet[0] * 32) / 32, Math.round(feet[1]), Math.round(feet[2] * 32) / 32);
         sun.position.set(18, 24, 14).add(sun.target.position);

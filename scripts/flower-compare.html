@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f8f5e9">
+<link rel="icon" href="data:,">
+<title>同机位看花 · 风铃山谷</title>
+<style>
+*{box-sizing:border-box}
+:root{--pine:#103c35;--muted:#546f62;--line:#c8d1ba;--gold:#ffdf8b}
+body{margin:0;background:#f8f5e9;color:var(--pine);font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+button,a,select{cursor:pointer;font:inherit;color:inherit}
+button,select,a{text-decoration:none;background:transparent;border:1px solid var(--line);padding:7px 14px;border-radius:25px}
+button[aria-pressed=true],a.play{background:var(--pine);color:white;border-color:var(--pine)}
+button:hover,a:hover{border-color:var(--pine)}
+main{width:min(1110px,94%,max(800px,127vh));margin:auto;padding:18px 0 32px}
+header,nav,section,.row,.legend{display:flex;gap:8px;align-items:center;justify-content:space-between}
+h1{font:700 clamp(21px,2.7vw,34px)/1.25 "Songti SC","STSong",serif;letter-spacing:.08em;margin:0}
+small{font-size:13px;letter-spacing:.13em;color:var(--muted);margin-right:13px}
+header{margin-bottom:15px}
+nav{gap:0;border:1px solid var(--line);border-radius:24px;padding:3px}
+nav button{border:0;font-size:14px;padding:6px 15px}
+section{margin:12px 0 9px;align-items:flex-start}
+article{width:49%}
+article:last-child{text-align:right}
+.row{justify-content:flex-start}
+article:last-child .row{justify-content:flex-end}
+select{border:1px solid #c5d0bc;font-weight:680;font-size:16px;padding:8px 14px}
+a.play{font-size:14px;padding:7px 12px}
+figure{position:relative;isolation:isolate;aspect-ratio:5/3;margin:0;background:#bcceb4;overflow:hidden;border-radius:18px;box-shadow:0 3px 11px #203b2b18;--cut:50%}
+img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none}
+#left{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#rule{position:absolute;left:var(--cut);top:0;bottom:0;transform:translateX(-50%);width:3px;background:#fffced;box-shadow:0 0 11px #193e2c77}
+#rule:after{content:"‹　›";display:grid;place-items:center;white-space:nowrap;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:44px;height:44px;font:700 19px system-ui;color:var(--pine);background:#fffced;border-radius:50%;box-shadow:0 2px 12px #17342755}
+input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;touch-action:pan-y}
+figure:focus-within{outline:3px solid #ed973a;outline-offset:3px}
+.legend{position:absolute;inset:auto 0 0;padding:32px 2% 2%;pointer-events:none;background:linear-gradient(transparent,#071f247d)}
+.legend b{font-size:14px;font-weight:600;border-radius:24px;padding:5px 13px;background:#0d302cdb;color:#fffdf1}
+p{margin:5px 0;color:var(--muted);font-size:14px}
+.stats{font-variant-numeric:tabular-nums}
+aside{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:13px 0;border-top:1px solid var(--line)}
+aside span{margin-right:auto;color:var(--muted)}
+aside button{font-size:14px;background:#fffdf6}
+#findings{border-top:1px solid var(--line);padding-top:10px}
+details{font-size:14px}
+summary{cursor:pointer;font-weight:700}
+table{width:100%;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:7px 4px;border-bottom:1px solid #d3dcca;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tbody tr.on{background:#fae7a8}
+details a{border:0;text-decoration:underline;padding:0}
+.scroll{overflow-x:auto}
+@media(max-width:660px){
+ main{padding-top:12px}header{margin-bottom:10px}nav button{font-size:13px;padding:5px 10px}
+ small{display:none}figure{aspect-ratio:1/1.04;border-radius:13px}
+ article .row{flex-direction:column;align-items:stretch;gap:5px}
+ .play,select{text-align:center;width:100%;font-size:14px;padding:6px}
+ .legend b{font-size:12px;padding:4px 10px}article p,.stats{font-size:11px}
+ aside span{width:100%}aside button{padding:6px 5px;font-size:12px;flex:1}
+ details,table{font-size:12px}
+}
+</style>
+<main>
+<header><h1><small>风铃山谷</small>同机位看花</h1>
+<nav><button id="close" aria-pressed="true">近看花瓣</button><button id="wide" aria-pressed="false">游玩视角</button></nav></header>
+<figure>
+<img id="right" alt="右侧花草"><img id="left" alt="左侧花草">
+<div id="rule"></div>
+<div class="legend"><b></b><b></b></div>
+<input type="range" min="0" max="100" value="50" aria-label="拖动分界线调整左右照片比例">
+</figure>
+<section>
+<article><div class="row"><select aria-label="左侧版本"></select><a class="play">试玩左版 ↗</a></div><p class="stats"></p></article>
+<article><div class="row"><select aria-label="右侧版本"></select><a class="play">试玩右版 ↗</a></div><p class="stats"></p></article>
+</section>
+<aside><span>拖动白线对照，也可以任意配对</span>
+<button data-pair="05">原版与混植</button><button data-pair="23">同花减面</button><button data-pair="14">两种花形</button></aside>
+<div id="findings">
+<details open><summary>六版开销</summary>
+<label for="tests">实测场景　</label><select id="tests"></select>
+<p>绘制次数和三角面取整帧中位数。云端 Chromium 软件渲染，800 × 480，往返各 20 帧。材质已预热，帧间隔越小越流畅。手机实际帧率待测。</p>
+<div class="scroll"><table><thead><tr><th>花草</th><th>增量 KB</th><th>绘制次数</th><th>三角面</th><th>中位 ms</th><th>P95 ms</th></tr></thead><tbody></tbody></table></div>
+<p>近景和游玩图都来自同一关。切换版本只换花草，镜头固定，人物与光影可能有细微变化。增量按单个版本所需的花草包计算。<a href="shots/samples.json">查看所有实测</a></p>
+<p>素材采用 CC0 授权。<a href="https://opengameart.org/content/nature-kit">Kenney Nature Kit</a>　<a href="https://polyhaven.com/a/flower_gazania">Poly Haven · Gazania</a>　<a href="https://polyhaven.com/a/flower_ursinia">Poly Haven · Ursinia</a></p>
+</details>
+</div>
+</main>
+<script type="module">
+import { FLOWERS } from './play/direction.js';
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const lists=all('article select'),params=new URLSearchParams(location.search);
+let close=params.get('camera')!=='wide';
+const label=i=>'ABCDEF'[i]+'　'+FLOWERS[i].name;
+for(const list of lists)FLOWERS.forEach((f,i)=>list.add(new Option(label(i),f.id)));
+const indexOf=id=>FLOWERS.findIndex(f=>f.id===id);
+const right=indexOf(params.get('flowers')),left=indexOf(params.get('left'));
+lists[1].selectedIndex=right<0?5:right;
+lists[0].selectedIndex=left<0?(right===0?5:0):left;
+let meta,samples;
+function refresh(){
+  const pair=lists.map(l=>l.selectedIndex);
+  $('#close').setAttribute('aria-pressed',String(close));
+  $('#wide').setAttribute('aria-pressed',String(!close));
+  for(const b of all('aside button'))b.setAttribute('aria-pressed',String(b.dataset.pair===pair.join('')));
+  pair.forEach((i,j)=>{
+    const {id}=FLOWERS[i];
+    const img=j?$('#right'):$('#left');
+    const src='shots/'+id+(close?'-close':'')+'.jpg';
+    if(img.getAttribute('src')!==src)img.src=src;
+    img.alt=all('.legend b')[j].textContent=label(i);
+    const play=new URL('./',location.href);
+    play.searchParams.set('flowers',id);
+    for(const k of ['level','detail'])if(params.has(k))play.searchParams.set(k,params.get(k));
+    all('.play')[j].href=play;
+    if(meta)all('.stats')[j].textContent='+'+meta[i].toFixed(1)+' KB · 近景峰值 '+samples[i].peakFlowerTriangles.toLocaleString('zh-CN')+' 面';
+  });
+  params.set('left',lists[0].value);params.set('flowers',lists[1].value);params.set('camera',close?'close':'wide');
+  history.replaceState(null,'','?'+params);
+  all('tbody tr').forEach((tr,i)=>tr.classList.toggle('on',pair.includes(i)));
+}
+for(const list of lists)list.onchange=refresh;
+$('#close').onclick=()=>{close=true;refresh()};
+$('#wide').onclick=()=>{close=false;refresh()};
+$('input').oninput=e=>$('figure').style.setProperty('--cut',e.target.value+'%');
+for(const b of all('aside button'))b.onclick=()=>{[...b.dataset.pair].forEach((k,j)=>lists[j].selectedIndex=+k);refresh()};
+refresh();
+const [assets,run]=await Promise.all(['play/assets/flowers.json','shots/samples.json'].map(p=>fetch(p).then(r=>r.json())));
+for(const [index,s] of run.results.entries())$('#tests').add(new Option((s.level==='motion'?'林间试刀':'湖畔捉宠')+(s.low?' · 省电档':' · 标准档'),index));
+meta=FLOWERS.map(f=>f.packs.reduce((n,k)=>n+assets.packs['flowers-'+k+'.glb'].bytes,0)/1000);
+function renderCosts(){
+  const runIndex=$('#tests').selectedIndex;
+  samples=FLOWERS.map(f=>run.results[runIndex].summary.find(row=>row.id===f.id));
+  $('tbody').replaceChildren();
+  samples.forEach((s,i)=>{
+    const tr=$('tbody').insertRow();
+    for(const v of [label(i),meta[i].toFixed(1),s.calls,s.triangles.toLocaleString('zh-CN'),s.medianMs,s.p95Ms])tr.insertCell().textContent=v;
+  });
+  refresh();
+}
+$('#tests').onchange=renderCosts;
+renderCosts();
+</script>
+</html>
