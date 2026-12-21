@@ -1,0 +1,626 @@
+{
+  "results": [
+    {
+      "runtime": "1182dc04e3103968da5dfddaa23f062020cf240dec4403df225c160a56ae56b7",
+      "title": "雪夜驿站",
+      "fingerprint": "57980597fa157584da80405cbe7514a6562fc9be4252037e65e8d0435cfc2b83",
+      "plays": [
+        "td"
+      ],
+      "nights": 4,
+      "expected": [
+        "defence",
+        "nextNight"
+      ],
+      "review": {
+        "items": [
+          {
+            "id": "defence",
+            "name": "布防",
+            "ask": "开战前你先守哪里？哪里需要补救？",
+            "expected": true,
+            "status": "risk",
+            "fact": "主角原地不打，只建塔和升塔。首夜守住，守点剩 40/40 血。",
+            "basis": "试跑"
+          },
+          {
+            "id": "nextNight",
+            "name": "下一夜",
+            "ask": "首夜结束时，有什么让你想再出发或换一种部署？",
+            "expected": true,
+            "status": "observed",
+            "fact": "工坊试守路线，开头连续 4 夜守点满血。第 4 夜换到双峡关。先摆塔、先强人物两条路线分别有 151、179 金开局，守点剩 40、40 血。",
+            "basis": "试跑"
+          }
+        ],
+        "changes": []
+      },
+      "limits": [],
+      "evidence": {
+        "towers": [
+          {
+            "night": 1,
+            "map": "snowpost",
+            "held": true,
+            "tries": 1,
+            "enemy": 133,
+            "ours": 10.8,
+            "hero": {
+              "hp": 24,
+              "lv": 5,
+              "dmgMul": 1.9,
+              "hpMax": 24,
+              "power": 45.7
+            },
+            "gold": {
+              "start": 80,
+              "in": 363,
+              "out": 328,
+              "spent": {
+                "build": 230,
+                "upgrade": 98,
+                "hero": 0
+              },
+              "early": 95,
+              "combo": 0,
+              "streak": 35,
+              "left": 115
+            },
+            "put": 9,
+            "points": 3,
+            "tree": [],
+            "guard": 40
+          }
+        ],
+        "nights": [
+          {
+            "night": 1,
+            "map": "snowpost",
+            "held": true,
+            "tries": 1,
+            "enemy": 133,
+            "ours": 10.8,
+            "hero": {
+              "hp": 24,
+              "lv": 5,
+              "dmgMul": 1.9,
+              "hpMax": 24,
+              "power": 45.7
+            },
+            "gold": {
+              "start": 80,
+              "in": 363,
+              "out": 328,
+              "spent": {
+                "build": 230,
+                "upgrade": 98,
+                "hero": 0
+              },
+              "early": 95,
+              "combo": 0,
+              "streak": 35,
+              "left": 115
+            },
+            "put": 9,
+            "points": 3,
+            "tree": [],
+            "guard": 40
+          },
+          {
+            "night": 2,
+            "map": "snowpost",
+            "held": true,
+            "tries": 1,
+            "enemy": 179,
+            "ours": 16,
+            "hero": {
+              "hp": 24,
+              "lv": 5,
+              "dmgMul": 1.9,
+              "hpMax": 24,
+              "power": 45.7
+            },
+            "gold": {
+              "start": 137,
+              "in": 363,
+              "out": 394,
+              "spent": {
+                "build": 230,
+                "upgrade": 164,
+                "hero": 0
+              },
+              "early": 95,
+              "combo": 0,
+              "streak": 35,
+              "left": 106
+            },
+            "put": 9,
+            "points": 4,
+            "tree": [
+              "barb"
+            ],
+            "guard": 40
+          },
+          {
+            "night": 3,
+            "map": "snowpost",
+            "held": true,
+            "tries": 1,
+            "enemy": 306,
+            "ours": 17.1,
+            "hero": {
+              "hp": 26,
+              "lv": 6,
+              "dmgMul": 2.09,
+              "hpMax": 26,
+              "power": 54.4
+            },
+            "gold": {
+              "start": 133,
+              "in": 373,
+              "out": 404,
+              "spent": {
+                "build": 230,
+                "upgrade": 174,
+                "hero": 0
+              },
+              "early": 94,
+              "combo": 0,
+              "streak": 30,
+              "left": 102
+            },
+            "put": 7,
+            "points": 3,
+            "tree": [
+              "barb",
+              "ember",
+              "frame"
+            ],
+            "guard": 40
+          },
+          {
+            "night": 4,
+            "map": "snowpass",
+            "held": true,
+            "tries": 1,
+            "enemy": 540,
+            "ours": 41.4,
+            "hero": {
+              "hp": 28,
+              "lv": 7,
+              "dmgMul": 2.3,
+              "hpMax": 28,
+              "power": 64.5
+            },
+            "gold": {
+              "start": 151,
+              "in": 564,
+              "out": 543,
+              "spent": {
+                "build": 215,
+                "upgrade": 328,
+                "hero": 0
+              },
+              "early": 93,
+              "combo": 0,
+              "streak": 30,
+              "left": 172
+            },
+            "put": 10,
+            "points": 3,
+            "tree": [
+              "barb",
+              "ember",
+              "frame",
+              "winder"
+            ],
+            "guard": 40
+          }
+        ],
+        "hero": [
+          {
+            "night": 1,
+            "map": "snowpost",
+            "held": true,
+            "tries": 1,
+            "enemy": 133,
+            "ours": 7.7,
+            "hero": {
+              "hp": 44,
+              "lv": 6,
+              "dmgMul": 4.64,
+              "hpMax": 44,
+              "power": 204.1
+            },
+            "gold": {
+              "start": 80,
+              "in": 359,
+              "out": 334,
+              "spent": {
+                "build": 120,
+                "upgrade": 74,
+                "hero": 140
+              },
+              "early": 95,
+              "combo": 12,
+              "streak": 35,
+              "left": 105
+            },
+            "put": 3,
+            "points": 3,
+            "tree": [],
+            "guard": 40
+          },
+          {
+            "night": 2,
+            "map": "snowpost",
+            "held": true,
+            "tries": 1,
+            "enemy": 179,
+            "ours": 9,
+            "hero": {
+              "hp": 31,
+              "lv": 6,
+              "dmgMul": 5.8,
+              "hpMax": 44,
+              "power": 255.1
+            },
+            "gold": {
+              "start": 132,
+              "in": 354,
+              "out": 380,
+              "spent": {
+                "build": 120,
+                "upgrade": 120,
+                "hero": 140
+              },
+              "early": 94,
+              "combo": 16,
+              "streak": 35,
+              "left": 106
+            },
+            "put": 2,
+            "points": 4,
+            "tree": [
+              "grip"
+            ],
+            "guard": 40
+          },
+          {
+            "night": 3,
+            "map": "snowpost",
+            "held": true,
+            "tries": 1,
+            "enemy": 306,
+            "ours": 9,
+            "hero": {
+              "hp": 31,
+              "lv": 7,
+              "dmgMul": 8.29,
+              "hpMax": 46,
+              "power": 381.4
+            },
+            "gold": {
+              "start": 133,
+              "in": 394,
+              "out": 368,
+              "spent": {
+                "build": 120,
+                "upgrade": 108,
+                "hero": 140
+              },
+              "early": 94,
+              "combo": 16,
+              "streak": 35,
+              "left": 159
+            },
+            "put": 2,
+            "points": 4,
+            "tree": [
+              "grip",
+              "lunge"
+            ],
+            "guard": 40
+          },
+          {
+            "night": 4,
+            "map": "snowpass",
+            "held": true,
+            "tries": 1,
+            "enemy": 540,
+            "ours": 14,
+            "hero": {
+              "hp": 56,
+              "lv": 7,
+              "dmgMul": 8.29,
+              "hpMax": 56,
+              "power": 464.3
+            },
+            "gold": {
+              "start": 179,
+              "in": 538,
+              "out": 408,
+              "spent": {
+                "build": 120,
+                "upgrade": 148,
+                "hero": 140
+              },
+              "early": 91,
+              "combo": 24,
+              "streak": 30,
+              "left": 309
+            },
+            "put": 3,
+            "points": 3,
+            "tree": [
+              "grip",
+              "lunge",
+              "fur",
+              "barb"
+            ],
+            "guard": 40
+          }
+        ],
+        "controls": {
+          "desktop": {
+            "device": "desktop",
+            "title": "雪夜驿站",
+            "build": "a4f1b7a",
+            "bundle": "05bffbb0df21401cb1ad4787e149fe37e3496218806d91b12a2bbe3b99550409",
+            "fingerprint": "57980597fa157584da80405cbe7514a6562fc9be4252037e65e8d0435cfc2b83",
+            "fresh": {
+              "opening": {
+                "name": "snowpost",
+                "night": 1,
+                "gold": 80,
+                "line": [],
+                "view": "top",
+                "damage": 1
+              },
+              "built": {
+                "name": "snowpost",
+                "night": 1,
+                "gold": 50,
+                "line": [
+                  {
+                    "id": "yard-e-crossbow",
+                    "kind": "crossbow",
+                    "lv": 0,
+                    "way": null,
+                    "hp": 12,
+                    "at": [
+                      -8,
+                      1,
+                      -20
+                    ]
+                  }
+                ],
+                "view": "top",
+                "damage": 1
+              }
+            },
+            "seededThird": {
+              "home": {
+                "name": "snowpost",
+                "night": 3,
+                "gold": 180,
+                "line": [],
+                "view": "top",
+                "damage": 1
+              },
+              "upgraded": {
+                "name": "snowpost",
+                "night": 3,
+                "gold": 84,
+                "line": [
+                  {
+                    "id": "yard-e-crossbow",
+                    "kind": "crossbow",
+                    "lv": 2,
+                    "way": "碎甲弩",
+                    "hp": 12,
+                    "at": [
+                      -8,
+                      1,
+                      -20
+                    ]
+                  }
+                ],
+                "view": "top",
+                "damage": 1.22
+              },
+              "fight": {
+                "name": "snowpost",
+                "night": 3,
+                "gold": 122,
+                "line": [
+                  {
+                    "id": "yard-e-crossbow",
+                    "kind": "crossbow",
+                    "lv": 2,
+                    "way": "碎甲弩",
+                    "hp": 12,
+                    "at": [
+                      -8,
+                      1,
+                      -20
+                    ]
+                  }
+                ],
+                "view": "body",
+                "damage": 1.22
+              },
+              "retry": {
+                "name": "snowpost",
+                "night": 3,
+                "gold": 180,
+                "line": [],
+                "view": "top",
+                "damage": 1
+              }
+            },
+            "seededVictory": {
+              "later": {
+                "name": "snowpass",
+                "night": 4,
+                "gold": 190,
+                "line": [],
+                "tree": [
+                  "barb"
+                ],
+                "points": 1,
+                "view": "top",
+                "damage": 1
+              },
+              "reopened": {
+                "name": "snowpass",
+                "night": 4,
+                "gold": 190,
+                "line": [],
+                "tree": [
+                  "barb"
+                ],
+                "points": 1,
+                "view": "top",
+                "damage": 1
+              }
+            },
+            "stage": [
+              "snowpost",
+              "snowpass"
+            ]
+          },
+          "touch": {
+            "device": "touch",
+            "title": "雪夜驿站",
+            "build": "a4f1b7a",
+            "bundle": "05bffbb0df21401cb1ad4787e149fe37e3496218806d91b12a2bbe3b99550409",
+            "fingerprint": "57980597fa157584da80405cbe7514a6562fc9be4252037e65e8d0435cfc2b83",
+            "fresh": {
+              "opening": {
+                "name": "snowpost",
+                "night": 1,
+                "gold": 80,
+                "line": [],
+                "view": "top",
+                "damage": 1
+              },
+              "built": {
+                "name": "snowpost",
+                "night": 1,
+                "gold": 50,
+                "line": [
+                  {
+                    "id": "yard-e-crossbow",
+                    "kind": "crossbow",
+                    "lv": 0,
+                    "way": null,
+                    "hp": 12,
+                    "at": [
+                      -8,
+                      1,
+                      -20
+                    ]
+                  }
+                ],
+                "view": "top",
+                "damage": 1
+              }
+            },
+            "seededThird": {
+              "home": {
+                "name": "snowpost",
+                "night": 3,
+                "gold": 180,
+                "line": [],
+                "view": "top",
+                "damage": 1
+              },
+              "upgraded": {
+                "name": "snowpost",
+                "night": 3,
+                "gold": 84,
+                "line": [
+                  {
+                    "id": "yard-e-crossbow",
+                    "kind": "crossbow",
+                    "lv": 2,
+                    "way": "碎甲弩",
+                    "hp": 12,
+                    "at": [
+                      -8,
+                      1,
+                      -20
+                    ]
+                  }
+                ],
+                "view": "top",
+                "damage": 1.22
+              },
+              "fight": {
+                "name": "snowpost",
+                "night": 3,
+                "gold": 121,
+                "line": [
+                  {
+                    "id": "yard-e-crossbow",
+                    "kind": "crossbow",
+                    "lv": 2,
+                    "way": "碎甲弩",
+                    "hp": 12,
+                    "at": [
+                      -8,
+                      1,
+                      -20
+                    ]
+                  }
+                ],
+                "view": "body",
+                "damage": 1.22
+              },
+              "retry": {
+                "name": "snowpost",
+                "night": 3,
+                "gold": 180,
+                "line": [],
+                "view": "top",
+                "damage": 1
+              }
+            },
+            "seededVictory": {
+              "later": {
+                "name": "snowpass",
+                "night": 4,
+                "gold": 190,
+                "line": [],
+                "tree": [
+                  "barb"
+                ],
+                "points": 1,
+                "view": "top",
+                "damage": 1
+              },
+              "reopened": {
+                "name": "snowpass",
+                "night": 4,
+                "gold": 190,
+                "line": [],
+                "tree": [
+                  "barb"
+                ],
+                "points": 1,
+                "view": "top",
+                "damage": 1
+              }
+            },
+            "stage": [
+              "snowpost",
+              "snowpass"
+            ]
+          }
+        }
+      },
+      "revision": "e6c20c818a657a3ef64edc0d5213e378bc6b2274138dd1fa796935f051cdf9d8"
+    }
+  ]
+}

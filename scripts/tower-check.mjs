@@ -1,6 +1,6 @@
-// Browser checks for the two ways of building. Seed the progress at the third night, exercise
-// the actual controls, then load a won save (combat is covered by the ten-night simulations).
-// node scripts/tower-check.mjs http://127.0.0.1:4600/act/ [screenshot directory]
+// Try a first build on fresh saves, then check the upgrade and map controls
+// on separate third-night and victory fixtures. Only tower-nights runs the intervening battles.
+// node scripts/tower-check.mjs http://127.0.0.1:4600/act/ [output directory] [desktop|touch]
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs/promises';
@@ -8,14 +8,20 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { startMeta } from '../src/act/world.js';
 import { saveKey, SAVE_V } from '../src/act/save.js';
+import { digest } from './review-receipt.mjs';
 
-const { chromium, devices } = await import('playwright').catch(() =>
-  createRequire(import.meta.url)(path.join(execSync('npm root -g').toString().trim(), 'playwright')));
+const require = createRequire(import.meta.url);
+const { chromium, devices } = await import('playwright').catch(() => {
+  try { return require('playwright'); } // also searches NODE_PATH
+  catch { return require(path.join(execSync('npm root -g').toString().trim(), 'playwright')); }
+});
 const url = new URL(process.argv[2] || 'http://127.0.0.1:4600/act/');
 if (!['localhost', '127.0.0.1'].includes(url.hostname)) throw new Error('请用本地游戏页面');
-const out = process.argv[3];
+const [, , , out, deviceArg] = process.argv;
+if (deviceArg) assert.ok(['desktop', 'touch'].includes(deviceArg));
 if (out) await fs.mkdir(out, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const build = await (await fetch(new URL('build.json', url))).json();
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const read = async (id) => JSON.parse(await fs.readFile(new URL(`../src/act/levels/${id}.json`, import.meta.url)));
 const games = [
   { id: 'snowpost', tower: 'crossbow', upgrade: '铁弦弩台', fork: '碎甲弩', boon: '磨尖长叉', node: 'barb', spot: 'yard-e', dmg: 1.6 },
@@ -24,6 +30,7 @@ const games = [
 try {
   for (const [device, config] of [['desktop', { viewport: { width: 1120, height: 720 } }], ['touch', { ...devices['iPhone 13'], deviceScaleFactor: 1 }]]) {
     const touch = device === 'touch';
+    if (deviceArg && deviceArg !== device) continue;
     const ctx = await browser.newContext(config);
     const p = await ctx.newPage();
     const errors = [];
@@ -73,16 +80,36 @@ try {
       const tag = id + '-' + device;
       const spec = await read(id);
       const next = await read(spec.grow.next.to);
+      const target = g.spot || g.at;
+      const tower = spec.line.builds.find((b) => b.id === g.tower);
+      for (const map of [spec, next]) {
+        assert.deepEqual(await (await fetch(new URL('levels/' + map.name + '.json', url))).json(), map);
+      }
+      const save = 'solo-' + id + '-' + build.commit;
+      const play = new URL('?level=' + id + '&as=' + save, url);
       const seed = async (won) => {
         // Seed a separate browser context on a static page. It never touches the user's save.
         await p.goto(new URL('build.json', url).href);
         const meta = startMeta(spec); meta.stats.cycle = 2; meta.wallet.gold = 180;
         if (won) { meta.flags[spec.waves.flag] = true; meta.stats.points = 3; }
-        await p.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [saveKey(id), { v: SAVE_V, at: Date.now(), meta }]);
-        await p.goto(new URL('?level=' + id, url).href);
+        await p.evaluate(([k, v]) => localStorage.setItem(k, JSON.stringify(v)), [saveKey(save), { v: SAVE_V, at: Date.now(), meta }]);
+        await p.goto(play.href);
         await ready(id);
       };
       try {
+        await p.goto(play.href);
+        await ready(id);
+        assert.equal(await p.evaluate(() => __act.build.runtime), build.runtime);
+        const opening = await state();
+        assert.equal(opening.night, 1);
+        assert.equal(opening.gold, spec.start.gold);
+        assert.equal(opening.line.length, 0);
+        await place(target); await select(tower.name);
+        const built = await state();
+        assert.equal(built.line.length, 1);
+        assert.equal(built.gold, opening.gold - tower.cost);
+        await snap(tag + '-opening');
+        console.log(tag, play.search, '首夜建造', tower.name, opening.gold, built.gold);
         await seed(false);
         const home = await state();
         assert.equal(home.view, 'top');
@@ -95,8 +122,6 @@ try {
         }
         assert.equal(await p.locator('.chips .c, .toasts .t').filter({ hasText: '下一波：' }).count(), 1);
         await snap(tag + '-build');
-        const target = g.spot || g.at;
-        const tower = spec.line.builds.find((b) => b.id === g.tower);
         await place(target); await select(tower.name);
         await place(target); await select(g.upgrade);
         await place(target); await snap(tag + '-fork'); await select(g.fork);
@@ -132,7 +157,7 @@ try {
               }
               return set.call(this, k, v);
             };
-          }, saveKey(id));
+          }, saveKey(save));
           await click(panel.locator('.acts button').first());
           await panel.getByText(/进度没存下/).waitFor();
           assert.equal((await state()).night, 3);
@@ -146,12 +171,13 @@ try {
         assert.equal(later.gold, next.start.gold + Math.floor(home.gold * spec.harder.carry));
         assert.equal(await p.evaluate((id) => window.__act.level.line.builds.find((b) => b.id === id).shoots.dmg, g.tower), g.dmg);
         await snap(tag + '-next');
-        await p.goto(new URL('?level=' + id, url).href);
+        await p.goto(play.href);
         await ready(next.name);
-        assert.deepEqual(await state(), later);
-        const readProgress = () => p.evaluate((key) => localStorage.getItem(key), saveKey(id));
+        const reopened = await state();
+        assert.deepEqual(reopened, later);
+        const readProgress = () => p.evaluate((key) => localStorage.getItem(key), saveKey(save));
         const saved = await readProgress();
-        await p.goto(new URL('?level=' + id + '&stage=line', url).href);
+        await p.goto(play.href + '&stage=line');
         const stageReady = async (map) => {
           await p.waitForFunction((map) => window.__act?.ready && window.__act.staged?.map === map &&
             window.__act.steps > 2 && getComputedStyle(document.querySelector('#curtain')).opacity === '0', map, { timeout: 45000 });
@@ -170,6 +196,12 @@ try {
         await stageReady(next.name);
         await snap(tag + '-stage');
         assert.deepEqual(errors, []);
+        if (out) await fs.writeFile(path.join(out, tag + '.json'), JSON.stringify({
+          device, title: spec.title, build: build.commit, bundle: build.runtime,
+          fingerprint: digest({ camp: spec, dungeons: { [next.name]: next } }),
+          fresh: { opening, built }, seededThird: { home, upgraded, fight, retry },
+          seededVictory: { later, reopened }, stage: [id, next.name],
+        }, null, 2) + '\n');
         console.log(tag, g.fork, g.boon, home.gold, upgraded.gold, fight.gold, 'retry', retry.gold, 'next', later.name, later.night, later.gold, later.tree);
       } catch (err) {
         await snap(tag + '-error');

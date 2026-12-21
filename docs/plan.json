@@ -3229,7 +3229,7 @@
         ],
         "dropped": "不按样例调血量或隐藏远处的敌人。不把无头模拟或浏览器走查算作用户验收。"
       },
-      "note": "12-21 回到两款塔防的单玩实测。按 docs/29 第 2.6 节复查新版白模从首夜布防到换图再守，分开记录键鼠、模拟触屏、连续守夜和本人判断。血条打磨已停。",
+      "note": "12-21 白模 a4f1b7a。《沙泉守卫》7240ed48 与《雪夜驿站》e6c20c81 两种策略都从空进度守过第四夜。人物不出手时首夜沙泉失守，雪夜满血。保留雪夜布防风险。两端开局与预设存档操作、连续实战和反例见 docs/29 第 2.7 节。等本人判断第一夜的投入、换图后的动力和下场价值。血条先停，SB.6c 单玩也待确认，双方认可再进 SB.6d。",
       "history": [
         {
           "asOf": "f48351c",
@@ -3261,6 +3261,34 @@
           "work": "沙泉守卫",
           "plays": [
             "td"
+          ],
+          "report": "docs/data/acceptance/tower/oasis.json",
+          "version": "7240ed488a31fd7cf8b9a97f4e60b3fef658148384d2c6e06d571964d086f72f",
+          "evidence": [
+            {
+              "work": "沙泉守卫",
+              "version": "7240ed488a31fd7cf8b9a97f4e60b3fef658148384d2c6e06d571964d086f72f",
+              "stage": "基础工程",
+              "result": "passed",
+              "source": "test/act-tower-review.test.js",
+              "observed": "核对双图数据与同版输入，删去跨夜、布防、继承、花费对照或读档会示警。不出手时首夜第三波被沙匪攻破，重试余额 70 金。"
+            },
+            {
+              "work": "沙泉守卫",
+              "version": "7240ed488a31fd7cf8b9a97f4e60b3fef658148384d2c6e06d571964d086f72f",
+              "stage": "完整经历",
+              "result": "passed",
+              "source": "docs/data/acceptance/tower/oasis.json",
+              "observed": "从第一夜起正常模拟，无预设胜利。多摆塔和先强人物各连守四夜。盐湖开局 151、152 金，结算泉眼生命 30、25.28。"
+            },
+            {
+              "work": "沙泉守卫",
+              "version": "7240ed488a31fd7cf8b9a97f4e60b3fef658148384d2c6e06d571964d086f72f",
+              "stage": "手工样例",
+              "result": "passed",
+              "source": "scripts/tower-check.mjs",
+              "observed": "键鼠及模拟触屏分别走界面。空存档空地起弩塔，预设第三夜升破甲弩塔、磨刀、重试。结算选硬弩箭，换图到盐湖后重开保持。"
+            }
           ]
         },
         "固定塔位": {
@@ -3271,6 +3299,34 @@
           ],
           "plays": [
             "td"
+          ],
+          "report": "docs/data/acceptance/tower/snowpost.json",
+          "version": "e6c20c818a657a3ef64edc0d5213e378bc6b2274138dd1fa796935f051cdf9d8",
+          "evidence": [
+            {
+              "work": "雪夜驿站",
+              "version": "e6c20c818a657a3ef64edc0d5213e378bc6b2274138dd1fa796935f051cdf9d8",
+              "stage": "基础工程",
+              "result": "passed",
+              "source": "test/act-tower-review.test.js",
+              "observed": "核对双图数据与同版输入，删去跨夜、布防、继承、花费对照或读档会示警。首夜人物不出手仍满血，保留布防风险等本人回应。"
+            },
+            {
+              "work": "雪夜驿站",
+              "version": "e6c20c818a657a3ef64edc0d5213e378bc6b2274138dd1fa796935f051cdf9d8",
+              "stage": "完整经历",
+              "result": "passed",
+              "source": "docs/data/acceptance/tower/snowpost.json",
+              "observed": "从第一夜起正常模拟，无预设胜利。两种投入都守过第四夜。双峡关分别带入 51、79 金，建成 10、3 处，两种打法都满血。"
+            },
+            {
+              "work": "雪夜驿站",
+              "version": "e6c20c818a657a3ef64edc0d5213e378bc6b2274138dd1fa796935f051cdf9d8",
+              "stage": "手工样例",
+              "result": "passed",
+              "source": "scripts/tower-check.mjs",
+              "observed": "键鼠及模拟触屏分别走界面。空存档选塔位建弩台，预设第三夜升碎甲弩、磨尖长叉、重试。结算选倒刺箭，键鼠写入失败可重试，两端换图到双峡关后重开保持。"
+            }
           ]
         }
       },
@@ -3279,7 +3335,7 @@
         "gain": "创作者可让防御设施和人物共同成长，玩家决定强化谁。",
         "stop": "两款塔防连玩到换图，记录下一夜决策及本人感受。先不加塔种。"
       },
-      "wait": "《沙泉守卫》和《雪夜驿站》第一夜后想不想换打法，第三夜后换图是否还想守？中途停下也记录原因。"
+      "wait": "《沙泉守卫》和《雪夜驿站》第一夜后想把钱改花在哪？雪夜让塔守就够时，人物下场还有意思吗？第三夜后换图还想守吗？停在哪也可以。"
     },
     {
       "stage": "SL",

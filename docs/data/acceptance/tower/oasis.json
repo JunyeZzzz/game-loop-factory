@@ -1,0 +1,633 @@
+{
+  "results": [
+    {
+      "runtime": "1182dc04e3103968da5dfddaa23f062020cf240dec4403df225c160a56ae56b7",
+      "title": "沙泉守卫",
+      "fingerprint": "64bd2d8926c30fbbc7df525ee5e1ee6994c71d3c1eacba04d9a425d225260a3a",
+      "plays": [
+        "td"
+      ],
+      "nights": 4,
+      "expected": [
+        "defence",
+        "nextNight"
+      ],
+      "review": {
+        "items": [
+          {
+            "id": "defence",
+            "name": "布防",
+            "ask": "开战前你先守哪里？哪里需要补救？",
+            "expected": true,
+            "status": "observed",
+            "fact": "主角原地不打，只建塔和升塔。首夜未守住，守点剩 0/30 血。",
+            "basis": "试跑"
+          },
+          {
+            "id": "nextNight",
+            "name": "下一夜",
+            "ask": "首夜结束时，有什么让你想再出发或换一种部署？",
+            "expected": true,
+            "status": "observed",
+            "fact": "工坊试守路线，开头连续 4 夜守点满血。第 4 夜换到盐湖。先摆塔、先强人物两条路线分别有 151、152 金开局，守点剩 30、25.28 血。",
+            "basis": "试跑"
+          }
+        ],
+        "changes": []
+      },
+      "limits": [],
+      "evidence": {
+        "towers": [
+          {
+            "night": 1,
+            "map": "oasis",
+            "held": false,
+            "tries": 1,
+            "wave": 3,
+            "left": {
+              "沙匪": 1
+            },
+            "lostBy": "沙匪",
+            "enemy": 130,
+            "ours": 8,
+            "hero": {
+              "hp": 15,
+              "lv": 2,
+              "dmgMul": 1.1,
+              "hpMax": 18,
+              "power": 19.8
+            },
+            "gold": {
+              "start": 70,
+              "in": 128,
+              "out": 190,
+              "spent": {
+                "build": 190,
+                "upgrade": 0,
+                "hero": 0
+              },
+              "early": 0,
+              "combo": 0,
+              "streak": 20,
+              "left": 8,
+              "retry": 70
+            },
+            "put": 8,
+            "points": 0,
+            "tree": [],
+            "guard": 0
+          }
+        ],
+        "nights": [
+          {
+            "night": 1,
+            "map": "oasis",
+            "held": true,
+            "tries": 1,
+            "enemy": 130,
+            "ours": 10,
+            "hero": {
+              "hp": 20,
+              "lv": 3,
+              "dmgMul": 1.21,
+              "hpMax": 20,
+              "power": 24.2
+            },
+            "gold": {
+              "start": 70,
+              "in": 289,
+              "out": 250,
+              "spent": {
+                "build": 250,
+                "upgrade": 0,
+                "hero": 0
+              },
+              "early": 0,
+              "combo": 9,
+              "streak": 30,
+              "left": 109
+            },
+            "put": 10,
+            "points": 3,
+            "tree": [],
+            "guard": 30
+          },
+          {
+            "night": 2,
+            "map": "oasis",
+            "held": true,
+            "tries": 1,
+            "enemy": 217,
+            "ours": 13.7,
+            "hero": {
+              "hp": 20,
+              "lv": 3,
+              "dmgMul": 1.21,
+              "hpMax": 20,
+              "power": 24.2
+            },
+            "gold": {
+              "start": 124,
+              "in": 325,
+              "out": 265,
+              "spent": {
+                "build": 265,
+                "upgrade": 0,
+                "hero": 0
+              },
+              "early": 0,
+              "combo": 3,
+              "streak": 30,
+              "left": 184
+            },
+            "put": 10,
+            "points": 4,
+            "tree": [
+              "bolts"
+            ],
+            "guard": 30
+          },
+          {
+            "night": 3,
+            "map": "oasis",
+            "held": true,
+            "tries": 1,
+            "enemy": 512,
+            "ours": 19.4,
+            "hero": {
+              "hp": 19,
+              "lv": 4,
+              "dmgMul": 1.33,
+              "hpMax": 22,
+              "power": 29.3
+            },
+            "gold": {
+              "start": 162,
+              "in": 445,
+              "out": 485,
+              "spent": {
+                "build": 265,
+                "upgrade": 220,
+                "hero": 0
+              },
+              "early": 0,
+              "combo": 9,
+              "streak": 50,
+              "left": 122
+            },
+            "put": 10,
+            "points": 3,
+            "tree": [
+              "bolts",
+              "fort",
+              "pitch"
+            ],
+            "guard": 30
+          },
+          {
+            "night": 4,
+            "map": "oasis2",
+            "held": true,
+            "tries": 1,
+            "enemy": 450,
+            "ours": 19.7,
+            "hero": {
+              "hp": 19,
+              "lv": 4,
+              "dmgMul": 1.33,
+              "hpMax": 22,
+              "power": 29.3
+            },
+            "gold": {
+              "start": 151,
+              "in": 511,
+              "out": 520,
+              "spent": {
+                "build": 260,
+                "upgrade": 260,
+                "hero": 0
+              },
+              "early": 0,
+              "combo": 0,
+              "streak": 55,
+              "left": 142
+            },
+            "put": 9,
+            "points": 3,
+            "tree": [
+              "bolts",
+              "fort",
+              "pitch",
+              "winch"
+            ],
+            "guard": 30
+          }
+        ],
+        "hero": [
+          {
+            "night": 1,
+            "map": "oasis",
+            "held": true,
+            "tries": 1,
+            "enemy": 130,
+            "ours": 6,
+            "hero": {
+              "hp": 20,
+              "lv": 4,
+              "dmgMul": 2.33,
+              "hpMax": 22,
+              "power": 51.2
+            },
+            "gold": {
+              "start": 70,
+              "in": 276,
+              "out": 230,
+              "spent": {
+                "build": 130,
+                "upgrade": 0,
+                "hero": 100
+              },
+              "early": 0,
+              "combo": 6,
+              "streak": 20,
+              "left": 116
+            },
+            "put": 6,
+            "points": 3,
+            "tree": [],
+            "guard": 30
+          },
+          {
+            "night": 2,
+            "map": "oasis",
+            "held": true,
+            "tries": 1,
+            "enemy": 217,
+            "ours": 8.2,
+            "hero": {
+              "hp": 34,
+              "lv": 5,
+              "dmgMul": 3.53,
+              "hpMax": 39,
+              "power": 137.8
+            },
+            "gold": {
+              "start": 128,
+              "in": 337,
+              "out": 365,
+              "spent": {
+                "build": 175,
+                "upgrade": 0,
+                "hero": 190
+              },
+              "early": 0,
+              "combo": 15,
+              "streak": 30,
+              "left": 100
+            },
+            "put": 7,
+            "points": 4,
+            "tree": [
+              "arm"
+            ],
+            "guard": 30
+          },
+          {
+            "night": 3,
+            "map": "oasis",
+            "held": true,
+            "tries": 1,
+            "enemy": 512,
+            "ours": 9.3,
+            "hero": {
+              "hp": 28,
+              "lv": 6,
+              "dmgMul": 3.89,
+              "hpMax": 49,
+              "power": 190.5
+            },
+            "gold": {
+              "start": 120,
+              "in": 415,
+              "out": 410,
+              "spent": {
+                "build": 130,
+                "upgrade": 90,
+                "hero": 190
+              },
+              "early": 0,
+              "combo": 18,
+              "streak": 45,
+              "left": 125
+            },
+            "put": 6,
+            "points": 3,
+            "tree": [
+              "arm",
+              "vigor",
+              "bolts"
+            ],
+            "guard": 30
+          },
+          {
+            "night": 4,
+            "map": "oasis2",
+            "held": true,
+            "tries": 1,
+            "enemy": 450,
+            "ours": 11.2,
+            "hero": {
+              "hp": 29,
+              "lv": 6,
+              "dmgMul": 4.47,
+              "hpMax": 49,
+              "power": 219
+            },
+            "gold": {
+              "start": 152,
+              "in": 482,
+              "out": 480,
+              "spent": {
+                "build": 200,
+                "upgrade": 90,
+                "hero": 190
+              },
+              "early": 0,
+              "combo": 12,
+              "streak": 40,
+              "left": 154
+            },
+            "put": 7,
+            "points": 3,
+            "tree": [
+              "arm",
+              "vigor",
+              "bolts",
+              "arm2"
+            ],
+            "guard": 25.28
+          }
+        ],
+        "controls": {
+          "desktop": {
+            "device": "desktop",
+            "title": "沙泉守卫",
+            "build": "a4f1b7a",
+            "bundle": "05bffbb0df21401cb1ad4787e149fe37e3496218806d91b12a2bbe3b99550409",
+            "fingerprint": "64bd2d8926c30fbbc7df525ee5e1ee6994c71d3c1eacba04d9a425d225260a3a",
+            "fresh": {
+              "opening": {
+                "name": "oasis",
+                "night": 1,
+                "gold": 70,
+                "line": [],
+                "view": "top",
+                "damage": 1
+              },
+              "built": {
+                "name": "oasis",
+                "night": 1,
+                "gold": 40,
+                "line": [
+                  {
+                    "id": "put-tower-1",
+                    "kind": "tower",
+                    "lv": 0,
+                    "way": null,
+                    "hp": 12,
+                    "at": [
+                      -7,
+                      1.1000001430511475,
+                      -18
+                    ]
+                  }
+                ],
+                "view": "top",
+                "damage": 1
+              }
+            },
+            "seededThird": {
+              "home": {
+                "name": "oasis",
+                "night": 3,
+                "gold": 180,
+                "line": [],
+                "view": "top",
+                "damage": 1
+              },
+              "upgraded": {
+                "name": "oasis",
+                "night": 3,
+                "gold": 60,
+                "line": [
+                  {
+                    "id": "put-tower-1",
+                    "kind": "tower",
+                    "lv": 2,
+                    "way": "破甲弩塔",
+                    "hp": 12,
+                    "at": [
+                      -7,
+                      1.1000001430511475,
+                      -18
+                    ]
+                  }
+                ],
+                "view": "top",
+                "damage": 1.15
+              },
+              "fight": {
+                "name": "oasis",
+                "night": 3,
+                "gold": 103,
+                "line": [
+                  {
+                    "id": "put-tower-1",
+                    "kind": "tower",
+                    "lv": 2,
+                    "way": "破甲弩塔",
+                    "hp": 12,
+                    "at": [
+                      -7,
+                      1.1000001430511475,
+                      -18
+                    ]
+                  }
+                ],
+                "view": "body",
+                "damage": 1.15
+              },
+              "retry": {
+                "name": "oasis",
+                "night": 3,
+                "gold": 180,
+                "line": [],
+                "view": "top",
+                "damage": 1
+              }
+            },
+            "seededVictory": {
+              "later": {
+                "name": "oasis2",
+                "night": 4,
+                "gold": 180,
+                "line": [],
+                "tree": [
+                  "bolts"
+                ],
+                "points": 1,
+                "view": "top",
+                "damage": 1
+              },
+              "reopened": {
+                "name": "oasis2",
+                "night": 4,
+                "gold": 180,
+                "line": [],
+                "tree": [
+                  "bolts"
+                ],
+                "points": 1,
+                "view": "top",
+                "damage": 1
+              }
+            },
+            "stage": [
+              "oasis",
+              "oasis2"
+            ]
+          },
+          "touch": {
+            "device": "touch",
+            "title": "沙泉守卫",
+            "build": "a4f1b7a",
+            "bundle": "05bffbb0df21401cb1ad4787e149fe37e3496218806d91b12a2bbe3b99550409",
+            "fingerprint": "64bd2d8926c30fbbc7df525ee5e1ee6994c71d3c1eacba04d9a425d225260a3a",
+            "fresh": {
+              "opening": {
+                "name": "oasis",
+                "night": 1,
+                "gold": 70,
+                "line": [],
+                "view": "top",
+                "damage": 1
+              },
+              "built": {
+                "name": "oasis",
+                "night": 1,
+                "gold": 40,
+                "line": [
+                  {
+                    "id": "put-tower-1",
+                    "kind": "tower",
+                    "lv": 0,
+                    "way": null,
+                    "hp": 12,
+                    "at": [
+                      -7,
+                      1.1000001430511475,
+                      -18
+                    ]
+                  }
+                ],
+                "view": "top",
+                "damage": 1
+              }
+            },
+            "seededThird": {
+              "home": {
+                "name": "oasis",
+                "night": 3,
+                "gold": 180,
+                "line": [],
+                "view": "top",
+                "damage": 1
+              },
+              "upgraded": {
+                "name": "oasis",
+                "night": 3,
+                "gold": 60,
+                "line": [
+                  {
+                    "id": "put-tower-1",
+                    "kind": "tower",
+                    "lv": 2,
+                    "way": "破甲弩塔",
+                    "hp": 12,
+                    "at": [
+                      -7,
+                      1.1000001430511475,
+                      -18
+                    ]
+                  }
+                ],
+                "view": "top",
+                "damage": 1.15
+              },
+              "fight": {
+                "name": "oasis",
+                "night": 3,
+                "gold": 102,
+                "line": [
+                  {
+                    "id": "put-tower-1",
+                    "kind": "tower",
+                    "lv": 2,
+                    "way": "破甲弩塔",
+                    "hp": 12,
+                    "at": [
+                      -7,
+                      1.1000001430511475,
+                      -18
+                    ]
+                  }
+                ],
+                "view": "body",
+                "damage": 1.15
+              },
+              "retry": {
+                "name": "oasis",
+                "night": 3,
+                "gold": 180,
+                "line": [],
+                "view": "top",
+                "damage": 1
+              }
+            },
+            "seededVictory": {
+              "later": {
+                "name": "oasis2",
+                "night": 4,
+                "gold": 180,
+                "line": [],
+                "tree": [
+                  "bolts"
+                ],
+                "points": 1,
+                "view": "top",
+                "damage": 1
+              },
+              "reopened": {
+                "name": "oasis2",
+                "night": 4,
+                "gold": 180,
+                "line": [],
+                "tree": [
+                  "bolts"
+                ],
+                "points": 1,
+                "view": "top",
+                "damage": 1
+              }
+            },
+            "stage": [
+              "oasis",
+              "oasis2"
+            ]
+          }
+        }
+      },
+      "revision": "7240ed488a31fd7cf8b9a97f4e60b3fef658148384d2c6e06d571964d086f72f"
+    }
+  ]
+}

@@ -51,16 +51,23 @@ function snowStrategy(trainHero) {
   };
 }
 
-export async function towerNights(id, { nights = 10 } = {}) {
-  const styles = id === 'oasis' ? { towers, hero } : id === 'snowpost' ? { towers: snowStrategy(false), hero: snowStrategy(true) } : null;
-  if (!styles) throw new Error('请选择 oasis 或 snowpost');
-  await R.init();
+// Use exactly the same maps, spending plans and combat as the ten-night comparison.
+export function towerGame(id) {
+  if (!['oasis', 'snowpost'].includes(id)) throw new Error('请选择 oasis 或 snowpost');
   const load = (name) => JSON.parse(fs.readFileSync(new URL('../src/act/levels/' + name + '.json', import.meta.url)));
-  const first = load(id);
-  const next = first.grow.next.to;
-  const levels = { [next]: load(next) };
-  const run = (strategy) => proveNights(R, first, { levels, strategy, nights });
-  return { towers: run(styles.towers), hero: run(styles.hero) };
+  const camp = load(id);
+  const next = camp.grow.next.to;
+  return { camp, dungeons: { [next]: load(next) } };
+}
+
+export async function towerNights(id, { nights = 10, idleControl = false } = {}) {
+  const { camp, dungeons: levels } = towerGame(id);
+  const styles = id === 'oasis' ? { towers, hero } : { towers: snowStrategy(false), hero: snowStrategy(true) };
+  await R.init();
+  const run = (strategy) => proveNights(R, camp, { levels, strategy, nights });
+  const rows = { towers: run(styles.towers), hero: run(styles.hero) };
+  if (idleControl) rows.idle = proveNights(R, camp, { levels, strategy: { ...styles.towers, fight: false }, nights: 1, tries: 1 });
+  return rows;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
