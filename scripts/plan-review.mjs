@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { inspectReceipt, verifyReceipt } from './review-receipt.mjs';
+import { assessReceipt, verifyReceipt } from './review-receipt.mjs';
 import { checkFocus, factoryGaps } from './factory.mjs';
 import { sceneReport, editionReport } from './scene-review.mjs';
 import { PLAYS, allExperiences, experiencesFor } from '../src/act/plays.js';
@@ -42,8 +42,13 @@ const evidenceFor = (record, stage) => list(record.evidence).findLast((r) =>
 
 // A candidate is the actual work + revision under review. A change needs
 // new observations. History stays, including a later refusal of the same build.
-export function reviewGaps(scope, record = {}, report) {
+export function reviewGaps(scope, record, report) {
+  return assessReview(scope, record, report).gaps;
+}
+
+function assessReview(scope, record = {}, report) {
   const gaps = [];
+  let observations = [];
   const { work, version } = record;
   const current = (r) => r && r.work === work && r.version === version;
   if (!text(work) || !/^[a-f0-9]{7,64}$/i.test(version || '')) gaps.push('待指定作品和版本');
@@ -52,7 +57,11 @@ export function reviewGaps(scope, record = {}, report) {
     else {
       report ??= loadReport(record);
       if (report.error) gaps.push(report.error);
-      else gaps.push(...inspectReceipt(report.results, record));
+      else {
+        const result = assessReceipt(report.results, record);
+        gaps.push(...result.gaps);
+        observations = result.observations;
+      }
     }
   }
   for (const stage of required(scope, record)) {
@@ -65,7 +74,7 @@ export function reviewGaps(scope, record = {}, report) {
   if (last?.decision === 'rejected' && (!work || last.work === work)
     && (!version || !/^[a-f0-9]{7,64}$/i.test(last.version || '') || last.version === version)) gaps.push('本人未通过');
   else if (!current(last) || last.decision !== 'accepted' || last.by !== 'user' || !text(last.source) || !text(last.reason)) gaps.push('待本人确认这版');
-  return gaps;
+  return { gaps, observations };
 }
 
 // A research baseline comes from design or earlier solo choices, never the
@@ -177,7 +186,7 @@ export function qualification(plan) {
         if (report?.error) fail(id, name + ' ' + report.error);
         if (record.version && versions.has(record.version)) fail(id, name + ' 不能重复使用另一个场景的版本');
         versions.add(record.version);
-        const gaps = reviewGaps(scope, record, report);
+        const { gaps, observations } = assessReview(scope, record, report);
         if (scope === 'generation' && report?.row?.design) {
           if (designs.has(report.row.design)) gaps.push('不同意图使用了相同设计');
           designs.add(report.row.design);
@@ -189,7 +198,7 @@ export function qualification(plan) {
           }
           gaps.push(...factoryGaps(report?.row, record, id === plan.routeEnd ? 5 : 2, loadReport, replayed));
         }
-        reviews.push({ id, name, scope, record, row: report?.row, gaps });
+        reviews.push({ id, name, scope, record, row: report?.row, gaps, observations });
         if (it.status === 'done' && gaps.length) fail(id, name + ' 尚缺 ' + gaps.join('、'));
         const last = list(record?.feedback).at(-1);
         if (last?.decision === 'rejected') {
@@ -217,10 +226,12 @@ export function qualification(plan) {
 export function reviewSummary(plan) {
   const labels = { passed: '有记录', partial: '部分', failed: '未过' };
   const result = qualification(plan);
-  const rows = result.reviews.map(({ id, name, scope, record, gaps }) => {
+  const rows = result.reviews.map(({ id, name, scope, record, gaps, observations }) => {
     const rows = required(scope, record).map((k) => k + ' ' + (labels[evidenceFor(record, k)?.result] || '待验'));
     rows.push('本人' + (gaps.includes('本人未通过') ? '未通过' : gaps.includes('待本人确认这版') ? '待确认' : '已确认'));
-    return id + ' ' + name + ' · ' + rows.join(' / ') + (gaps.length ? '\n  尚缺 ' + gaps.join('、') : '');
+    const missing = gaps.filter((g) => g !== '待本人确认这版' && g !== '本人未通过');
+    const notes = observations.map((o) => '\n  试玩参考（不影响工程验收）' + o.name + ' · ' + o.fact);
+    return id + ' ' + name + ' · ' + rows.join(' / ') + (missing.length ? '\n  尚缺 ' + missing.join('、') : '') + notes.join('');
   });
   const scenes = plan.items.find(it => it.id === plan.factory?.scenes);
   if (scenes) rows.push(scenes.id + ' 三段连续操作 · ' +

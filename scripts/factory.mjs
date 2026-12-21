@@ -130,13 +130,14 @@ export function factorySummary(reviews) {
   const names = (xs) => xs.length ? xs.join('、') : '**未接入**';
   for (const m of allExperiences()) {
     const facts = [];
-    for (const { record, gaps, row } of reviews) {
+    for (const { record, gaps, row, observations } of reviews) {
       if (!row || !record.checks?.includes(m.id)) continue;
       const fact = row.review.items.find((x) => x.id === m.id && x.expected);
       const status = gaps.includes('本人未通过')
         ? (record.feedback.at(-1).version === record.version ? '此版未通过' : '作品未通过，反馈版本未指定')
         : gaps.includes('待本人确认这版') ? '待本人确认' : '本人已确认';
-      facts.push(row.title + ' ' + (row.build || row.revision.slice(0, 7)) + ' ' + (labels[fact?.status] || '待验') + '，' + status);
+      const label = observations?.some((o) => o.key === m.id) ? '试玩参考' : labels[fact?.status];
+      facts.push(row.title + ' ' + (row.build || row.revision.slice(0, 7)) + ' ' + (label || '待验') + '，' + status);
     }
     lines.push('| ' + [m.name, names(m.parts), names(m.first), names(m.edit), facts.join(' / ') || '待验'].join(' | ') + ' |');
   }

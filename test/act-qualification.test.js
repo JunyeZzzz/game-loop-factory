@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
 import { auditVersion, recording } from '../scripts/experience-audit.mjs';
-import { verifyReceipt, inspectReceipt } from '../scripts/review-receipt.mjs';
+import { verifyReceipt, assessReceipt } from '../scripts/review-receipt.mjs';
 import { firstGeneration } from '../src/act/first.js';
 import { FIRST_STARTERS } from '../src/act/first-example.js';
 import { partsOf, withParts } from '../src/act/parts.js';
@@ -168,12 +168,14 @@ test('the historical failure remains reproducible from night rows, not a manuall
   }
   assert.ok(baseline.some((x, i) => x.guard !== trained[i].guard));
   assert.deepEqual([baseline.at(-1).pet.lv, trained.at(-1).pet.lv], [35, 47]);
-  const reasons = inspectReceipt(results, record).join(' ');
-  assert.match(reasons, /布防风险.*下一夜风险|下一夜风险.*布防风险/);
+  const { gaps, observations } = assessReceipt(results, record);
+  const reasons = gaps.join(' ');
+  assert.deepEqual(observations.map((o) => o.key).sort(), ['capture', 'defence', 'nextNight', 'training']);
+  assert.doesNotMatch(reasons, /布防|下一夜|培养|收服/);
   // The archived version still had no independent stat line.
   assert.match(reasons, /查看伙伴缺失/);
   assert.match(get(r.review, 'profile').fact, /生命、经验、当前伤害.*培养一级.*出手间隔.*返回图鉴/);
   assert.match(reasons, /随身物品缺失/);
-  assert.match(reasons, /培养风险/);
+  assert.match(reasons, /探索风险待回应/);
   assert.equal(get(r.review, 'together').status, 'observed');
 });

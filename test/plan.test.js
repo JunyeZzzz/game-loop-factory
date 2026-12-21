@@ -2,6 +2,7 @@
 // piece of the substrate and every open item says why, the stage being done covers its whole loop, substrate and systems, no item is
 // there twice, the deps run one way, a finished item has its commit, and docs/21's table is in step.
 import test from 'node:test';
+import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { checkPlan, readPlan, where } from '../scripts/plan.mjs';
 import { qualification, reviewGaps, reviewSummary } from '../scripts/plan-review.mjs';
@@ -25,6 +26,39 @@ test('a fresh observation can clear a check. Missing data, a different build or 
     assert.ok(gaps(row, extra).length);
     extra.feedback = [{ by: 'user', work: r.title, version: row.revision, addressed: { explore: '愿意保留这条短路线。' } }];
     assert.equal(gaps(row, extra).length === 0, status === 'risk');
+  }
+});
+
+test('full health is a playtest observation, never a verdict or a substitute for evidence', () => {
+  const plan = readPlan();
+  // Pin the historical example even after the next tower build replaces it.
+  const file = 'docs/data/acceptance/tower/snowpost.json';
+  const [snow] = JSON.parse(fs.readFileSync(new URL('../' + file, import.meta.url))).results;
+  const version = snow.revision, work = snow.title;
+  const record = { work, version, report: file, checks: ['defence', 'nextNight'], plays: ['td'], feedback: [],
+    evidence: ['基础工程', '完整经历', '手工样例'].map((stage) => ({
+      work, version, stage, result: 'passed', source: file, observed: '测试',
+    })) };
+  plan.items.find((i) => i.id === 'SB.5c').acceptance['固定塔位'] = record;
+  const report = qualification(plan).reviews.find((r) => r.record === record);
+  assert.deepEqual(report.observations.map((o) => o.key), ['defence']);
+  assert.match(reviewSummary(plan), /试玩参考（不影响工程验收）布防 .*40\/40/);
+  assert.deepEqual(reviewGaps('solo', record), ['待本人确认这版']);
+  const reply = { by: 'user', work, version, source: '测试', reason: '测试', decision: 'accepted' };
+  assert.deepEqual(reviewGaps('solo', { ...record, feedback: [reply] }), []);
+  assert.deepEqual(reviewGaps('solo', { ...record, feedback: [{ ...reply, decision: 'rejected' }] }), ['本人未通过']);
+  const { runtime, revision, ...data } = snow;
+  for (const change of [
+    (d) => { d.evidence.towers[0].put = 0; },
+    (d) => { delete d.evidence; },
+    (d) => { d.limits.push('模拟触屏中断'); },
+    ...['gap', 'unknown'].map((status) => (d) => { d.review.items.find((i) => i.id === 'defence').status = status; }),
+  ]) {
+    const copy = structuredClone(data);
+    change(copy);
+    const row = receipt(runtime, copy);
+    const feedback = [{ ...reply, version: row.revision, addressed: { defence: '测试' } }];
+    assert.match(inspectReceipt([row], { ...record, version: row.revision, feedback }).join(), /缺失或未验证|未覆盖/);
   }
 });
 

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { towerGame } from '../scripts/tower-nights.mjs';
 import { towerReport } from '../scripts/tower-review.mjs';
-import { digest, inspectReceipt, receipt, verifyReceipt } from '../scripts/review-receipt.mjs';
+import { assessReceipt, digest, inspectReceipt, receipt, verifyReceipt } from '../scripts/review-receipt.mjs';
 
 for (const id of ['oasis', 'snowpost']) {
   const game = towerGame(id);
@@ -23,7 +23,10 @@ for (const id of ['oasis', 'snowpost']) {
     assert.equal(row.fingerprint, digest(game));
     assert.deepEqual(row, replay());
     assert.deepEqual(row.limits, []);
-    assert.deepEqual(inspectReceipt(results, record), id === 'snowpost' ? ['布防风险待回应'] : []);
+    const { gaps, observations } = assessReceipt(results, record);
+    assert.deepEqual(gaps, []);
+    assert.deepEqual(observations.map((o) => o.key), id === 'snowpost' ? ['defence'] : []);
+    if (id === 'snowpost') assert.match(observations[0].fact, /主角原地不打.*40\/40/);
     assert.equal(row.evidence.towers[0].held, id === 'snowpost');
     assert.ok(row.evidence.nights.every(r => r.held));
     assert.ok(row.evidence.hero.every(r => r.held));

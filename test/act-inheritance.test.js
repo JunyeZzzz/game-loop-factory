@@ -19,7 +19,7 @@ import { CATCH } from '../src/act/mods/catch.js';
 import { fieldVisit } from '../src/act/first-journey.js';
 import { checkPets } from '../src/act/crew.js';
 import { auditVersion, withoutPlay, factoryRecord } from '../scripts/experience-audit.mjs';
-import { receipt, digest, inspectReceipt } from '../scripts/review-receipt.mjs';
+import { assessReceipt, receipt, digest, inspectReceipt } from '../scripts/review-receipt.mjs';
 import { readPlan } from '../scripts/plan.mjs';
 import { qualification, selectionErrors } from '../scripts/plan-review.mjs';
 import { editGaps } from '../scripts/factory.mjs';
@@ -261,8 +261,14 @@ test('replay the combined work and both independent controls without changing it
   const { results, expected } = read(dir + 'combined.json');
   const saved = results[0];
   const record = { version: saved.revision, work: saved.title, checks: expected, plays: game.camp.plays };
-  const gaps = inspectReceipt(results, record);
-  assert.ok(gaps.length && gaps.every((g) => g.endsWith('风险待回应')));
+  const { gaps, observations } = assessReceipt(results, record);
+  // Equal survival is optional feedback. Direct capture still skips the
+  // selected approach both in the combined version and without defence.
+  assert.deepEqual(gaps, ['初遇反应风险待回应', '移除塔防后初遇反应风险待回应']);
+  assert.deepEqual(observations.map((o) => o.key).sort(), [
+    'capture', 'defence', 'nextNight', 'together', 'training',
+    'without.pets.defence', 'without.pets.nextNight', 'without.td.capture', 'without.td.training',
+  ]);
   const replay = auditVersion({ game }, { expected, isolate: true });
   assert.equal(digest(game), saved.fingerprint);
   assert.deepEqual(replay.without.map((v) => v.drop), game.camp.plays);
@@ -275,6 +281,23 @@ test('replay the combined work and both independent controls without changing it
     if (control.drop === 'td') assert.equal(select(control.review, 'waitHere'), 'observed');
     else assert.equal(control.evidence.visit, undefined);
   }
+});
+
+test('a favourable outcome cannot replace missing actions in a combination or its controls', () => {
+  const [saved] = read('docs/data/acceptance/retention/combined.json').results;
+  const { runtime, revision, ...data } = structuredClone(saved);
+  delete data.evidence.baseline[0].pet.post;
+  const solo = (drop) => data.without.find((r) => r.drop === drop).evidence;
+  const { timeline, management } = solo('td').journey;
+  delete timeline[0].wokeAt;
+  management.training.after = { ...management.training.before, lv: management.training.before.lv + 1 };
+  solo('pets').towers[1].night = 1;
+  const row = receipt(runtime, data);
+  const { gaps } = assessReceipt([row], {
+    work: row.title, version: row.revision, plays: row.plays, checks: row.expected,
+  });
+  for (const name of ['伙伴与守夜', '移除塔防后收服', '移除塔防后培养', '移除捉宠养成后下一夜'])
+    assert.ok(gaps.includes(name + '缺失或未验证'), gaps.join('、'));
 });
 
 test('a combined result needs two independent removal controls, even if every button is reported', () => {

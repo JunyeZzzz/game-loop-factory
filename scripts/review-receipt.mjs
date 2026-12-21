@@ -29,7 +29,6 @@ export function receipt(runtime, result) {
 }
 
 // Required moments come from the plan, never the returned subset of checks.
-// Explicitly unresolved risks require the player's recorded disposition.
 export function verifyReceipt(results, record) {
   const row = results?.find((r) => r.title === record.work && r.revision === record.version);
   if (!row) return { error: '缺少对应作品的实测版本' };
@@ -39,12 +38,44 @@ export function verifyReceipt(results, record) {
   return { row };
 }
 
+// Old reports use "risk" both for skipped steps and for outcomes such as
+// winning with full health. Only the latter can be notes, and only when the
+// recorded action actually happened. Never classify by the wording of a fact.
+const completedNight = (r) => Number.isInteger(r?.night) && typeof r.held === 'boolean' && !r.timedOut;
+const valueEvidence = {
+  defence({ towers: t }) {
+    return completedNight(t?.[0]) && t[0].put > 0 && t[0].held && t[0].guard > 0;
+  },
+  nextNight({ towers, nights }) {
+    const rows = towers || nights;
+    return completedNight(rows?.[0]) && rows[0].held && completedNight(rows[1]) && rows[1].night === rows[0].night + 1;
+  },
+  together({ towers, baseline }) {
+    return completedNight(towers?.[0]) && completedNight(baseline?.[0])
+      && towers[0].put > 0 && baseline[0].pet?.id && baseline[0].pet.post;
+  },
+  capture({ retry, journey }) {
+    const rows = (retry || journey)?.timeline;
+    return Array.isArray(rows) && rows.some((r) => r?.missed > 0 && Number.isFinite(r.wokeAt)
+      && r.retry?.hits > 0 && Number.isFinite(r.retry.seconds));
+  },
+  training({ retry, journey }) {
+    const { available, before, after } = (retry || journey)?.management?.training || {};
+    return available && after?.lv > before?.lv && ['hpMax', 'dmg', 'every'].some((k) =>
+      Number.isFinite(before[k]) && Number.isFinite(after[k]) && after[k] !== before[k]);
+  },
+};
+
 // Recompute the obligations from the preselected checks. A green combined
 // trace cannot stand in for either of the two runs with one side removed.
 export function inspectReceipt(results, record) {
+  return assessReceipt(results, record).gaps;
+}
+
+export function assessReceipt(results, record) {
   const { row, error } = verifyReceipt(results, record);
-  if (error) return [error];
-  const gaps = [];
+  const gaps = [], observations = [];
+  if (error) return { gaps: [error], observations };
   const last = record.feedback?.at(-1);
   const answers = last?.by === 'user' && last.work === record.work && last.version === record.version ? last.addressed : {};
   const labels = new Map(allExperiences().map((e) => [e.id, e.name]));
@@ -55,14 +86,20 @@ export function inspectReceipt(results, record) {
       const answer = answers?.[key + id];
       if (!item || !Array.isArray(run.expected) || !run.expected.includes(id) || !item.expected || !item.fact || !item.ask
         || !['observed', 'risk'].includes(item.status)) gaps.push(prefix + (item?.name || labels.get(id) || id) + '缺失或未验证');
-      else if (item.status === 'risk' && !(typeof answer === 'string' && answer.trim())) gaps.push(prefix + item.name + '风险待回应');
+      else if (item.status === 'risk') {
+        if (Object.hasOwn(valueEvidence, id)) {
+          if (valueEvidence[id](run.evidence || {}))
+            observations.push({ key: key + id, name: prefix + item.name, fact: item.fact });
+          else gaps.push(prefix + item.name + '缺失或未验证');
+        } else if (!(typeof answer === 'string' && answer.trim())) gaps.push(prefix + item.name + '风险待回应');
+      }
     }
   }
   check(row, record.checks);
   const plays = Array.isArray(record.plays) ? record.plays : [];
   const sameSet = (a, b) => Array.isArray(a) && a.length === b.length && b.every((p) => a.includes(p));
   if (plays.length && !sameSet(row.plays, plays)) gaps.push('实测缺少对应的玩法范围');
-  if (plays.length < 2) return gaps;
+  if (plays.length < 2) return { gaps, observations };
   const variants = Array.isArray(row.without) ? row.without : [];
   const seen = new Set([row.fingerprint]);
   for (const drop of plays) {
@@ -77,5 +114,5 @@ export function inspectReceipt(results, record) {
     seen.add(v.fingerprint);
     check(v, experiencesFor(kept, record.checks), prefix, 'without.' + drop + '.');
   }
-  return gaps;
+  return { gaps, observations };
 }
