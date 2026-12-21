@@ -70,6 +70,15 @@ function plumage(actor) {
   if (!lift || actor.body.move !== 'fly' || wings?.length !== 2) return null;
   const r = actor.body.collider.radius;
   const layer = new THREE.Group(); lift.add(layer);
+  const crest = new THREE.Group(); layer.add(crest);
+  for (const side of [-1, 1]) {
+    const tuft = add(crest, wool(), side > 0 ? '#ffffde' : '#68e9ec', r * side * 0.14, r * 2.29, r * 0.13);
+    tuft.scale.set(r * 0.155, r * (side > 0 ? 0.39 : 0.29), r * 0.16);
+    tuft.rotation.z = -side * 0.49; tuft.rotation.x = -0.38;
+  }
+  const bell = add(crest, wool(), '#ffb530', 0, r * 0.45, r * 0.91);
+  bell.scale.setScalar(r * 0.204);
+  add(crest, round(r * 0.2, r * 0.2, r * 0.049), '#ffe499', 0, r * 0.44, r * 0.91);
   const scarf = add(layer, round(r * 1.03, r * 0.92, r * 0.25), '#ee6938', 0, r * 0.59, 0);
   const tail = add(layer, wool(), '#ee6938', r * 0.6, r * 0.43, r * 0.52);
   tail.scale.set(r * 0.19, r * 0.5, r * 0.12); tail.rotation.z = 0.54;
@@ -91,6 +100,7 @@ function plumage(actor) {
   return {
     set(s) {
       layer.visible = !!s;
+      crest.visible = !!s?.pack;
       lift.rotation.set(0, 0, 0);
       for (const { plain, fan } of feathers) {
         plain.visible = !s; fan.visible = !!s;
@@ -110,6 +120,27 @@ function plumage(actor) {
       }
     },
   };
+}
+
+// Soften only solid body blocks with no role of their own. An eye, a leg, a wing or a tool
+// must keep its author's proportions and pivot. Reuse the original material for damage cues.
+function softBody(actor) {
+  const replacements = [];
+  actor.m.rig.lift?.traverse(m => {
+    const box = m.geometry;
+    if (box?.type !== 'BoxGeometry' || m.userData.role || !actor.m.rig.mats.includes(m.material)) return;
+    const { width, height, depth } = box.parameters;
+    if (Math.min(width, height, depth) < actor.body.collider.radius * 0.77) return;
+    const shape = new THREE.SphereGeometry(1, 16, 10);
+    const pos = shape.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const f = n => Math.sign(n) * Math.abs(n) ** 0.72;
+      pos.setXYZ(i, f(pos.getX(i)) * width / 2, f(pos.getY(i)) * height / 2, f(pos.getZ(i)) * depth / 2);
+    }
+    shape.computeVertexNormals();
+    replacements.push({ m, box, shape });
+  });
+  return on => { for (const { m, box, shape } of replacements) m.geometry = on ? shape : box; };
 }
 
 export function companions(actors, mods, scene, makeLabel, play) {
@@ -137,6 +168,8 @@ export function companions(actors, mods, scene, makeLabel, play) {
       theme = s;
       for (const v of views) {
         if (s && v.skin === undefined) v.skin = plumage(v.actor);
+        if (s?.pack && !v.soften && v.actor.m.made) v.soften = softBody(v.actor);
+        v.soften?.(s?.pack);
         v.skin?.set(s);
         if (!s) { badge(v, null); v.state = null; v.nod = 0; }
       }

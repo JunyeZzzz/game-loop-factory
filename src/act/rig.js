@@ -75,6 +75,9 @@ export function createRig(lib, { color = BODY, scale = 1, weapon = null, shield 
     box(B(`ball_${s}`), ball.clone().lerp(toe, 0.5).setY(0.03), [0.105, 0.06, toe.z - ball.z], DARK);
   }
 
+  // Only the mannequin can be replaced. Gear and weapons keep their own sockets and visibility.
+  const bodyMeshes = [];
+  root.traverse((o) => { if (o.isMesh) bodyMeshes.push(o); });
   // what is held
   let inHand = null; let onBack = null;
   if (weapon === 'blade') {
@@ -116,7 +119,7 @@ export function createRig(lib, { color = BODY, scale = 1, weapon = null, shield 
     B('hand_l').add(sh);
   }
   root.scale.setScalar(scale);
-  return { root, bones, B, mats, inHand, onBack, rest: P };
+  return { root, bones, B, mats, bodyMeshes, inHand, onBack, rest: P };
 }
 
 // a blade: the hilt at the origin, the blade along +y

@@ -24,8 +24,9 @@ const source = retry ? 'retry/again' : 'grove-field';
 const file = parseWork(await fs.readFile(new URL('../docs/data/acceptance/' + source + '.glf.json', import.meta.url), 'utf8'));
 assert.ifError(file.why);
 if (style) {
-  assert.ok(retry && ['meadow', 'snow'].includes(style));
+  assert.ok(retry && ['meadow', 'snow', 'valley'].includes(style));
   file.game.camp.presentation = JSON.parse(await fs.readFile(new URL('../docs/data/art/shore.json', import.meta.url), 'utf8'));
+  if (style === 'valley') file.game.camp.presentation.style = style;
 }
 if (orders && !retry) {
   const next = apply(file.base, file.game, [{ op: 'set', of: 'pets', id: file.base, k: 'orders', v: 'field' }]);
@@ -90,7 +91,10 @@ try {
     const book = p.locator('.hud.choice');
     const tap = el => touch ? el.tap() : el.click();
     const interact = () => touch ? tap(p.locator('.touch-btn.talk')) : p.keyboard.press('f');
-    const ready = () => p.waitForFunction(() => window.__act?.steps > 5 && !document.querySelector('#curtain.on'));
+    const ready = async () => {
+      await p.waitForFunction(() => window.__act?.steps > 5 && !document.querySelector('#curtain.on'));
+      if (style === 'valley') await p.waitForFunction(() => window.__act.view.presentation.pack === 'ready');
+    };
     const cue = async (id, state, label) => {
       if (!style) return;
       await p.waitForFunction(([id, state]) => window.__act.view.presentation.actors
@@ -235,6 +239,11 @@ try {
           await change(style === 'snow' ? 'meadow' : 'snow');
           await cue('ally:bank', 'wait', /等候/);
           await snap('wait');
+          if (style === 'valley') {
+            await change(style);
+            await cue('ally:bank', 'wait', /等候/);
+            await snap('kit-wait');
+          }
         }
       }
       trace.before = await detail();

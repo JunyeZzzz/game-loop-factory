@@ -11,7 +11,7 @@ function sampler() {
 
 // One unlit, vertex-shaded batch for the whole landscape. Triangles share neither materials nor
 // normals with the collision mesh. The lower portions of the crowns sit in shade.
-function scenery(level, theme, snow, pieces) {
+function scenery(level, theme, snow, pieces, kit) {
   const rnd = sampler();
   const vertices = []; const colors = [];
   function triangle(a, b, c, hue, light = 1) {
@@ -38,6 +38,7 @@ function scenery(level, theme, snow, pieces) {
   for (const p of level.props || []) {
     if (p.kind !== 'tree') continue;
     treeIds.add(p.id);
+    if (kit?.broadleaf) continue;
     const [x, y, z] = p.at; const [w, h, d] = p.size;
     cone(x, y, z, w * 0.095, h * 0.62, d * 0.095, 0.6, '#674734');
     // The same footprint and treetop. Vary branch depth, never the climb or hook point.
@@ -56,6 +57,11 @@ function scenery(level, theme, snow, pieces) {
     const role = pieces?.[solid.id];
     if (!role || !solid.at || solid.prop) continue;
     const [x, y, z] = solid.at;
+    if ((role === 'crown' && solid.shape === 'box' && kit?.maple) ||
+        (role === 'chime' && solid.shape === 'cyl' && kit?.lantern)) {
+      replacements.add(solid);
+      continue;
+    }
     if (role === 'crown' && solid.shape === 'box') {
       const [w, h, d] = solid.half;
       const hues = snow ? ['#784e6d', '#cd7770', '#feeceb'] : ['#b23f20', '#ef7830', '#ffb339'];
@@ -78,7 +84,7 @@ function scenery(level, theme, snow, pieces) {
   }
   const lakes = (level.waters || []).filter((w) => !w.tide);
   const flowers = theme.flowers.map(color);
-  for (const t of land) {
+  for (const t of kit ? [] : land) {
     const width = (t.nx - 1) * t.cell, depth = (t.nz - 1) * t.cell;
     const count = Math.min(5500, Math.ceil(width * depth * 1.3));
     for (let i = 0; i < count; i++) {
@@ -157,9 +163,9 @@ function surface(a, b, time, sky) {
   });
 }
 
-export function landscape(level, theme, pieces) {
+export function landscape(level, theme, pieces, kit) {
   const snow = theme.weather === 'snow';
-  const { mesh, treeIds, replacements } = scenery(level, theme, snow, pieces);
+  const { mesh, treeIds, replacements } = scenery(level, theme, snow, pieces, kit);
   const root = new THREE.Group(); root.add(mesh);
   const time = { value: 0 };
   const sky = new THREE.Mesh(new THREE.SphereGeometry(650, 32, 16), surface(theme.horizon, theme.sky, time, true));
@@ -175,7 +181,7 @@ export function landscape(level, theme, pieces) {
   sky.visible = level.phase !== 'night' && level.weather !== 'storm';
   motes.visible = sky.visible && level.theme?.weather !== 'snow';
   if (!sky.visible) mesh.material.color.set('#64718d');
-  return { root, treeIds, replacements, lake, frame(cam, dt) {
+  return { root, treeIds, replacements, lake, sky, time, frame(cam, dt) {
     time.value += dt; sky.position.copy(cam.position);
     if (!motes.visible) return;
     motes.position.copy(cam.position);

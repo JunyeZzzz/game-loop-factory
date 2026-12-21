@@ -650,3 +650,101 @@ body[data-art][data-screen=tall]:has(.modebar[data-mode=body]) .z.task {
 body[data-art][data-screen=tall]:has(.modebar[data-mode=body]) .z.notice {
   box-sizing: border-box; padding-left: 119px; translate: 0 -88px;
 }
+
+/* Expedition HUD. Keep the actual controls, meters and interaction zones. */
+body[data-art=valley] {
+  --ink: #152f38ed;
+  --gilt: #ffe6a7;
+  --edge: 0 0 0 1.5px #59392e, 0 3px 0 1px #432f27a3, 0 4px 13px #0c292d44;
+}
+body[data-art=valley] .z.status .vitals {
+  position: relative; inset: auto; box-sizing: border-box; max-width: 232px; margin-left: 19px;
+  background: #1a3541; border: 2px solid #f9d48a; border-radius: 6px 21px 21px 6px;
+  box-shadow: var(--edge); padding: 4px 6px 4px 23px;
+}
+body[data-art=valley] .z.status .vitals::before {
+  content: ""; position: absolute; left: -19px; top: -2px; width: 40px; height: 40px; z-index: 1;
+  border-radius: 50%; border: 3px solid #ffdd91; box-shadow: var(--edge),inset 0 0 0 2px #47302b;
+  background: center / 78% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ed4445' stroke='%23fff2c8' stroke-width='2' d='M16 28Q1 18 2 11C3 4 11 2 16 9C21 2 30 4 30 12Q30 18 16 28Z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-width='2' d='M6 12q0-3 4-3'/%3E%3C/svg%3E"),radial-gradient(#752736,#38182f);
+}
+body[data-art=valley] .z.status .vitals .v { height: 14px; border-radius: 0 12px 12px 0; box-shadow: inset 0 1px 3px #020f1d; }
+body[data-art=valley] .z.status .vitals .v b { line-height: 14px; padding-left: 9px; letter-spacing: .4px; font-weight: 750; }
+body[data-art=valley] .z.status .hp i { background: linear-gradient(#ffaf73,#fa6052 31%,#d43737 90%); }
+body[data-art=valley] .z.status:not(.low) .st i { background: linear-gradient(#a0ffd2,#24c49b 37%,#14856f); }
+body[data-art=valley] .z.status .chips { gap: 5px; margin: 3px 0 0 2px; }
+body[data-art=valley] .z.status .chips .c:not(.alert,.good,.warn) {
+  background: #1c343cee; border: 1px solid #ffedb3aa; border-radius: 6px; padding: 0 9px;
+  color: #fff7dc; box-shadow: 0 2px 3px #122c3855; font-weight: 600; font-size: 12px;
+}
+body[data-art=valley] .z.status .chips .c:first-child { color: #ffd365; }
+body[data-art=valley] .z.task .goal {
+  background: linear-gradient(96deg,#193643e8,#192b35ee);
+  color: #fff3cf; padding: 7px 13px; border: 1px solid #ffe0a4; border-radius: 20px 6px 6px 20px;
+  font-size: 14px; box-shadow: 0 2px 4px #25231c42; font-weight: 600;
+}
+body[data-art=valley] .goal .arrow { color: #ffca45; }
+body[data-art=valley] .goal .far { font-size: 12px; padding-left: 8px; border-left: 1px solid #ffdb9555; color: #ffda8c; }
+body[data-art=valley] .artbar, body[data-art=valley] .views .bar .head {
+  color: #fff2ce; border: 1px solid var(--gilt); background: var(--ink); box-shadow: var(--edge);
+}
+body[data-art=valley] .artbar:not(.expanded) button { display: none; }
+body[data-art=valley] .artbar:not(.expanded) [data-look=open] { display: flex; padding: 0 11px; }
+body[data-art=valley] .artbar:not(.expanded) { left: auto; transform: none; padding: 0; }
+body[data-art=valley] .artbar.expanded { max-width: 94vw; flex-wrap: wrap; justify-content: center; }
+body[data-art=valley] .z.notice:not(.alert) span {
+  font-size: 15px; padding: 7px 18px; border: 1px solid var(--gilt); background: var(--ink);
+  color: #fff0c8; letter-spacing: .2px; box-shadow: 0 3px 8px #13292c44;
+}
+body[data-art=valley] .minimap { box-shadow: 0 0 0 2px #705134,0 0 0 5px #ffd985,0 0 0 7px #402724,0 5px 15px 5px #20352e55; }
+body[data-art=valley] .modebar[data-mode=body]:has(.extra) { background: none; box-shadow: none; gap: 12px; }
+body[data-art=valley] .modebar .extra {
+  position: relative; display: inline-flex; align-items: center; gap: 6px;
+  background: linear-gradient(#216265,#103743); color: #fff6d9; border: 2px solid #ffe3a1;
+  padding: 6px 15px; font-size: 14px; box-shadow: var(--edge); border-radius: 23px;
+}
+body[data-art=valley] .modebar .extra[data-icon=bag] { background: linear-gradient(#a6562b,#683227); }
+body[data-art=valley] .modebar .extra:hover { filter: brightness(1.22); }
+body[data-art=valley] .modebar .extra:is([data-icon=pets],[data-icon=bag])::before {
+  content: ""; width: 23px; height: 23px; display: block; background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%23ffdf91'%3E%3Ccircle cx='5' cy='15' r='3.6'/%3E%3Cellipse cx='11' cy='7' rx='3.5' ry='4.5'/%3E%3Cellipse cx='21' cy='7' rx='3.5' ry='4.5'/%3E%3Ccircle cx='27' cy='15' r='3.6'/%3E%3Cpath d='M6 25Q5 21 12 15Q16 11 21 16Q30 25 24 28Q21 30 16 28Q5 31 6 25'/%3E%3C/svg%3E");
+}
+body[data-art=valley] .modebar .extra[data-icon=bag]::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='%23ffc068' stroke='%23fff3cd' stroke-width='2.1'%3E%3Crect x='11' y='2' width='10' height='8' rx='4' fill='none'/%3E%3Crect x='5' y='7' width='22' height='22' rx='6'/%3E%3Cpath fill='%23843c29' d='M5 14Q16 19 27 14L26 23H6Z'/%3E%3Cpath d='M16 14v7'/%3E%3C/svg%3E");
+}
+@media (min-width: 971px) and (pointer: fine) {
+  body[data-art=valley] .artbar:not(.expanded) { top: 12px; right: 129px; }
+  body[data-art=valley] .modebar[data-mode=body] { bottom: 20px; }
+  body[data-art=valley] .minimap { scale: .88; }
+}
+@media (max-width: 970px), (pointer: coarse) {
+  .artbar.expanded { width: max-content; max-width: 94vw; flex-wrap: wrap; justify-content: center; }
+  body[data-art=valley] .modebar .extra { padding: 5px 9px; }
+  body[data-art=valley] .z.status .vitals { margin-left: 9px; padding-left: 10px; max-width: calc(100vw - 174px); }
+  body[data-art=valley] .z.status .vitals::before { width: 26px; height: 26px; left: -19px; top: 3px; }
+  body[data-art=valley] .z.status .vitals .v b { font-size: 10px; padding-left: 5px; letter-spacing: 0; }
+  body[data-art=valley] .minimap { scale: .9; }
+}
+
+body[data-art=valley]::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(ellipse at 51% 46%, transparent 46%, #14214314 76%, #10182b3d);
+}
+body[data-art=valley] .touch-btn {
+  color: #fff6db; background: linear-gradient(#284750cc,#102935c2);
+  border: 1.5px solid #ffedb3e0; box-shadow: inset 0 0 0 3px #28393160, 0 2px 5px #20192a55;
+  text-shadow: 0 1px 2px #201b25;
+}
+body[data-art=valley] .touch-btn:is(.talk,.attack,.power.ready) {
+  color: #44220f; background: linear-gradient(#ffed9e,#ffb132); border: 2px solid #fff5cb;
+  box-shadow: 0 0 0 2px #703a23,0 3px 6px #26132755; text-shadow: 0 1px #fff4c1;
+}
+body[data-art=valley] .touch-btn:active { filter: brightness(1.3); }
+body[data-art=valley][data-screen=tall]:has(.modebar[data-mode=body]) .z.task {
+  translate: 0 -44px; padding-left: 130px;
+}
+body[data-art=valley][data-screen=tall]:has(.modebar[data-mode=body]) .z.notice {
+  translate: 0 -57px; padding-left: 0;
+}
+body[data-art=valley][data-screen=tall] .z.status { margin-left: 6px; }
+body[data-art=valley][data-screen=tall] .z.task .goal { font-size: 12px; padding: 6px 9px; }
+body[data-art=valley][data-screen=tall] .z.task .far { flex-shrink: 0; }

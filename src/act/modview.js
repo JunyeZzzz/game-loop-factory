@@ -26,12 +26,13 @@ import * as THREE from 'three';
 import { createFigure } from './figure.js';
 import { fitLabel, labelSprite } from './view.js';
 import { createThing } from './made.js';
+import { costume } from './artkit.js';
 
 const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f44', no: '#9aa1a8', person: '#c4a8e0', sign: '#8d8478', altar: '#d4a73c', altarOff: '#6f675a',
   gold: '#e0b840', consumable: '#e05a6a', gear: '#8fb3d9', material: '#b09a7a', quest: '#c78ae0', chest: '#8a5a2b', lid: '#6e4520',
   wood: '#9a7a4e', note: '#efe6cf', stone: '#7d7a74', gateOpen: '#5b8fd6', gateShut: '#3a3d42' };
 
-export function addModMeshes(scene, mods, mat, { lib = null, states = null, styled = () => false } = {}) {
+export function addModMeshes(scene, mods, mat, { lib = null, states = null, styled = () => false, kit = () => null } = {}) {
   const list = mods.filter((m) => m.shapes);
   if (!list.length) return null;
   const meshes = new Map();
@@ -73,6 +74,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, styl
     } else if (s.type === 'person' && lib) {
       const fig = createFigure(lib, { color: COLORS.person, weapon: null, states }); g.add(fig.root); // the game's own clips (SU.7)
       g.userData.fig = fig;
+      g.userData.dress = costume(fig.rig, true);
       if (s.name) { const l = labelSprite(s.name); l.position.y = 2.25; g.add(l); g.userData.label = l; } // one on its rounds: its name goes with it
     } else if (s.type === 'sign') {
       const slab = new THREE.Mesh(new THREE.BoxGeometry(...s.size), mat(COLORS.sign)); slab.position.y = s.size[1] / 2; g.add(slab);
@@ -90,6 +92,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, styl
       const body = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.7, d), flat(COLORS.chest)); body.position.y = h * 0.35; g.add(body);
       const hinge = new THREE.Group(); hinge.position.set(0, h * 0.7, -d / 2); g.add(hinge);
       const lid = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.3, d), flat(COLORS.lid)); lid.position.set(0, h * 0.15, d / 2); hinge.add(lid);
+      g.userData.box = [body, lid];
       g.userData.hinge = hinge;
     } else if (s.type === 'board') {
       const [w, h, d] = s.size;
@@ -229,7 +232,20 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, styl
             band(h, 0, high * 0.02, w + 0.02, high * 0.05, d + 0.03);
             g.userData.trim = trim;
           }
-          for (const m of g.userData.trim || []) m.visible = styled();
+          const pack = kit();
+          const dressed = !!(pack?.trunk && pack?.lid);
+          if (dressed && !g.userData.carved) {
+            const brass = new THREE.MeshLambertMaterial({ vertexColors: true });
+            g.userData.carved = [pack.trunk, pack.lid].map((part, i) => {
+              const m = new THREE.Mesh(part.geometry, brass);
+              m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true;
+              m.matrix.makeScale(...s.size).multiply(part.matrixWorld);
+              (i ? h : g).add(m); return m;
+            });
+          }
+          for (const m of g.userData.box) m.visible = !dressed;
+          for (const m of g.userData.carved || []) m.visible = dressed;
+          for (const m of g.userData.trim || []) m.visible = styled() && !dressed;
         } else if (s.type === 'board' || s.type === 'boat' || s.type === 'bell') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
         } else if (s.type === 'plot') {
@@ -268,6 +284,9 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, styl
           g.userData.wall.material = s.open ? g.userData.lit : g.userData.shut;
         } else if (s.type === 'person' || s.type === 'sign') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
+          if (g.userData.dress && g.userData.style !== kit()) {
+            g.userData.style = kit(); g.userData.dress(g.userData.style);
+          }
           if (eye && g.userData.label) fitLabel(g.userData.label, eye, g.position);
           // on its rounds (people.js): walking (carrying), at its work, sitting, talking with the hero, or standing
           const pose = s.doing === 'walk' ? (s.carry ? 'carry' : s.speed > 2.5 ? 'run' : 'walk') : s.doing === 'work' ? 'work'

@@ -45,6 +45,7 @@ export function createMade(body, { color = '#c8ccd2', scale = 1 } = {}) {
     const joint = new THREE.Group(); joint.position.set(...p.at);
     if (p.turn) joint.rotation.set(p.turn[0] * DEG, p.turn[1] * DEG, p.turn[2] * DEG);
     const mesh = new THREE.Mesh(geometryOf(p), m); if (p.off) mesh.position.set(...p.off);
+    mesh.userData.role = p.role;
     joint.add(mesh);
     (body.move === 'roll' && p.role !== 'keep' ? spin : lift).add(joint);
     const side = Math.sign(p.at[0]) || 1;

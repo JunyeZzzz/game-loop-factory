@@ -6,7 +6,7 @@
 // the locked-on foe, and plain colour cues (a foe winding up glows orange, a
 // body that is hit flashes red, one that is stunned yellow). The mechanisms
 // (doors, keys, crates...) are drawn by mechview.js.
-// No textures, no shadows, no post effects.
+// Plain mode skips the optional kit, terrain textures and shadow pass.
 import * as THREE from 'three';
 import { published } from './release.js';
 import { DEG } from './level.js';
@@ -20,6 +20,8 @@ import { addMechMeshes } from './mechview.js';
 import { addModMeshes } from './modview.js';
 import { FN, assetFor, fitModel } from './props.js';
 import { landscape } from './artworld.js';
+import { partsOf, costume, clearance, replaceSlot, SLOTS } from './artkit.js';
+import { valley, shoulder } from './valley.js';
 import { traveller, companions } from './artactors.js';
 import { appearance } from './presentation.js';
 
@@ -199,15 +201,21 @@ function makePortrait(renderer, lib, states) {
   key.position.set(-2, 4, 3); scene.add(key);
   const model = createFigure(lib, { weapon: null, states });
   const outfit = dressFigure(model.rig);
+  const change = costume(model.rig);
+  const fit = clearance(outfit);
   scene.add(model.root);
   const target = new THREE.WebGLRenderTarget(width, height);
   target.texture.colorSpace = THREE.SRGBColorSpace;
   const pixels = new Uint8Array(width * height * 4);
   const image = new ImageData(width, height);
   let previous;
-  return (canvas, looks) => {
-    const id = JSON.stringify(looks);
+  return (canvas, looks, kit) => {
+    const id = JSON.stringify([looks, !!kit]);
     if (previous !== id) {
+      fit(change(kit));
+      camera.position.y = kit ? 1.725 : 1.65;
+      camera.zoom = kit ? 0.91 : 1;
+      camera.updateProjectionMatrix();
       outfit.wear(looks);
       model.update({ pose: 'idle', t: 0, speed: 0, acc: 0, turn: 0, armed: false }, 0.1);
       const before = renderer.getRenderTarget(), alpha = renderer.getClearAlpha();
@@ -229,9 +237,9 @@ function makePortrait(renderer, lib, states) {
   };
 }
 
-export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [], worn = null, presentation = null } = {}) {
+export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [], worn = null, presentation = null, low = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1 : 2));
   const scene = new THREE.Scene();
   // the hour (样板关 SP.6): night is dim and blue, lamps light warm pools; a level that is not night stays as it was
   const night = level.phase === 'night';
@@ -262,6 +270,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 900);
   scene.add(new THREE.HemisphereLight(night ? '#6d7fae' : '#ffffff', night ? '#1c2231' : '#8a939c', night ? (level.lit ? 1.6 : 0.7) : 2.2));
   const sun = new THREE.DirectionalLight(night ? '#9fb6ff' : '#ffffff', night ? 0.35 : 1.4); sun.position.set(0.45, 0.8, 0.35); scene.add(sun);
+  const originalSun = sun.intensity;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -16, right: 16, bottom: -16, top: 16, near: 1, far: 67 });
+  sun.shadow.normalBias = 0.017; sun.shadow.bias = -0.0003;
+  scene.add(sun.target);
   // the lamps themselves glow at night (a small warm light near the hero's: the figures are lit by them too)
   const glow = new THREE.PointLight('#ffb35c', night ? 6 : 0, 14, 1.6); scene.add(glow);
   let lampT = 0;
@@ -307,8 +321,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   for (const s of level.solids) {
     if (s.shape === 'mesh') {
       const geo = terrainGeometry(s, theme);
-      scene.add(new THREE.Mesh(geo, gridMaterial('#ffffff', true)));
-      grounds.push({ s, geo, base: null });
+      const mesh = new THREE.Mesh(geo, gridMaterial('#ffffff', true));
+      scene.add(mesh);
+      grounds.push({ s, geo, mesh, original: mesh.material, base: null });
       continue;
     }
     const [geo, y] = shapeGeo(s);
@@ -316,7 +331,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const fades = roomParts.has(s.id);
     const m = new THREE.Mesh(geo, fades ? gridMaterial(color, false, true) : mat(color));
     place(m, s, y);
-    if (presentation?.pieces?.[s.id]) bound.set(s, m);
+    if (presentation?.pieces?.[s.id] || s.fn === 'roof' || s.fn === 'wall') bound.set(s, m);
     if (fades) roomParts.set(s.id, m);
   }
   // volumes walked through (a bush, a canopy of cloth): see-through, so what is behind and inside shows
@@ -353,7 +368,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   };
   // a room's roof (and a two-floor house's upper floor while the hero is below it) fades away inside it
   const roomFade = new Map(); // room id -> 0 (there) .. 1 (gone)
-  const setAlpha = (id, a) => { const m = roomParts.get(id); if (!m || typeof m === 'boolean') return; m.material.uniforms.alpha.value = a; m.visible = a > 0.02; m.material.depthWrite = a > 0.98; };
+  const setAlpha = (id, a) => {
+    const m = roomParts.get(id); if (!m || typeof m === 'boolean') return;
+    land?.fade?.(id, a);
+    m.material.uniforms.alpha.value = a;
+    m.visible = a > 0.02 && !land?.hiddenRoofs?.has(id);
+    m.material.depthWrite = a > 0.98;
+  };
   const movers = level.movers.map((mv) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(mv.half[0] * 2, mv.half[1] * 2, mv.half[2] * 2), mat(mv.color || TAG_COLORS.mover));
     scene.add(m); return { mv, m };
@@ -395,7 +416,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const updateMechs = mechs ? addMechMeshes(scene, mechs, mat) : null;
   // the body list as this game has it (bodies.js bodiesOf, SU.7): each figure plays its body's clips
   const bodies = bodiesOf(level.bodies);
-  const updateMods = addModMeshes(scene, mods, mat, { lib, states: bodies.man.states, styled: () => SKY.styled.value });
+  const updateMods = addModMeshes(scene, mods, mat, { lib, states: bodies.man.states, styled: () => SKY.styled.value, kit: () => land?.kit });
   let clock = 0;
   const labels = new THREE.Group(); scene.add(labels);
   for (const l of level.labels) { const s = labelSprite(l.text); s.position.set(...l.at); labels.add(s); }
@@ -441,38 +462,73 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
 
   // Decorations are built lazily, at most once per declared style. This view owns the overrides.
   const dressHero = traveller(hero.rig);
+  const outfit = costume(hero.rig);
+  const fitGear = clearance(dress);
+  const packs = new Map();
   const seasons = new Map();
   const original = { tint: SKY.tint.value.clone(), near: SKY.fogNear.value, far: SKY.fogFar.value, sun: sun.color.clone() };
   let art = appearance('plain'), land = null, team = null;
   const v3 = new THREE.Vector3();
   return {
     camera, scene, labels, lines,
-    get presentation() { return { id: art.id, pin: art.pin, actors: team?.read() || [] }; },
+    get presentation() { return { id: art.id, pin: art.pin, actors: team?.read() || [],
+      ...(art.world?.pack ? { pack: land?.kit ? 'ready' : packs.get(art.world)?.state } : {}) }; },
     setPresentation(style, keep, play = () => {}) {
       const next = appearance(style, keep);
       const s = next.world;
-      if (s && !seasons.has(s)) {
-        const entry = landscape(level, s, presentation?.pieces);
+      if (s?.pack && !packs.has(s)) {
+        // Don't stall play or apply a late download after a creator switches away.
+        const record = { state: 'loading' };
+        packs.set(s, record);
+        loadModel(published(s.pack)).then(({ scene }) => {
+          record.kit = partsOf(scene);
+          if (!Object.keys(record.kit).length) throw Error('空素材包');
+          if (art.world === s) this.setPresentation(art.id, art.pin, play);
+        }).catch(error => {
+          record.state = 'fallback'; record.kit = null;
+          console.warn('素材包不可用，保留轻量造型', error);
+        });
+      }
+      const kit = packs.get(s)?.kit;
+      const key = kit || s;
+      if (s && !seasons.has(key)) {
+        const entry = landscape(level, s, presentation?.pieces, kit);
+        if (kit) {
+          valley(entry, kit, level, presentation?.pieces, grounds, sun, low);
+          entry.hiddenRoofs = new Set([...entry.replacements].filter(o => o.fn === 'roof').map(o => o.id));
+          for (const slot of Object.keys(SLOTS)) {
+            if (!Array.isArray(presentation?.models) || !presentation.models.includes(slot)) continue;
+            replaceSlot(entry, slot, path => loadModel(published(path)))
+              .catch(error => console.warn('保留套装原件', slot, error));
+          }
+        }
         entry.colors = grounds.map(({ geo, s: solid }) => terrainColors(geo, solid, { colors: {
           grass: s.grass, sand: s.grass, low: s.water, path: s.path, stone: s.stone, rock: s.stone,
         } }));
-        seasons.set(s, entry);
+        seasons.set(key, entry);
       }
       if (assetsOn) this.setAssets(false);
       if (land) {
         scene.remove(land.root);
         for (const solid of land.replacements) bound.get(solid).visible = true;
-        for (const id of land.treeIds) for (const m of propMeshes.get(id) || []) m.visible = true;
+        for (const id of land.propIds || land.treeIds) for (const m of propMeshes.get(id) || []) m.visible = true;
       }
-      land = seasons.get(s) || null;
+      land = seasons.get(key) || null;
+      renderer.shadowMap.enabled = sun.castShadow = !!land?.shadows;
+      if (!sun.castShadow) { sun.position.set(0.45, 0.8, 0.35); sun.target.position.set(0, 0, 0); }
+      sun.intensity = land?.grounds ? 2.7 : originalSun;
       if (land) {
         scene.add(land.root);
         for (const solid of land.replacements) bound.get(solid).visible = false;
-        for (const id of land.treeIds) for (const m of propMeshes.get(id) || []) m.visible = false;
+        for (const id of land.propIds || land.treeIds) for (const m of propMeshes.get(id) || []) m.visible = false;
       }
-      for (const { m, original } of waters) m.material = !night && !storm && land ? land.lake : original;
+      for (const r of level.rooms || []) for (const id of r.roof) setAlpha(id, 1 - (roomFade.get(r.id) || 0));
+      for (const { m, original, w } of waters) {
+        m.material = !night && !storm && land ? (!w.tide && land.lagoon || land.lake) : original;
+      }
       grounds.forEach((ground, i) => {
         const { geo } = ground;
+        ground.mesh.material = land?.grounds?.[i] || ground.original;
         ground.base ??= geo.attributes.vcolor.array.slice();
         geo.attributes.vcolor.array.set(land ? land.colors[i] : ground.base);
         geo.attributes.vcolor.needsUpdate = true;
@@ -486,7 +542,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         SKY.fogNear.value = 12; SKY.fogFar.value = 67;
         scene.fog = new THREE.Fog(s.horizon, 14, 67);
       }
-      dressHero(s);
+      const equipped = outfit(kit);
+      fitGear(equipped);
+      dressHero(equipped ? null : s);
       team ??= companions(foes, mods, scene, labelSprite, play);
       team?.set(next.companion);
       art = next;
@@ -496,7 +554,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     shownGear: () => dress?.shown() ?? null,
     portrait: dress ? (out) => {
       portrait ??= makePortrait(renderer, lib, bodies.man.states);
-      portrait(out, worn());
+      portrait(out, worn(), land?.kit);
     } : null,
     /** Where a point in the world is on the screen (css px), or null: behind the camera or off it (the F chip, SQ.1). */
     project(p) {
@@ -559,7 +617,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
     },
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
-    render(ch, cam, dt, { feet = ch.feet, fromAbove = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35 } = {}) {
+    render(ch, cam, dt, { feet = ch.feet, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35 } = {}) {
       resize();
       clock += dt;
       updateWaves(clock);
@@ -676,9 +734,15 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       blob.scale.setScalar(Math.max(0.45, 1 - below * 0.06));
       if (lines.visible && phys) this.setColliders(true, phys);
       camera.lookAt(...cam.look);
+      if (land?.kit && roaming && phys && !cam.tooClose) shoulder(camera, feet, phys, ch.collider);
       if (roll) camera.rotateZ(roll); // a ship's deck rolling (mods/storm.js): the horizon tips with it
       camera.updateMatrixWorld();
       land?.frame(camera, dt);
+      land?.feet?.value.copy(blob.position);
+      if (sun.castShadow) {
+        sun.target.position.set(Math.round(feet[0] * 32) / 32, Math.round(feet[1]), Math.round(feet[2] * 32) / 32);
+        sun.position.set(18, 24, 14).add(sun.target.position);
+      }
       for (const v of foes) v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio());
       team?.frame(clock, dt, camera, fromAbove);
       renderer.render(scene, camera);

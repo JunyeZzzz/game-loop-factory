@@ -213,6 +213,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       for (const x of m.extras || []) {
         const b = document.createElement('button');
         b.className = 'extra'; b.textContent = x.name;
+        if (x.icon) b.dataset.icon = x.icon;
         b.onclick = (e) => { e.stopPropagation(); x.press(); };
         modeLine.before(b);
       }
@@ -293,7 +294,11 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         if (lost > 1e-6) { edgeK = Math.max(edgeK, ui.edge.hurt * Math.min(1, lost / 4 + 0.4)); edgeTone = 'hurt'; }
         lastHp = fight.hp; lastHpMax = fight.hpMax;
       }
-      const shown = statusChips(st);
+      let shown = statusChips(st);
+      if (document.body.dataset.art === 'valley' && !task.hidden) {
+        const active = task.querySelector('.goal:not([hidden]) .text')?.textContent;
+        if (active) shown = shown.filter(c => c.text !== active);
+      }
       const chips = shown.map((c) => `<span class="c ${c.tone || ''}">${esc(c.text)}</span>`).join('');
       if (chipsEl.innerHTML !== chips) chipsEl.innerHTML = chips;
       // the bounties under way

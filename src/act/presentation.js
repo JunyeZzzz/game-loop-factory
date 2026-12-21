@@ -1,6 +1,12 @@
 // The scene reads a look, never the other way around. No timers, stats, hitboxes or asset URLs here.
 // Optional per-component overrides survive a trip through plain mode, not the user's game save.
 export const STYLES = {
+  valley: {
+    name: '风铃山谷', pack: 'assets/expedition.glb', sky: '#398be2', horizon: '#a2d9ed', light: '#fff2d2',
+    water: '#107d9f', shore: '#64fee2', grass: '#84bb42', path: '#f5c686', stone: '#557992',
+    trees: ['#144742', '#13785e', '#43a257', '#8bcd49'], flowers: ['#fff4cb', '#ffc02a', '#ff6950'],
+    coat: '#fdaa27', scarf: '#ef3721', hat: '#047970', pet: '#0384ba', accent: '#ffc039', pitch: 1.08,
+  },
   meadow: {
     name: '湖岸清晨', sky: '#61b9e7', horizon: '#ffe9bd', light: '#fff1d3',
     water: '#259798', shore: '#9ce4cd', grass: '#9bc76a', path: '#edc389', stone: '#728f8b',

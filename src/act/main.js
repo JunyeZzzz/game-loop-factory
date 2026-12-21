@@ -159,6 +159,7 @@ const cam = createFollowCamera(phys, { exclude: ch.collider, first: firstPerson 
 const canvas = document.getElementById('view');
 const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7)
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, presentation: spec.presentation,
+  low: params.get('detail') === 'low',
   worn: () => wornLooks(world.state.equip, world.items, cb.weapon, wearLooks) });
 // B / I opens the bag where available, otherwise the active module's shortcut.
 const { hasBag, command } = management(world, mods);
@@ -411,15 +412,15 @@ function showMode() {
     return;
   }
   const extras = mods.map((m) => m.extra?.()).filter(Boolean);
-  if (command) extras.unshift({ name: (!hasBag && input.device === 'key' ? 'B · ' : '') + command.shortcut, press: () => command.open() });
+  if (command) extras.unshift({ name: (!hasBag && input.device === 'key' ? 'B · ' : '') + command.shortcut, icon: command.id, press: () => command.open() });
   // Overhead hides the touch stick and all body buttons, including the bag.
   if (hasBag && (input.device === 'key' || modes.now.id === 'top'))
-    extras.push({ name: input.device === 'key' ? 'B · 背包' : '背包', press: openBag });
+    extras.push({ name: input.device === 'key' ? 'B · 背包' : '背包', icon: 'bag', press: openBag });
   if (modes.list.length < 2 && !extras.length) { hud.setMode(null); return; }
   const w = modeWords(modes.now, { touch: input.device === 'touch', next: modes.list.length > 1 ? modes.after() : null,
     point: modes.now.id === 'top' ? pointHint() : '' });
   const m = { id: modes.now.id, ...w,
-    extras: extras.map((x) => ({ name: x.name, press: () => { if (!waiting() && !turning) x.press(); } })) };
+    extras: extras.map((x) => ({ name: x.name, icon: x.icon, press: () => { if (!waiting() && !turning) x.press(); } })) };
   const k = JSON.stringify(m); if (k !== modeShown) { modeShown = k; hud.setMode(m); }
 }
 function enterMode() {
@@ -716,7 +717,8 @@ function frame(now) {
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
   const room = roomAt(level.rooms, ch.feet);
   if ((room?.id || null) !== roomWas) { roomWas = room?.id || null; if (room?.name) hud.notify(room.name, 'place'); }
-  view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, phys, feetOf, events, roll, flash: cb.flash || 0, room, roofTime: hud.ui.fade.roof });
+  const roaming = !fromAbove && !firstPerson && !auto && !room && !lockAt && !aiming && !hookMod && cam.aimK < 0.001;
+  view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0, room, roofTime: hud.ui.fade.roof });
   const fr = cb.readout();
   const talk = peopleMod?.readout();
   shownFocus = talk?.open?.kind === 'person' || fromAbove ? null : talk?.focus;

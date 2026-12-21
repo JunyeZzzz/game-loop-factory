@@ -1,0 +1,203 @@
+// The named meshes in a kit have local origins (joints, trunk base, lantern socket, wall centre).
+// Keep the node transform. gltfpack can share meshes and move quantization into a child node.
+import * as T from 'three';
+import { fitModel } from './props.js';
+
+// A creator can supply a static model per kind. Box dimensions invert the scale in furnish().
+// The exported work carries slot names, never network URLs or local paths.
+export const SLOTS = {
+  tree: ['broadleaf', [1 / 1.26, 1, 1 / 1.26]], rock: ['boulder', [1, 1, 1]],
+  crate: ['crate', [1, 1, 1]], barrel: ['cask', [1, 1, 1]],
+  cart: ['wagon', [1.6, 1.2, 2.6]], fence: ['rail', [4, 1, 0.15]],
+};
+
+// Preserve authored materials, embedded textures, relative transforms and the original instances.
+// Stage the whole replacement first. A late file belongs to the cached style, not the active scene.
+export async function replaceSlot(entry, slot, load) {
+  if (!Object.hasOwn(SLOTS, slot)) return false;
+  const [name, size] = SLOTS[slot];
+  const batch = entry.batches.get(entry.kit[name]);
+  if (!batch) return false;
+  const { scene, bounds } = await load('assets/kit-' + slot + '.glb');
+  if (!bounds.min.every((v, i) => Number.isFinite(v) && Number.isFinite(bounds.max[i]) && bounds.max[i] > v)) return false;
+  const { scale, offset } = fitModel(bounds, size);
+  const fit = new T.Matrix4().makeScale(...scale).setPosition(...offset);
+  scene.updateMatrixWorld(true);
+  const layer = new T.Group();
+  scene.traverseVisible(mesh => {
+    if (!mesh.isMesh) return;
+    if (mesh.isSkinnedMesh || mesh.isInstancedMesh || mesh.morphTargetInfluences) throw Error('只支持静态摆设');
+    const group = new T.InstancedMesh(mesh.geometry, mesh.material, batch.transforms.length);
+    group.castShadow = group.receiveShadow = true;
+    const local = fit.clone().multiply(mesh.matrixWorld);
+    batch.transforms.forEach((xf, i) => group.setMatrixAt(i, xf.clone().multiply(local)));
+    layer.add(group);
+  });
+  if (!layer.children.length) return false;
+  layer.name = 'kit-' + slot;
+  entry.root.add(layer);
+  batch.group.visible = false;
+  return true;
+}
+
+// A narrow, honey-coloured highlight on sunward contours. Keep Three's fog, shadows and hit tint.
+function enamel() {
+  const mat = new T.MeshLambertMaterial({ vertexColors: true });
+  mat.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float rim = 1. - max(0., dot(normalize(vViewPosition),normal));
+      float lightSide = smoothstep(-.1,.76,dot(normal, normalize(mat3(viewMatrix)*vec3(.6,1.,.4))));
+      outgoingLight += vec3(.83,.57,.27)*pow(rim,2.8)*lightSide;
+      #include <opaque_fragment>
+    `);
+  };
+  return mat;
+}
+
+export function partsOf(scene) {
+  scene.updateMatrixWorld(true);
+  const parts = Object.create(null);
+  for (const node of scene.children) {
+    const meshes = [];
+    node.traverse(m => { if (m.isMesh) meshes.push(m); });
+    const [m] = meshes;
+    if (!node.name || meshes.length !== 1 || !m.geometry.attributes.color || !m.geometry.attributes.normal) continue;
+    parts[node.name] = m;
+  }
+  return parts;
+}
+
+// Give the scabbard and hip charm clearance around the larger backpack and coat.
+// Never move the hand socket (also used by attack animation). Restore exact bind transforms.
+export function clearance(dress) {
+  if (!dress) return () => {};
+  const { back, hip, chest } = dress.sockets;
+  const home = [back, hip, chest].map(g => [g, g.position.clone(), g.scale.clone()]);
+  return active => {
+    for (const [g, p, s] of home) { g.position.copy(p); g.scale.copy(s); }
+    if (!active) return;
+    back.translateZ(0.217);
+    hip.translateX(0.082).translateZ(-0.142);
+    chest.scale.set(1.05, 1, 1.23);
+  };
+}
+
+// Capture the bind transform now, not when a download finishes mid-swing.
+export function costume(rig, resident = false) {
+  const bones = new Set(rig.bodyMeshes.map(m => m.parent));
+  const transforms = [...bones].map(b => [b, b.matrixWorld.clone().invert()
+    .multiply(new T.Matrix4().setPosition(rig.rest[b.name]))]);
+  const layers = new Map();
+  let active;
+  return (kit) => {
+    if (active) active.forEach(m => { m.visible = false; });
+    // A partial skeleton would leave gaps between segments. Keep the previous procedural traveller.
+    const ready = kit && transforms.every(([b]) => kit[b.name]);
+    rig.bodyMeshes.forEach(m => { m.visible = !ready; });
+    if (!ready) return false;
+    if (!layers.has(kit)) {
+      const mat = enamel();
+      mat.emissive.copy(rig.mats[0].emissive); rig.mats.push(mat);
+      layers.set(kit, transforms.map(([b, local]) => {
+        const part = (resident && kit['resident_' + b.name]) || kit[b.name];
+        const m = new T.Mesh(part.geometry, mat);
+        m.castShadow = m.receiveShadow = true;
+        m.matrixAutoUpdate = false;
+        m.matrix.multiplyMatrices(local, part.matrixWorld);
+        b.add(m); return m;
+      }));
+    }
+    active = layers.get(kit);
+    active.forEach(m => { m.visible = true; });
+    return true;
+  };
+}
+
+export function furnish(entry, kit, level, pieces) {
+  const batches = new Map(), roofs = new Map(), xf = new T.Object3D();
+  const mat = new T.MeshLambertMaterial({ vertexColors: true });
+  function place(part, [x, y, z], sx, sy, sz, yaw = 0) {
+    if (!part) return;
+    xf.position.set(x, y, z); xf.rotation.y = yaw; xf.scale.set(sx, sy, sz);
+    xf.updateMatrix();
+    if (!batches.has(part)) batches.set(part, []);
+    batches.get(part).push(xf.matrix.clone());
+  }
+  const byId = new Map(level.solids.map(s => [s.id, s]));
+  entry.propIds = new Set(entry.treeIds);
+  for (const p of level.props || []) {
+    const [w, h, d] = p.size;
+    const yaw = p.yaw * Math.PI / 180;
+    if (p.kind === 'tree') {
+      place(kit.broadleaf, p.at, w * 1.26, h, d * 1.26, p.at[0] * 0.67);
+    } else if (p.kind === 'lantern' && kit.post && kit.lantern) {
+      place(kit.post, p.at, 1, 1, 1);
+      const [x, y, z] = p.sockets.light;
+      place(kit.lantern, [x, y - 0.19, z], 0.57, 0.49, 0.57, yaw);
+    } else if (p.kind === 'cart' && kit.wagon) {
+      place(kit.wagon, p.at, w / 1.6, h / 1.2, d / 2.6, yaw);
+    } else if (p.kind === 'rock' && kit.boulder) {
+      place(kit.boulder, p.at, w, h, d, yaw);
+    } else if (p.kind === 'bush' && kit.thicket) {
+      place(kit.thicket, p.at, w, h, d, yaw);
+    } else if (p.kind === 'fence' && kit.rail) {
+      place(kit.rail, p.at, w / 4, h, d / 0.15, yaw);
+    } else if (p.kind === 'crates' && kit.crate) {
+      for (const part of p.parts) {
+        const s = byId.get(part);
+        place(kit.crate, s.at, ...s.half.map(a => a * 2), s.yaw);
+      }
+    } else if ((p.kind === 'barrels' || p.kind === 'barrel') && kit.cask) {
+      for (const part of p.parts) {
+        const s = byId.get(part);
+        place(kit.cask, s.at, s.r * 2, s.h, s.r * 2);
+      }
+    } else continue;
+    entry.propIds.add(p.id);
+  }
+  for (const s of entry.replacements) {
+    if (pieces[s.id] === 'crown') place(kit.maple, s.at, s.half[0] * 2.25, s.half[1] * 3, s.half[2] * 2.25, s.yaw);
+    if (pieces[s.id] === 'chime') place(kit.lantern, s.at, s.r * 2.4, s.h * 2.15, s.r * 2.4, s.yaw);
+  }
+  for (const room of level.rooms || []) {
+    const [roof, ridge] = room.roof.map(id => byId.get(id));
+    if (!roof || roof.fn !== 'roof' || roof.shape !== 'box' || ridge?.fn !== 'roof') continue;
+    if (kit.eaves) {
+      const m = new T.Mesh(kit.eaves.geometry, mat.clone());
+      m.castShadow = m.receiveShadow = true;
+      m.material.transparent = true;
+      xf.position.fromArray(roof.at); xf.rotation.y = roof.yaw;
+      xf.scale.set(room.w / 6, Math.min(room.d / 4, 1.1), room.d / 4); xf.updateMatrix();
+      m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(xf.matrix, kit.eaves.matrixWorld);
+      roofs.set(roof.id, m); entry.root.add(m);
+      entry.replacements.add(roof); entry.replacements.add(ridge);
+    }
+    if (!kit.panel) continue;
+    // Only dress solid wall sections of kit.js houses. Preserve the actual doorway on any side.
+    for (const s of level.solids) {
+      if (s.fn !== 'wall' || s.shape !== 'box' || !s.id?.startsWith(room.id + '-wall-')) continue;
+      const [a, h, b] = s.half;
+      if (h < 1.3 || Math.min(a, b) !== 0.175) continue;
+      place(kit.panel, [s.at[0], s.at[1] + h, s.at[2]], Math.max(a, b), h / 2, 1, s.yaw + (b > a ? Math.PI / 2 : 0));
+      entry.replacements.add(s);
+    }
+  }
+  entry.batches = new Map();
+  for (const [part, mats] of batches) {
+    const group = new T.InstancedMesh(part.geometry, mat, mats.length);
+    group.castShadow = group.receiveShadow = true;
+    if (part === kit.thicket) {
+      // A hiding volume still needs to let the player see who stands behind it.
+      group.material = new T.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.45, depthWrite: false });
+      group.castShadow = false;
+    }
+    mats.forEach((m, i) => group.setMatrixAt(i, m.clone().multiply(part.matrixWorld)));
+    entry.batches.set(part, { group, transforms: mats });
+    entry.root.add(group);
+  }
+  entry.fade = (id, alpha) => {
+    const roof = roofs.get(id);
+    if (!roof) return;
+    roof.material.opacity = alpha; roof.material.depthWrite = alpha > 0.98; roof.visible = alpha > 0.02;
+  };
+}

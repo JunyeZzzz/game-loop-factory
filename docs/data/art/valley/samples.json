@@ -1,0 +1,46 @@
+[
+  {
+    "variant": "plain",
+    "playableMs": 2504,
+    "packMs": 0,
+    "packRequests": 0,
+    "packBytes": 0,
+    "medianMs": 179,
+    "calls": 125,
+    "triangles": 18918,
+    "points": 0
+  },
+  {
+    "variant": "meadow",
+    "playableMs": 2206,
+    "packMs": 0,
+    "packRequests": 0,
+    "packBytes": 0,
+    "medianMs": 203,
+    "calls": 124,
+    "triangles": 33754,
+    "points": 125
+  },
+  {
+    "variant": "valley",
+    "playableMs": 2430,
+    "packMs": 2666,
+    "packRequests": 1,
+    "packBytes": 409580,
+    "medianMs": 315,
+    "calls": 121,
+    "triangles": 143200,
+    "points": 125
+  },
+  {
+    "variant": "low",
+    "playableMs": 2201,
+    "packMs": 2296,
+    "packRequests": 1,
+    "packBytes": 409580,
+    "medianMs": 192,
+    "calls": 94,
+    "triangles": 77916,
+    "points": 125
+  }
+]
