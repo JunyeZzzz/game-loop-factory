@@ -76,3 +76,14 @@ test('the new interaction check keeps its own revision and cannot borrow the ear
     revision: plan.items.find(it => it.id === plan.factory.scenes).factory.revision });
   assert.ok(qualification(plan).blocked.has(item.id));
 });
+
+test('a flower comparison cannot stand in for whole-game editions or approve play', () => {
+  const plan = readPlan(), row = plan.items.find(it => it.id === plan.factory.editions);
+  assert.equal(row.id, 'SU.44');
+  const original = qualification(plan);
+  assert.ok(!original.blocked.has(row.id));
+  row.factory.proof = 'docs/data/flowers/samples.json';
+  const result = qualification(plan);
+  assert.ok(result.blocked.has(row.id));
+  assert.deepEqual(result.reviews.map(r => r.gaps), original.reviews.map(r => r.gaps));
+});

@@ -88,6 +88,13 @@ function plumage(actor) {
     add(stars, new THREE.OctahedronGeometry(r * 0.2), '#ffca39', Math.sin(a) * r, r * 2.94, Math.cos(a) * r)
       .material.emissive.set('#995316');
   }
+  const diadem = new THREE.Group(); crest.add(diadem);
+  const sail = add(diadem, round(.43*r,.61*r,.25*r), '#fff5cf',0,2.13*r,0);
+  const brim = add(diadem,round(.68*r,.7*r,.056*r),'#162e56',0,2.04*r,0);
+  const gem = add(diadem,new THREE.OctahedronGeometry(.17*r),'#ff7f36',0,2.16*r,.51*r);
+  const hoop = add(diadem,new THREE.TorusGeometry(r*.59,r*.043,5,22),'#ffe5a9',0,2.49*r,0);
+  hoop.rotation.x = Math.PI*.44;
+  hoop.material.emissive.set('#aa7449');
   const feathers = wings.map(({ joint, side }) => {
     const plain = joint.children[0], fan = new THREE.Group(); joint.add(fan);
     const width = plain.geometry.parameters.width || r * 1.45;
@@ -101,6 +108,11 @@ function plumage(actor) {
     set(s) {
       layer.visible = !!s;
       crest.visible = !!s?.pack;
+      diadem.visible = !!s?.edition;
+      hoop.visible = s?.edition === 'lunar';
+      sail.visible = brim.visible = s?.edition === 'coast';
+      gem.position.y = (hoop.visible ? 2.39 : 2.16) * r;
+      gem.material.color.set(s?.accent || '#ff7f36');
       lift.rotation.set(0, 0, 0);
       for (const { plain, fan } of feathers) {
         plain.visible = !s; fan.visible = !!s;

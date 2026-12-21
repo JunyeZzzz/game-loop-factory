@@ -5,6 +5,13 @@ const compass = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" c
 export function createCollection(root, { esc, preview, onBrowse, onCollect, reduced }) {
   let key, canvas, yaw, start, last, touched, drag, focus;
   root.addEventListener('click', e => {
+    const zoom = e.target.closest('[data-zoom]');
+    if (zoom && canvas) {
+      const enabled = zoom.getAttribute('aria-pressed') !== 'true';
+      zoom.setAttribute('aria-pressed', String(enabled));
+      zoom.textContent = enabled ? '全身' : '近看';
+      canvas.classList.toggle('closeup', enabled);
+    }
     const row = e.target.closest('[data-browse]');
     if (row) onBrowse(+row.dataset.browse);
     const spin = e.target.closest('[data-spin]');
@@ -28,6 +35,7 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
     const selected = actions.filter((_, i) => ['train', 'skill'].includes(c.options[i].role));
     const orders = actions.filter((_, i) => !['train', 'skill'].includes(c.options[i].role));
     const interactive = entry.model ? `<canvas class="subject" tabindex="0" aria-label="拖动旋转，轻触互动，也可以按方向键"></canvas>
+      <button data-zoom aria-pressed="false" class="zoom">近看</button>
       <div class="orbit"><button data-spin="-.6" aria-label="向左旋转">‹</button><span>拖动旋转 · 轻触互动</span><button data-spin=".6" aria-label="向右旋转">›</button></div>` :
       `<div class="compass">${compass}<b>去${esc(entry.home)}寻找</b></div>`;
     root.innerHTML = `<header>${leaf}<h2>伙伴图鉴</h2><span>${book.owned} / ${book.total}</span>
@@ -83,7 +91,8 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
     root.classList.toggle('collection', !!b);
     if (!b) { key = null; canvas = null; root.innerHTML = ''; root.hidden = true; return false; }
     const entry = b.entries[b.index];
-    const stamp = JSON.stringify([b, c.options]);
+    // The preview clones the live mesh. Redraw both thumbnails and model after a wardrobe change, even in reduced motion.
+    const stamp = JSON.stringify([b, c.options, document.body.dataset.petLook]);
     if (stamp !== key) {
       focus = root.contains(document.activeElement);
       root.hidden = false; install(c, b, entry); key = stamp;

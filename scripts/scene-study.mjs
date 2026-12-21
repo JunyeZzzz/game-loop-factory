@@ -61,7 +61,7 @@ export async function rehearsals() {
 
 export async function runtimeId(folder) {
   const files = (await fs.readdir(folder, { recursive: true })).map(n => n.replaceAll('\\', '/')).filter(name =>
-    !name.startsWith('levels/') && /\.(m?js|css|html|glb|gltf|json|wasm)$/.test(name) && name !== 'build.json').sort();
+    !name.startsWith('levels/') && /\.(m?js|css|html|glb|gltf|bin|json|wasm)$/.test(name) && name !== 'build.json').sort();
   return digest(await Promise.all(files.map(async f => [f, digest((await fs.readFile(path.join(folder, f))).toString('base64'))])));
 }
 

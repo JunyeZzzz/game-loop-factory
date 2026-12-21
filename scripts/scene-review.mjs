@@ -3,6 +3,7 @@
 import { SCENES, CUES } from '../src/act/cues.js';
 import { digest } from './review-receipt.mjs';
 import fs from 'node:fs';
+import path from 'node:path';
 
 const id = s => typeof s === 'string' && !!s.trim();
 const sha = s => typeof s === 'string' && /^[0-9a-f]{64}$/.test(s);
@@ -125,4 +126,48 @@ export function sceneReport(file, revision, { craft = false } = {}) {
   try { record = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return ['缺少连续操作记录']; }
   if (revision !== undefined && digest(record) !== revision) return ['记录与计划中的实测版本不符'];
   return craft ? craftGaps(record) : rehearsalGaps(record);
+}
+
+// One runtime, two input paths per scene, and a baseline at both quality tiers.
+// Reuse the same combat, journal, payment, recall and defense checks as SU.42.
+export function editionGaps(samples, checks, failure) {
+  const runtime = samples?.runtime;
+  if (!sha(runtime) || failure?.runtime !== runtime || checks?.runtime !== runtime) return ['整套表现的运行版本不一致'];
+  const gaps = [], scenes = {};
+  const costs = list(samples.runs);
+  for (const scene of Object.keys(SCENES)) {
+    const pair = scenes[scene] = {};
+    for (const edition of ['coast','lunar']) {
+      const run = list(checks.checks).find(r => r?.scene === scene && r.edition === edition);
+      if (!run || !['desktop','touch'].includes(run.device)) {
+        gaps.push(scene + ' ' + edition + ' 缺整套实玩');
+        continue;
+      }
+      pair.work ??= run.work;
+      pair[run.device] = run;
+      if (scene === 'companion') {
+        const [away, back] = list(run.observations?.gallery?.changes);
+        if (back?.id !== edition || away?.id === edition || !away?.image?.count || !back.image?.count ||
+          away.image.sum === back.image.sum) gaps.push(edition + ' 缺图鉴原地换装');
+      }
+    }
+    for (const low of [false,true]) for (const id of ['valley','coast','lunar']) {
+      const row = costs.find(r => r?.level === scene && r.low === low && r.id === id);
+      if (!(row?.calls > 0 && row.triangles > 0 && row.kit > 0 && list(row.frames).length >= 16))
+        gaps.push(scene + ' ' + id + (low ? ' 省电' : ' 标准') + ' 缺开销对照');
+    }
+  }
+  if (!list(failure.failed).includes('lunar.glb') || !list(failure.loaded).includes('coast.glb')
+    || !Array.isArray(failure.errors) || failure.errors.length) gaps.push('缺加载失败后的切换记录');
+  return [...gaps, ...craftGaps({ runtime, scenes })];
+}
+
+export function editionReport(file, revision) {
+  let records;
+  try {
+    records = [file, ...['checks.json','failure.json'].map(f => path.join(path.dirname(file), f))]
+      .map(f => JSON.parse(fs.readFileSync(f, 'utf8')));
+  } catch { return ['缺整套表现记录']; }
+  if (digest(records) !== revision) return ['整套实测与计划版本不符'];
+  return editionGaps(...records);
 }

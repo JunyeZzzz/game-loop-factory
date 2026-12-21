@@ -59,6 +59,10 @@ async function check(scene, device) {
     await p.waitForFunction(() => window.__act?.steps > 5 && !document.querySelector('#curtain.on') &&
       __act.view.presentation.pack === 'ready' && __act.cues);
     assert.equal(await p.evaluate(() => __act.build.runtime), runtime);
+    if (start.searchParams.has('art')) {
+      spec.edition = await p.evaluate(() => __act.view.presentation.id);
+      assert.equal(spec.edition, start.searchParams.get('art'));
+    }
     await shot('start');
     if (scene === 'motion') {
       // A continuous change of heading. Two separate taps can walk and stop twice.
@@ -172,6 +176,26 @@ async function check(scene, device) {
       const paid = gold - await p.evaluate(() => __act.world.state.wallet.gold);
       assert.equal(paid, works[scene].pets.cost);
       await shot('trained');
+      const changes = [];
+      if (['coast','lunar'].includes(spec.edition)) {
+        const zoom = menu.locator('[data-zoom]');
+        await click(zoom);
+        assert.equal(await zoom.getAttribute('aria-pressed'), 'true');
+        assert.ok(await model.evaluate(c => c.classList.contains('closeup')));
+        await shot('zoom');
+        await click(zoom);
+        for (const id of [spec.edition === 'lunar' ? 'coast' : 'lunar', spec.edition]) {
+          await p.evaluate(id => document.querySelector('[data-look="' + id + '"]').click(), id);
+          await p.waitForFunction(id => __act.view.presentation.id === id && __act.view.presentation.pack === 'ready'
+            && document.body.dataset.petLook === id, id);
+          await p.evaluate(() => new Promise(requestAnimationFrame));
+          const image = await pixels();
+          assert.ok(image.count > 250);
+          assert.deepEqual(await ally(), trained);
+          changes.push({ id, image });
+        }
+        assert.notEqual(changes[0].image.sum, changes[1].image.sum);
+      }
       await choose('召回跟随');
       await cue('recall');
       await p.waitForFunction(pos => {
@@ -181,7 +205,7 @@ async function check(scene, device) {
       const recalled = await dist((await ally()).at);
       assert.ok(recalled < apart);
       observations = { point, viewport, menu: [box.x, box.y], left, stayed: stayed.at, apart, recalled,
-        gallery: { front, side, paid, before: stayed.lv, after: trained.lv } };
+        gallery: { front, side, paid, ...(changes.length ? { changes } : {}), before: stayed.lv, after: trained.lv } };
       next = '等候后离开，召回伙伴向玩家移动';
     } else {
       for (const id of ['yard-ne', 'yard-nw']) {

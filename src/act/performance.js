@@ -106,7 +106,7 @@ export function observeActions({ cb, ch, mods }, emit) {
 export function createPerformance(context, { audio, view, reduced, audit }) {
   const trace = audit ? { events: [], rendered: [] } : null;
   let frame = 0, lean = 0, recoil = 0, landing = 0, previous = context.ch.yaw;
-  const effects = createEffects(view.scene, reduced);
+  const effects = createEffects(view.scene, reduced, () => view.presentation.id);
   const waves = context.mods.find(m => m.id === 'waves');
   const marks = waves && approachMarks(view.scene, context.level, reduced);
   const sample = bladeTrack(reduced);

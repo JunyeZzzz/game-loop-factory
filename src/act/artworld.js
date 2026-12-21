@@ -176,6 +176,16 @@ export function landscape(level, theme, pieces, kit) {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const motes = new THREE.Points(geo, new THREE.PointsMaterial({ size: snow ? 0.055 : 0.04,
     color: snow ? '#ffffff' : '#fff6b9', depthWrite: false, transparent: true, opacity: 0.85 }));
+  if (theme.edition === 'lunar') {
+    motes.material.size = .17;
+    motes.material.blending = THREE.AdditiveBlending;
+    motes.material.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        float radius=length(gl_PointCoord-vec2(.5));
+        diffuseColor.a*=.24*(1.-smoothstep(.03,.5,radius))+.76*(1.-smoothstep(.05,.17,radius));
+        #include <opaque_fragment>`);
+    };
+  }
   root.add(motes);
   // Gameplay-owned night, rain and lightning take precedence over an authored sky.
   sky.visible = level.phase !== 'night' && level.weather !== 'storm';

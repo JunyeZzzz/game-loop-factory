@@ -113,6 +113,7 @@ export function scatter(entry, t, { shade, map, area, shore }, low) {
   (entry.flowerBeds ??= []).push({ items, geo, map, shade });
   const material = new T.ShaderMaterial({
     uniforms: { time: entry.time, atlas: { value: atlas }, stamps: { value: map }, area: { value: area } },
+    defines: entry.edition === 'lunar' ? { LUNAR: 1 } : {},
     side: T.DoubleSide,
     vertexShader: `
       uniform float time;
@@ -153,7 +154,14 @@ export function scatter(entry, t, { shade, map, area, shore }, low) {
         if(blend>0.) leaf=mix(leaf,texture2D(atlas,vec2(fract(vUv.x*5.)*.2,vUv.y)),blend);
         if(leaf.a<.48 || (vUv.x<.8 && vUv.y<.105+.14*abs(fract(vUv.x*5.)-.5))) discard;
         if(vUv.x<.8) leaf.rgb=mix(leaf.rgb,leaf.a*vec3(.51,.716,.257),1.-smoothstep(.1,.37,vUv.y));
-        gl_FragColor=vec4(mix(leaf.rgb/leaf.a*tint,vec3(.60,.823,.936),fog),1.);
+        vec3 col=leaf.rgb/leaf.a*tint;
+        #ifdef LUNAR
+          float petals=smoothstep(.6,.91,col.r)*step(col.g,.97);
+          col=mix(col*vec3(.23,.55,.72)+vec3(.022,.038,.14),vec3(.94,.74,1.),petals);
+          gl_FragColor=vec4(mix(col,vec3(.39,.37,.66),fog),1.);
+        #else
+          gl_FragColor=vec4(mix(col,vec3(.60,.823,.936),fog),1.);
+        #endif
       }`,
   });
   const plants = new T.Mesh(geo, material); plants.frustumCulled = false;

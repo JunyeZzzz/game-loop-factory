@@ -1,5 +1,5 @@
-// Music and sound, made by the page itself (样板关 SP.14; P18): no recordings, no licences, every note
-// worked out here and played through WebAudio. Five pieces, one for each state of the island:
+// Synthesized music and effects (样板关 SP.14; P18). Two optional CC0 accents are
+// documented in assets/editions.json. Five pieces, one for each state of the island:
 //   town   by day in the town: a sea shanty in 6/8, accordion over a plucked bass
 //   sneak  at night: a low drone, a few plucked notes in the dark, a soft tick
 //   alarm  the alarm is up: fast and minor, drums driving
@@ -75,7 +75,36 @@ export function moodOf({ phase = 'day', alarm = false, boss = false, storm = fal
 const freq = (m) => 440 * 2 ** ((m - 69) / 12);
 
 /** The player (a browser's): unlock() on the first press, setMood(name) each frame, sfx(name), toggleMute(). */
+import { published } from './release.js';
+
 export function createAudio({ store = null } = {}) {
+  let edition;
+  const voices = new Map();
+  function loadVoice() {
+    if (!edition || !ctx || muted || voices.has(edition)) return;
+    const key = edition;
+    voices.set(key, null);
+    fetch(published('assets/' + key + '.bin')).then(r => {
+      if (!r.ok) throw Error('clip');
+      return r.arrayBuffer();
+    }).then(data => {
+      const pcm = new Int16Array(data);
+      if (!pcm.length || pcm.length > 24000) throw Error('clip');
+      const buffer = ctx.createBuffer(1, pcm.length, 24000);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < pcm.length; i++) samples[i] = pcm[i] / 32768;
+      voices.set(key, buffer);
+    }).catch(() => voices.delete(key)); // Keep the synthesized gesture.
+  }
+  function chime(t, pitch = 1) {
+    const clip = voices.get(edition);
+    if (!ctx || muted || !clip) return;
+    const node = ctx.createBufferSource();
+    node.buffer = clip;
+    node.playbackRate.value = pitch;
+    const gain = ctx.createGain(); gain.gain.value = .28;
+    node.connect(gain); gain.connect(fx); node.start(t);
+  }
   let ctx = null; let master = null; let music = null; let fx = null; let noise = null;
   let muted = (() => { try { return store?.getItem('glf-mute') === '1'; } catch { return false; } })();
   let mood = null; const lanes = new Map(); // piece → { gain, nextBar, nextT }
@@ -92,6 +121,7 @@ export function createAudio({ store = null } = {}) {
     fx = ctx.createGain(); fx.gain.value = 0.7; fx.connect(comp);
     noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    loadVoice();
     timer = setInterval(schedule, 100);
     if (mood) setMood(mood, true);
   }
@@ -110,7 +140,9 @@ export function createAudio({ store = null } = {}) {
       g.gain.setValueAtTime(v * 0.6, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); s.connect(f); f.connect(g); s.start(t, Math.random() * 0.5); s.stop(t + len + 0.02); return;
     }
     const hz = freq(n.midi);
-    const shapes = { lead: ['square', 'triangle'], pluck: ['triangle'], bass: ['triangle'], pad: ['sawtooth', 'sawtooth'], brass: ['sawtooth', 'square'] }[n.voice] || ['sine'];
+    const timbre = edition === 'coast' ? { lead: ['triangle','sine'], pluck: ['sine','triangle'] }
+      : edition === 'lunar' ? { lead: ['sine','sine'], pad: ['triangle','sine'], brass: ['triangle','square'] } : {};
+    const shapes = timbre[n.voice] || { lead: ['square', 'triangle'], pluck: ['triangle'], bass: ['triangle'], pad: ['sawtooth', 'sawtooth'], brass: ['sawtooth', 'square'] }[n.voice] || ['sine'];
     const f = ctx.createBiquadFilter(); f.type = 'lowpass';
     f.frequency.value = { lead: 2400, pluck: 3000, bass: 900, pad: 900, brass: 1600 }[n.voice] || 2000; f.connect(g);
     shapes.forEach((type, i) => {
@@ -186,6 +218,10 @@ export function createAudio({ store = null } = {}) {
   };
   return {
     unlock, setMood,
+    setEdition(id) {
+      edition = ['coast', 'lunar'].includes(id) ? id : null;
+      loadVoice();
+    },
     get mood() { return mood; },
     get muted() { return muted; },
     // Short pitched gestures share the same effects bus and mute as existing sounds.
@@ -193,6 +229,7 @@ export function createAudio({ store = null } = {}) {
       if (!ctx || muted || ctx.state !== 'running') return false;
       const start = ctx.currentTime + 0.01;
       const chord = notes.length > 2;
+      if (chord) chime(start, edition === 'lunar' ? .84 : 1.15);
       notes.forEach((f, i) => {
         const t = start + i * (chord ? 0.092 : 0.038);
         tone(t, { f, f1: f * 0.985, len: chord ? 0.61 : 0.16, vel: chord ? 0.18 : 0.085, type: 'triangle' });
@@ -200,10 +237,16 @@ export function createAudio({ store = null } = {}) {
       });
       return true;
     },
-    sfx(name, o = {}) { if (!ctx || muted || !SFX[name]) return; SFX[name](ctx.currentTime + 0.01, o); },
+    sfx(name, o = {}) {
+      if (!ctx || muted || !SFX[name]) return;
+      const t = ctx.currentTime + .01;
+      if (name === 'companion' || name === 'block' || name === 'coin') chime(t, o.pitch);
+      SFX[name](t, o);
+    },
     toggleMute() {
       muted = !muted; try { store?.setItem('glf-mute', muted ? '1' : '0'); } catch { /* */ }
       if (master) master.gain.setTargetAtTime(muted ? 0 : 0.8, ctx.currentTime, 0.05);
+      if (!muted) loadVoice();
       if (!muted && ctx) { for (const L of lanes.values()) L.nextT = Math.max(L.nextT, ctx.currentTime + 0.1); }
       return muted;
     },

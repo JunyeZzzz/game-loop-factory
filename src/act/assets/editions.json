@@ -1,0 +1,60 @@
+{
+  "original": "scripts/atelier-models.mjs + scripts/edition-pack.mjs (Apache-2.0)",
+  "author": "Kenney (kenney.nl)",
+  "license": "CC0-1.0",
+  "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "nature": {
+    "name": "Nature Kit 2.1",
+    "url": "https://opengameart.org/content/nature-kit",
+    "sha256": "fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d"
+  },
+  "audio": {
+    "name": "Interface Sounds 1.0",
+    "url": "https://opengameart.org/content/interface-sounds",
+    "sha256": "f2193d072726d6758a5f7871b2dcc54dcce0d5c35c6f0a62f92549b327c81232"
+  },
+  "files": {
+    "coast.glb": {
+      "inputs": {
+        "broadleaf": "tree_palmDetailedTall",
+        "boulder": "stone_largeC",
+        "thicket": "plant_bushDetailed",
+        "rail": "fence_planks",
+        "snowPine": "tree_pineTallA_detailed",
+        "lily": "lily_large",
+        "grove": "plant_bushLarge"
+      },
+      "bytes": 426136,
+      "sha256": "24deca6a661835010f458192dffeb9afc44eb05dca9051da8599536a85258af3"
+    },
+    "coast.bin": {
+      "inputs": {
+        "sound": "pluck_001",
+        "format": "mono PCM s16le 24000 Hz"
+      },
+      "bytes": 4778,
+      "sha256": "05f50d25f7c665a53d33cc74d6fc52829bc4f33126d6df24fd90cb4ca83a8be0"
+    },
+    "lunar.glb": {
+      "inputs": {
+        "broadleaf": "tree_pineTallA_detailed",
+        "boulder": "stone_largeC",
+        "thicket": "plant_bushDetailed",
+        "rail": "fence_planks",
+        "snowPine": "tree_pineRoundD",
+        "lily": "lily_large",
+        "grove": "mushroom_redGroup"
+      },
+      "bytes": 418952,
+      "sha256": "ffd4d714833242236ce4ae6742c06eb8f6b7f5230120e7479593139757344b41"
+    },
+    "lunar.bin": {
+      "inputs": {
+        "sound": "glass_001",
+        "format": "mono PCM s16le 24000 Hz"
+      },
+      "bytes": 13226,
+      "sha256": "9e4a708ad2206ea906f41892d3baefad30f596f373ad722bb09e9e7b80d4f8bf"
+    }
+  }
+}

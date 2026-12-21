@@ -88,7 +88,11 @@ const common = `
   }
   vec3 stamp(vec2 v){return texture2D(stamps,(v-area.xy)*area.zw).rgb;}
   vec3 haze(vec3 c,float d){
-    #ifdef SNOW
+    #if defined(LUNAR)
+      return mix(c,vec3(.39,.37,.66),smoothstep(8.,68.,d)*.88);
+    #elif defined(COAST)
+      return mix(c,vec3(.57,.85,.86),smoothstep(14.,65.,d)*.85);
+    #elif defined(SNOW)
       return mix(c,vec3(.49,.61,.83),smoothstep(14.,75.,d)*.76);
     #else
       return mix(c,vec3(.60,.823,.936),smoothstep(10.,75.,d)*.83);
@@ -126,6 +130,24 @@ const ground = common + `
     grass+=step(.82,flakes)*.13;
     sand=mix(vec3(.19,.31,.59),vec3(.47,.72,.87),dab*.91+broad*.19);
     #endif
+    #if defined(COAST)
+      #ifdef SNOW
+        grass=mix(vec3(.45,.69,.81),vec3(1.,.97,.87),grass.g);
+        sand=mix(vec3(.31,.59,.71),vec3(.82,.96,.95),dab);
+      #else
+        grass=mix(vec3(.025,.53,.42),vec3(.76,.91,.41),smoothstep(.22,.89,broad*.4+dab*.79));
+        sand=mix(vec3(.89,.68,.46),vec3(1.,.95,.78),dab);
+      #endif
+    #elif defined(LUNAR)
+      #ifdef SNOW
+        grass=mix(vec3(.13,.18,.40),vec3(.56,.72,.93),broad*.41+dab*.62);
+        sand=mix(vec3(.08,.15,.39),vec3(.16,.46,.65),dab);
+      #else
+        grass=mix(vec3(.082,.136,.319),vec3(.14,.64,.60),smoothstep(.15,.92,broad*.64+dab*.54));
+        grass+=vec3(.04,.19,.15)*step(.80,flakes)*step(.5,dab);
+        sand=mix(vec3(.25,.18,.42),vec3(.93,.59,.57),dab*.86);
+      #endif
+    #endif
     float trail=smoothstep(.33,.68,paint.x+(dab-.5)*.96);
     vec3 c=mix(grass,sand+step(.8,flakes)*.07,trail);
     float steep=smoothstep(.19,.66,1.-normalize(norm).y);
@@ -145,6 +167,9 @@ const ground = common + `
     c*=mix(vec3(.8,.90,1.),vec3(1.09,1.04,1.),smoothstep(.22,.9,sun));
     c*=mix(vec3(1.),vec3(.39,.56,.84),shadow);
     float pool=texture2D(stamps,(x-area.xy)*area.zw).a;
+    #if defined(COAST) || defined(LUNAR)
+      pool = smoothstep(.14,.98,pool)*.61;
+    #endif
     #ifdef SNOW
       c=mix(c,c*vec3(1.23,.94,.78)+vec3(.36,.19,.045),pool*.8);
       c+=vec3(.085,.12,.15)*smoothstep(.84,.96,flakes)*smoothstep(.28,.72,dab);
@@ -152,7 +177,14 @@ const ground = common + `
       c+=vec3(.078,.036,.004)*pool;
       c+=vec3(.042,.023,.004)*smoothstep(.57,.82,noise2(x*2.1))*(1.-shadow);
     #endif
-    c=mix(c,vec3(.22,.46,.63)+dab*.15,smoothstep(28.,58.,dist)*.77);
+    #ifdef LUNAR
+      c=mix(c,c*vec3(1.,.84,.71)+vec3(.46,.21,.09),pool*.74);
+      float lamp=length(x-feet.xz);
+      c+=vec3(.173,.094,.018)*exp(-lamp*.78);
+      c=mix(c,vec3(.13,.15,.39)+dab*.09,smoothstep(14.,48.,dist)*.83);
+    #else
+      c=mix(c,vec3(.22,.46,.63)+dab*.15,smoothstep(28.,58.,dist)*.77);
+    #endif
     gl_FragColor=vec4(haze(c,dist),1.);
   }`;
 const water = common + `
@@ -175,7 +207,20 @@ const water = common + `
     c=mix(c,vec3(.02,.35,.44),min(.61,reflection*.52));
     c+=.11*(wave-.5)+.027*step(.57,small);
     float sparkle=smoothstep(.738,.86,wave*.49+small*.51);
-    c=mix(c,vec3(.914,1.,1.),min(1.,rim+sparkle));
+    #ifdef LUNAR
+      float reflectionPath=abs(eye.x-.36+wave*.23+small*.09);
+      c=mix(vec3(.105,.097,.32),vec3(.2,.53,.64),clamp(1.-shoal+wave*.24,0.,1.));
+      c+=vec3(.28,.16,.45)*fresnel;
+      c+=vec3(.63,.65,.76)*smoothstep(.43,.83,wave)*exp(-reflectionPath*8.);
+      c=mix(c,vec3(.42,1.,.96),min(.91,rim+sparkle));
+    #else
+      #ifdef COAST
+        float lace=sin(p.x*4.+wave*9.)*sin(p.z*4.+small*6.);
+        c+=vec3(.064,.17,.11)+.13*smoothstep(.58,.71,lace)*(1.-depth);
+        rim+=.48*smoothstep(.8,1.,sin(30.*shoal-time*1.8))*step(shoal,.5);
+      #endif
+      c=mix(c,vec3(.914,1.,1.),min(1.,rim+sparkle));
+    #endif
     gl_FragColor=vec4(haze(c,distance(cameraPosition,p)),.95);
   }`;
 const sky = common + `
@@ -201,18 +246,41 @@ const sky = common + `
     float moon=distance(dir,normalize(vec3(.34,.37,1.)));
     c+=vec3(.77,.89,1.)*(.57*exp(-9.*moon)+1.-smoothstep(.048,.051,moon));
     #endif
+    #ifdef LUNAR
+      float sy=clamp(dir.y,0.,1.);
+      c=mix(vec3(.975,.53,.508),vec3(.22,.146,.44),smoothstep(-.12,.19,dir.y));
+      c=mix(c,vec3(.024,.047,.202),smoothstep(.09,.56,sy));
+      float curtain=sy-.21-.042*sin(dir.x*9.+time*.22)-.026*sin(dir.x*23.+time*.18);
+      c+=mix(vec3(.22,.09,.41),vec3(.046,.66,.58),a)*exp(-abs(curtain)*12.)*(.54+.35*a);
+      vec2 starUV=dir.xz/max(.22,sy+.25)*42.;
+      vec2 starCell=floor(starUV);
+      float starHash=hash(starCell);
+      vec2 delta=fract(starUV)-vec2(.2+.58*starHash,.5);
+      c+=vec3(.84,.95,1.)*(1.-smoothstep(.024,.131,length(delta)))*
+        step(.883,starHash)*smoothstep(.0,.17,sy)*(.87+.13*sin(time+starHash*64.));
+      float lunar=distance(dir,normalize(vec3(-.27,.178,1.)));
+      c+=vec3(.93,.79,.49)*(.31*exp(-6.*lunar)+(1.-smoothstep(.048,.052,lunar)));
+      c=mix(c,vec3(.84,.49,.73),.21*smoothstep(.51,.57,a));
+    #elif defined(COAST)
+      c=mix(vec3(1.,.966,.79),vec3(.03,.61,.95),smoothstep(-.08,.34,dir.y));
+      c=mix(c,vec3(1.,.994,.942),smoothstep(.48,.545,a)*.94);
+      float disk=distance(dir,normalize(vec3(.5,.16,1.)));
+      c+=vec3(.92,.61,.24)*(.48*exp(-4.5*disk)+1.-smoothstep(.045,.049,disk));
+    #endif
     gl_FragColor=vec4(c,1.);
   }`;
 
-export function valley(entry, kit, level, pieces, grounds, sun, low) {
+export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
   entry.kit = kit;
+  entry.edition = edition;
+  const style = edition === 'lunar' ? { LUNAR: 1 } : edition === 'coast' ? { COAST: 1 } : {};
   furnish(entry, kit, level, pieces);
   if (!entry.sky.visible) return;
   const snow = level.theme?.weather === 'snow';
   const feet = { value: new T.Vector3(0, -1e4, 0) };
   const uniforms = { time: entry.time, feet };
   const shader = (fragmentShader, extra = {}) => new T.ShaderMaterial({ vertexShader: vertex, fragmentShader, uniforms, ...extra });
-  entry.sky.material = shader(sky, { side: T.BackSide, depthWrite: false, defines: snow ? { SNOW: 1 } : {} });
+  entry.sky.material = shader(sky, { side: T.BackSide, depthWrite: false, defines: snow ? { ...style, SNOW: 1 } : style });
   entry.grounds = grounds.map(({ s, geo }) => {
     const t = s.terrain;
     const sheet = field(t, level);
@@ -221,13 +289,13 @@ export function valley(entry, kit, level, pieces, grounds, sun, low) {
     if (t.paint) t.h.forEach((_, i) => trail.set([t.paint.path[i], t.paint.stone[i]], i * 2));
     geo.setAttribute('trail', new T.BufferAttribute(trail, 2));
     if (!snow) scatter(entry, t, sheet, low);
-    if (grounds.length === 1) entry.lagoon = shader(water, { uniforms: local, transparent: true, depthWrite: false, side: T.FrontSide });
+    if (grounds.length === 1) entry.lagoon = shader(water, { defines: style, uniforms: local, transparent: true, depthWrite: false, side: T.FrontSide });
     if (!low) {
       local.sunlight = { value: sun.shadow.matrix };
       local.depth = { value: null };
       entry.shadows = true;
     }
-    const defines = { GROUND: 1 };
+    const defines = { GROUND: 1, ...style };
     if (!low) defines.SHADOWS = 1;
     if (snow) defines.SNOW = 1;
     const material = shader(ground, { defines, uniforms: local });

@@ -4,7 +4,7 @@ import * as T from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-export function expedition() {
+export function expedition(edition = null) {
   let seed = 97;
   const rand = () => ((seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296);
   const scene = new T.Scene(), mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.93 });
@@ -17,7 +17,7 @@ export function expedition() {
   function paint(g, hex, x, y, z, rx = 0, ry = 0, rz = 0) {
     g.deleteAttribute('uv');
     if (g.index) g = g.toNonIndexed();
-    const rgb = [], c = new T.Color(hex);
+    const rgb = [], c = new T.Color(edition?.palette[hex] ?? hex);
     g.computeBoundingBox();
     const p = g.attributes.position, lo = g.boundingBox.min.y, h = g.boundingBox.max.y - lo || 1;
     for (let i = 0; i < p.count; i++) {
@@ -33,6 +33,7 @@ export function expedition() {
   const soft = (c, x, y, z, a, b, d, ...r) => paint(new RoundedBoxGeometry(a, b, d, 1, 0.04), c, x, y, z, ...r);
   const band = (c, x, y, z, top, bottom, h, depth = 1, ...r) =>
     paint(new T.CylinderGeometry(top, bottom, h, 14).scale(1, 1, depth), c, x, y, z, ...r);
+  const build = { paint, block, oval, soft, band, sides, finish };
   const gold = '#ffbf4c', ink = '#23263c', leather = '#813c27', edge = '#4e2330', wool = '#fff2c4';
   const red = '#fc4022', sea = '#108b88', teal = '#135364', yellow = '#ffae26';
   // A little hiking cap, layered locks, stitched brim, a two-leaf sprout and a feather brooch.
@@ -50,16 +51,19 @@ export function expedition() {
     oval(i % 2 ? '#68262a' : '#793126', Math.sin(a) * 0.168, 0.066, -0.046 - Math.cos(a) * 0.135,
       0.074, 0.143 - 0.026 * (i % 2), 0.084, 0.22, -a, -0.2);
   }
-  oval('#094b55', 0, 0.254, 0.061, 0.317, 0.039, 0.324, 0.06, 0, -0.09);
-  oval(gold, 0, 0.268, 0.061, 0.319, 0.032, 0.321, 0.06, 0, -0.09);
-  oval(sea, 0.015, 0.308, -0.018, 0.289, 0.142, 0.304, -0.18, 0, -0.12);
-  band(teal, 0, 0.267, -0.009, 0.269, 0.259, 0.066, 1.04, 0.03, 0, -0.09);
-  oval(gold, 0.043, 0.446, -0.028, 0.04, 0.023, 0.04);
-  oval('#73bf3f', 0.126, 0.512, -0.03, 0.107, 0.044, 0.057, 0, 0, 0.55);
-  oval('#c7ee64', -0.014, 0.533, -0.027, 0.099, 0.041, 0.04, 0, 0, -0.92);
-  for (const i of [0, 1]) oval(i ? gold : wool, -0.255 - i * 0.049, 0.411 - i * 0.05, -0.083, 0.04, 0.138, 0.018, -0.3, 0, 0.47 + i * 0.34);
-  for (const [r, col] of [[0.059, edge], [0.05, gold], [0.031, red]]) {
-    oval(col, -0.214, 0.301, -0.172 + r * 0.53, r, r, 0.025, 0, 0.44);
+  if (edition) edition.hat(build);
+  else {
+    oval('#094b55', 0, 0.254, 0.061, 0.317, 0.039, 0.324, 0.06, 0, -0.09);
+    oval(gold, 0, 0.268, 0.061, 0.319, 0.032, 0.321, 0.06, 0, -0.09);
+    oval(sea, 0.015, 0.308, -0.018, 0.289, 0.142, 0.304, -0.18, 0, -0.12);
+    band(teal, 0, 0.267, -0.009, 0.269, 0.259, 0.066, 1.04, 0.03, 0, -0.09);
+    oval(gold, 0.043, 0.446, -0.028, 0.04, 0.023, 0.04);
+    oval('#73bf3f', 0.126, 0.512, -0.03, 0.107, 0.044, 0.057, 0, 0, 0.55);
+    oval('#c7ee64', -0.014, 0.533, -0.027, 0.099, 0.041, 0.04, 0, 0, -0.92);
+    for (const i of [0, 1]) oval(i ? gold : wool, -0.255 - i * 0.049, 0.411 - i * 0.05, -0.083, 0.04, 0.138, 0.018, -0.3, 0, 0.47 + i * 0.34);
+    for (const [r, col] of [[0.059, edge], [0.05, gold], [0.031, red]]) {
+      oval(col, -0.214, 0.301, -0.172 + r * 0.53, r, r, 0.025, 0, 0.44);
+    }
   }
   finish('Head');
 
@@ -88,6 +92,7 @@ export function expedition() {
   }
   block(gold, 0, 0.009, -0.363, 0.072, 0.072, 0.017, 0, 0, 0.785);
   block(teal, 0, 0.009, -0.375, 0.038, 0.038, 0.012, 0, 0, 0.785);
+  edition?.pack(build);
   finish('spine_03');
   band(yellow, 0, -0.038, 0.01, 0.197, 0.248, 0.349, 0.746);
   band(edge, 0, 0.018, 0.009, 0.222, 0.226, 0.062, 0.78);
@@ -139,9 +144,13 @@ export function expedition() {
     band('#ffd37b', s * 3.56, 0.82, 0, 0.448, 0.448, 0.332, 1, 0, 0, 1.571);
     for (const ang of [0, 1.571]) block(beam, s * 3.74, 0.82, 0, 0.09, 1, 0.093, ang);
   }
-  block('#764038', 1.86, 1.71, 0.78, 0.65, 2, 0.68);
-  for (let n = 0; n < 3; n++) block(n ? '#c06238' : beam, 1.86, 2.62 - n * 0.29, 0.78, 0.86, 0.16, 0.86);
+  if (edition) edition.roof(build);
+  else {
+    block('#764038', 1.86, 1.71, 0.78, 0.65, 2, 0.68);
+    for (let n = 0; n < 3; n++) block(n ? '#c06238' : beam, 1.86, 2.62 - n * 0.29, 0.78, 0.86, 0.16, 0.86);
+  }
   finish('eaves');
+  edition?.spinner(build);
 
   // A panel fits an individual wall segment. No piece bridges an opening.
   block('#ffdeb0', 0, 0, 0, 2, 3.95, 0.36);
@@ -157,6 +166,7 @@ export function expedition() {
     block('#ac4830', 0, 0.97, s * 0.323, 1.46, 0.16, 0.47, s * 0.34);
     block(leather, 0, -0.767, s * 0.262, 1.48, 0.18, 0.31);
   }
+  edition?.shutters(build);
   finish('panel');
 
   // A wind chime with a knotted streamer.

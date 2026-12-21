@@ -123,13 +123,19 @@ export function furnish(entry, kit, level, pieces) {
     if (!batches.has(part)) batches.set(part, []);
     batches.get(part).push(xf.matrix.clone());
   }
+  const winter = level.theme?.weather === 'snow', rotors = [];
   const byId = new Map(level.solids.map(s => [s.id, s]));
   entry.propIds = new Set(entry.treeIds);
   for (const p of level.props || []) {
     const [w, h, d] = p.size;
     const yaw = p.yaw * Math.PI / 180;
     if (p.kind === 'tree') {
-      place(kit.broadleaf, p.at, w * 1.26, h, d * 1.26, p.at[0] * 0.67);
+      const tree = winter && kit.snowPine || kit.broadleaf;
+      place(tree, p.at, w * 1.26, h, d * 1.26, p.at[0] * 0.67);
+      if (kit.grove && !winter) {
+        const [x,y,z] = p.at;
+        place(kit.grove, [x + .28, y, z - .21], 1.14, .83, 1.14, x);
+      }
     } else if (p.kind === 'lantern' && kit.post && kit.lantern) {
       place(kit.post, p.at, 1, 1, 1);
       const [x, y, z] = p.sockets.light;
@@ -155,6 +161,15 @@ export function furnish(entry, kit, level, pieces) {
     } else continue;
     entry.propIds.add(p.id);
   }
+  if (kit.lily && !winter) for (const lake of level.waters || []) {
+    if (lake.tide) continue;
+    const [x, , z] = lake.min, [u, v, w] = lake.max;
+    for (let i = 0; i < 30; i++) {
+      const a = i * 2.4, size = .36 + (i % 4) * .13;
+      const px = (x+u) / 2 + Math.cos(a) * (u-x) * .4, pz = (z+w) / 2 + Math.sin(a) * (w-z) * .4;
+      if (level.terrains?.some(t => t.heightAt(px,pz) < v - .08)) place(kit.lily, [px,v+.006,pz],size,size,size,a);
+    }
+  }
   for (const s of entry.replacements) {
     if (pieces[s.id] === 'crown') place(kit.maple, s.at, s.half[0] * 2.25, s.half[1] * 3, s.half[2] * 2.25, s.yaw);
     if (pieces[s.id] === 'chime') place(kit.lantern, s.at, s.r * 2.4, s.h * 2.15, s.r * 2.4, s.yaw);
@@ -170,6 +185,16 @@ export function furnish(entry, kit, level, pieces) {
       xf.scale.set(room.w / 6, Math.min(room.d / 4, 1.1), room.d / 4); xf.updateMatrix();
       m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(xf.matrix, kit.eaves.matrixWorld);
       roofs.set(roof.id, m); entry.root.add(m);
+      if (kit.pinwheel) {
+        const pivot = new T.Group();
+        const wheel = new T.Mesh(kit.pinwheel.geometry, m.material);
+        wheel.matrixAutoUpdate = false; wheel.matrix.copy(kit.pinwheel.matrixWorld);
+        pivot.position.set(1.04, 2.65, -2.49); pivot.add(wheel);
+        const mount = new T.Group();
+        mount.matrixAutoUpdate = false; mount.matrix.copy(xf.matrix);
+        mount.add(pivot); entry.root.add(mount);
+        rotors.push({ pivot, m });
+      }
       entry.replacements.add(roof); entry.replacements.add(ridge);
     }
     if (!kit.panel) continue;
@@ -182,12 +207,18 @@ export function furnish(entry, kit, level, pieces) {
       entry.replacements.add(s);
     }
   }
+  if (rotors.length) entry.spin = dt => {
+    for (const { pivot, m } of rotors) {
+      pivot.visible = m.visible;
+      pivot.rotation.z += dt * .53;
+    }
+  };
   entry.batches = new Map();
   for (const [part, mats] of batches) {
     const group = new T.InstancedMesh(part.geometry, mat, mats.length);
     // Tint only this kit instance. Other worlds and author-supplied replacements
     // keep their own vertex colours, even if they share the source asset.
-    if (level.theme?.weather === 'snow' && [kit.broadleaf, kit.maple].includes(part) && part.geometry.attributes.color) {
+    if (level.theme?.weather === 'snow' && [kit.broadleaf, kit.maple, kit.snowPine].includes(part) && part.geometry.attributes.color) {
       group.geometry = part.geometry.clone();
       const { color, normal } = group.geometry.attributes;
       for (let i = 0; i < color.count; i++) {

@@ -914,3 +914,52 @@ body:has(.collection:not([hidden])) #view { filter:brightness(.38) saturate(.74)
  .collection .orbit { bottom:2% }
  .collection .subject { height:76% }
 }
+
+/* Edition trim leaves the original controls, meter values and touch targets in place. */
+.hud.collection button.zoom {
+  position:absolute; top:14px; right:14px; padding:7px 15px; font-size:13px;
+  color:#fff7d4; border:1px solid #fff7cc9f; border-radius:22px; background:#153b4ad4;
+}
+.collection .subject.closeup { transform:scale(1.48); transform-origin:50% 41%; }
+body[data-art][data-edition=coast] {
+  --ink:#083f52f0; --gilt:#fff3c9; --edge:0 2px 7px #04323747;
+  --rim:#f8e9b8; --accent:#7cf7e9; --panel:#064359;
+  --scene:radial-gradient(circle at 36% 23%,#fff7ce 0%,transparent 22%),
+    linear-gradient(165deg,#99eaf5 20%,#53b8c9 51%,#d1f8ef 52%,#2bbbb5 53%,#0f7085 89%);
+}
+body[data-art][data-edition=lunar] {
+  --ink:#181634f2; --gilt:#ffe4b8; --edge:0 1px 6px #1b103d7a;
+  --rim:#c7a8fd; --accent:#86ffeb; --panel:#262145;
+  --scene:radial-gradient(circle at 10% 40%,#fff9dd 1px,transparent 2px) 0 0/69px 81px,
+    radial-gradient(circle at 50% 40%,#6dc8d7,transparent 43%),linear-gradient(150deg,#292650,#6c4299 55%,#161e42);
+}
+body[data-art][data-edition] .z.status .vitals {
+  border-color:var(--rim); background:var(--ink); border-radius:8px 20px 20px 8px; padding-right:12px;
+}
+body[data-art][data-edition] .z.status .vitals::before {
+  border-color:var(--rim); background-color:var(--panel); box-shadow:var(--edge),inset 0 0 0 2px var(--panel);
+}
+body[data-art][data-edition] .z.status .v { border-radius:15px; }
+body[data-art][data-edition] .z.status .chips .c:not(.alert,.good,.warn),
+body[data-art][data-edition] .z.task .goal,body[data-art][data-edition] .modebar .extra,
+body[data-art][data-edition] .touch-btn:not(.talk,.attack,.power.ready) {
+  border-color:var(--rim); background:var(--ink); color:#fff6da; box-shadow:var(--edge);
+}
+body[data-art][data-edition] .goal .far { color:var(--accent); }
+body[data-art][data-edition] .minimap { box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--rim),0 5px 20px #0e15234a; }
+body[data-art][data-edition] .artbar button[aria-pressed=true] { color:#0f3040; background:var(--accent); }
+body[data-art][data-edition] .modebar:not([data-mode=body]) { background:var(--ink); border-color:var(--rim); }
+body[data-edition] .hud.choice.collection:not([hidden]) { --mint:var(--accent); --line:#fff9d151; background:var(--panel); border-color:var(--rim); }
+body[data-edition] .collection :is(header,nav,footer) { background:var(--panel); }
+body[data-edition] .collection .exhibit { background:var(--scene); }
+body[data-edition] .collection .exhibit .halo { border:1px solid var(--rim); box-shadow:0 0 45px #fff5b751,inset 0 0 50px #ffffff32; }
+body[data-edition] .hud.collection .entry[aria-pressed=true] { border-color:var(--accent); background:#ffffff24; box-shadow:inset 4px 0 0 var(--accent); }
+body[data-edition] .hud.collection .development .cmd:not(.train) { background:var(--panel); }
+body[data-edition=lunar] .hud.collection .details { background:linear-gradient(135deg,#fff8ec,#f0e8ff); color:#2b234c; }
+body[data-edition=lunar] .collection .halo::before { content:"☾"; top:4%; left:10%; font:68px/1 Georgia,serif; }
+body[data-edition=coast] .collection .halo::before { content:"☀"; top:4%; left:8%; font:65px/1 Georgia,serif; }
+body[data-edition=lunar] .collection .plinth { background:radial-gradient(ellipse,#473b899d,#e5ddff8f 51%,#bc9efc 55%,transparent 58%); }
+@media(max-width:670px) {
+  body[data-art=valley] .artbar.expanded { width:92vw; }
+  .hud.collection button.zoom { top:6px; right:6px; padding:7px 14px; }
+}

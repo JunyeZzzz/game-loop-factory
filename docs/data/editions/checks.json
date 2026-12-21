@@ -1,0 +1,2159 @@
+{
+  "runtime": "f15af2f6b4f75655dde27c050598028257c4330d6dc4357961ff699fdcf78806",
+  "checks": [
+    {
+      "scene": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "runtime": "f15af2f6b4f75655dde27c050598028257c4330d6dc4357961ff699fdcf78806",
+      "edition": "coast",
+      "device": "desktop",
+      "events": [
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 12
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 13
+        },
+        {
+          "key": "jump",
+          "subject": "hero",
+          "target": null,
+          "frame": 14
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 24
+        },
+        {
+          "key": "land",
+          "subject": "hero",
+          "target": null,
+          "frame": 24
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 26
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 28
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 33
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 38
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 41
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 42
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 46
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "spar",
+          "frame": 46
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 53
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 58
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 12,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 13,
+          "fx": "skid",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 14,
+          "fx": "lift",
+          "subject": "hero",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 4,
+          "frame": 24,
+          "fx": "pulse",
+          "subject": "hero",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 3,
+          "frame": 24,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 26,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 28,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 7,
+          "frame": 33,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 38,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 9,
+          "frame": 41,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 42,
+          "fx": "skid",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 46,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "spar",
+          "sound": false
+        },
+        {
+          "seq": 11,
+          "frame": 46,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 13,
+          "frame": 53,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 58,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        }
+      ],
+      "reduced": false,
+      "muted": false,
+      "observations": {
+        "before": 9,
+        "after": 7,
+        "moved": 2.950395324394525,
+        "missed": true
+      },
+      "next": "收招后走开"
+    },
+    {
+      "scene": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "runtime": "f15af2f6b4f75655dde27c050598028257c4330d6dc4357961ff699fdcf78806",
+      "edition": "coast",
+      "device": "touch",
+      "events": [
+        {
+          "key": "discover",
+          "subject": "bank",
+          "target": null,
+          "frame": 1
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 15
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 21
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 50
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 50
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 54
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 54
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 54
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 61
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 61
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 61
+        },
+        {
+          "key": "escape",
+          "subject": "bank",
+          "target": null,
+          "frame": 104
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 114
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 114
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 119
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 119
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 119
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 125
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 125
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 125
+        },
+        {
+          "key": "join",
+          "subject": "bank",
+          "target": null,
+          "frame": 126
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 126
+        },
+        {
+          "key": "wait",
+          "subject": "bank",
+          "target": null,
+          "frame": 135
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 142
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 142
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 148
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 153
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 158
+        },
+        {
+          "key": "recall",
+          "subject": "bank",
+          "target": null,
+          "frame": 173
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 1,
+          "fx": "glint",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 15,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 21,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 50,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 3,
+          "frame": 50,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 7,
+          "frame": 54,
+          "fx": "stars",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 54,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 54,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 10,
+          "frame": 61,
+          "fx": "stars",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 9,
+          "frame": 61,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 61,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 11,
+          "frame": 104,
+          "fx": "scatter",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 13,
+          "frame": 114,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 114,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 16,
+          "frame": 119,
+          "fx": "stars",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 15,
+          "frame": 119,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 119,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 19,
+          "frame": 125,
+          "fx": "stars",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 18,
+          "frame": 125,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 17,
+          "frame": 125,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 21,
+          "frame": 126,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 20,
+          "frame": 126,
+          "fx": "blossom",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 22,
+          "frame": 135,
+          "fx": "anchor",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 24,
+          "frame": 142,
+          "fx": "skid",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 23,
+          "frame": 142,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 25,
+          "frame": 148,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 26,
+          "frame": 153,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 27,
+          "frame": 158,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 28,
+          "frame": 173,
+          "fx": "ripple",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        }
+      ],
+      "reduced": true,
+      "muted": true,
+      "observations": {
+        "point": [
+          195,
+          244.75999999999993
+        ],
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "menu": [
+          11.6875,
+          460.734375
+        ],
+        "left": [
+          -1.4288749903853004,
+          -0.000012940447390974441,
+          -4.627425825571208
+        ],
+        "stayed": [
+          -1.4288749903853004,
+          -0.000012940447390974441,
+          -4.627425825571208
+        ],
+        "apart": 6.8085381435246735,
+        "recalled": 1.0999999367336442,
+        "gallery": {
+          "front": {
+            "count": 2566,
+            "sum": 3016944
+          },
+          "side": {
+            "count": 2316,
+            "sum": 2663950
+          },
+          "paid": 25,
+          "changes": [
+            {
+              "id": "lunar",
+              "image": {
+                "count": 2602,
+                "sum": 3332115
+              }
+            },
+            {
+              "id": "coast",
+              "image": {
+                "count": 2566,
+                "sum": 3016944
+              }
+            }
+          ],
+          "before": 1,
+          "after": 2
+        }
+      },
+      "next": "等候后离开，召回伙伴向玩家移动"
+    },
+    {
+      "scene": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "runtime": "f15af2f6b4f75655dde27c050598028257c4330d6dc4357961ff699fdcf78806",
+      "edition": "coast",
+      "device": "desktop",
+      "events": [
+        {
+          "key": "build",
+          "subject": "yard-ne-crossbow",
+          "target": null,
+          "frame": 17
+        },
+        {
+          "key": "build",
+          "subject": "yard-nw-crossbow",
+          "target": null,
+          "frame": 26
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 42
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 42
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 54
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 54
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 54
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 54
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 65
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 65
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 104
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 104
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 117
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 117
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 125
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 125
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 128
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 128
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 136
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 136
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 139
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 139
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 147
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 147
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 159
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 159
+        },
+        {
+          "key": "hold",
+          "subject": "guard",
+          "target": null,
+          "frame": 159
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 17,
+          "fx": "raise",
+          "subject": "yard-ne-crossbow",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 1,
+          "frame": 26,
+          "fx": "raise",
+          "subject": "yard-nw-crossbow",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 3,
+          "frame": 42,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 42,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 7,
+          "frame": 54,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 54,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 54,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 54,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 9,
+          "frame": 65,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 65,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 11,
+          "frame": 104,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 104,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 13,
+          "frame": 117,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 117,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 15,
+          "frame": 125,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 125,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 17,
+          "frame": 128,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 16,
+          "frame": 128,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 19,
+          "frame": 136,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 18,
+          "frame": 136,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 21,
+          "frame": 139,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 20,
+          "frame": 139,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 23,
+          "frame": 147,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 22,
+          "frame": 147,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 26,
+          "frame": 159,
+          "fx": "sunrise",
+          "subject": "guard",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 25,
+          "frame": 159,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 24,
+          "frame": 159,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": true
+        }
+      ],
+      "reduced": false,
+      "muted": false,
+      "observations": {
+        "wave": 2,
+        "of": 2,
+        "held": true,
+        "lost": false,
+        "hp": 40
+      },
+      "outcome": "held",
+      "next": "显示结算和接着打"
+    },
+    {
+      "scene": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "runtime": "f15af2f6b4f75655dde27c050598028257c4330d6dc4357961ff699fdcf78806",
+      "edition": "lunar",
+      "device": "touch",
+      "events": [
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 15
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 20
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 21
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 21
+        },
+        {
+          "key": "jump",
+          "subject": "hero",
+          "target": null,
+          "frame": 27
+        },
+        {
+          "key": "land",
+          "subject": "hero",
+          "target": null,
+          "frame": 34
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 40
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 41
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 51
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 57
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 78
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "spar",
+          "frame": 78
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 15,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 20,
+          "fx": "skid",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 3,
+          "frame": 21,
+          "fx": "skid",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 21,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 27,
+          "fx": "lift",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 34,
+          "fx": "pulse",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 40,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 7,
+          "frame": 41,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 1
+        },
+        {
+          "seq": 8,
+          "frame": 51,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 9,
+          "frame": 57,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 11,
+          "frame": 78,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "spar",
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 78,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        }
+      ],
+      "reduced": true,
+      "muted": true,
+      "observations": {
+        "before": 9,
+        "after": 7,
+        "moved": 2.284713750457642,
+        "missed": true
+      },
+      "next": "收招后走开"
+    },
+    {
+      "scene": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "runtime": "f15af2f6b4f75655dde27c050598028257c4330d6dc4357961ff699fdcf78806",
+      "edition": "lunar",
+      "device": "desktop",
+      "events": [
+        {
+          "key": "discover",
+          "subject": "bank",
+          "target": null,
+          "frame": 1
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 13
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 17
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 21
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 23
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 23
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 27
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 27
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 27
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 27
+        },
+        {
+          "key": "escape",
+          "subject": "bank",
+          "target": null,
+          "frame": 70
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 72
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 72
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 76
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 76
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 76
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 76
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 80
+        },
+        {
+          "key": "join",
+          "subject": "bank",
+          "target": null,
+          "frame": 81
+        },
+        {
+          "key": "wait",
+          "subject": "bank",
+          "target": null,
+          "frame": 89
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 92
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 93
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 96
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 99
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 103
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 105
+        },
+        {
+          "key": "recall",
+          "subject": "bank",
+          "target": null,
+          "frame": 114
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 1,
+          "fx": "glint",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 13,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 17,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 3,
+          "frame": 21,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 23,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 23,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 4
+        },
+        {
+          "seq": 9,
+          "frame": 27,
+          "fx": "stars",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 27,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 7,
+          "frame": 27,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 6,
+          "frame": 27,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 70,
+          "fx": "scatter",
+          "subject": "bank",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 12,
+          "frame": 72,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 11,
+          "frame": 72,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 16,
+          "frame": 76,
+          "fx": "stars",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 15,
+          "frame": 76,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 76,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 13,
+          "frame": 76,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 17,
+          "frame": 80,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 18,
+          "frame": 81,
+          "fx": "blossom",
+          "subject": "bank",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 19,
+          "frame": 89,
+          "fx": "anchor",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 20,
+          "frame": 92,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 21,
+          "frame": 93,
+          "fx": "skid",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 22,
+          "frame": 96,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 23,
+          "frame": 99,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 24,
+          "frame": 103,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 25,
+          "frame": 105,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 26,
+          "frame": 114,
+          "fx": "ripple",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        }
+      ],
+      "reduced": false,
+      "muted": false,
+      "observations": {
+        "point": [
+          335.99999999999994,
+          331.20000000000005
+        ],
+        "viewport": {
+          "width": 1120,
+          "height": 720
+        },
+        "menu": [
+          661.40625,
+          167.3515625
+        ],
+        "left": [
+          -0.06881600848612379,
+          -0.5127312957456525,
+          -2.485355268659532
+        ],
+        "stayed": [
+          -0.06881600848612379,
+          -0.5127312957456525,
+          -2.485355268659532
+        ],
+        "apart": 8.648431252633383,
+        "recalled": 1.0999999999441208,
+        "gallery": {
+          "front": {
+            "count": 6136,
+            "sum": 7775904
+          },
+          "side": {
+            "count": 5577,
+            "sum": 6652534
+          },
+          "paid": 25,
+          "changes": [
+            {
+              "id": "coast",
+              "image": {
+                "count": 6011,
+                "sum": 6908745
+              }
+            },
+            {
+              "id": "lunar",
+              "image": {
+                "count": 6138,
+                "sum": 7775962
+              }
+            }
+          ],
+          "before": 1,
+          "after": 2
+        }
+      },
+      "next": "等候后离开，召回伙伴向玩家移动"
+    },
+    {
+      "scene": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "runtime": "f15af2f6b4f75655dde27c050598028257c4330d6dc4357961ff699fdcf78806",
+      "edition": "lunar",
+      "device": "touch",
+      "events": [
+        {
+          "key": "build",
+          "subject": "yard-ne-crossbow",
+          "target": null,
+          "frame": 23
+        },
+        {
+          "key": "build",
+          "subject": "yard-nw-crossbow",
+          "target": null,
+          "frame": 32
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 53
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 53
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 74
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 74
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 74
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 74
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 86
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 86
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 151
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 151
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 171
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 171
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 186
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 186
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 192
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 192
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 206
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 206
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 210
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 210
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 224
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 224
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 240
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 240
+        },
+        {
+          "key": "hold",
+          "subject": "guard",
+          "target": null,
+          "frame": 240
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 23,
+          "fx": "raise",
+          "subject": "yard-ne-crossbow",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 32,
+          "fx": "raise",
+          "subject": "yard-nw-crossbow",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 3,
+          "frame": 53,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 53,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 7,
+          "frame": 74,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 74,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 74,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 74,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 9,
+          "frame": 86,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 86,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 11,
+          "frame": 151,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 151,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 13,
+          "frame": 171,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 171,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 15,
+          "frame": 186,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 186,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 17,
+          "frame": 192,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 16,
+          "frame": 192,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 19,
+          "frame": 206,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 18,
+          "frame": 206,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 21,
+          "frame": 210,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 20,
+          "frame": 210,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 23,
+          "frame": 224,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 22,
+          "frame": 224,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 26,
+          "frame": 240,
+          "fx": "sunrise",
+          "subject": "guard",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 25,
+          "frame": 240,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 24,
+          "frame": 240,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        }
+      ],
+      "reduced": true,
+      "muted": true,
+      "observations": {
+        "wave": 2,
+        "of": 2,
+        "held": true,
+        "lost": false,
+        "hp": 40
+      },
+      "outcome": "held",
+      "next": "显示结算和接着打"
+    }
+  ]
+}

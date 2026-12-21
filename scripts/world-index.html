@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<meta name="theme-color" content="#122f38">
+<title>山谷三重奏 · 玩法工坊</title>
+<style>
+:root{color-scheme:dark;--gold:#ffe6ac;--dark:#102e37;--ink:#f8f7ed;--line:#dfdcac44;--dim:#bed8d4}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;font:14px/1.4 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--dark);color:var(--ink)}
+body.lunar{--dark:#191936;--gold:#f8dfad;--dim:#cdcbea;--line:#c9d3ff49}
+body.coast{--dark:#083c4a;--gold:#ffebb9;--dim:#b2e9e8;--line:#c4eeee55}
+header,nav,footer,.settings,.wordmark,section,.actions{display:flex;align-items:center;gap:10px}
+header,footer,section{justify-content:space-between}
+header,footer{padding:10px max(16px,2.4vw)}
+header{background:linear-gradient(140deg,#a3fff50e,transparent 60%);border-bottom:1px solid var(--line)}
+h1,h2{font-family:"Songti SC",serif;font-weight:700;letter-spacing:.09em;font-size:20px;margin:0;white-space:nowrap}
+h1 i{font:normal 11px system-ui;color:var(--dim);letter-spacing:.3em;display:block}
+.wordmark svg{width:38px;height:42px;color:var(--gold)}
+button,select,a{font:inherit;color:inherit;border:1px solid var(--line);background:transparent;text-decoration:none;border-radius:30px;cursor:pointer;padding:9px 14px;white-space:nowrap}
+select{padding-right:5px;background:var(--dark)}
+button:hover,select:hover,a:hover{border-color:var(--gold)}
+nav{gap:0;border-radius:28px;background:#040e203b;border:1px solid var(--line);padding:4px}
+nav button{display:flex;align-items:center;justify-content:center;gap:7px;border:none;color:var(--ink);padding:10px clamp(9px,1.4vw,27px)}
+nav button:hover{background:#dceff622}nav svg{width:20px;height:20px}
+nav [aria-pressed=true]{background:var(--gold);color:#162942;font-weight:750}
+.settings{gap:6px}
+#compare{color:var(--gold);font-weight:700}
+main{position:relative;flex:1;min-height:0;background:radial-gradient(ellipse,#35606d,transparent)}
+iframe{width:100%;height:100%;border:0;display:block}
+#loading{position:absolute;top:15%;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:32px;background:#0c2138de;pointer-events:none;max-width:92%;text-align:center}
+#loading:empty{display:none}
+footer{color:var(--dim);font-size:13px;padding-bottom:max(9px,env(safe-area-inset-bottom));gap:8px}
+footer strong{color:var(--gold);font-weight:600}output{white-space:nowrap;font-variant-numeric:tabular-nums}
+dialog{width:min(1160px,97vw);padding:18px;border:1px solid var(--line);border-radius:20px;background:var(--dark);color:var(--ink);max-height:95dvh;overscroll-behavior:contain}
+dialog::backdrop{background:#071529b8}
+#grid{margin:14px auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#grid button{border-radius:12px;padding:0;overflow:hidden;text-align:left;white-space:normal;background:#d2f5ff0b}
+img{display:block;width:100%;aspect-ratio:1.75;object-fit:cover}
+#grid button div{display:flex;gap:6px;padding:8px 10px;flex-wrap:wrap;align-items:center}
+#grid b{font-size:15px;color:var(--gold);margin-right:auto}
+#grid span,dialog p{font-size:13px;color:var(--dim)}
+dialog p{margin:8px 0 0}
+#grid .current{border-color:var(--gold)}
+#grid button:focus-visible{outline:2px solid var(--gold)}
+#close{font-size:18px;line-height:1}
+dialog section{position:sticky;top:-18px;z-index:1;background:var(--dark);padding-block:6px}
+#moments{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+#moments a{color:var(--gold);padding:8px 14px;border:1px solid var(--line);border-radius:22px;text-decoration:none}
+#moments a:focus-visible,#moments a:hover{border-color:var(--gold)}
+@media(max-width:1100px){h1{font-size:17px}h1 i,.wordmark svg{display:none}header{padding:8px 12px}.settings select,.settings button{font-size:13px;padding:8px}nav button{padding:9px}.details{display:none}}
+@media(max-width:850px){.wordmark{display:none}#grid{grid-template-columns:1fr}body{font-size:13px}output{font-size:12px}header,footer{padding:7px 10px}.settings{gap:4px}nav svg{width:17px;height:17px}nav button{gap:5px}dialog{padding:12px}h2{font-size:17px}}
+@media(max-width:700px) and (orientation:portrait){header{display:grid;grid-template-columns:auto 1fr;gap:6px;padding:7px 9px}.wordmark{display:flex}nav{grid-column:1/-1;grid-row:2;justify-content:stretch;padding:3px}nav button{flex:1;padding:8px 3px}.settings{justify-self:end}.settings select,.settings button{font-size:12px;padding:6px 5px}h1{font-size:15px}#hint{font-size:11px}footer{display:block;padding-bottom:max(8px,env(safe-area-inset-bottom));text-align:center}output{font-size:11px;color:var(--gold)}}
+@media(max-height:500px){header{padding:4px 7px}.wordmark,footer,nav svg{display:none}nav button,.settings select,.settings button{font-size:12px;padding:6px 8px}nav{padding:2px}}
+@media(max-width:370px){.wordmark{display:none}.settings{grid-column:1/-1;justify-self:center}}
+</style>
+<header>
+<div class="wordmark"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M24 3 44 15v19L24 45 4 34V15Z"/><path d="M4 29 16 15 29 32l8-9 7 8M10 37l14-14 13 15"/><circle cx="31" cy="15" r="4" fill="currentColor"/></svg><h1><i>玩法工坊</i>山谷三重奏</h1></div>
+<nav aria-label="原地切换整套表现"></nav>
+<div class="settings">
+<select id="scene" aria-label="场景"><option value="motion">林间试刀</option><option value="companion">湖畔捉宠</option><option value="defense">雪夜守炉</option></select>
+<select id="quality" aria-label="画质"><option value="normal">标准档</option><option value="low">省电档</option></select>
+<button id="compare">三版对照</button></div></header>
+<main><iframe title="山谷试玩" allow="fullscreen; gamepad"></iframe><div id="loading" role="status">正在进入山谷…</div></main>
+<footer><span id="hint"></span><output aria-live="off"></output></footer>
+<dialog><section><h2>同一机位 · 三套表现</h2><div class="actions"><select id="place" aria-label="对照场景"></select><button id="close" aria-label="关闭对照">×</button></div></section>
+<div id="grid"></div>
+<p>点图进入对应的实玩版本。同一关内换装保留进度，换关或切画质会重载。对照图使用标准画质，数据取同一场景和当前画质的实测。</p>
+<p id="method"></p>
+<p id="moments">看操作截图<a target="_blank" rel="noopener"></a><a target="_blank" rel="noopener"></a></p>
+</dialog>
+<script type="module">
+import { STYLES } from './play/presentation.js';
+const $=s=>document.querySelector(s);
+const frame=$('iframe'),load=$('#loading'),scene=$('#scene'),quality=$('#quality'),dialog=$('dialog'),place=$('#place');
+const opts=new URLSearchParams(location.search);
+const art=['valley','coast','lunar'];
+const icons=['M2 20 10 5l4 8 3-6 5 13zM6 13l4 2 2-2','M12 3v14M4 17h16l-3 4H7zM5 14l5-9v9zm10-9 5 9h-5z','M12 3A9 9 0 1021 13 8 8 0 0112 3zM18 3v6m-3-3h6'];
+const copy=['原版旅行者 · 赤枫瓦舍 · 金色剑锋','草帽水手 · 海湾风车 · 拨弦与浪花','月牙巫帽 · 星盘灯塔 · 玻璃轻响'];
+const hints={motion:'横移时朝镜头出刀，走近焰尾兽再砍一次',companion:'先击晕再捉，打开伙伴图鉴试试近看和留守',defense:'点金圈建弩台，开战后看弹道和炉火'};
+let selected=art.includes(opts.get('art'))?opts.get('art'):'lunar';
+scene.value=[...scene.options].some(o=>o.value===opts.get('level'))?opts.get('level'):'motion';
+quality.value=opts.get('detail')==='low'?'low':'normal';
+place.innerHTML=scene.innerHTML;
+let game,times=[],latest,report,loadingPage;
+const gameNow=()=>frame.contentWindow.__act;
+function show(){
+  document.body.className=selected;
+  for(const b of $('nav').children)b.setAttribute('aria-pressed',String(b.dataset.choice===selected));
+  $('#hint').innerHTML='<strong>'+hints[scene.value]+'</strong><span class="details">　·　按 Esc 松开鼠标换装，原地保留进度</span>';
+  const p=new URLSearchParams({level:scene.value,art:selected,detail:quality.value});
+  history.replaceState(null,'','?'+p);
+  return p;
+}
+function enter(){
+  game=null;times=[];latest=null;
+  $('output').textContent='';
+  load.textContent='正在进入山谷…';
+  const p=show();
+  p.set('trial','1');p.set('session','editions-'+scene.value);
+  loadingPage=true;
+  frame.src='play/?'+p;
+}
+function switchTo(id){
+  selected=id;show();times=[];latest=null;
+  if(game)frame.contentDocument.querySelector('[data-look="'+id+'"]').click();
+}
+for (let i=0;i<art.length;i++){
+  const id=art[i],b=document.createElement('button');
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+icons[i]+'"/></svg>';
+  b.append(STYLES[id].name);b.title=copy[i];b.dataset.choice=id;
+  b.onclick=()=>{switchTo(id);frame.contentWindow.focus()};
+  $('nav').append(b);
+}
+function watch(a){
+  const {view}=a,scene=view.scene,previous=scene.onAfterRender;
+  scene.onAfterRender=function(renderer,...args){
+    previous.call(this,renderer,...args);
+    if(game!==a||document.hidden)return;
+    const now=window.performance.now();
+    if(now-times.at(-1)>900)times=[];
+    times.push(now);while(now-times[0]>2000)times.shift();
+    const {calls,triangles}=renderer.info.render;
+    latest={calls,triangles};
+  };
+}
+frame.addEventListener('load',()=>{
+  game=null;loadingPage=false;
+});
+scene.onchange=quality.onchange=enter;
+enter();
+setInterval(()=>{
+  if(loadingPage)return;
+  const a=gameNow(),view=a?.view;
+  if(!a?.ready||!frame.contentDocument.querySelector('[data-look=valley]'))return;
+  if(a!==game){game=a;watch(a);if(view.presentation.id!==selected)switchTo(selected)}
+  const active=view.presentation;
+  if(art.includes(active.id)&&active.id!==selected){selected=active.id;times=[];show()}
+  for(const b of $('nav').children){
+    const pressed=String(b.dataset.choice===active.id);
+    if(b.getAttribute('aria-pressed')!==pressed)b.setAttribute('aria-pressed',pressed);
+  }
+  load.textContent=active.pack==='loading'?'正在换装，可继续移动':active.pack==='fallback'?'素材未载入，已用轻量造型':!active.pack?'当前为白模，选择上方任一版本恢复':'';
+  const span=times.at(-1)-times[0],fresh=performance.now()-times.at(-1)<900;
+  $('output').textContent=active.pack==='ready'&&latest&&fresh&&span>600?'本机 '+Math.round((times.length-1)*1000/span)+' 帧/秒　'+latest.calls+' 次绘制　'+latest.triangles.toLocaleString('zh-CN')+' 面':'';
+},260);
+function grid(){
+  const grid=$('#grid');grid.replaceChildren();
+  const low=quality.value==='low';
+  const moment={motion:'出刀',companion:'图鉴',defense:'建塔'}[place.value];
+  const links=$('#moments').querySelectorAll('a');
+  for(const [i,id] of ['coast','lunar'].entries()){
+    const desktop=(id==='coast')!==(place.value==='companion');
+    links[i].href='shots/'+place.value+'-'+id+'-action.jpg';
+    links[i].textContent=STYLES[id].name+' · '+(desktop?'键鼠':'模拟触屏')+moment;
+  }
+  for(let i=0;i<art.length;i++){
+    const id=art[i],b=document.createElement('button'),img=document.createElement('img');
+    img.alt=STYLES[id].name;img.src='shots/'+place.value+'-'+id+'.jpg';b.append(img);
+    const record=report?.runs.find(r=>r.level===place.value&&r.low===low&&r.id===id);
+    const note=document.createElement('div'),name=document.createElement('b'),extra=document.createElement('span');
+    name.textContent=img.alt;extra.textContent=record?(record.kit/1000).toFixed(0)+' KB · '+record.calls+' 次绘制':'';
+    note.append(name,extra);b.append(note);
+    const caption=document.createElement('div');caption.textContent=copy[i];b.append(caption);
+    b.classList.toggle('current',scene.value===place.value&&selected===id);
+    b.onclick=()=>{dialog.close();if(scene.value===place.value)switchTo(id);else{scene.value=place.value;selected=id;enter()}};
+    grid.append(b);
+  }
+  $('#method').textContent=report?'模型包按各版本首次加载计算。绘制次数为云端实测中位数。对照时游戏仍在继续。':'';
+}
+place.onchange=grid;
+$('#compare').onclick=async()=>{place.value=scene.value;grid();dialog.showModal();
+  if(!report)report=await fetch('shots/samples.json').then(r=>r.ok?r.json():null).catch(()=>null);
+  grid();
+};
+$('#close').onclick=()=>dialog.close();
+</script>
+</html>

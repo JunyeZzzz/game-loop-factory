@@ -41,6 +41,22 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, styl
   const ringMat = flat(COLORS.ring); const hotMat = flat(COLORS.hot); const ropeMat = flat(COLORS.rope); const noMat = flat(COLORS.no);
   const Y = new THREE.Vector3(0, 1, 0);
 
+  // Additional ornament follows the actual placement. No synthetic combat or build states.
+  const finish = new THREE.MeshLambertMaterial({ vertexColors: true });
+  function mount(g, part) {
+    const slot = g.userData;
+    if (slot.trimPart === part) return;
+    if (slot.ornament) slot.ornament.visible = !!part;
+    if (part) {
+      slot.ornament ??= new THREE.Mesh(part.geometry, finish);
+      slot.ornament.geometry = part.geometry;
+      slot.ornament.matrixAutoUpdate = false;
+      slot.ornament.matrix.copy(part.matrixWorld);
+      if (!slot.ornament.parent) g.add(slot.ornament);
+    }
+    slot.trimPart = part;
+  }
+
   function make(s) {
     const g = new THREE.Group(); scene.add(g);
     if (s.type === 'ring') {
@@ -234,8 +250,10 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, styl
           }
           const pack = kit();
           const dressed = !!(pack?.trunk && pack?.lid);
-          if (dressed && !g.userData.carved) {
-            const brass = new THREE.MeshLambertMaterial({ vertexColors: true });
+          if (dressed && g.userData.skin !== pack) {
+            g.userData.skin = pack;
+            for (const piece of g.userData.carved || []) piece.removeFromParent();
+            const brass = finish;
             g.userData.carved = [pack.trunk, pack.lid].map((part, i) => {
               const m = new THREE.Mesh(part.geometry, brass);
               m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true;
@@ -258,10 +276,16 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, styl
           g.position.set(...s.at);
           g.userData.fuse.visible = Math.sin(clock * 20) > -0.3;
         } else if (s.type === 'post') {
+          mount(g, kit()?.pad);
           g.position.set(...s.at); const k = 1 + 0.06 * Math.sin(clock * 3); g.userData.ring.scale.set(k, k, k);
         } else if (s.type === 'parts') {
           const u = g.userData; g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           const opacity = eye && !fromAbove ? structureOpacity(g, feet, eye) : 1;
+          const pack = kit();
+          if (m.id === 'line') {
+            const base = s.id === 'guard' && u.thing.flames.length ? pack?.brazier : u.thing.aims.length ? pack?.bastion : null;
+            mount(g, opacity < 1 ? null : base);
+          }
           if (opacity !== (u.opacity ?? 1)) {
             u.opacity = opacity;
             u.thing.root.visible = opacity > 0;

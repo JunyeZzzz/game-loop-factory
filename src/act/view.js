@@ -270,7 +270,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   };
   feedLamps(level.spawn);
   const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 900);
-  scene.add(new THREE.HemisphereLight(night ? '#6d7fae' : '#ffffff', night ? '#1c2231' : '#8a939c', night ? (level.lit ? 1.6 : 0.7) : 2.2));
+  const ambient = new THREE.HemisphereLight(night ? '#6d7fae' : '#ffffff', night ? '#1c2231' : '#8a939c', night ? (level.lit ? 1.6 : 0.7) : 2.2);
+  scene.add(ambient);
+  const ambientHome = ambient.color.clone();
   const sun = new THREE.DirectionalLight(night ? '#9fb6ff' : '#ffffff', night ? 0.35 : 1.4); sun.position.set(0.45, 0.8, 0.35); scene.add(sun);
   const originalSun = sun.intensity;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -301,7 +303,15 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: '#ffffff', size: 0.12, transparent: true, opacity: 0.85, depthWrite: false }));
     pts.frustumCulled = false; scene.add(pts);
-    flakes = { pts, pos, N };
+    const soft = pts.material.clone();
+    soft.size = .091;
+    soft.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        diffuseColor.a *= 1.-smoothstep(.05,.48,distance(gl_PointCoord,vec2(.5)));
+        #include <opaque_fragment>
+      `);
+    };
+    flakes = { pts, pos, N, soft, original: pts.material };
   }
 
   const mats = new Map();
@@ -501,7 +511,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (s && !seasons.has(key)) {
         const entry = landscape(level, s, presentation?.pieces, kit);
         if (kit) {
-          valley(entry, kit, level, presentation?.pieces, grounds, sun, low);
+          valley(entry, kit, level, presentation?.pieces, grounds, sun, low, s.edition);
           if (entry.flowerBeds?.length) entry.field = flowerField(entry, low, path => loadModel(published(path)));
           entry.hiddenRoofs = new Set([...entry.replacements].filter(o => o.fn === 'roof').map(o => o.id));
           for (const slot of Object.keys(SLOTS)) {
@@ -526,7 +536,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (land !== prior && land?.field) land.field.select(flowers);
       renderer.shadowMap.enabled = sun.castShadow = !!land?.shadows;
       if (!sun.castShadow) { sun.position.set(0.45, 0.8, 0.35); sun.target.position.set(0, 0, 0); }
-      sun.intensity = land?.grounds ? 2.7 : originalSun;
+      const lunar = !night && !storm && s?.edition === 'lunar';
+      ambient.color.copy(ambientHome);
+      if (lunar) ambient.color.set('#bbb5fa');
+      sun.intensity = land?.grounds ? (lunar ? 1.87 : 2.7) : originalSun;
       if (land) {
         scene.add(land.root);
         for (const solid of land.replacements) bound.get(solid).visible = false;
@@ -547,13 +560,14 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       SKY.tint.value.copy(original.tint); SKY.fogColor.value.copy(baseFog); sun.color.copy(original.sun);
       SKY.fogNear.value = original.near; SKY.fogFar.value = original.far; scene.fog = null;
       if (s && !night && !storm) {
-        const winter = kit && level.theme?.weather === 'snow';
+        const winter = kit && !s.edition && level.theme?.weather === 'snow';
         const light = winter ? '#ffe6ce' : s.light, horizon = winter ? '#97aacb' : s.horizon;
         SKY.tint.value.set(light); sun.color.set(light);
         SKY.fogColor.value.set(horizon);
         SKY.fogNear.value = 12; SKY.fogFar.value = 67;
         scene.fog = new THREE.Fog(horizon, 14, 67);
       }
+      if (flakes) flakes.pts.material = s?.edition ? flakes.soft : flakes.original;
       const equipped = outfit(kit);
       fitGear(equipped);
       dressHero(equipped ? null : s);
@@ -774,6 +788,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       performanceCues?.draw(dt, camera, hero.rig, roaming, arrival, fromAbove);
       camera.updateMatrixWorld();
       land?.frame(camera, dt);
+      land?.spin?.(performanceCues?.reduced ? 0 : dt);
       land?.feet?.value.copy(blob.position);
       land?.field?.frame(camera);
       if (sun.castShadow) {

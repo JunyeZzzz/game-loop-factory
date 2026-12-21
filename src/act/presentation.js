@@ -7,6 +7,18 @@ export const STYLES = {
     trees: ['#144742', '#13785e', '#43a257', '#8bcd49'], flowers: ['#fff4cb', '#ffc02a', '#ff6950'],
     coat: '#fdaa27', scarf: '#ef3721', hat: '#047970', pet: '#0384ba', accent: '#ffc039', pitch: 1.08,
   },
+  coast: {
+    name: '晴风海湾', edition: 'coast', pack: 'assets/coast.glb', sky: '#53c9ff', horizon: '#b3eced', light: '#fff1ce',
+    water: '#01a8bd', shore: '#7dffef', grass: '#95cf6c', path: '#ffe1a5', stone: '#667997',
+    trees: ['#085258', '#078570', '#66c354', '#a6e569'], flowers: ['#fffbee', '#ffd554', '#ff8562'],
+    coat: '#f9f3cf', scarf: '#ec4536', hat: '#ebb740', pet: '#0ec1c9', accent: '#ff8f38', pitch: 1.18,
+  },
+  lunar: {
+    name: '月萤秘境', edition: 'lunar', pack: 'assets/lunar.glb', sky: '#15234c', horizon: '#706cab', light: '#b4c4ff',
+    water: '#3042ab', shore: '#73fff3', grass: '#32979b', path: '#97729a', stone: '#554f88',
+    trees: ['#141639', '#344680', '#6777b2', '#e8aee8'], flowers: ['#ffb4d1', '#ace1fa', '#d997e6'],
+    coat: '#734fbc', scarf: '#29dbc1', hat: '#43316c', pet: '#b288f1', accent: '#79fff0', pitch: .84,
+  },
   meadow: {
     name: '湖岸清晨', sky: '#61b9e7', horizon: '#ffe9bd', light: '#fff1d3',
     water: '#259798', shore: '#9ce4cd', grass: '#9bc76a', path: '#edc389', stone: '#728f8b',

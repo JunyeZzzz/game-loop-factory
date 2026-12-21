@@ -40,12 +40,15 @@ export function approachMarks(scene, level, reduced) {
 
 const TAU = 2 * Math.PI, { sin, cos } = Math;
 const hue = hex => new THREE.Color(hex).toArray();
-const gold = hue('#ffbe42'), pearl = hue('#fffbd7'), sky = hue('#52f5ed'), ember = hue('#ff692b');
+const pearl = hue('#fffbd7'), ember = hue('#ff692b');
 const lilac = hue('#e4adff'), earth = hue('#eacc8f'), ice = hue('#a5e4ff');
 const life = { dust: 0.32, skid: 0.34, lift: 0.34, arc: 0.24, sparks: 0.32, tracer: 0.22,
   flare: 0.36, blossom: 1.2, sunrise: 1.6, glint: 0.8, raise: 0.8, anchor: 0.7 };
 
-export function createEffects(scene, reduced) {
+export function createEffects(scene, reduced, style = () => null) {
+  const lagoon = hue('#00daff'), violet = hue('#ab71ff'), mint = hue('#54ffe2'), peach = hue('#ff9261');
+  let stroke, glimmer, sky, gold;
+  const plainSky = hue('#52f5ed'), plainGold = hue('#ffbe42');
   const geo = new THREE.BufferGeometry(), capacity = 24576;
   const pos = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3).setUsage(THREE.DynamicDrawUsage);
   const tint = new THREE.BufferAttribute(new Float32Array(capacity * 4), 4).setUsage(THREE.DynamicDrawUsage);
@@ -118,6 +121,10 @@ export function createEffects(scene, reduced) {
         const width = (reduced ? 0.11 : 0.28 + 0.32 * b.speed) * w;
         alpha = k * k * w * (0.22 + 0.62 * b.speed) * (reduced ? 0.54 : 1);
         band(edge(a, width * 0.85), a.tip, b.tip, edge(b, width), sky, 0);
+        if (stroke && !reduced) {
+          band(edge(a, width * .68),edge(a, width * .6),edge(b, width * .6),edge(b, width * .68),glimmer,.26);
+          if (i % 3 === 0) star(edge(a,width*.9),.039*k*w,glimmer);
+        }
         band(edge(a, width * 0.11), a.tip, b.tip, edge(b, width * 0.11), pearl, 0.4);
       }
       alpha = k * (reduced ? 0.35 : 0.84);
@@ -156,6 +163,12 @@ export function createEffects(scene, reduced) {
     },
     frame(camera, dt, trace, frame) {
       if (!active.length) { mesh.visible = false; return; }
+      const id = style();
+      const moon = id === 'lunar', coast = id === 'coast';
+      sky = moon ? violet : coast ? lagoon : plainSky;
+      gold = moon ? mint : coast ? peach : plainGold;
+      stroke = moon || coast;
+      glimmer = moon ? mint : plainGold;
       right.set(1, 0, 0).applyQuaternion(camera.quaternion);
       up.set(0, 1, 0).applyQuaternion(camera.quaternion);
       eye.set(0, 0, 1).applyQuaternion(camera.quaternion);
