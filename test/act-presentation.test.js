@@ -98,7 +98,14 @@ test('waiting must be visible, an actor with no order has no receipt, recoloring
   const cues = companions([actor], mods, scene, () => new THREE.Sprite(), (notes, pitch) => sounds.push({ notes, pitch }));
   const step = () => {
     actor.m.update({ speed: 0 }, 0.04);
+    const { lift, wings } = actor.m.rig;
+    const pose = () => [lift, ...wings.map(w => w.joint)].map(node => {
+      node.updateMatrix();
+      return node.matrix.toArray();
+    });
+    const base = pose();
     cues.frame(1, 0.04, camera, false);
+    assert.deepEqual(pose(), base, state);
     return cues.read()[0];
   };
   cues.set(STYLES.meadow);
@@ -115,6 +122,7 @@ test('waiting must be visible, an actor with no order has no receipt, recoloring
   assert.equal(step().label, '跟随');
   assert.equal(sounds.length, 2);
   assert.equal(sounds[1].pitch, STYLES.snow.pitch);
+  for (state of ['asleep', 'alert', 'dazed']) step();
   state = null;
   assert.equal(step().label, null);
   assert.ok(!scene.children.some(o => o.visible));

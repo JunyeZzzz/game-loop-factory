@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { digest } from './review-receipt.mjs';
 import { rehearsals } from './scene-study.mjs';
+import { whiteboxGaps } from './scene-review.mjs';
 
 const { chromium }=createRequire(import.meta.url)('playwright');
 const root=new URL(process.argv[2]), out=process.argv[3];
@@ -24,10 +25,12 @@ async function check(id) {
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error'&&!m.location().url.includes('favicon'))errors.push(m.text().slice(0,220));});
   const url=new URL('play/',root);
-  url.search=new URLSearchParams({level:'motion',art:'valley',trial:'1',session:'controls',trace:'cues',drawing:id});
+  const plain = id === 'plain';
+  url.search=new URLSearchParams({level:'motion',art:plain?'plain':'valley',trial:'1',session:'controls',trace:'cues',drawing:plain?'original':id});
   await page.goto(url.href);
-  await page.waitForFunction(id=>window.__act?.steps>10 && __act.view.drawing.active===id
-    && __act.view.presentation.pack==='ready' && !document.querySelector('#curtain.on'),id);
+  await page.waitForFunction(id=>window.__act?.steps>10 && !document.querySelector('#curtain.on') &&
+    (id==='plain' ? __act.view.presentation.id==='plain' && __act.view.drawing.state==='off' :
+      __act.view.drawing.active===id && __act.view.presentation.pack==='ready'),id);
   const wait=async n=>{
     const start=await page.evaluate(()=>__act.steps);
     await page.waitForFunction(n=>__act.steps>=n,start+n);
@@ -36,7 +39,7 @@ async function check(id) {
     const {cam,view,ch,cb}=__act;
     const {dir,from}=view.ray(innerWidth/2,innerHeight/2);
     const enemy=view.project(cb.foes.find(f=>f.id==='spar').ch.feet);
-    return {pitch:cam.pitch,renderPitch:Math.asin(-dir[1]),dist:cam.dist,from,dir,enemy,feet:ch.feet};
+    return {art:view.presentation.id,controller:[...cam.pos],pitch:cam.pitch,renderPitch:Math.asin(-dir[1]),dist:cam.dist,from,dir,enemy,feet:ch.feet};
   });
   const shot=name=>page.screenshot({path:path.join(out,id+'-'+name+'.jpg'),quality:90});
   const base=await observe();
@@ -55,7 +58,7 @@ async function check(id) {
   await wait(18);
   console.log(id,'pitch',base.renderPitch,tilt.renderPitch,'zoom',zoom.dist);
   const run={id,base,tilt,outward,zoom};
-  if(id!=='original'&&!reference){
+  if(!plain&&id!=='original'&&!reference){
     // Record visible geometry in the actual scene draw, before any postprocess.
     await page.evaluate(()=>{
       const {view,ch}=__act, previous=view.scene.onAfterRender;
@@ -95,5 +98,7 @@ async function check(id) {
 try {
   const ids=reference?['original','pixel']:['original','pixel','retro'];
   if(process.argv.includes('--suite'))ids.push('cel','ink');
+  if(!reference)await check('plain');
   for(const id of ids)await check(id);
+  if(!reference)assert.deepEqual(whiteboxGaps(controls, ids.slice(1)), []);
 }finally{await browser.close();}

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CUES, SCENES, shotResult } from '../src/act/cues.js';
-import { sceneGaps } from '../scripts/scene-review.mjs';
+import fs from 'node:fs';
+import { sceneGaps, startupGaps } from '../scripts/scene-review.mjs';
 import { readPlan } from '../scripts/plan.mjs';
 import { qualification } from '../scripts/plan-review.mjs';
 
@@ -116,4 +117,25 @@ test('the four-drawing handoff requires instrument, actor and collection evidenc
   const {proof,revision}=p.items.find(it=>it.id===p.factory.pixels).factory;
   Object.assign(row.factory,{proof,revision});
   assert.ok(qualification(p).blocked.has(row.id));
+});
+
+test('new style evidence needs an actual whitebox and measured input before and after packaging', () => {
+  const plan = readPlan(), row = plan.items.find(it => it.id === plan.factory.startup);
+  const report = JSON.parse(fs.readFileSync(new URL('../' + row.factory.proof, import.meta.url)));
+  assert.deepEqual(startupGaps(report), []);
+  for (const mutate of [
+    r => r.controls.runs.shift(),
+    r => r.controls.runs.find(run => run.id === 'plain').base.art = 'valley',
+    r => r.current.network.latency++,
+    r => delete r.current.runs.find(run => run.kind === 'cel').ms.moved,
+    r => r.current.runs.find(run => run.kind === 'gallery').ms.ready = 4000,
+    r => r.controls.runtime = r.baseline.runtime,
+  ]) {
+    const copy = structuredClone(report);
+    mutate(copy);
+    assert.ok(startupGaps(copy).length);
+  }
+  assert.ok(!qualification(plan).blocked.has(row.id));
+  Object.assign(row.factory, { proof: plan.items.find(it => it.id === plan.factory.suite).factory.proof });
+  assert.ok(qualification(plan).blocked.has(row.id));
 });

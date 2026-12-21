@@ -130,10 +130,12 @@ const staged = stageId ? await (async () => {
 const spec = staged ? staged.spec : withParts(campSpec && levelName !== root ? withGame(resolved, campSpec) : resolved);
 // the game a sentence changes: the camp and the dungeons behind its gates (as they are now)
 const campGame = campSpec && !handed ? await gameOf(root, (n) => fromGame(game, n), { camp: structuredClone(campSpec) }) : null;
-say('加载动作…');
-const lib = loadLibrary(await (await fetch(published('anim/ual.json'))).json());
-say('启动物理引擎…');
-await RAPIER.init();
+say('加载动作和物理引擎…');
+const [animationData] = await Promise.all([
+  fetch(published('anim/ual.json')).then(r => r.json()),
+  RAPIER.init(),
+]);
+const lib = loadLibrary(animationData);
 
 // the save (save.js, W2.11): what is kept between runs, one per game (a level by its name, one handed over in the link
 // by its name; a camp and the dungeons entered from it share the camp's: trip.js). Read before the level is built:

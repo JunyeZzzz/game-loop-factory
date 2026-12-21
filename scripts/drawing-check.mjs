@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { ART_SETS } from '../src/act/art-set.js';
-import { pixelGaps, suiteGaps } from './scene-review.mjs';
+import { pixelGaps, suiteGaps, whiteboxGaps } from './scene-review.mjs';
 import { rehearsals } from './scene-study.mjs';
 import { digest } from './review-receipt.mjs';
 
@@ -26,6 +26,7 @@ if (!collect) execFileSync(process.execPath, [
   fileURLToPath(new URL('drawing-controls.mjs',import.meta.url)), root.href, path.join(temp,'controls'), ...(suite?['--suite']:[])
 ], {stdio:'inherit'});
 report.controls = await read(path.join(temp,'controls','controls.json'));
+assert.deepEqual(whiteboxGaps(report.controls, styles), []);
 for (const id of styles) {
   for (const pose of ['swing','guard','roll']) {
     const file=id+'-'+pose+'.jpg';

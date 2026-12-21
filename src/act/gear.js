@@ -63,10 +63,10 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
     /** What each slot shows now: { slot: look id } (for the tests and the page check). */
     shown: () => Object.fromEntries(Object.entries(on).map(([k, v]) => [k, v.show])),
     /** Puts on what is worn ({ weapon, body?, charm? }: looks from looks.js wornLooks); what did not change stays. */
-    wear(worn,drawing) {
+    wear(worn, drawing, fit) {
       for (const slot of new Set([...Object.keys(on), ...Object.keys(worn)])) {
         const L = worn[slot]; const key = L ? `${drawing || ''}:${L.id}:${L.grip2 || 0}:${L.sheath || ''}:${L.socket}:${JSON.stringify(L.parts)}` : null;
-        if (on[slot]?.key === key) continue;
+        if (on[slot]?.key === key && on[slot].fit === fit) continue;
         const sameEdge = slot === 'weapon' && L && on[slot]?.parts===JSON.stringify(L.parts) ? rig.edge : null;
         clear(slot);
         if (slot === 'weapon') { rig.grip2 = 0; rig.edge = null; }
@@ -74,10 +74,18 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
         if (slot === 'weapon') {
           // in the hand and, sheathed, on the back (or the hip): figure.js shows the one or the other
           rig.edge = sameEdge || bladeEnds(L.parts);
-          const a = build(L,drawing); hand.add(a); const b = build(L,drawing); (L.sheath === 'hip' ? hip : back).add(b);
-          on[slot] = { key, show: `${L.id}:${L.parts[0].color}`, parts: JSON.stringify(L.parts), groups: [a, b] };
+          const a = build(L, drawing), b = build(L, drawing);
+          hand.add(a);
+          if (L.sheath === 'hip') hip.add(b);
+          else { fit?.(b, 'back'); back.add(b); }
+          on[slot] = { key, fit, show: `${L.id}:${L.parts[0].color}`, parts: JSON.stringify(L.parts), groups: [a, b] };
           rig.grip2 = L.grip2 || 0; // two hands on it: figure.js reaches the left hand there
-        } else { const g = build(L,drawing); at[L.socket].add(g); on[slot] = { key, show: `${L.id}:${L.parts[0].color}`, groups: [g] }; }
+        } else {
+          const g = build(L, drawing);
+          fit?.(g, L.socket);
+          at[L.socket].add(g);
+          on[slot] = { key, fit, show: `${L.id}:${L.parts[0].color}`, groups: [g] };
+        }
       }
     },
   };

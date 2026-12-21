@@ -107,7 +107,7 @@ export function qualification(plan) {
   if (plan.route && (!plan.routeEnd || list(order?.product).at(-1) !== plan.routeEnd
     || list(order?.product).length < 2)) errors.push('完整创作未接入工厂验收');
   const items = new Map(plan.items.map((it) => [it.id, it]));
-  for (const key of ['scenes', 'craft', 'editions', 'drawings', 'pixels', 'suite']) {
+  for (const key of ['scenes', 'craft', 'editions', 'drawings', 'pixels', 'suite', 'startup']) {
     if (!plan.factory?.[key]) continue;
     const rehearsal = items.get(plan.factory[key]);
     if (!rehearsal) { errors.push('连续操作未接入工作项'); continue; }
@@ -119,7 +119,7 @@ export function qualification(plan) {
     const file = rehearsal.factory?.proof;
     const report = key === 'editions' ? editionReport : sceneReport;
     const gaps = localProof(file) && file.endsWith('.json') ?
-      report(path.join(root, file), rehearsal.factory?.revision || null, { craft: key === 'craft', drawings: key === 'drawings', pixels: key === 'pixels', suite: key === 'suite' }) : ['缺连续操作记录'];
+      report(path.join(root, file), rehearsal.factory?.revision || null, { craft: key === 'craft', drawings: key === 'drawings', pixels: key === 'pixels', suite: key === 'suite', startup: key === 'startup' }) : ['缺连续操作记录'];
     for (const gap of gaps) errors.push(rehearsal.id + '：' + gap);
     if (gaps.length) blocked.add(rehearsal.id);
   }
@@ -240,5 +240,8 @@ export function reviewSummary(plan) {
   const suite = plan.items.find(it => it.id === plan.factory?.suite);
   if (suite) rows.push(suite.id + ' 四种画风配套 · ' +
     (suite.status === 'done' && !result.blocked.has(suite.id) ? '装备、角色、图鉴和事件反馈有记录' : '待验') + ' / 真机与本人观感另验');
+  const startup = plan.items.find(it => it.id === plan.factory?.startup);
+  if (startup) rows.push(startup.id + ' 白模基准与冷启动 · ' +
+    (startup.status === 'done' && !result.blocked.has(startup.id) ? '同输入机位、首次移动和换装有记录' : '待验') + ' / 真机速度另验');
   return rows.join('\n');
 }

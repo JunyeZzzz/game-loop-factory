@@ -345,16 +345,3 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
   });
   entry.feet = feet;
 }
-
-// Only the rendered free camera moves. Check clearance from the lens and back to the hero.
-// No changes to aim rays, lock-on, fog-of-war, first person, fixed views or movement axes.
-export function shoulder(camera, feet, phys, collider) {
-  const offset = new T.Vector3(-Math.min(1.1, camera.aspect * 0.9), 0.51, 0).applyQuaternion(camera.quaternion);
-  const at = camera.position, f = new T.Vector3(...feet); f.y += 1.4;
-  const space = Math.min(1, Math.max(0, (at.distanceTo(f) - 2.15) * 0.4));
-  const step = Math.min(space * offset.length(), phys.sweepBall(at.toArray(), offset.clone().normalize().toArray(), offset.length(), 0.22, collider) - 0.06);
-  if (step <= 0) return;
-  offset.normalize().multiplyScalar(step);
-  const line = at.clone().add(offset).sub(f), length = line.length();
-  if (phys.sweepBall(f.toArray(), line.normalize().toArray(), length, 0.18, collider) >= length) at.add(offset);
-}

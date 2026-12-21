@@ -122,10 +122,11 @@ export function craftGaps(record) {
   return gaps;
 }
 
-export function sceneReport(file, revision, { craft = false, drawings = false, pixels = false, suite = false } = {}) {
+export function sceneReport(file, revision, { craft = false, drawings = false, pixels = false, suite = false, startup = false } = {}) {
   let record;
   try { record = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return ['缺少连续操作记录']; }
   if (revision !== undefined && digest(record) !== revision) return ['记录与计划中的实测版本不符'];
+  if (startup) return startupGaps(record);
   if (suite) return suiteGaps(record);
   if (pixels) return pixelGaps(record);
   if (drawings) return drawingGaps(record);
@@ -206,6 +207,59 @@ export function drawingGaps(record) {
     if (item?.id!=='pixel'||item.active!==(theme==='plain'?'original':'pixel')||
         list(item.feet).length!==3||item.feet.some((v,i)=>v!==base?.at?.[i])) {
       gaps.push(theme+' 未保留画法或位置');
+    }
+  }
+  return gaps;
+}
+
+// New captures must start without any art. SU.46/47's archived reports retain
+// their original scope. Both the live run and --collect check this before export.
+export function whiteboxGaps(controls, styles) {
+  const runs = list(controls?.runs), gaps = [];
+  const plain = runs.find(run => run?.id === 'plain');
+  if (!plain) return ['缺白模镜头对照'];
+  const matches = (a, b, n) => list(a).length === n && list(b).length === n &&
+    a.every((x, i) => Number.isFinite(x) && Number.isFinite(b[i]) && Math.abs(x - b[i]) < .03);
+  for (const id of ['plain', 'original', ...styles]) {
+    const run = runs.find(r => r?.id === id);
+    for (const key of ['base', 'tilt', 'outward', 'zoom']) {
+      const shot = run?.[key], ref = plain[key];
+      if (!shot || !ref || shot.art !== (id === 'plain' ? 'plain' : 'valley') ||
+          !matches(shot.from, shot.controller, 3) || !matches(shot.from, ref.from, 3) ||
+          !matches(shot.dir, ref.dir, 3) || !matches(shot.enemy, ref.enemy, 2) ||
+          !matches(shot.feet, ref.feet, 3)) gaps.push(id + ' 偏离白模 ' + key);
+    }
+  }
+  return gaps;
+}
+
+// Compare like-for-like cold starts. Device timing is an observation, not a
+// universal frame or latency budget. Missing input or a hidden game fails.
+export function startupGaps(record) {
+  const { controls, baseline, current } = record || {};
+  if (!sha(current?.runtime) || controls?.runtime !== current.runtime || !sha(controls.work) ||
+      !sha(baseline?.runtime) || baseline.runtime === current.runtime ||
+      !sha(current.work) || baseline.work !== current.work || !current.network?.downloadThroughput ||
+      digest(current.network) !== digest(baseline.network || {}) || !current.viewport?.width ||
+      digest(current.viewport) !== digest(baseline.viewport || {}) || current.browser !== baseline.browser)
+    return ['缺同场同条件的冷启动对照'];
+  const gaps = whiteboxGaps(controls, Object.keys(ART_SETS));
+  const base = list(controls.runs).find(r => r?.id === 'plain');
+  if (!(base?.tilt?.renderPitch - base?.base?.renderPitch > .15 && base.tilt.dist - base.zoom?.dist > 1.5))
+    gaps.push('缺白模转动与缩放');
+  for (const sample of [baseline, current]) {
+    for (const kind of ['plain', 'cel', 'gallery']) {
+      const rows = list(sample.runs).filter(r => r?.kind === kind);
+      if (rows.length < (kind === 'gallery' ? 1 : 3)) gaps.push(kind + ' 缺冷启动样本');
+      for (const { ms, requests, bytes } of rows) {
+        if (!(requests > 0 && bytes > 0)) gaps.push(kind + ' 缺传输量');
+        if (kind === 'gallery') {
+          if (!(ms?.photos > 0) || (sample === current && ms.ready != null)) gaps.push('静态对照未独立加载');
+        } else if (!(ms?.ready > 0 && ms.uncovered >= ms.ready && ms.press >= ms.uncovered &&
+            ms.moved >= ms.press && (kind === 'cel' ? ms.art >= ms.ready : !ms.art))) {
+          gaps.push(kind + ' 缺实际移动或绘制时间');
+        }
+      }
     }
   }
   return gaps;

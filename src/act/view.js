@@ -27,7 +27,7 @@ import { FN, assetFor, fitModel } from './props.js';
 import { landscape } from './artworld.js';
 import { partsOf, costume, clearance, replaceSlot, SLOTS } from './artkit.js';
 import { flowerField } from './flower-field.js';
-import { valley, shoulder } from './valley.js';
+import { valley } from './valley.js';
 import { traveller, companions } from './artactors.js';
 import { appearance } from './presentation.js';
 
@@ -208,7 +208,6 @@ function makePortrait(renderer, lib, states) {
   const model = createFigure(lib, { weapon: null, states });
   const outfit = dressFigure(model.rig);
   const change = costume(model.rig);
-  const fit = clearance(outfit);
   const blade = pixelWeapon(model.rig);
   scene.add(model.root);
   const target = new THREE.WebGLRenderTarget(width, height);
@@ -219,11 +218,11 @@ function makePortrait(renderer, lib, states) {
   return (canvas, looks, kit) => {
     const id = JSON.stringify([looks, !!kit, kit?.drawing]);
     if (previous !== id || previousKit !== kit) {
-      fit(change(kit));
+      const fit = change(kit) ? clearance : undefined;
       camera.position.y = kit ? 1.725 : 1.65;
       camera.zoom = kit ? 0.91 : 1;
       camera.updateProjectionMatrix();
-      outfit.wear(looks,kit?.drawing);
+      outfit.wear(looks, kit?.drawing, fit);
       blade(kit?.pixelBlade, looks.weapon);
       model.update({ pose: 'idle', t: 0, speed: 0, acc: 0, turn: 0, armed: false }, 0.1);
       const before = renderer.getRenderTarget(), alpha = renderer.getClearAlpha();
@@ -482,7 +481,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // Decorations are built lazily, at most once per declared style. This view owns the overrides.
   const dressHero = traveller(hero.rig);
   const outfit = costume(hero.rig);
-  const fitGear = clearance(dress);
+  let fitGear;
   const blade = dress && pixelWeapon(hero.rig);
   const actorArt = pixelActors(foes);
   const wardrobe = actorWardrobe(foes);
@@ -536,6 +535,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         }).catch(error => {
           record.state = 'fallback'; record.kit = null;
           console.warn('素材包不可用，保留轻量造型', error);
+          if (art.world === s) this.setPresentation(art.id, art.pin, voice);
         });
       }
       const id = technique;
@@ -549,11 +549,21 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           record.parts = parts;
           if (art.world && technique === id) this.setPresentation(art.id, art.pin, voice);
         }).catch(error => {
-          record.failed = true;
+          record.failed = true; record.parts = null;
           console.warn('画风加载失败，保留原主题造型', error);
+          if (art.world && technique === id) this.setPresentation(art.id, art.pin, voice);
         });
       }
-      const kit = combine(packs.get(s)?.kit);
+      // On first entry the whitebox already renders. Avoid building a temporary
+      // landscape and shader set for each intermediate download. A failed pack
+      // still selects the light fallback, and a late response respects the current choice.
+      const pack = packs.get(s), sketch = sketches.get(id);
+      if (!land && pack && pack.state !== 'fallback' &&
+          (!pack.kit || (sketch && !sketch.parts && !sketch.failed))) {
+        art = next;
+        return art;
+      }
+      const kit = combine(pack?.kit);
       const key = kit || s;
       if (s && !seasons.has(key)) {
         const entry = landscape(level, s, presentation?.pieces, kit);
@@ -616,7 +626,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       if (flakes) flakes.pts.material = s?.edition ? flakes.soft : flakes.original;
       const equipped = outfit(kit);
-      fitGear(equipped);
+      fitGear = equipped ? clearance : undefined;
       dressHero(equipped ? null : s);
       team ??= companions(foes, mods, worldText, labelSprite, play);
       actorArt.restore();
@@ -761,7 +771,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       const ground = phys ? (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, ch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : null;
       if (dress) {
         const looks = worn();
-        dress.wear(looks,land?.kit?.drawing);
+        dress.wear(looks, land?.kit?.drawing, fitGear);
         blade(land?.kit?.pixelBlade, looks.weapon);
       }
       hero.update(ch.anim, dt, { pos: feet, yaw: ch.yaw, ground });
@@ -826,8 +836,6 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (lines.visible && phys) this.setColliders(true, phys);
       camera.lookAt(...cam.look);
       const drawing = land?.kit?.drawing;
-      // A drawing never owns the camera. Keep pitch, zoom and collision from the controller.
-      if (land?.kit && roaming && phys && !cam.tooClose) shoulder(camera, feet, phys, ch.collider);
       if (arrival && phys) {
         // Pause is owned by the existing choice. Frame the real teammate from a
         // clear side, keep the protagonist out of the portrait, restore on return.

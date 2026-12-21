@@ -86,7 +86,7 @@ input{accent-color:var(--accent)}
 <dialog>
 <section><h2>画风与声音</h2>
 <div class="settings"><select id="subject" aria-label="对照场景"></select><button id="close" aria-label="关闭">×</button></div></section>
-<div class="intro"><span id="cameraHint"></span><label><input type="checkbox" id="blind">隐藏名称，去掉颜色</label></div>
+<div class="intro"><span>旧版静态记录 · SU.47</span><span id="cameraHint"></span><label><input type="checkbox" id="blind">隐藏名称，去掉颜色</label></div>
 <div id="cards"></div>
 <div class="intro">点图片可放大，点下方按钮单独试听。人物与场景取自游戏，试听只播放动作音效。<output aria-live="polite"></output></div>
 <dialog class="magnified" aria-label="放大截图"><img alt=""><button>关闭大图</button></dialog>
@@ -98,8 +98,9 @@ const $=s=>document.querySelector(s);
 const frame=$('iframe'),level=$('#scene'),theme=$('#theme'),quality=$('#quality'),state=$('#status');
 import { gallery } from './gallery.js';
 const params=new URLSearchParams(location.search);
-const themes=['valley','coast','lunar'];
-for(const id of themes) theme.add(new Option(STYLES[id].name,id));
+const themes=['valley','coast','lunar','plain'];
+for(const id of themes) theme.add(new Option(id==='plain'?'白模底座':STYLES[id].name,id));
+let lastTheme='valley';
 for(const [input,key] of [[level,'level'],[theme,'art'],[quality,'detail']]){
   if([...input.options].some(o=>o.value===params.get(key)))input.value=params.get(key);
 }
@@ -120,20 +121,24 @@ angle.onclick=()=>{
 };
 const tips={motion:'横移时朝镜头出刀，靠近后再砍一次',companion:'先击晕再捉，试试留守和培养',defense:'点金圈建塔，开战后看弹道与炉火'};
 function show(){
-  document.body.className=id;
-  for(const b of $('nav').children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
+  const plain=theme.value==='plain';
+  if(!plain)lastTheme=theme.value;
+  document.body.className=plain?'':id;
+  for(const b of $('nav').children)b.setAttribute('aria-pressed',String(!plain&&b.dataset.id===id));
   $('#tip').textContent=tips[level.value];
   const q=new URLSearchParams({level:level.value,drawing:id,art:theme.value,detail:quality.value});
   if(previousView||initialAngle)q.set('view','raised');
   history.replaceState(null,'','?'+q);q.delete('view');return q;
 }
 function enter(){
+  delete frame.dataset.lazy;
   previousView=null;angle.textContent='俯看';angle.disabled=true;
   const q=show();q.set('trial','1');q.set('session','drawing-'+level.value);
   current=null;pending=true;times=[];$('footer output').textContent='';
-  state.textContent='正在进入山谷…';frame.src='play/?'+q;
+  state.textContent='正在进入场景…';frame.src='play/?'+q;
 }
 function change(){
+  if(frame.dataset.lazy)return enter();
   show();times=[];
   if(!current)return;
   const d=frame.contentDocument;
@@ -143,8 +148,8 @@ function change(){
   frame.contentWindow.focus();
 }
 for(const drawing of DRAWINGS){
-  const b=document.createElement('button');b.textContent=drawing.id==='original'?'原版':drawing.name;
-  b.dataset.id=drawing.id;b.onclick=()=>{id=drawing.id;change()};$('nav').append(b);
+  const b=document.createElement('button');b.textContent=drawing.id==='original'?'低多边形':drawing.name;
+  b.dataset.id=drawing.id;b.onclick=()=>{if(theme.value==='plain')theme.value=lastTheme;id=drawing.id;change()};$('nav').append(b);
 }
 theme.onchange=change;quality.onchange=level.onchange=enter;
 frame.onload=()=>{
@@ -155,9 +160,11 @@ frame.onload=()=>{
   doc.head.append(style);
   pending=false;
 };
-enter();
+// A link to the static comparison needs no game, GPU context or save until play.
+if(params.get('compare')==='1')frame.dataset.lazy='1';
+else enter();
 setInterval(()=>{
-  if(pending)return;
+  if(frame.dataset.lazy||pending)return;
   const a=frame.contentWindow.__act;
   if(!a?.ready||!frame.contentDocument.querySelector('.artbar select'))return;
   if(current!==a){
@@ -189,6 +196,7 @@ const compare=gallery($('dialog'),(scene,next)=>{
   if(level.value===scene)change();else{level.value=scene;enter()}
 });
 $('#compare').onclick=()=>compare(level.value);
-if(params.get('compare')==='1')compare(params.get('take')||level.value);
+$('dialog').addEventListener('close',()=>{if(frame.dataset.lazy)enter()});
+if(frame.dataset.lazy)compare(params.get('take')||level.value);
 </script>
 </html>

@@ -53,7 +53,13 @@ export function pixelWeapon(rig) {
         p.joint.add(p.skin);
       }
       p.skin.geometry=part.geometry;
-      p.skin.matrixAutoUpdate=false;p.skin.matrix.copy(part.matrixWorld);
+      p.skin.matrixAutoUpdate=false;
+      // A coat may displace the sheathed mesh. Copy its local fit, never the socket.
+      const worn = p.joint.children.find(child => child !== p.skin);
+      if (worn) {
+        worn.updateMatrix();
+        p.skin.matrix.multiplyMatrices(worn.matrix, part.matrixWorld);
+      } else p.skin.matrix.copy(part.matrixWorld);
       p.skin.visible=true;
     }
   };

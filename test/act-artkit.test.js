@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { author, compact } from '../scripts/art-pack.mjs';
 import { digest } from '../scripts/review-receipt.mjs';
 import { partsOf, costume, clearance, furnish, replaceSlot } from '../src/act/artkit.js';
-import { shoulder } from '../src/act/valley.js';
+import { LOOKS } from '../src/act/looks.js';
 import { STYLES } from '../src/act/presentation.js';
 import { landscape } from '../src/act/artworld.js';
 import { buildLevel } from '../src/act/level.js';
@@ -105,33 +105,26 @@ test('kit follows two different terrains and room doors, even without a piece li
   }
 });
 
-test('larger pack leaves the grip intact and clears worn gear without drifting on switches', () => {
+test('costumes fit their gear without moving any sockets or the held weapon', () => {
   const rig = createRig(loadLibrary(read('src/act/anim/ual.json')), { weapon: 'blade' });
-  const gear = dressFigure(rig), fit = clearance(gear);
+  const gear = dressFigure(rig);
+  const worn = Object.fromEntries([['weapon', 'blade'], ['body', 'vest'], ['charm', 'charm']]
+    .map(([slot, id]) => [slot, { ...LOOKS[id], id }]));
   const at = () => {
     rig.root.updateMatrixWorld(true);
     return Object.fromEntries(Object.entries(gear.sockets).map(([k, g]) => [k, g.matrixWorld.toArray()]));
   };
-  const before = at();
-  fit(true);
-  const after = at();
-  assert.deepEqual(before.hand, after.hand);
-  assert.ok(after.back[14] < -0.38 && after.hip[12] > 0.24);
-  fit(true); assert.deepEqual(at(), after);
-  fit(false); assert.deepEqual(at(), before);
-});
-
-test('over-shoulder composition respects a blocked lens and leaves the game camera untouched', () => {
-  const camera = new T.PerspectiveCamera(), feet = [0, 0, 0];
-  camera.position.set(0, 3, -5);
-  camera.lookAt(0, 1.4, 0);
-  const before = camera.position.clone(), q = camera.quaternion.clone();
-  shoulder(camera, feet, { sweepBall: () => 0 });
-  assert.deepEqual(camera.position, before);
-  shoulder(camera, feet, { sweepBall: (p, dir, length) => length });
-  assert.ok(camera.position.distanceTo(before) > 0.6);
-  assert.ok(camera.quaternion.equals(q));
-  assert.deepEqual(feet, [0, 0, 0]);
+  gear.wear(worn);
+  const before = at(), grip = rig.inHand.children[0].matrixWorld.toArray(), edge = rig.edge;
+  for (const fit of [clearance, clearance, undefined, clearance, undefined]) {
+    gear.wear(worn, undefined, fit);
+    assert.deepEqual(at(), before);
+    assert.deepEqual(rig.inHand.children[0].matrixWorld.toArray(), grip);
+    assert.equal(rig.edge, edge);
+    assert.equal(rig.onBack.children[0].position.z, fit ? 0.217 : 0);
+    assert.equal(gear.sockets.chest.children[0].scale.z, fit ? 1.23 : 1);
+    assert.equal(gear.sockets.hip.children[0].position.x, fit ? 0.082 : 0);
+  }
 });
 
 test('authorized static overrides keep materials, pivot and count. Bad or absent replacements leave the kit intact', async () => {

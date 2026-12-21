@@ -4,6 +4,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
+import { build as bundle } from 'esbuild';
 import { digest } from './review-receipt.mjs';
 
 const source = name => new URL('../' + name, import.meta.url);
@@ -59,6 +62,27 @@ export async function rehearsals() {
   return { motion, companion, defense };
 }
 
+// These pages are often served without HTTP compression. The archive uses the
+// very same installed libraries, including both embedded WebAssembly modules.
+// Studio releases keep their own versioned entry and shared vendor cache.
+async function compactRehearsal(folder) {
+  const { outputFiles, metafile } = await bundle({
+    entryPoints: [fileURLToPath(source('src/act/main.js'))], format: 'esm', target: 'es2022',
+    bundle: true, minify: true, write: false, metafile: true, charset: 'utf8',
+  });
+  if (outputFiles.length !== 1 || Object.values(metafile.outputs)[0].imports.length)
+    throw Error('试玩压缩包必须包含所有模块');
+  const archive = gzipSync(outputFiles[0].contents, { level: 9 });
+  const integrity = 'sha384-' + createHash('sha384').update(archive).digest('base64');
+  const loader = await fs.readFile(source('scripts/rehearsal-boot.js'), 'utf8');
+  await fs.writeFile(path.join(folder, 'runtime.bin'), archive);
+  await fs.writeFile(path.join(folder, 'boot.js'), loader.replace('ARCHIVE_INTEGRITY', integrity));
+  const file = path.join(folder, 'index.html');
+  const html = await fs.readFile(file, 'utf8');
+  await fs.writeFile(file, html.replace('src="main.js"', 'src="boot.js"').replace('</head>',
+    '  <link rel="preload" as="fetch" crossorigin href="anim/ual.json">\n</head>'));
+}
+
 export async function runtimeId(folder) {
   const files = (await fs.readdir(folder, { recursive: true })).map(n => n.replaceAll('\\', '/')).filter(name =>
     !name.startsWith('levels/') && /\.(m?js|css|html|glb|gltf|bin|json|wasm)$/.test(name) && name !== 'build.json').sort();
@@ -72,6 +96,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await fs.copyFile(source('scripts/scene-index.html'), path.join(target, 'index.html'));
   const folder = path.join(path.resolve(target), 'play');
   execFileSync(process.execPath, [fileURLToPath(source('scripts/act-bundle.mjs')), folder, '--start=companion']);
+  await compactRehearsal(folder);
   for (const [id, level] of Object.entries(await rehearsals())) {
     await fs.copyFile(source('docs/data/craft/' + id + '.jpg'), path.join(target, id + '.jpg'));
     await fs.writeFile(path.join(folder, 'levels', id + '.json'), JSON.stringify(level), { flag: 'wx' });

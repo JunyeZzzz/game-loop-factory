@@ -13,7 +13,7 @@ import { steppedPart, pixelActors, pixelWeapon, indexedPalette, swatches } from 
 import { LOOKS } from '../src/act/looks.js';
 import { partsOf } from '../src/act/artkit.js';
 import { buildDrawing } from '../scripts/drawing-pack.mjs';
-import { drawingGaps, pixelGaps } from '../scripts/scene-review.mjs';
+import { drawingGaps, pixelGaps, whiteboxGaps } from '../scripts/scene-review.mjs';
 import { digest } from '../scripts/review-receipt.mjs';
 import { rehearsals } from '../scripts/scene-study.mjs';
 
@@ -115,12 +115,15 @@ test('a standard blade can be switched in either socket without overriding a rec
   const part=new T.Mesh(new T.BoxGeometry());
   const equip=pixelWeapon(rig);
   for(const g of [rig.inHand,rig.onBack]) g.add(new T.Group());
+  rig.onBack.children[0].position.z = .217;
   const weapon={id:'blade',...LOOKS.blade};
   equip(part,weapon);
   for(const g of [rig.inHand,rig.onBack]){
     assert.equal(g.children.length,2);
     assert.ok(!g.children[0].visible&&g.children[1].visible);
   }
+  assert.equal(rig.onBack.children[1].matrix.elements[14], .217);
+  assert.equal(rig.inHand.children[1].matrix.elements[14], 0);
   equip(null,weapon);
   assert.ok(rig.inHand.children[0].visible&&!rig.inHand.children[1].visible);
   const custom=structuredClone(weapon);custom.parts[0].color='#0000ff';
@@ -162,4 +165,20 @@ test('camera and hand regressions or a missing playthrough fail even with good s
     }
     assert.equal(set.size,DRAWINGS.length);
   }
+});
+
+test('a shared camera shift across all dressed versions still fails the whitebox comparison', () => {
+  const sample = (id, x) => {
+    const shot = { art: id === 'plain' ? 'plain' : 'valley', from: [x, 2, -4], controller: [0, 2, -4],
+      dir: [0, 0, 1], feet: [0, 0, 0], enemy: [480, 243] };
+    return { id, base: shot, tilt: shot, outward: shot, zoom: shot };
+  };
+  const check = runs => whiteboxGaps({ runs }, ['pixel']);
+  const plain = sample('plain', 0);
+  const good = [sample('original', 0), sample('pixel', 0)];
+  assert.deepEqual(check([plain, ...good]), []);
+  assert.ok(check(good).length);
+  assert.ok(check([plain, sample('original', .78), sample('pixel', .78)]).length);
+  good[1].zoom = { ...good[1].zoom, enemy: [507, 255] };
+  assert.ok(check([plain, ...good]).some(gap => gap.includes('zoom')));
 });

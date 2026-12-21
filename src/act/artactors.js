@@ -113,7 +113,6 @@ function plumage(actor) {
       sail.visible = brim.visible = s?.edition === 'coast';
       gem.position.y = (hoop.visible ? 2.39 : 2.16) * r;
       gem.material.color.set(s?.accent || '#ff7f36');
-      lift.rotation.set(0, 0, 0);
       for (const { plain, fan } of feathers) {
         plain.visible = !s; fan.visible = !!s;
         if (s) { fan.children[0].material.color.set(s.pet); fan.children[2].material.color.set(s.accent); }
@@ -121,15 +120,10 @@ function plumage(actor) {
       if (s) { scarf.material.color.set(s.scarf); tail.material.color.set(s.scarf); }
     },
     pose(state, t, nod) {
-      const sleep = state === 'asleep', stun = state === 'dazed', wait = state === 'wait';
-      stars.visible = stun; stars.rotation.y = t * 3;
-      lift.rotation.z = stun ? 0.5 + Math.sin(t * 5) * 0.16 : sleep ? -0.29 : 0;
-      lift.rotation.x = sleep ? 0.26 : state === 'alert' ? -0.14 : nod * 0.32;
-      if (stun || sleep || wait) {
-        const speed = stun && actor.f.dazed < 1 ? 14 : 3;
-        lift.position.y *= (wait ? 0.44 : 0.21) + 0.065 * Math.sin(t * speed);
-        for (const { joint, side, base } of wings) joint.rotation.z = base - side * (0.63 - 0.09 * Math.sin(t * speed));
-      }
+      // Read the same state as the whitebox. Animate the ornaments only.
+      stars.visible = state === 'dazed';
+      stars.rotation.y = t * (actor.f.dazed < 1 ? 7 : 3);
+      crest.rotation.x = state === 'asleep' ? 0.13 : state === 'alert' ? -0.07 : nod * 0.16;
     },
   };
 }

@@ -100,19 +100,11 @@ export function partsOf(scene) {
   return parts;
 }
 
-// Give the scabbard and hip charm clearance around the larger backpack and coat.
-// Never move the hand socket (also used by attack animation). Restore exact bind transforms.
-export function clearance(dress) {
-  if (!dress) return () => {};
-  const { back, hip, chest } = dress.sockets;
-  const home = [back, hip, chest].map(g => [g, g.position.clone(), g.scale.clone()]);
-  return active => {
-    for (const [g, p, s] of home) { g.position.copy(p); g.scale.copy(s); }
-    if (!active) return;
-    back.translateZ(0.217);
-    hip.translateX(0.082).translateZ(-0.142);
-    chest.scale.set(1.05, 1, 1.23);
-  };
+// Fit a newly built costume piece in its local space. The rig and all sockets stay at bind.
+export function clearance(piece, socket) {
+  if (socket === 'back') piece.position.z += 0.217;
+  if (socket === 'hip') { piece.position.x += 0.082; piece.position.z -= 0.142; }
+  if (socket === 'chest') piece.scale.set(1.05, 1, 1.23);
 }
 
 // Capture the bind transform now, not when a download finishes mid-swing.
