@@ -73,7 +73,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const folder = path.join(path.resolve(target), 'play');
   execFileSync(process.execPath, [fileURLToPath(source('scripts/act-bundle.mjs')), folder, '--start=companion']);
   for (const [id, level] of Object.entries(await rehearsals())) {
-    await fs.copyFile(source('docs/data/scenes/' + id + '.jpg'), path.join(target, id + '.jpg'));
+    await fs.copyFile(source('docs/data/craft/' + id + '.jpg'), path.join(target, id + '.jpg'));
     await fs.writeFile(path.join(folder, 'levels', id + '.json'), JSON.stringify(level), { flag: 'wx' });
   }
   const file = path.join(folder, 'build.json');

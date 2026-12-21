@@ -158,6 +158,7 @@ test('different intents survive five edits, reopening, independent import and un
     assert.ok(row.restored && row.reopened);
   }
   const sample = JSON.parse(fs.readFileSync(new URL('../docs/data/acceptance/arena.json', import.meta.url), 'utf8'));
+  await assert.rejects(replayFactory({ ...sample, presentationDefaults: { worldStyle: 'valley', feedback: 'on' } }), /首版与原作品不符/);
   sample.sha256[1] = digest('wrong change');
   await assert.rejects(replayFactory(sample), /追改偏离预期/);
 });

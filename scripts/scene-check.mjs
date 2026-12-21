@@ -106,6 +106,7 @@ async function check(scene, device) {
         return { dazed: f.dazed > 0, at: f.ch.feet, near: __act.mods.find(m => m.id === 'catch').candidate() === f.id };
       });
       const fight = async () => {
+        if (await p.evaluate(() => !__act.cb.lock)) await act('q', 'lock');
         for (let i = 0; i < 12 && !(await wild()).dazed; ++i) {
           const n = await p.evaluate(() => __act.steps);
           await act('j', 'attack');
@@ -116,6 +117,7 @@ async function check(scene, device) {
       await act('f', 'talk');
       assert.equal(await p.evaluate(() => __act.world.state.crew.roster.length), 0);
       await fight(); await shot('daze'); await cue('escape');
+      if (await p.evaluate(() => !__act.cb.lock)) await walkTo(p, touch, 0, -7);
       await fight();
       const f = await wild();
       if (!f.near) await walkTo(p, touch, f.at[0], f.at[2], 'bank');
@@ -145,6 +147,31 @@ async function check(scene, device) {
       await shot('wait');
       await click(p.locator('.modebar button').filter({ hasText: '伙伴' }));
       await click(menu.locator('button b').filter({ hasText: '铃雪团' }).first());
+      const model = menu.locator('canvas.subject');
+      await model.waitFor();
+      const pixels = () => model.evaluate(c => {
+        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        let count = 0, sum = 0;
+        for (let i = 0; i < d.length; i += 28) { if (d[i + 3]) count++; sum += d[i] * (i % 19); }
+        return { count, sum };
+      });
+      const front = await pixels();
+      assert.ok(front.count > 250);
+      await shot('book');
+      await click(menu.locator('[data-spin]').last());
+      await p.evaluate(() => new Promise(requestAnimationFrame));
+      const side = await pixels();
+      assert.notEqual(front.sum, side.sum);
+      await click(model);
+      assert.deepEqual((await ally()).at, stayed.at);
+      const gold = await p.evaluate(() => __act.world.state.wallet.gold);
+      await click(menu.locator('button.train'));
+      await menu.locator('output').filter({ hasText: '生命上限' }).waitFor();
+      const trained = await ally();
+      assert.ok(trained.lv > stayed.lv && trained.hpMax > stayed.hpMax && trained.waiting);
+      const paid = gold - await p.evaluate(() => __act.world.state.wallet.gold);
+      assert.equal(paid, works[scene].pets.cost);
+      await shot('trained');
       await choose('召回跟随');
       await cue('recall');
       await p.waitForFunction(pos => {
@@ -153,7 +180,8 @@ async function check(scene, device) {
       }, left);
       const recalled = await dist((await ally()).at);
       assert.ok(recalled < apart);
-      observations = { point, viewport, menu: [box.x, box.y], left, stayed: stayed.at, apart, recalled };
+      observations = { point, viewport, menu: [box.x, box.y], left, stayed: stayed.at, apart, recalled,
+        gallery: { front, side, paid, before: stayed.lv, after: trained.lv } };
       next = '等候后离开，召回伙伴向玩家移动';
     } else {
       for (const id of ['yard-ne', 'yard-nw']) {
@@ -197,5 +225,5 @@ try {
       await fs.writeFile(path.join(out, 'scenes.json'), JSON.stringify(result, null, 2) + '\n');
     }
   const file = path.join(out, 'scenes.json');
-  if (!only && !deviceOnly) assert.deepEqual(sceneReport(file), []);
+  if (!only && !deviceOnly) assert.deepEqual(sceneReport(file, undefined, { craft: true }), []);
 } finally { await browser.close(); }

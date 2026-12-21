@@ -15,6 +15,7 @@ import { CATCH } from './mods/catch.js';
 import { BEHAVES } from './behave.js';
 import { skillWords } from './crew.js';
 import { SPAWN } from './spawns.js';
+import { directionWords } from './direction.js';
 
 export function firstInstructions() {
   return `按创作者一句话做一款新游戏，只回 JSON，不要代码。先判断创作者要经历的过程。玩法、节奏、难度和强弱按愿望决定。
@@ -23,6 +24,8 @@ ${[PLAYS.td, PLAYS.pets].map((p) => playWords(p)).join('\n')}
 • ["pets"] 捉宠单玩。只写通用字段和捉宠字段，pets.goal 是目标种数（不超过 partners 数），集齐并培养或学招能完成。留够钱或入队奖励。
 • ["td"] 塔防单玩。只写通用字段、塔防字段和 enemies。不写 partners 和 pets。
 • ["td","pets"] 融合，按塔防结算。不写 pets.goal。伙伴能驻守或跟队，共用金钱。敌人既可直接用伙伴种类，也可另写 enemies。
+可选的顶层 parts 对象，按用户要求选下面的字段，只写对应的英文选项。未指定的沿用默认风铃山谷、镜头近战、开启演出和立体图鉴。白模调试可用 worldStyle=plain 和 feedback=off。
+${directionWords}
 只生成一关。对照创作者实际提到的要求，partial 列只做了部分的愿望，说清还缺什么。cannot 列没做出来的愿望。完全做不了只回 {"cannot":["具体缺口"]}。只列愿望中缺失的部分，完全做到就写空数组，不要推测其他操作、道具或动画。
 通用字段 title、startGold、terrain、coordinates。顶层必须写 "coordinates":"${EAST_NORTH}"，全图所有坐标写 [向东,向北] 的米数。地图中心为原点，东正西负，北正南负。例如 [-6,9] 在西北，[6,9] 在东北。顶层 spawn:[x,z] 是出发点。terrain.size 为 [宽,长]，各 ${FIELD.min}~${FIELD.max} 米。hills 每座写 {at:[x,z],size:[宽,长],h:高度}，size 为两个数的数组。坐标在界内，离边至少一米，留出可走通的平地或缓坡。高地要落在地面范围内。高地会挡路。把出发点、守点、野兽放在能相互走通的平地，避开高地底面和陡边，留出山间通道。身体 move 选 ${JSON.stringify(MOVES)}，shape 选 ball/box/cone/cyl。颜色 # 加六位色值。
 下面按 JSON 实际路径列出可调项，[] 表示数组的每一项，括号里是范围或选项。不要额外套一层对象。gap、gold 是顶层字段。
@@ -206,7 +209,8 @@ function diagnoseDraft(R, game, added, out, onStep, expected, partial) {
   }
 }
 
-export async function firstGeneration(R, text, { answer, diagnose = false, rounds = 2, onStep = () => {}, expected = [] } = {}) {
+export async function firstGeneration(R, text, { answer, diagnose = false, rounds = 2, onStep = () => {}, expected = [],
+  presentationDefaults = { worldStyle: 'valley', feedback: 'on' } } = {}) {
   const goals = allExperiences().filter((m) => expected.includes(m.id));
   if (goals.length !== new Set(expected).size) throw new Error('选定的经历中有无法识别的项目');
   const focus = goals.length ? '\n创作者特别希望保留' + goals.map((m) => m.name).join('、') + '。做不到的部分写明原因。' : '';
@@ -229,6 +233,8 @@ export async function firstGeneration(R, text, { answer, diagnose = false, round
     try {
       if (!out) throw new Error(truncated ? '输出达到长度上限，请精简后返回完整 JSON' : '没有收到完整 JSON');
       const game = { camp: firstMap(out), dungeons: {} };
+      // Explicit wishes win. Historical generation replays use their own defaults.
+      if (presentationDefaults) game.camp.parts = { ...presentationDefaults, ...game.camp.parts };
       candidate = game.camp;
       const added = { foes: [], waves: game.camp.line ? [FIRST_LEVEL] : [], critters: game.camp.pieces.filter((p) => p.pet).map((p) => ({ lv: FIRST_LEVEL, id: p.id })) };
       stage = '启动'; onStep('正在检查场景和操作…');

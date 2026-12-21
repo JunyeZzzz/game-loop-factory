@@ -5,6 +5,7 @@ import { FIELD, onLand as inside } from './field-config.js';
 import { MOVES } from './bodies.js';
 import { fillTable } from './spawns.js';
 import { FIRST_LEVEL } from './first-example.js';
+import { DIRECTION } from './direction.js';
 
 export const TRIAL_NIGHTS = 10;
 export const EAST_NORTH = 'east-north';
@@ -134,6 +135,7 @@ const base = {
   terrain: record({ size: list(2, 2, num(FIELD.min, FIELD.max, true)), sky: color, tint: color, grass: color, rock: color, path: color,
     hills: list(0, 24, record({ at, size: list(2, 2, num(2, 72)), h: num(0.1, 15) })) }),
 };
+const directionFields = Object.fromEntries(DIRECTION.map(p => [p.id, oneOf(...p.pick.one.map(o => o.id))]));
 const playsOf = list(1, 2, oneOf('td', 'pets'));
 function layout(data) {
   const plays = data?.plays === undefined ? ['td', 'pets'] : data.plays;
@@ -146,7 +148,7 @@ function layout(data) {
     ...(pets ? { partners: list(1, 6, partner), pets: record(validators(common.pets),
       { ...validators(common.discovery), ...(!td ? validators(common.collection) : {}) }) } : { enemies: enemyList }),
   }, {
-    plays: playsOf, coordinates: oneOf(EAST_NORTH), spawn: at, partial: limits, cannot: limits,
+    parts: record({}, directionFields), plays: playsOf, coordinates: oneOf(EAST_NORTH), spawn: at, partial: limits, cannot: limits,
     ...(td ? { wall: record({ name, color, cost, hp: cost, way: oneOf('chew', 'around') }) } : {}),
     ...(td && pets ? { enemies: enemyList } : {}),
   })(data, 'map');
@@ -328,6 +330,7 @@ export function firstMap(draft) {
   const intro = pets ? (data.spawn ? '按图鉴线索寻找伙伴' : '在' + first.home + '捉' + first.name) : '';
   const about = [intro, td && '沿路布防，守住' + g.name, !td && '培养或学招'].filter(Boolean).join('，') + '。';
   return {
+    ...(data.parts ? { parts: { ...data.parts } } : {}),
     name: FIRST_LEVEL, title: data.title, camp: true, chat: 'model', keep: true, plays: [...plays], modes: { start: 'body' },
     about, spawn, spawnGround: true, spawnYaw: 0, killY: -20, views: { start: { at: [...spawn], name: where, yaw: 0, ground: true } },
     theme: { sky: t.sky, tint: t.tint, colors: { grass: t.grass, sand: t.grass, rock: t.rock, path: t.path } },

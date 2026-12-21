@@ -34,8 +34,13 @@ function field(t, level) {
   }
   for (const p of level.props) {
     const [x, , z] = p.at, [a, h, b] = p.size;
+    if (p.kind === 'lantern') shade(x, z, 4.2, 4.2, 0.8, 3);
     shade(x, z, a * 0.73, b * 0.73, 0.72);
     shade(x - h * 0.46, z - h * 0.24, a * 0.84, b * 0.73, 0.79);
+  }
+  if (level.line?.guard?.at) {
+    const [x, z] = level.line.guard.at;
+    shade(x, z, 5.5, 5.5, 1, 3);
   }
   for (const r of level.rooms || []) {
     shade(r.at[0] - 1, r.at[2] - 0.81, r.w, r.d, 0.85);
@@ -82,7 +87,13 @@ const common = `
     return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
   }
   vec3 stamp(vec2 v){return texture2D(stamps,(v-area.xy)*area.zw).rgb;}
-  vec3 haze(vec3 c,float d){return mix(c,vec3(.60,.823,.936), smoothstep(10.,75.,d)*.83);}
+  vec3 haze(vec3 c,float d){
+    #ifdef SNOW
+      return mix(c,vec3(.49,.61,.83),smoothstep(14.,75.,d)*.76);
+    #else
+      return mix(c,vec3(.60,.823,.936),smoothstep(10.,75.,d)*.83);
+    #endif
+  }
 `;
 // Art-directed sRGB ramp in the display shader. World-space brush marks follow sloped paths.
 const ground = common + `
@@ -111,9 +122,9 @@ const ground = common + `
     grass+=.015*step(.58,dab)+.043*(flakes-.5);
     vec3 sand=mix(vec3(.78,.52,.32),vec3(1.,.86,.62),dab*.9+broad*.23);
     #ifdef SNOW
-    grass=mix(vec3(.57,.72,.86),vec3(.96,.99,1.),broad*.36+dab*.66);
+    grass=mix(vec3(.32,.47,.71),vec3(.81,.91,1.),broad*.36+dab*.66);
     grass+=step(.82,flakes)*.13;
-    sand=mix(vec3(.28,.44,.62),vec3(.64,.83,.92),dab*.91+broad*.19);
+    sand=mix(vec3(.19,.31,.59),vec3(.47,.72,.87),dab*.91+broad*.19);
     #endif
     float trail=smoothstep(.33,.68,paint.x+(dab-.5)*.96);
     vec3 c=mix(grass,sand+step(.8,flakes)*.07,trail);
@@ -133,6 +144,14 @@ const ground = common + `
     #endif
     c*=mix(vec3(.8,.90,1.),vec3(1.09,1.04,1.),smoothstep(.22,.9,sun));
     c*=mix(vec3(1.),vec3(.39,.56,.84),shadow);
+    float pool=texture2D(stamps,(x-area.xy)*area.zw).a;
+    #ifdef SNOW
+      c=mix(c,c*vec3(1.23,.94,.78)+vec3(.36,.19,.045),pool*.8);
+      c+=vec3(.085,.12,.15)*smoothstep(.84,.96,flakes)*smoothstep(.28,.72,dab);
+    #else
+      c+=vec3(.078,.036,.004)*pool;
+      c+=vec3(.042,.023,.004)*smoothstep(.57,.82,noise2(x*2.1))*(1.-shadow);
+    #endif
     c=mix(c,vec3(.22,.46,.63)+dab*.15,smoothstep(28.,58.,dist)*.77);
     gl_FragColor=vec4(haze(c,dist),1.);
   }`;
@@ -170,6 +189,18 @@ const sky = common + `
     c=mix(c,clouds,smoothstep(.485,.517,a));
     float glow=distance(dir,normalize(vec3(.52,.31,1.)));
     c+=vec3(.96,.68,.34)*(.44*exp(-6.*glow)+1.-smoothstep(.041,.047,glow));
+    #ifdef SNOW
+    vec2 night=dir.xz/max(.13,dir.y+.18);
+    float r=smoothstep(-.03,.54,dir.y);
+    c=mix(vec3(.93,.67,.55),vec3(.31,.39,.65),smoothstep(-.03,.19,dir.y));
+    c=mix(c,vec3(.044,.092,.23),r);
+    c+=vec3(.12,.34,.26)*smoothstep(.32,.78,a)*r;
+    vec2 grid=night*28.;
+    c+=vec3(.87,.98,1.)*(1.-smoothstep(.02,.085,length(fract(grid)-.5)))*
+      step(.972,hash(floor(grid)))*smoothstep(.12,.42,dir.y);
+    float moon=distance(dir,normalize(vec3(.34,.37,1.)));
+    c+=vec3(.77,.89,1.)*(.57*exp(-9.*moon)+1.-smoothstep(.048,.051,moon));
+    #endif
     gl_FragColor=vec4(c,1.);
   }`;
 
@@ -181,7 +212,7 @@ export function valley(entry, kit, level, pieces, grounds, sun, low) {
   const feet = { value: new T.Vector3(0, -1e4, 0) };
   const uniforms = { time: entry.time, feet };
   const shader = (fragmentShader, extra = {}) => new T.ShaderMaterial({ vertexShader: vertex, fragmentShader, uniforms, ...extra });
-  if (!snow) entry.sky.material = shader(sky, { side: T.BackSide, depthWrite: false });
+  entry.sky.material = shader(sky, { side: T.BackSide, depthWrite: false, defines: snow ? { SNOW: 1 } : {} });
   entry.grounds = grounds.map(({ s, geo }) => {
     const t = s.terrain;
     const sheet = field(t, level);

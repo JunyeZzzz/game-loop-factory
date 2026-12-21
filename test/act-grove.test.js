@@ -193,3 +193,36 @@ test('after defeat the same partner, investment and experience survive respawn a
     });
   }
 });
+
+test('browsing cannot reveal unseen models or spend gold, rejected training leaves the companion intact', () => {
+  const sc = makeScene(R, structuredClone(camp), { combat: true });
+  const pets = sc.mods.find(m => m.id === 'pets');
+  try {
+    assert.equal(meet(sc, pets, { first: 'bank', inspect: true }).caught, 1);
+    pets.useGallery(true);
+    pets.open();
+    const gallery = () => pets.choice().collection;
+    const unknown = gallery().entries.findIndex(e => e.name === '未发现');
+    assert.ok(unknown >= 0);
+    const original = structuredClone(sc.world.state.crew);
+    pets.browse(unknown);
+    assert.equal(gallery().entries[gallery().index].model, null);
+    assert.ok(!pets.choice().options.some(o => o.role === 'train'));
+    pets.browse(0);
+    assert.deepEqual(sc.world.state.crew, original);
+    assert.equal(gallery().gold, 45);
+    const train = () => pets.choose(pets.choice().options.findIndex(o => o.role === 'train'));
+    train();
+    assert.equal(gallery().feedback.ok, true);
+    assert.equal(gallery().gold, 20);
+    const improved = gallery().entries[0];
+    train();
+    assert.equal(gallery().feedback.ok, false);
+    assert.match(gallery().feedback.message, /还差 5 金/);
+    assert.deepEqual(gallery().entries[0], improved);
+    assert.equal(gallery().gold, 20);
+    pets.useGallery(false);
+    assert.ok(!pets.choice().collection);
+    assert.ok(pets.choice().options.some(x => x.role === 'train'));
+  } finally { sc.cb.nav.dispose(); sc.phys.world.free(); }
+});

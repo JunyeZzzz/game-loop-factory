@@ -929,14 +929,22 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (!inAir) H.airSwung = false; // one jump attack a jump
     const recover = a?.kind === 'swing' && swingPhase(a).phase === 'recover';
     const free = !a;
-    const wantYaw = lockYaw ?? viewYaw ?? (mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw);
+    // Sample the centre of the view independently from movement. Choose again
+    // at each combo link or charge release. Never steer a committed strike.
+    const cameraMelee = input.view === 'shoulder' && Number.isFinite(input.camYaw) && !H.wpn.aim;
+    const facing = cameraMelee ? (input.centerYaw ?? input.camYaw) : viewYaw;
+    const wantYaw = lockYaw ?? facing ?? (mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw);
+    if (cameraMelee && a?.kind === 'swing' && !a.spec.shot && !a.spec.air && swingPhase(a).phase === 'windup')
+      a.yaw += clamp(angleTo(a.yaw, wantYaw), -dt * 15, dt * 15);
     const draw = () => { if (!H.armed) { H.armed = true; emit('unsheathe', { by: H.id }); return true; } return false; };
     const swingAt = (spec, step) => {
-      const t = cb.lock || softTarget(viewYaw ?? (mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch.yaw), !!spec.air);
+      const t = cb.lock || softTarget(wantYaw, !!spec.air);
       // sheathed: the blow draws the blade on its way
       if (draw()) spec = { ...spec, windup: spec.windup + C.drawTime, draw: true };
-      startSwing(H, spec, step, t ? yawTo(ch.feet, t.ch.feet) : wantYaw, t);
-      if (spec.dash) H.act.carry = hyp(ch.vel[0], ch.vel[2]);
+      startSwing(H, spec, step, t && !cameraMelee ? yawTo(ch.feet, t.ch.feet) : wantYaw, t);
+      if (spec.dash) H.act.carry = cameraMelee
+        ? Math.max(0, ch.vel[0] * Math.sin(wantYaw) + ch.vel[2] * Math.cos(wantYaw))
+        : hyp(ch.vel[0], ch.vel[2]);
       if (spec.air) ch.yaw = H.act.yaw;
     };
     const W = H.wpn;
@@ -1042,8 +1050,20 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     };
     if (H.freeze > 0) return { ...base, move: [0, 0], jumpPressed: false, drive: { vel: [0, 0] } };
     const ai = actIntent(H);
+    if (cameraMelee && ai?.drive && H.act?.kind === 'swing' && !H.act.spec.air && !H.act.spec.shot && mag > 0.1) {
+      const { yaw, vel } = ai.drive;
+      const forward = mv[0] * Math.sin(yaw) + mv[1] * Math.cos(yaw);
+      // Sidesteps and retreat keep their direction. Never convert a backwards
+      // sprint into a forward dash or double the speed of a forward lunge.
+      const pace = Math.min(1, mag) * ch.T.strafe * (H.act.heavy ? 0.55 : 0.82);
+      const push = Math.max(0, forward / mag) * Math.max(0, hyp(...vel) - pace);
+      const vx = mv[0] / mag * pace + Math.sin(yaw) * push;
+      const vz = mv[1] / mag * pace + Math.cos(yaw) * push;
+      ai.drive.vel = groundAhead(H, Math.atan2(vx, vz), Math.max(0.2, hyp(vx, vz) * 0.12)) ? [vx, vz] : [0, 0];
+      H.act.strafe = true;
+    }
     if (ai) return { ...base, ...ai, jumpPressed: false };
-    if (H.act?.kind === 'charge') return { ...base, speedCap: C.chargeSpeed, face: lockYaw ?? viewYaw ?? H.act.yaw, jumpPressed: false };
+    if (H.act?.kind === 'charge') return { ...base, speedCap: C.chargeSpeed, face: lockYaw ?? facing ?? H.act.yaw, jumpPressed: false };
     // aiming a gun: slow on the feet, facing where the crosshair is
     if (H.act?.kind === 'aim') return { ...base, speedCap: W.aim.speed, sprint: false, face: H.act.yaw, jumpPressed: false };
     if (H.guard) return { ...base, speedCap: C.guardSpeed, face: lockYaw ?? viewYaw ?? H.guardYaw, sprint: false };
@@ -1576,7 +1596,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         const { phase, u } = swingPhase(a); const s = a.spec;
         // drawing (0..1): the first half of the windup, where the hand goes back for the blade
         const drawing = s.draw && phase === 'windup' && a.t < s.windup * 0.5 ? Math.max(0.001, a.t / (s.windup * 0.5)) : 0;
-        return { pose: a.heavy ? 'heavy' : 'swing', swing: s.swing, form: s.form, pitch: a.pitch != null ? a.pitch * 180 / Math.PI : s.pitch, lift: !!s.lift, aimed: !!a.aimAt, phase, u, step: a.step, air: !!s.air, dash: !!s.dash, drawing, anim: s.anim, animFrom: s.animFrom, w: [s.windup, s.active, s.recover] };
+        return { pose: a.heavy ? 'heavy' : 'swing', swing: s.swing, strafe: !!a.strafe, form: s.form, pitch: a.pitch != null ? a.pitch * 180 / Math.PI : s.pitch, lift: !!s.lift, aimed: !!a.aimAt, phase, u, step: a.step, air: !!s.air, dash: !!s.dash, drawing, anim: s.anim, animFrom: s.animFrom, w: [s.windup, s.active, s.recover] };
       }
       case 'aim': return { pose: 'aim', form: H.wpn.combo[0].form, k: clamp(a.t / C.aimRaise, 0, 1), pitch: (a.pitch || 0) * 180 / Math.PI };
       case 'charge': return { pose: 'charge', k: clamp((a.t - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1), form: f === H ? H.wpn.heavy?.form : undefined };

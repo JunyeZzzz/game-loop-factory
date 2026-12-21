@@ -101,9 +101,28 @@ export function rehearsalGaps(record) {
   return gaps;
 }
 
-export function sceneReport(file, revision) {
+// SU.41 pre-dates blade sampling and the interactive catalogue. Keep that
+// receipt reproducible, and require stronger evidence for new rehearsals.
+export function craftGaps(record) {
+  const gaps = rehearsalGaps(record);
+  for (const device of ['desktop', 'touch']) {
+    const cuts = list(record?.scenes?.motion?.[device]?.rendered).filter(r => r?.fx === 'arc');
+    if (!cuts.some(r => Number.isInteger(r.bladeSamples) && r.bladeSamples >= 2 && r.bladeSamples <= 14))
+      gaps.push(device + ' 缺剑刃连续采样');
+    const gallery = record?.scenes?.companion?.[device]?.observations?.gallery;
+    const visible = image => Number.isInteger(image?.count) && image.count > 250 && Number.isFinite(image.sum) && image.sum > 0;
+    if (!visible(gallery?.front) || !visible(gallery?.side) || gallery.front.sum === gallery.side.sum)
+      gaps.push(device + ' 缺图鉴模型或转动前后画面相同');
+    if (!Number.isInteger(gallery?.paid) || gallery.paid <= 0 || !Number.isInteger(gallery.before) ||
+        gallery.before < 1 || gallery.after !== gallery.before + 1)
+      gaps.push(device + ' 缺图鉴培养扣款或等级变化');
+  }
+  return gaps;
+}
+
+export function sceneReport(file, revision, { craft = false } = {}) {
   let record;
   try { record = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return ['缺少连续操作记录']; }
   if (revision !== undefined && digest(record) !== revision) return ['记录与计划中的实测版本不符'];
-  return rehearsalGaps(record);
+  return craft ? craftGaps(record) : rehearsalGaps(record);
 }

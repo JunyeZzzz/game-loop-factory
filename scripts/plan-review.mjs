@@ -107,16 +107,18 @@ export function qualification(plan) {
   if (plan.route && (!plan.routeEnd || list(order?.product).at(-1) !== plan.routeEnd
     || list(order?.product).length < 2)) errors.push('完整创作未接入工厂验收');
   const items = new Map(plan.items.map((it) => [it.id, it]));
-  const rehearsal = items.get(plan.factory?.scenes);
-  if (plan.factory?.scenes && !rehearsal) errors.push('连续操作未接入工作项');
-  if (rehearsal && !list(items.get(rehearsal.factory?.followUp)?.deps).includes(rehearsal.id)) {
-    errors.push(rehearsal.id + '：后续生成与追改未依赖连续操作实测');
-    blocked.add(rehearsal.id);
-  }
-  if (rehearsal?.status === 'done') {
+  for (const key of ['scenes', 'craft']) {
+    if (!plan.factory?.[key]) continue;
+    const rehearsal = items.get(plan.factory[key]);
+    if (!rehearsal) { errors.push('连续操作未接入工作项'); continue; }
+    if (!list(items.get(rehearsal.factory?.followUp)?.deps).includes(rehearsal.id)) {
+      errors.push(rehearsal.id + '：后续生成与追改未依赖连续操作实测');
+      blocked.add(rehearsal.id);
+    }
+    if (rehearsal.status !== 'done') continue;
     const file = rehearsal.factory?.proof;
     const gaps = localProof(file) && file.endsWith('.json') ?
-      sceneReport(path.join(root, file), rehearsal.factory?.revision || null) : ['缺连续操作记录'];
+      sceneReport(path.join(root, file), rehearsal.factory?.revision || null, { craft: key === 'craft' }) : ['缺连续操作记录'];
     for (const gap of gaps) errors.push(rehearsal.id + '：' + gap);
     if (gaps.length) blocked.add(rehearsal.id);
   }
@@ -222,5 +224,8 @@ export function reviewSummary(plan) {
   const scenes = plan.items.find(it => it.id === plan.factory?.scenes);
   if (scenes) rows.push(scenes.id + ' 三段连续操作 · ' +
     (scenes.status === 'done' && !result.blocked.has(scenes.id) ? '工程有记录' : '待验') + ' / 观感另记，独立于单玩与融合');
+  const craft = plan.items.find(it => it.id === plan.factory?.craft);
+  if (craft) rows.push(craft.id + ' 剑刃轨迹、图鉴与培养 · ' +
+    (craft.status === 'done' && !result.blocked.has(craft.id) ? '桌面与模拟触屏有记录' : '待验') + ' / 手感与观感待本人确认');
   return rows.join('\n');
 }

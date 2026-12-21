@@ -8,6 +8,7 @@
 // (doors, keys, crates...) are drawn by mechview.js.
 // Plain mode skips the optional kit, terrain textures and shadow pass.
 import * as THREE from 'three';
+import { modelPreview } from './model-preview.js';
 import { published } from './release.js';
 import { DEG } from './level.js';
 import { createFigure } from './figure.js';
@@ -424,7 +425,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const hero = createFigure(lib, { weapon: combat ? 'blade' : null, states: bodies.man.states }); scene.add(hero.root);
   // what the hero wears shows on the body (SC.8, looks.js): worn() says what is on now, each frame
   const dress = combat && worn ? dressFigure(hero.rig) : null;
-  let portrait = null;
+  let portrait = null, preview = null;
   // the foes: a mannequin, a shadow and a health bar each
   const foes = [...(combat?.foes || []), ...(combat?.allies || [])].map((f) => {
     const own = level.foeKinds?.[f.type]; // a level's own kind looks like its base unless it says
@@ -537,10 +538,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       SKY.tint.value.copy(original.tint); SKY.fogColor.value.copy(baseFog); sun.color.copy(original.sun);
       SKY.fogNear.value = original.near; SKY.fogFar.value = original.far; scene.fog = null;
       if (s && !night && !storm) {
-        SKY.tint.value.set(s.light); sun.color.set(s.light);
-        SKY.fogColor.value.set(s.horizon);
+        const winter = kit && level.theme?.weather === 'snow';
+        const light = winter ? '#ffe6ce' : s.light, horizon = winter ? '#97aacb' : s.horizon;
+        SKY.tint.value.set(light); sun.color.set(light);
+        SKY.fogColor.value.set(horizon);
         SKY.fogNear.value = 12; SKY.fogFar.value = 67;
-        scene.fog = new THREE.Fog(s.horizon, 14, 67);
+        scene.fog = new THREE.Fog(horizon, 14, 67);
       }
       const equipped = outfit(kit);
       fitGear(equipped);
@@ -552,6 +555,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     },
     /** What the hero shows worn now ({ slot: look id }), or null without gear (SC.8). */
     shownGear: () => dress?.shown() ?? null,
+    preview(canvas, id, pose) {
+      preview ??= modelPreview(renderer, low);
+      preview(canvas, foes.find(v => v.f.id === id), pose);
+    },
     portrait: dress ? (out) => {
       portrait ??= makePortrait(renderer, lib, bodies.man.states);
       portrait(out, worn(), land?.kit);
@@ -755,7 +762,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         hero.root.visible = blob.visible = false;
       }
       if (roll) camera.rotateZ(roll); // a ship's deck rolling (mods/storm.js): the horizon tips with it
-      performanceCues?.draw(dt, camera, hero.root, roaming, arrival, fromAbove);
+      performanceCues?.draw(dt, camera, hero.rig, roaming, arrival, fromAbove);
       camera.updateMatrixWorld();
       land?.frame(camera, dt);
       land?.feet?.value.copy(blob.position);

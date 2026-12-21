@@ -76,7 +76,13 @@ try {
       await tap(p.locator('.modebar button').filter({ hasText: '伙伴' }));
       await book.getByText(/伙伴图鉴/).waitFor();
       await choose('铃雪团');
-      await book.locator('.about').waitFor();
+      if (await book.evaluate(el => el.classList.contains('collection'))) {
+        const details = book.locator('.details');
+        await details.locator('.title').filter({ hasText: '铃雪团' }).waitFor();
+        assert.ok(await details.locator('section.health').isVisible());
+        assert.ok(await book.locator('canvas.subject').isVisible());
+        return details.getAttribute('aria-label');
+      }
       return book.locator('.about').innerText();
     };
     const state = () => p.evaluate(() => {
@@ -100,6 +106,7 @@ try {
       await p.evaluate(entries => entries.forEach(([k, v]) => localStorage.setItem(k, v)), [...data]);
       const play = new URL(url);
       play.searchParams.set('level', file.base);
+      if (style) play.searchParams.set('compare', 'legacy');
       play.searchParams.set('as', work.work.id);
       await p.goto(play.href);
       await ready();
@@ -210,6 +217,11 @@ try {
       await snap('profile');
       await choose('培养一级');
       await p.waitForFunction(() => window.__act.world.state.crew.roster[0].training === 1);
+      if (await book.isVisible()) {
+        await book.locator('output').filter({ hasText: '生命上限' }).waitFor();
+        await tap(book.locator('button.skip'));
+        await book.waitFor({ state: 'hidden' });
+      }
       trace.after = await detail();
       assert.match(trace.after, /生命 26\/26/);
       assert.match(trace.after, /当前伤害 2\.4/);

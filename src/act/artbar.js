@@ -10,7 +10,7 @@ const marks = {
 };
 
 // Ephemeral comparisons. No navigation, progress writes, or edits to the work under review.
-export function artBar({ view, audio, pets, notify }) {
+export function artBar({ view, audio, pets, notify, legacy = false }) {
   const wrap = document.createElement('div');
   wrap.className = 'artbar'; wrap.hidden = true;
   wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', '画风对照');
@@ -28,7 +28,8 @@ export function artBar({ view, audio, pets, notify }) {
     wrap.classList.toggle('expanded', on);
     opener.setAttribute('aria-expanded', String(on));
   }
-  const options = looks.map(({ id, name }) => button(id, name, () => {
+  // Legacy palettes still load from saved games and explicit comparison links.
+  const options = looks.filter(x => legacy || ['plain', 'valley'].includes(x.id)).map(({ id, name }) => button(id, name, () => {
     show(id, view.presentation.pin); expand(false);
   }));
   const lock = pets ? button('pin', '锁定伙伴', () => {

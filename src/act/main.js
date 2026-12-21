@@ -21,6 +21,7 @@ import { createWorld, startMeta, newCycle, nextRun, HARDER } from './world.js';
 import { itemTable } from './items.js';
 import { readSave, createSaver } from './save.js';
 import { withGame, createTrip, BACK_TEXT, tripHash } from './trip.js';
+import { directionOf } from './direction.js';
 import { withParts } from './parts.js';
 import { stageOf, createDirector } from './stage.js';
 import { createStageBar } from './stagebar.js';
@@ -156,6 +157,8 @@ const plays = createPlays(level, mods, modes);
 const topView = createTopView();
 // the view the game picked (parts.js: camp.parts.view; SU.20): the first person puts the eye in the hero's head
 const firstPerson = spec.parts?.view === 'first';
+const direction = directionOf(spec);
+const cameraMelee = direction.camera;
 const cam = createFollowCamera(phys, { exclude: ch.collider, first: firstPerson });
 const canvas = document.getElementById('view');
 const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7)
@@ -291,7 +294,11 @@ const wb = {
     hud.notify(n ? `换上素材清单里的模型：${n} 个（碰撞、玩法不变）` : '素材清单里还没有这一关用到的模型');
   },
 };
-const hud = createHud(level, { whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => chooser()?.choose(i), onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.get('detail') === 'low';
+const hud = createHud(level, { reduced,
+  onBrowse: i => pets?.browse(i), preview: view.preview,
+  onCollect: ok => { if (ok) audio.accent([523, 659, 784]); },
+  whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => chooser()?.choose(i), onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
 // a bounty taken, done, turned in: said on screen
 let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
 const back = justSaid || BACK_TEXT[tripQ.get('back')];
@@ -470,13 +477,13 @@ if (mapView) { hud.adopt('minimap', mapView.mini); hud.adoptTask(mapView.goal); 
 let nextAt = 0; let next = null;
 // music and sound (样板关 SP.14): made by the page; the browser lets it start only after a press; N mutes
 const audio = createAudio({ store: (() => { try { return localStorage; } catch { return null; } })() });
-const art = artBar({ view, audio, pets: !!level.pets, notify: (s) => hud.notify(s) });
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.get('detail') === 'low';
-const cues = params.get('cues') === 'on' || (!params.has('cues') && spec.presentation?.cues === true);
+const art = artBar({ view, audio, legacy: params.get('compare') === 'legacy', pets: !!level.pets, notify: (s) => hud.notify(s) });
+const cues = params.get('cues') === 'on' || (!params.has('cues') && direction.cues);
 const performanceCues = cues ? createPerformance({ cb, ch, mods, level }, {
   audio, view, reduced, audit: params.get('trace') === 'cues',
 }) : null;
 const pets = mods.find(m => m.id === 'pets');
+pets?.useGallery(direction.gallery);
 if (cues) document.body.dataset.cues = reduced ? 'reduced' : 'full';
 for (const t of ['keydown', 'pointerdown', 'touchstart']) addEventListener(t, () => audio.unlock(), { passive: true });
 world.on('chest', () => audio.sfx('chest'));
@@ -492,6 +499,7 @@ const chooser = () => mods.find((m) => choiceOf(m)) || null;
 const choosing = () => !!chooser();
 // the game waits while a choice or a panel is open (one rule for both): nothing pressed meanwhile carries over
 const waiting = () => choosing() || panel.isOpen() || !!chat?.isOpen();
+let galleryBackdrop = null;
 
 function frame(now) {
   // Two embedded games can share a frame timestamp older than this game's
@@ -619,7 +627,8 @@ function frame(now) {
     phys.step(DT);
     cb.step(auto ? autoIntent() : modes.body({
       move, jump: inp.jump, crouch: inp.crouch, sprint: inp.sprint, walk: inp.walk, jumpPressed: edge.jump, crouchPressed: edge.crouch,
-      attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, view: firstPerson ? 'first' : null, aim: cam.aimRay(),
+      attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, centerYaw: cam.viewYaw + inp.look[0],
+      view: firstPerson ? 'first' : cameraMelee && !fromAbove ? 'shoulder' : null, aim: cam.aimRay(),
     }), DT);
     mx.step(DT);
     mechEvents.push(...mx.events);
@@ -730,21 +739,30 @@ function frame(now) {
   const ex = auto && staged.kind === 'look' ? staged.exhibits[lookAt] : null;
   if (ex) { orbit.yaw += turnBy[0]; orbit.pitch = Math.max(-0.1, Math.min(1.2, orbit.pitch + turnBy[1])); orbit.dist = Math.max(3, Math.min(40, orbit.dist * (1 + (inp.zoom || 0) * 0.1))); }
   if (fromAbove) topView.step(dt, { pan: inp.stick, drag: inp.pointer ? [inp.pointer.drag[0] / innerHeight, inp.pointer.drag[1] / innerHeight] : null, zoom: inp.zoom });
-  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, framePair: !lk && !!foAt, aim: aiming });
+  const swordAim = cameraMelee && !auto && !fromAbove && !cb.hero.wpn.aim &&
+    ['swing', 'charge'].includes(cb.hero.act?.kind);
+  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, framePair: !lk && !!foAt, aim: aiming, fighting: swordAim });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
   const room = roomAt(level.rooms, ch.feet);
   if ((room?.id || null) !== roomWas) { roomWas = room?.id || null; if (room?.name) hud.notify(room.name, 'place'); }
   const roaming = !fromAbove && !firstPerson && !auto && !room && !lockAt && !aiming && !hookMod && cam.aimK < 0.001;
-  const arrival = cues && pets?.arrival && chooser() === pets ? pets.arrival : null;
+  const ch0 = chooser();
+  const cardsOut = ch0 && ch0 !== cardsMod ? { ...(cardsMod?.readout() || {}), choice: choiceOf(ch0) } : cardsMod?.readout();
+  const arrival = cues && pets?.arrival && ch0 === pets ? pets.arrival : null;
   if (cues && pets && (arrival || (!fromAbove && pets.guide()?.why === 'wild'))) hud.dismiss('pet-search');
-  view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
-    room, roofTime: hud.ui.fade.roof, performanceCues, arrival });
+  // The book pauses the world. Keep its existing canvas behind the overlay,
+  // refreshing on entry or resize. The model has its own offscreen target.
+  const backdrop = cardsOut?.choice?.collection ? innerWidth + 'x' + innerHeight : null;
+  if (!backdrop || backdrop !== galleryBackdrop) {
+    view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
+      room, roofTime: hud.ui.fade.roof, performanceCues, arrival });
+  }
+  galleryBackdrop = backdrop;
   const fr = cb.readout();
   const talk = peopleMod?.readout();
   shownFocus = talk?.open?.kind === 'person' || fromAbove ? null : talk?.focus;
-  const ch0 = chooser(); const cardsOut = ch0 && ch0 !== cardsMod ? { ...(cardsMod?.readout() || {}), choice: choiceOf(ch0) } : cardsMod?.readout();
   // the attack button says what it does with the weapon in hand; 换武器 while there is another
   input.setGunUp?.(!!cb.hero?.wpn?.aim && !!cb.readout().aiming);
   if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; const up = !!cb.readout().aiming; input.showWeapon(gun ? (H.reloadT > 0 ? '装弹' : up ? '开枪' : '举枪') : '攻击'); }
@@ -772,7 +790,7 @@ function frame(now) {
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
     chips: [...plays.chips(), ...mods.flatMap((m) => m.chips?.() || [])], // which run it is (第 2 夜), and any module's own line on the status bar
   };
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson || (swordAim && !lk) ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     // The quest route may be cached. A live marker must disappear as soon
     // as its target is lost or recruited, including when a choice pauses play.
@@ -793,8 +811,8 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 // A requested preview may decorate an already playable frame. Never await a model or a texture to start.
-const requestedArt = params.get('art') || spec.presentation?.style;
-if (requestedArt) requestAnimationFrame(() => art.show(requestedArt, spec.presentation?.companion));
+const requestedArt = params.get('art') || direction.style;
+if (requestedArt) requestAnimationFrame(() => art.show(requestedArt, direction.companion));
 boot?.remove();
 
 // Only the embedding studio reads this, on an explicit press. Use a real hit, not a fallback in the sky.

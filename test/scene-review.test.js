@@ -66,3 +66,13 @@ test('generation and edits cannot silently drop the presentation rehearsal', () 
   edits.deps = edits.deps.filter(id => id !== scenes.id);
   assert.ok(qualification(p).blocked.has(scenes.id));
 });
+
+test('the new interaction check keeps its own revision and cannot borrow the earlier scenes', () => {
+  const plan = readPlan();
+  const item = plan.items.find(it => it.id === plan.factory.craft);
+  assert.equal(item.id, 'SU.42');
+  assert.ok(!qualification(plan).blocked.has(item.id));
+  Object.assign(item.factory, { proof: 'docs/data/scenes/scenes.json',
+    revision: plan.items.find(it => it.id === plan.factory.scenes).factory.revision });
+  assert.ok(qualification(plan).blocked.has(item.id));
+});

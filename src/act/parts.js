@@ -34,6 +34,7 @@ import { PART as ui } from './hud.js';
 import { MODS } from './mods/index.js';
 import { buildLevel } from './level.js';
 import { selectedExperiences } from './plays.js';
+import { DIRECTION } from './direction.js';
 
 export const GROUPS = { hero: '主角', fight: '战斗', world: '世界和东西', play: '玩法', screen: '视角和界面' };
 export const STAGES = {
@@ -50,7 +51,7 @@ const fromMod = (m) => ({
 });
 
 /** Every part there is: the base's, then each gameplay module. */
-export const PARTS = [moves, gear, fight, react, behave, build, goods, bounties, ...MODS.map(fromMod), modesPart(MODS), view, ui];
+export const PARTS = [moves, gear, fight, react, behave, build, goods, bounties, ...MODS.map(fromMod), modesPart(MODS), view, ui, ...DIRECTION];
 export const partOf = (id) => PARTS.find((p) => p.id === id) || null;
 const optionsOf = (p) => (typeof p.pick === 'object' ? p.pick.one : null);
 const defaultOf = (p) => (typeof p.pick === 'object' ? p.pick.default : true);

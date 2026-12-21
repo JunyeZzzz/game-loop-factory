@@ -96,7 +96,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
   /** The line through the middle of the screen: { from, dir }. */
   cam.aimRay = () => ({ from: [...cam.pos], dir: forward() });
 
-  cam.update = (dt, { target, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null, framePair = false, aim = false }) => {
+  cam.update = (dt, { target, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null, framePair = false, aim = false, fighting = false }) => {
     if (cam.first) {
       // first person: the eye turns as the player turns it (a lock turns it to the foe) and rides on the head
       if (lockAt) cam.yaw += angleTo(cam.yaw, Math.atan2(lockAt[0] - target[0], lockAt[2] - target[2])) * (1 - Math.exp(-C.lockTurn * dt));
@@ -125,7 +125,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
       pairAngle += (angle - pairAngle) * (1 - Math.exp(-C.lockTurn * dt));
     }
     // leash: the hero's sideways motion across the view turns it, once the player lets go of it
-    cam.idle = look[0] || look[1] ? 0 : cam.idle + dt;
+    cam.idle = fighting || look[0] || look[1] ? 0 : cam.idle + dt;
     if (!lockAt && cam.last && dt > 0 && cam.idle > C.leashAfter && C.leash > 0) {
       const vx = (target[0] - cam.last[0]) / dt; const vz = (target[2] - cam.last[2]) / dt;
       const across = vx * -Math.cos(cam.yaw) + vz * Math.sin(cam.yaw); // toward the view's right

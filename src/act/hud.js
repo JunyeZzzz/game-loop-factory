@@ -6,6 +6,7 @@
 // behind the menu button.
 import { reading } from './loadout.js';
 import { uiOf, screenKind, zones, flowBelow, chip, keyify, promptHtml, createNotices, statusChips, kindOf, KEYS, markOf, noiseStep } from './ui.js';
+import { createCollection } from './collection.js';
 
 // The part it is in a game (parts.js, SU.18): what is on the screen over the game.
 export const PART = { id: 'ui', name: '界面', group: 'screen', pick: 'always', stage: null, components: [], about: '血条、钱、提示、面板、手机按键' }; // seen over every stage and the whole game
@@ -35,7 +36,7 @@ const DEBUG_KEYS = [['数字键', '传送到锚点'], ['`', '控制台（测试�
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onSkip = null, onPick = null, onLeave = null, onWipe = null, onChat = null, onMute = null, onMode = null, whitebox = null, device = () => 'key' } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onBrowse, preview, onCollect, reduced, onSkip = null, onPick = null, onLeave = null, onWipe = null, onChat = null, onMute = null, onMode = null, whitebox = null, device = () => 'key' } = {}) {
   const ui = uiOf(level);
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -145,6 +146,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   // ---- a choice (an altar's cards): one button each, also 1/2/3 on a keyboard (main.js)
   const choiceBox = el('div', 'hud choice'); choiceBox.hidden = true;
   let choiceShown = '';
+  const catalogue = createCollection(choiceBox, { esc, preview, onBrowse, onCollect, reduced });
   choiceBox.addEventListener('click', (e) => {
     if (e.target.closest('[data-skip]')) { onSkip?.(); return; }
     const b = e.target.closest('[data-i]'); if (b) onChoose?.(Number(b.dataset.i));
@@ -343,12 +345,13 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       const pz = !sp && ph ? ph : '';
       if (prompt.dataset.h !== pz) { prompt.dataset.h = pz; prompt.innerHTML = pz; prompt.hidden = !pz; }
       // A choice may also describe what the player already has.
-      const cc = cards?.choice;
+      const cc = catalogue(cards?.choice) ? null : cards?.choice;
       choiceBox.classList.toggle('arrival', !!cc?.arrival && document.body.hasAttribute('data-cues'));
       const about = cc?.about ? `<div class="about">${esc(cc.about)}</div>` : '';
       const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => `<button data-i="${i}"><b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
       // the way out of a choice: a button, so a phone can leave it too (Esc on a keyboard); a module names it (skip)
-      if (cHtml !== choiceShown) { choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; choiceBox.scrollTop = 0; }
+      if (cards?.choice?.collection) choiceShown = '';
+      else if (cHtml !== choiceShown) { choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; choiceBox.scrollTop = 0; }
       cross.hidden = !aim; if (aim) cross.classList.toggle('ok', !!aim.ok);
       if (stats.hidden) return;
       const fp = r.fight ? FIGHT_NAMES[r.fight] : null;

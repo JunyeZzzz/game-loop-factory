@@ -1,0 +1,100 @@
+// A browsable list, a live inspectable subject and the actions declared by its
+// module. UI keys select rows. Only explicit commands dispatch game actions.
+const leaf = '<svg viewBox="0 0 40 40" width="34" height="34" fill="none" aria-hidden="true"><path d="M20 34C5 30 3 20 5 10c11 2 17 11 15 24Zm2-4C17 17 24 8 36 5c1 13-4 22-14 25Z" fill="currentColor"/><path d="M11 18l9 14 9-18" stroke="#174e4c" stroke-width="2"/></svg>';
+const compass = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="47" stroke="currentColor" fill="none" stroke-dasharray="1 4" stroke-width="4"/><path d="M15 60L50 50 60 15 70 50 105 60 70 70 60 105 50 70Z" fill="currentColor" opacity=".36"/><path d="M85 24 68 67 35 96 51 52Z" fill="currentColor"/><circle cx="60" cy="60" r="6" fill="#185953"/></svg>';
+export function createCollection(root, { esc, preview, onBrowse, onCollect, reduced }) {
+  let key, canvas, yaw, start, last, touched, drag, focus;
+  root.addEventListener('click', e => {
+    const row = e.target.closest('[data-browse]');
+    if (row) onBrowse(+row.dataset.browse);
+    const spin = e.target.closest('[data-spin]');
+    if (spin) { yaw += Number(spin.dataset.spin); last = 0; }
+  });
+
+  function install(c, book, entry) {
+    const { entries, index, feedback } = book;
+    const tabs = entries.map((a, i) => `<button class="entry" data-browse="${i}" aria-pressed="${index === i}">
+      <i>${a.model ? '<canvas aria-hidden="true"></canvas>' : compass}</i>
+      <span><b>${esc(a.name)}</b><small>${esc(a.element)}系 · ${esc(a.status)}</small></span>
+      ${a.level ? '<em>Lv. ' + esc(a.level) + '</em>' : ''}</button>`).join('');
+    const bar = (label, n, max, cls) => `<section class="meter ${cls}"><div>${label}<strong>${esc(n)} / ${esc(max)}</strong></div>
+      <div class="rail"><i style="width:${Math.min(100, Math.max(0, n / max * 100 || 0))}%"></i></div></section>`;
+    const actions = c.options.map((o, i) => `<button data-i="${i}" class="cmd ${o.role || 'order'}">
+      <b>${esc(o.name)}</b><span>${esc(o.text)}</span></button>`);
+    const facts = entry.level ? `${bar('生命', entry.hp, entry.max, 'health')}${bar('经验', entry.xp, entry.step, 'xp')}
+      <div class="skillinfo"><b>✧　${esc(entry.skill)}</b><p>${esc(entry.description)}</p></div>` :
+      `<div class="skillinfo"><b>栖息地 · ${esc(entry.home)}</b><p>${esc(entry.description)}</p></div>`;
+    const gain = feedback?.ok && feedback.before.max < entry.max ? '　生命上限 +' + (entry.max - feedback.before.max) : '';
+    const selected = actions.filter((_, i) => ['train', 'skill'].includes(c.options[i].role));
+    const orders = actions.filter((_, i) => !['train', 'skill'].includes(c.options[i].role));
+    const interactive = entry.model ? `<canvas class="subject" tabindex="0" aria-label="拖动旋转，轻触互动，也可以按方向键"></canvas>
+      <div class="orbit"><button data-spin="-.6" aria-label="向左旋转">‹</button><span>拖动旋转 · 轻触互动</span><button data-spin=".6" aria-label="向右旋转">›</button></div>` :
+      `<div class="compass">${compass}<b>去${esc(entry.home)}寻找</b></div>`;
+    root.innerHTML = `<header>${leaf}<h2>伙伴图鉴</h2><span>${book.owned} / ${book.total}</span>
+      <strong>◆　${esc(book.gold)} 金</strong><button class="skip" data-skip aria-label="继续游戏">×</button></header>
+      <div class="folio">
+        <nav aria-label="选择伙伴">${tabs}</nav>
+        <div class="exhibit"><div class="halo"></div><div class="plinth"></div>${interactive}</div>
+        <div class="details" role="region" aria-label="${esc(c.about || entry.name)}">
+          <div class="species">${esc(entry.element)}系　✦　${esc(entry.status)}</div>
+          <div class="title">${esc(entry.name)} ${entry.level ? '<em>Lv. ' + entry.level + '</em>' : ''}</div>
+          ${facts}
+          ${feedback ? '<output role="status">' + esc(feedback.message) + esc(gain) + '</output>' : ''}
+          <div class="development">${selected.join('')}</div>
+        </div>
+      </div>
+      <footer>${orders.join('')}<button class="leave" data-skip>继续游戏 <span>→</span></button></footer>`;
+    for (const img of root.querySelectorAll('.entry canvas')) {
+      const id = entries[Number(img.closest('button').dataset.browse)].model;
+      preview(img, id, { icon: true, t: 0, yaw: 0.14, pulse: 0 });
+    }
+    canvas = root.querySelector('.subject');
+    start = performance.now(); last = 0; drag = null; yaw = 0.18;
+    if (feedback) onCollect(!!feedback.ok);
+    touched = feedback?.ok ? start : -Infinity;
+    root.querySelector('.entry[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (!canvas) return;
+    canvas.onpointerdown = e => {
+      e.stopPropagation(); canvas.setPointerCapture(e.pointerId);
+      drag = { x: e.clientX, yaw };
+    };
+    canvas.onpointermove = e => {
+      if (!drag) return;
+      yaw = drag.yaw + (e.clientX - drag.x) * 0.019; last = 0;
+    };
+    canvas.onpointerup = e => {
+      if (drag && Math.abs(e.clientX - drag.x) < 5) {
+        touched = performance.now(); last = 0; onCollect(true);
+        canvas.classList.remove('greet'); void canvas.offsetWidth; canvas.classList.add('greet');
+      }
+      drag = null;
+    };
+    canvas.onpointercancel = () => { drag = null; };
+    canvas.onkeydown = e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault(); e.stopPropagation(); yaw += e.key === 'ArrowRight' ? 0.35 : -0.35; last = 0;
+      }
+    };
+  }
+
+  return c => {
+    const b = c?.collection;
+    if (!b && !key) return false;
+    root.classList.toggle('collection', !!b);
+    if (!b) { key = null; canvas = null; root.innerHTML = ''; root.hidden = true; return false; }
+    const entry = b.entries[b.index];
+    const stamp = JSON.stringify([b, c.options]);
+    if (stamp !== key) {
+      focus = root.contains(document.activeElement);
+      root.hidden = false; install(c, b, entry); key = stamp;
+      if (focus) root.querySelector('.entry[aria-pressed=true]')?.focus({ preventScroll: true });
+    }
+    const now = performance.now(), t = (now - start) / 1000;
+    if (canvas && (!last || (!reduced && now - last > 42))) {
+      const pulse = reduced ? 0 : Math.sin(Math.min(1, (now - touched) / 530) * Math.PI);
+      preview(canvas, entry.model, { t: reduced ? 0 : t, yaw, pulse });
+      last = now;
+    }
+    return true;
+  };
+}

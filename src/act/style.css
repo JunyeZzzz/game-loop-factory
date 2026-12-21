@@ -800,3 +800,117 @@ body[data-cues] .choice.arrival .about { text-wrap: balance; }
   body[data-cues] .choice.arrival { max-height: 92vh; padding: 12px; }
   body[data-cues] .choice.arrival button:not(.skip) { flex-basis: 100%; min-height: 48px; }
 }
+
+/* The companion book shares the game's pause and keyboard routing. Its own
+   controls stay above the world and the touch stick on a narrow screen. */
+body:has(.collection:not([hidden])) :is(.z,.minimap,.touch-btn,.pchip,.fchip,.artbar,.modebar,.views,.crosshair) { visibility:hidden }
+body:has(.collection:not([hidden])) #view { filter:brightness(.38) saturate(.74) blur(5px) }
+.hud.choice.collection:not([hidden]) {
+  --gold:#ffe39b; --line:#dfc68c66; --mint:#67decb;
+  display:flex; flex-direction:column; flex-wrap:nowrap; justify-content:flex-start; gap:0;
+  font:500 15px/1.45 system-ui,sans-serif; color:#fff8dd; background:#103f42;
+  width:min(1180px,95vw); height:min(730px,92dvh); max-height:none; max-width:none;
+  padding:0; border:1px solid #e2bf71; border-radius:24px; overflow:hidden; z-index:100;
+  box-shadow:0 26px 100px #001a20aa,0 0 0 4px #0b292d;
+}
+.collection * { box-sizing:border-box }
+.hud.collection button {
+  width:auto; min-height:0; color:inherit; background:none; border:0; box-shadow:none;
+  padding:0; margin:0; flex:none; font:inherit; border-radius:12px; cursor:pointer; touch-action:manipulation;
+}
+.hud.collection button:focus-visible,.collection canvas:focus-visible { outline:3px solid #ffbd61; outline-offset:-3px }
+.hud.collection :is(header, footer) {
+  display:flex; flex:none; align-items:center; gap:14px; padding:12px 24px;
+  color:var(--gold); background:linear-gradient(110deg,#0d393d,#14504c); border-bottom:1px solid var(--line);
+}
+.collection h2 { margin:0; font: bold 24px/1.3 Georgia,"Songti SC",serif; letter-spacing:.07em; color:#fff5d5 }
+.collection header span { color:#acddd3; font-weight:bold; font-variant-numeric:tabular-nums }
+.collection header strong { margin-left:auto; color:var(--gold) }
+.hud.collection button.skip { display:grid; place-items:center; width:38px; height:38px; font-size:25px; border:1px solid var(--line); border-radius:50% }
+.collection .folio { display:grid; grid-template-columns:clamp(210px,22%,270px) minmax(215px,1fr) clamp(312px,32%,390px); flex:1; min-height:0 }
+.collection nav,.collection .details { scrollbar-width:thin; overflow-y:auto; overscroll-behavior:contain; padding:20px 14px; touch-action:pan-y }
+.collection nav { background:linear-gradient(#144f50,#10393e); border-right:1px solid var(--line) }
+.hud.collection .entry { display:flex; flex-direction:row; gap:10px; width:100%; align-items:center; min-height:76px; padding:8px; margin:0 0 7px; text-align:left; border:1px solid transparent }
+.hud.collection .entry:hover,.hud.collection .skip:hover { background:#ffffff15 }
+.hud.collection .entry[aria-pressed=true] { border-color:#fcd589; background:linear-gradient(105deg,#33786e,#275653); box-shadow:inset 3px 0 0 #ffe39b }
+.hud.collection .entry i { width:50px; height:50px; background:#0d3538; border-radius:50%; display:grid; place-items:center; flex:none }
+.hud.collection .entry i:has(canvas) { background:radial-gradient(#feffe7,#bfe8d7); box-shadow:0 0 0 2px #f3d099 }
+.collection .entry canvas,.collection .entry svg { width:100%; height:100%; display:block }
+.hud.collection .entry b { color:#fff4d7; font-size:16px; overflow-wrap:anywhere }
+.collection small { display:block; font-size:12px; margin-top:4px; color:#b4d8ce }
+.collection em { font:700 14px system-ui; color:var(--gold); white-space:nowrap; margin-left:auto }
+.collection .exhibit {
+  position:relative; min-height:0; overflow:hidden; display:grid; place-items:center;
+  background:radial-gradient(ellipse at 50% 40%,#d1f7cf 0,#6ed6b6 29%,#218f8b 61%,#156369 86%,#12535b);
+}
+.collection .exhibit::before { position:absolute; content:""; inset:0; background:linear-gradient(111deg,transparent 18%,#fffbc626 28%,transparent 29% 34%,#fff9cc26 35%,transparent 49%); pointer-events:none }
+.collection .halo { position:absolute; width:82%; aspect-ratio:1; border:1px solid #ffefb694; border-radius:50%; outline:1px dashed #fff6c680; outline-offset:12px; box-shadow:0 0 44px #fffeb429,inset 0 0 44px #ffefaa35 }
+.collection .halo::after,.collection .halo::before { content:'✦'; position:absolute; color:#ffefb1; font-size:30px; top:15%; left:4%; text-shadow:0 0 16px #fff4b9 }
+.collection .halo::after { left:auto; right:-2%; top:58%; font-size:21px }
+.collection .plinth { position:absolute; bottom:19%; width:68%; height:10%; border-radius:50%; background:radial-gradient(ellipse,#1658529c,#55c3af50 50%,#95e9c2a8); border:1px solid #cbf9d9b0; box-shadow:0 8px 0 #04767478,0 9px 0 #ffa,0 16px 0 #165c5e50,0 0 30px #ffffac73 }
+.collection .subject { position:absolute; display:block; height:83%; width:98%; object-fit:contain; top:2%; touch-action:none; cursor:grab }
+.collection .subject:active { cursor:grabbing }
+.collection .subject.greet { filter:drop-shadow(0 4px 15px #ffffaa80) }
+.collection .compass { position:absolute; width:90%; color:#fff9d7; text-align:center }
+.collection .compass svg { width:45%; display:block; margin:auto; filter:drop-shadow(0 1px 5px #13645e) }
+.collection .compass b { color:#164f50; background:#fff3c9; border-radius:18px; display:inline-block; padding:7px 15px }
+.collection .orbit { position:absolute; bottom:4%; display:flex; gap:10px; align-items:center; padding:0 3px; background:#0c4046b3; border-radius:26px; color:#d1f9e7; font-size:13px }
+.hud.collection .orbit button { display:grid; place-items:center; width:39px; height:39px; font-size:24px }
+.collection .details { color:#153e3c; background:linear-gradient(135deg,#fff9df,#fffdf0 52%,#f6e8c4); padding:22px; display:flex; flex-direction:column; gap:12px }
+.collection .species { font-size:13px; font-weight:bold; letter-spacing:.06em; color:#8a581d }
+.hud.collection .title { display:flex; align-items:center; gap:6px; margin:0; font-size:27px; font-weight:850; line-height:1.25; text-align:left; overflow-wrap:anywhere }
+.collection .title em { color:#165251; border:1px solid #b8c7aa; padding:3px 10px; border-radius:15px; font-size:15px }
+.collection .meter>div:first-child { display:flex; justify-content:space-between; font-size:13px }
+.collection .rail { margin-top:5px; height:8px; border-radius:6px; background:#39533722; overflow:hidden }
+.collection .rail i { display:block; height:100%; background:linear-gradient(90deg,#117669,#3ac5a0); border-radius:inherit }
+.collection .xp i { background:#e99c35 }
+.collection .skillinfo { border-top:1px solid #58421b38; padding-top:12px; font-size:16px; line-height:1.6 }
+.collection .skillinfo p { margin:6px 0 0; font-size:14px; color:#3b5a50 }
+.collection .development { display:flex; flex-direction:column; gap:9px; margin-top:auto }
+.hud.collection output { color:#086450; padding:7px; background:#cdebd4; border-radius:8px; font-weight:bold }
+.hud.collection .cmd,.hud.collection .leave { display:flex; align-items:start; justify-content:center; border:1px solid var(--line); gap:3px; padding:10px 14px; min-height:46px; color:#fff8df }
+.hud.collection .cmd b { font-size:15px; color:inherit }
+.hud.collection .cmd span { color:inherit; font-size:12px; line-height:1.5 }
+.hud.collection .development .cmd { background:#195853; border:1px solid #114447; color:#fff9d8 }
+.hud.collection .cmd.train,.hud.collection .leave { color:#493314; border:1px solid #d9a243; background:linear-gradient(#ffe5a0,#efc068); box-shadow:inset 0 1px #ffffffa1,0 2px #98642a }
+.hud.collection footer { border-top:1px solid var(--line); border-bottom:0; overflow-x:auto; scrollbar-width:thin; touch-action:pan-x }
+.hud.collection footer .cmd { max-width:300px }
+.hud.collection .leave { margin-left:auto; flex-direction:row; align-items:center; gap:20px; font-weight:750 }
+.hud.collection .leave span { color:inherit }
+.hud.collection :is(.cmd,.leave):hover { filter:brightness(1.09); border-color:#ffe8a8 }
+@media(max-width:930px) {
+ .collection .folio { grid-template-columns:170px minmax(190px,1fr) 275px }
+ .collection nav,.collection .details { padding:11px; gap:9px }
+ .hud.collection .entry { gap:7px; padding:6px }
+ .hud.collection .entry em { display:none }
+ .hud.collection .entry i { width:40px; height:40px }
+}
+@media(max-width:740px) {
+ .hud.choice.collection:not([hidden]) { width:96vw; height:96dvh; border-radius:17px; font-size:14px }
+ .hud.collection :is(header,footer) { padding:8px 12px; gap:9px }
+ .collection h2 { font-size:19px }
+ .collection header svg { display:none }
+ .collection .folio { display:flex; flex-direction:column; min-height:0; overflow:auto; touch-action:pan-y }
+ .collection nav { display:flex; gap:8px; flex:none; padding:8px; overflow-x:auto; touch-action:pan-x; scrollbar-width:none }
+ .hud.collection .entry { margin:0; width:auto; min-height:52px }
+ .hud.collection .entry b { font-size:13px }
+ .collection small { font-size:11px }
+ .collection .exhibit { flex:none; height:clamp(188px,28dvh,295px) }
+ .collection .halo { width:50% }
+ .collection .orbit { bottom:2%; font-size:11px }
+ .hud.collection .orbit button { height:31px; width:32px }
+ .collection .details { flex:1 0 auto; display:grid; grid-template-columns:1fr 1fr; gap:8px 16px; padding:14px 16px }
+ .collection .details>:not(.meter) { grid-column:1/-1 }
+ .hud.collection .title { font-size:21px }
+ .hud.collection .development { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); align-items:stretch }
+ .hud.collection .cmd { padding:7px 9px }
+ .hud.collection .cmd b { font-size:13px }
+ .hud.collection .cmd span { font-size:11px }
+ .hud.collection footer .cmd { max-width:54vw; min-width:112px }
+}
+@media(min-width:741px) and (max-height:540px) {
+ .hud.collection :is(header,footer) { padding:5px 15px }
+ .hud.collection footer .cmd span { display:none }
+ .collection .orbit { bottom:2% }
+ .collection .subject { height:76% }
+}

@@ -119,7 +119,8 @@ export function createRig(lib, { color = BODY, scale = 1, weapon = null, shield 
     B('hand_l').add(sh);
   }
   root.scale.setScalar(scale);
-  return { root, bones, B, mats, bodyMeshes, inHand, onBack, rest: P };
+  const edge = weapon === 'blade' ? [[0, 0.12, 0], [0, 0.12 + GRIP.length, 0]] : null;
+  return { root, bones, B, mats, bodyMeshes, inHand, onBack, rest: P, edge };
 }
 
 // a blade: the hilt at the origin, the blade along +y

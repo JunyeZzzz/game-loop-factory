@@ -3,6 +3,7 @@
 // the blade is drawn or sheathed) and puts there whatever is worn now; wear(worn) swaps what changed.
 import * as THREE from 'three';
 import { SOCKETS } from './looks.js';
+import { bladeEnds } from './blade-track.js';
 import { GRIP } from './rig.js';
 
 export function dressFigure(rig, sockets = SOCKETS.biped) {
@@ -32,7 +33,7 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
   // (the right hip, outside the thigh, the barrel down: the hero's right is -x)
   const holster = place(sockets.hip, new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(P.thigh_r.clone().add(new THREE.Vector3(-0.1, 0.02, 0.02))));
   const hip = new THREE.Group(); holster.add(hip);
-  rig.inHand = hand; rig.onBack = back; rig.onHip = hip;
+  rig.edge = null; rig.inHand = hand; rig.onBack = back; rig.onHip = hip;
 
   const mats = new Map();
   const mat = (c) => { if (!mats.has(c)) { const m = new THREE.MeshLambertMaterial({ color: c }); mats.set(c, m); rig.mats.push(m); } return mats.get(c); };
@@ -54,10 +55,11 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
         const L = worn[slot]; const key = L ? `${L.id}:${L.sheath || ''}:${L.socket}:${JSON.stringify(L.parts)}` : null;
         if (on[slot]?.key === key) continue;
         clear(slot);
-        if (slot === 'weapon') rig.grip2 = 0;
+        if (slot === 'weapon') { rig.grip2 = 0; rig.edge = null; }
         if (!L) continue;
         if (slot === 'weapon') {
           // in the hand and, sheathed, on the back (or the hip): figure.js shows the one or the other
+          rig.edge = bladeEnds(L.parts);
           const a = build(L); hand.add(a); const b = build(L); (L.sheath === 'hip' ? hip : back).add(b);
           on[slot] = { key, show: `${L.id}:${L.parts[0].color}`, groups: [a, b] };
           rig.grip2 = L.grip2 || 0; // two hands on it: figure.js reaches the left hand there

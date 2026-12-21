@@ -6,7 +6,7 @@ import { observeActions } from '../src/act/performance.js';
 import { createEffects } from '../src/act/cue-effects.js';
 import { rehearsals } from '../scripts/scene-study.mjs';
 import { digest } from '../scripts/review-receipt.mjs';
-import { rehearsalGaps, sceneReport } from '../scripts/scene-review.mjs';
+import { rehearsalGaps, craftGaps, sceneReport } from '../scripts/scene-review.mjs';
 
 const file = new URL('../docs/data/scenes/scenes.json', import.meta.url);
 const read = url => JSON.parse(fs.readFileSync(new URL(url, import.meta.url), 'utf8'));
@@ -114,9 +114,38 @@ test('full rehearsals match the exported works, terminal states, contrast settin
 
 test('with cues off the recorded valley work retains actions, training, equipment and reopened progress', () => {
   const earlier = read('../docs/data/art/valley/desktop.json');
-  const current = read('../docs/data/scenes/valley-off.json');
-  for (const key of ['fingerprint', 'appearance', 'firstHits', 'secondHits', 'before', 'after', 'recalled', 'reopened']) {
-    assert.ok(Object.hasOwn(current, key));
-    assert.deepEqual(current[key], earlier[key], key);
+  for (const version of ['scenes', 'craft']) {
+    const current = read('../docs/data/' + version + '/valley-off.json');
+    for (const key of ['fingerprint', 'appearance', 'firstHits', 'secondHits', 'before', 'after', 'recalled', 'reopened']) {
+      assert.ok(Object.hasOwn(current, key));
+      assert.deepEqual(current[key], earlier[key], version + ' ' + key);
+    }
   }
+});
+
+test('the revised trial needs consecutive blade samples, a rotatable model and a paid level on both screens', async () => {
+  const record = read('../docs/data/craft/scenes.json');
+  assert.deepEqual(craftGaps(record), []);
+  for (const [key, work] of Object.entries(await rehearsals())) assert.equal(digest(work), record.scenes[key].work);
+  assert.ok(craftGaps(read(file)).length);
+  for (const device of ['desktop', 'touch']) {
+    const cuts = structuredClone(record);
+    for (const r of cuts.scenes.motion[device].rendered) if (r.fx === 'arc') r.bladeSamples = 1;
+    assert.ok(craftGaps(cuts).some(g => g.includes('剑刃')));
+    for (const corrupt of [g => { g.side = g.front; }, g => { g.paid = 0; }, g => { g.after = g.before; }]) {
+      const copy = structuredClone(record);
+      corrupt(copy.scenes.companion[device].observations.gallery);
+      assert.ok(craftGaps(copy).some(g => g.includes('图鉴')));
+    }
+  }
+});
+
+test('real free swings face the centre ray on both sides of a camera turn while strafing', () => {
+  const { runtime, swings } = read('../docs/data/craft/steering.json');
+  assert.equal(runtime, read('../docs/data/craft/scenes.json').runtime);
+  assert.equal(swings.length, 2);
+  const [a, b] = swings;
+  assert.ok(b.when > a.when && Math.abs(b.ray - a.ray) > 0.25);
+  assert.ok(Math.hypot(b.at[0] - a.at[0], b.at[2] - a.at[2]) > 0.3);
+  assert.ok(swings.every(s => s.strafe && Math.abs(s.facing - s.ray) < 0.03));
 });

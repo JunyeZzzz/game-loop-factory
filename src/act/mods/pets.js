@@ -291,14 +291,14 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     const verb = f.asleep || f.dazed > 0 ? '靠近捉住' : '打晕再捉';
     return { text: seen.has(f.type) ? `${f.name} · ${verb}` : `去${place}`, at: f.ch.feet, why: 'wild' };
   }
-  function choices() {
-    if (!page) return null;
+  function choices(state = page) {
+    if (!state) return null;
     const options = [];
-    const add = (name, text, press) => options.push({ name, text, press });
-    const u = units.get(page.id);
+    const add = (name, text, press, role) => options.push({ name, text, press, ...(role ? { role } : {}) });
+    const u = units.get(state.id);
     const back = () => { page = {}; };
-    if (page.enemy) {
-      const f = combat.foes.find((x) => x.id === page.enemy);
+    if (state.enemy) {
+      const f = combat.foes.find((x) => x.id === state.enemy);
       if (!attackable(f)) return { title: '目标已离开', options, skip: '返回' };
       for (const a of team()) if (activeActor(a.f)) add(`让${a.f.name}打它`, `${status(a)} · ${stats(a).skill.name}`, () => focus(a.id, f.id));
       return { title: `指挥攻击 · ${f.name}${element(f) ? ' · ' + element(f) : ''}`, options, skip: '取消' };
@@ -307,7 +307,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const r = u.record; const v = stats(u);
       const skill = skillWords(v.skill, v.dmg, { current: true });
       const about = `${status(u)} · 生命 ${Math.ceil(u.f.hp)}/${u.f.hpMax} · 经验 ${r.xp % cfg.xpStep}/${cfg.xpStep}\n${v.skill.name} · ${skill}`;
-      if (page.joined) add('跟随出战', `跟在身边，用${v.skill.name}迎敌`, () => notice(`${u.f.name}跟随你`));
+      if (state.joined) add('跟随出战', `跟在身边，用${v.skill.name}迎敌`, () => notice(`${u.f.name}跟随你`));
       if (activeActor(u.f)) {
         if (u.at || u.target || u.waiting) add('召回跟随', '回到身边，原来的位置可以再用', () => recall(u.id));
         if (mayWait && !u.at && !u.waiting) add('留在原地', '在这里等你，仍会对付射程内的敌人', () => stay(u));
@@ -320,17 +320,17 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         }
       }
       const next = petStats(u.kind, { ...r, training: r.training + 1 }, cfg);
-      add(`培养一级　${cfg.cost} 金`, `生命上限 ${v.hp} → ${next.hp} · 伤害 ${+v.dmg.toFixed(2)} → ${+next.dmg.toFixed(2)}`, () => train(u.id));
+      add(`培养一级　${cfg.cost} 金`, `生命上限 ${v.hp} → ${next.hp} · 伤害 ${+v.dmg.toFixed(2)} → ${+next.dmg.toFixed(2)}`, () => train(u.id), 'train');
       for (const s of u.kind.skills) if (s.id !== r.skill) {
         const cost = r.learned.includes(s.id) ? 0 : s.cost;
         const power = petStats(u.kind, { ...r, skill: s.id }, cfg).dmg;
-        add(`${cost ? '学会' : '换用'}${s.name}${cost ? '　' + cost + ' 金' : ''}`, skillWords(s, power), () => equip(u.id, s.id));
+        add(`${cost ? '学会' : '换用'}${s.name}${cost ? '　' + cost + ' 金' : ''}`, skillWords(s, power), () => equip(u.id, s.id), 'skill');
       }
-      if (!page.joined) add('返回图鉴', '查看伙伴和栖息地', back);
-      return { title: `${page.joined ? '新伙伴 · ' : ''}${u.f.name} · ${u.kind.element}系 · ${v.lv} 级　${money()} 金`,
-        about, options, skip: '继续游戏', ...(page.joined ? { arrival: u.id } : {}) };
+      if (!state.joined) add('返回图鉴', '查看伙伴和栖息地', back, 'back');
+      return { title: `${state.joined ? '新伙伴 · ' : ''}${u.f.name} · ${u.kind.element}系 · ${v.lv} 级　${money()} 金`,
+        about, options, skip: '继续游戏', ...(state.joined ? { arrival: u.id } : {}) };
     }
-    if (waves?.waitingForCall?.()) add('开始守夜', '伙伴跟你下场，或在俯视时点空位派它驻守', () => waves.call());
+    if (waves?.waitingForCall?.()) add('开始守夜', '伙伴跟你下场，或在俯视时点空位派它驻守', () => waves.call(), 'battle');
     for (const a of team()) {
       const v = stats(a);
       add(`${a.f.name} · ${a.kind.element} · ${v.lv} 级`, `${status(a)} · ${v.skill.name} · 培养或下令`, () => { page = { id: a.id }; });
@@ -343,9 +343,40 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         : `${dirWord(hero.feet, f.ch.feet)} ${Math.round(dist(hero.feet, f.ch.feet))} 米 · ${f.asleep || f.dazed > 0 ? '走近就能捉' : '打晕后靠近捉'}`;
       add(`${seen.has(type) ? '已见 · ' + nameOf(type) : '未见 · ' + d.element + '系'}`,
         `${d.home} · ${where}${track ? (tracking === type ? (line || !crew.roster.length ? ' · 取消指路' : ' · 改跟最近一只') : ' · 点此指路') : ''}`,
-        () => { if (track) tracking = tracking === type ? null : type; else notice(`${d.home} · ${where}`); });
+        () => { if (track) tracking = tracking === type ? null : type; else notice(`${d.home} · ${where}`); }, 'find');
+      Object.assign(options.at(-1), { type, track: !!track, tracking: type === tracking });
     }
     return { title: `伙伴图鉴　${owned.size}/${Object.keys(kinds).length}　${money()} 金`, options, skip: '继续游戏' };
+  }
+  // One source of actions for the compact menu, the welcome and the illustrated
+  // catalogue. Selecting a tab must never issue an order or spend currency.
+  let gallery = false;
+  function choice() {
+    if (!gallery || !page || page.joined || page.enemy) return choices();
+    const list = choices({});
+    const entries = team().map(u => {
+      const v = stats(u);
+      return { id: u.id, model: u.f.id, name: u.f.name, element: u.kind.element, home: u.kind.home,
+        level: v.lv, status: status(u), hp: Math.ceil(u.f.hp), max: u.f.hpMax, xp: u.record.xp % cfg.xpStep,
+        step: cfg.xpStep, skill: v.skill.name, description: skillWords(v.skill, v.dmg, { current: true }) };
+    });
+    const owned = book().size;
+    const wilds = list.options.filter(o => o.role === 'find');
+    for (const o of wilds) {
+      const d = kinds[o.type], known = seen.has(o.type);
+      entries.push({ type: o.type, element: d.element, home: d.home, known,
+        model: known ? wild.find(f => f.type === o.type)?.id : null, name: known ? nameOf(o.type) : '未发现',
+        status: o.tracking ? '指路中' : known ? '已遇见' : '待探索', description: o.text });
+    }
+    if (!entries.length) return list;
+    const index = Math.max(0, entries.findIndex(x => page.id ? x.id === page.id : page.type && page.type === x.type));
+    const item = entries[index];
+    const selected = item.id ? choices({ id: item.id }) : list;
+    const options = item.id ? selected.options.filter(o => o.role !== 'back') :
+      wilds.filter(o => o.type === item.type && o.track).map(o => ({ ...o, name: o.tracking ? '取消指路' : '追踪栖息地' }));
+    options.push(...list.options.filter(o => o.role === 'battle'));
+    return { ...selected, options, collection: { entries, index, owned, total: Object.keys(kinds).length,
+      gold: money(), feedback: page.feedback } };
   }
   function roster() {
     return team().map((u) => {
@@ -399,8 +430,23 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       if (line && crew.roster.length) return '点「俯视」选空位，让伙伴驻守';
       return '打开「伙伴」找栖息地';
     },
-    choice: choices,
-    choose(i) { const pick = choices()?.options[i]; if (pick) { page = null; pick.press(); } },
+    useGallery(on) { gallery = on; },
+    browse(i) {
+      const entry = choice()?.collection?.entries[i];
+      if (entry) page = entry.id ? { id: entry.id } : { type: entry.type };
+    },
+    choice,
+    choose(i) {
+      const current = choice(), pick = current?.options[i];
+      if (!pick) return;
+      const book = current.collection;
+      if (book && ['train', 'skill'].includes(pick.role)) {
+        const before = book.entries[book.index], mark = pending.length;
+        const ok = pick.press();
+        const message = pending[mark]?.text;
+        page = { id: before.id, feedback: { ok, message, before, serial: (page.feedback?.serial || 0) + 1 } };
+      } else { page = null; pick.press(); }
+    },
     cancel() { page = null; },
     targets() {
       if (done || !crew.roster.length) return [];

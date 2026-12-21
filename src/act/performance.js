@@ -1,5 +1,6 @@
 // Optional, read-only observer. Sample the simulation at its fixed step so a quick
 // takeoff, contact or last shot isn't swallowed by a long rendered frame.
+import { bladeTrack, contactPoint } from './blade-track.js';
 import { CUES, shotResult } from './cues.js';
 import { createEffects, approachMarks } from './cue-effects.js';
 
@@ -35,7 +36,7 @@ export function observeActions({ cb, ch, mods }, emit) {
     const a = cb.hero.act;
     if (a?.kind === 'swing' && a !== swing && fight?.phase === 'active' && !a.spec.shot) {
       swing = a;
-      emit('swing', 'hero', above(ch.feet, 1.05), { yaw: a.yaw, reach: a.spec.range, reverse: a.step % 2 });
+      emit('swing', 'hero', above(ch.feet, 1.05), { action: a });
     }
     for (const e of cb.events) {
       if (e.type === 'hit' && e.by === 'hero' && e.dmg > 0 && e.at)
@@ -108,6 +109,7 @@ export function createPerformance(context, { audio, view, reduced, audit }) {
   const effects = createEffects(view.scene, reduced);
   const waves = context.mods.find(m => m.id === 'waves');
   const marks = waves && approachMarks(view.scene, context.level, reduced);
+  const sample = bladeTrack(reduced);
   const queue = [];
   let framed = false;
   const actions = observeActions(context, (key, subject, at, detail = {}) => {
@@ -119,7 +121,8 @@ export function createPerformance(context, { audio, view, reduced, audit }) {
 
   return {
     ...actions, trace, reduced,
-    draw(dt, camera, root, roaming, arrival, fromAbove) {
+    draw(dt, camera, rig, roaming, arrival, fromAbove) {
+      const root = rig.root;
       marks?.(dt, fromAbove && waves.waitingForCall());
       const { ch } = context;
       const delta = angle(ch.yaw - previous);
@@ -135,7 +138,7 @@ export function createPerformance(context, { audio, view, reduced, audit }) {
         const { fx, notes } = CUES[q.key];
         const sound = !!(notes && !sounded.has(q.key) && audio.accent(notes));
         if (sound) sounded.add(q.key);
-        effects.start(q, fx, sound);
+        q.fx = fx; q.sound = sound;
       }
       if (!reduced) {
         root.rotation.z = -lean * 0.105;
@@ -154,6 +157,19 @@ export function createPerformance(context, { audio, view, reduced, audit }) {
           camera.setViewOffset(w, h, ((1 + p.x) / 2 - x) * w, ((1 - p.y) / 2 - y) * h, w, h);
           framed = true;
         }
+      }
+      const action = context.cb.hero.act;
+      const path = sample(rig, action, ch.anim.fight?.phase, dt);
+      for (const q of queue) {
+        if (q.key === 'swing') {
+          if (q.action !== action || !path) continue;
+          q.samples = path.samples;
+        }
+        if (q.key === 'impact') {
+          const target = context.cb.foes.find(f => f.id === q.target);
+          if (target) q.at = contactPoint(path?.samples.at(-1), target.ch.feet, target.ch.T.radius, target.ch.T.height, ch.feet);
+        }
+        effects.start(q, q.fx, q.sound);
       }
       effects.frame(camera, dt, trace, frame);
       queue.length = 0;

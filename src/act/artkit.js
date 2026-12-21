@@ -185,6 +185,17 @@ export function furnish(entry, kit, level, pieces) {
   entry.batches = new Map();
   for (const [part, mats] of batches) {
     const group = new T.InstancedMesh(part.geometry, mat, mats.length);
+    // Tint only this kit instance. Other worlds and author-supplied replacements
+    // keep their own vertex colours, even if they share the source asset.
+    if (level.theme?.weather === 'snow' && [kit.broadleaf, kit.maple].includes(part) && part.geometry.attributes.color) {
+      group.geometry = part.geometry.clone();
+      const { color, normal } = group.geometry.attributes;
+      for (let i = 0; i < color.count; i++) {
+        if (color.getY(i) < color.getX(i) * 0.92) continue;
+        const up = Math.min(1, Math.max(0, (normal.getY(i) + 0.14) * 1.35));
+        color.setXYZ(i, 0.028 + 0.62 * up, 0.13 + 0.68 * up, 0.2 + 0.72 * up);
+      }
+    }
     group.castShadow = group.receiveShadow = true;
     if (part === kit.thicket) {
       // A hiding volume still needs to let the player see who stands behind it.

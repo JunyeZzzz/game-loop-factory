@@ -320,6 +320,10 @@ export function createFigure(lib, opts = {}) {
         blowPose(f.anim, t, a1);
         // a long warning shakes the raised blade
         if (f.phase === 'windup' && f.w[0] > 0.4) shake(a1, f.u);
+        if (f.strafe && !air && !f.air && (anim.speed || 0) > 0.3) {
+          blend(p, p, a1, 1, UPPER);
+          return `blow:${f.anim}:${f.step}:moving`;
+        }
         if (air || f.air) { blend(p, p, a1, 1, UPPER); return `blow:${f.anim}:${f.step}:air`; }
         copyPose(p, a1);
         // out of the sheath: the hand goes back over the shoulder for the hilt first

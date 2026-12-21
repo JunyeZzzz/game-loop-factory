@@ -108,10 +108,20 @@ export function createEffects(scene, reduced) {
       beam(q.end, 0.09 * k, gold); beam(q.end, 0.035 * k, pearl);
       star(base, 0.29 * k, gold);
     } else if (fx === 'arc') {
-      const angle = yaw - 1.23 + (q.reverse ? -1 : 1) * (u - 0.5) * 0.88;
-      const reach = Math.min(2.1, q.reach || 1.55);
-      ring(reach, 0, 0.32, sky, angle, 2.46, q.reverse ? 0.47 : -0.47);
-      ring(reach + 0.02, 0, 0.075, pearl, angle, 2.46, q.reverse ? 0.47 : -0.47);
+      const tail = q.samples;
+      if (!tail?.length) return;
+      const head = tail.at(-1);
+      // Each pair of points lies on a measured blade, not on a predicted circle.
+      const edge = (s, width) => s.tip.map((x, i) => x + (s.root[i] - x) * width);
+      for (let i = 1; i < tail.length; i++) {
+        const a = tail[i - 1], b = tail[i], w = i / (tail.length - 1);
+        const width = (reduced ? 0.11 : 0.28 + 0.32 * b.speed) * w;
+        alpha = k * k * w * (0.22 + 0.62 * b.speed) * (reduced ? 0.54 : 1);
+        band(edge(a, width * 0.85), a.tip, b.tip, edge(b, width), sky, 0);
+        band(edge(a, width * 0.11), a.tip, b.tip, edge(b, width * 0.11), pearl, 0.4);
+      }
+      alpha = k * (reduced ? 0.35 : 0.84);
+      star(head.tip, k * (0.033 + 0.064 * head.speed), pearl);
     } else if (fx === 'dust' || fx === 'skid') {
       if (fx === 'skid') ring(0.4 + 0.25 * u, 0.055, 0.13, earth, yaw + 1.55, 3.2);
       alpha *= 0.66;
@@ -157,7 +167,8 @@ export function createEffects(scene, reduced) {
         paint(q);
         if (q.seq != null && n > first) {
           delivered.push({ seq: q.seq, frame, fx: q.fx, subject: q.subject,
-            target: q.target ?? null, sound: q.sound });
+            target: q.target ?? null, sound: q.sound,
+            ...(q.fx === 'arc' ? { bladeSamples: q.samples.length } : {}) });
           q.seq = null;
         }
         q.age += dt;

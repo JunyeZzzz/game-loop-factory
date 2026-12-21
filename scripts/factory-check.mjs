@@ -28,7 +28,10 @@ function followUps(camp) {
 export async function replayFactory(sample) {
   const { wish, answer, edits, sha256, checks, scenario } = sample;
   const start = performance.now();
-  const first = await firstGeneration(R, wish, { expected: checks, answer: () => structuredClone(answer), rounds: 0 });
+  // Recordings made before presentation presets had no defaults to merge.
+  // Keep comparing complete versions, including any explicitly selected parts.
+  const first = await firstGeneration(R, wish, { expected: checks, answer: () => structuredClone(answer), rounds: 0,
+    presentationDefaults: sample.presentationDefaults ?? null });
   assert.ifError(first.why);
   const startupMs = Math.round(performance.now() - start);
   assert.equal(first.checks, 'basic');
