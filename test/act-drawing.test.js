@@ -9,6 +9,7 @@ import { FIRST_STARTERS, FIRST_LEVEL } from '../src/act/first-example.js';
 import { apply, checkDraft, firstPrompt } from '../src/act/remake.js';
 import { workFile, parseWork } from '../platform/src/works.js';
 import { directionOf, drawingOf, DRAWINGS } from '../src/act/direction.js';
+import { drawingPass } from '../src/act/drawing.js';
 import { steppedPart, pixelActors, pixelWeapon, indexedPalette, swatches } from '../src/act/pixel-art.js';
 import { LOOKS } from '../src/act/looks.js';
 import { partsOf } from '../src/act/artkit.js';
@@ -18,6 +19,42 @@ import { digest } from '../scripts/review-receipt.mjs';
 import { rehearsals } from '../scripts/scene-study.mjs';
 
 const read = file => readFile(new URL('../'+file,import.meta.url));
+test('only scaled 16-bit scenes resolve cells before drawing native labels and bars',()=>{
+  const scene=new T.Scene(), text=new T.Group(), bar=new T.Group();
+  const camera=new T.PerspectiveCamera(), hero={root:new T.Group()};
+  let frames=[], target;
+  const renderer={
+    domElement:{width:960,height:540}, autoClear:true,
+    info:{autoReset:true,reset(){frames=[];},render:{}},
+    setRenderTarget(t){target=t;},
+    render(s){frames.push({target,scene:s,material:s.children[0]?.material,clear:this.autoClear});},
+  };
+  const pass=drawingPass(renderer,scene,false,[{bar:{mesh:bar}}],text);
+  const draw=id=>{pass.draw(id,camera,hero);return frames;};
+  const [world,cells,screen,labels]=draw('retro');
+  assert.deepEqual([cells.target.width,cells.target.height],[384,216]);
+  assert.equal(cells.target.depthBuffer,false);
+  assert.equal(cells.material.uniforms.paint.value,world.target.texture);
+  assert.equal(screen.material.uniforms.depths.value,world.target.depthTexture);
+  assert.equal(screen.material.uniforms.colours.value,cells.target.texture);
+  assert.deepEqual(screen.material.uniforms.outputSize.value.toArray(),[960,540]);
+  assert.equal(screen.target,null);
+  assert.equal(labels.target,null);
+  assert.equal(labels.clear,false);
+  assert.deepEqual(labels.scene.children,[text,bar]);
+  for(const id of ['pixel','cel','ink']) assert.equal(draw(id).length,3);
+  assert.equal(draw('retro')[1].target,cells.target);
+  renderer.domElement={width:320,height:180};
+  assert.equal(draw('retro').length,3);
+  let disposed=0;
+  for(const item of [cells.target,screen.material]) item.addEventListener('dispose',()=>disposed++);
+  pass.release();
+  assert.equal(disposed,2);
+  assert.equal(text.parent,scene);
+  assert.equal(bar.parent,scene);
+  assert.ok(renderer.autoClear&&renderer.info.autoReset);
+});
+
 test('a drawing is independent of theme, authored controls, simplification and locked equipment after export',async()=>{
   await R.init();
   assert.equal(drawingOf('valley').id,'original');

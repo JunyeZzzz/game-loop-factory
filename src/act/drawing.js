@@ -25,10 +25,8 @@ void main() {
   #ifdef RETRO
     // One-pixel silhouettes at depth discontinuities, not at every grass fleck.
     float edge=max(max(z(uv+dx),z(uv-dx)),max(z(uv+dy),z(uv-dy)))-depth;
-    vec2 cell=floor(uv/texel);
-    float checker=mod(cell.x+cell.y,2.)-.5;
+    // The same surface must not change swatches as it crosses odd/even cells.
     vec3 rgb=mix(vec3(lum(c)),c,1.16)*1.04+vec3(.01,-.015,.018);
-    rgb+=checker*.036;
     if(edge>max(.22,depth*.073) && depth<25.) rgb=mix(vec3(.095,.067,.19),rgb,.19);
     vec3 q=floor(clamp(rgb,0.,1.)*31.+.5);
     c=texture2D(palette,(vec2(q.r+q.g*32.,q.b)+.5)/vec2(1024.,32.)).rgb;
@@ -82,6 +80,28 @@ void main() {
   gl_FragDepth=texture2D(depthMap,uv).x;
 }`;
 
+// Only the indexed style shades once per cell. Use one integer address for
+// its colour and the depth tested by native labels, even at e.g. 2.5x scale.
+function indexedOutput(depth) {
+  const cells = new T.WebGLRenderTarget(1,1,{
+    depthBuffer:false, magFilter:T.NearestFilter, minFilter:T.NearestFilter,
+  });
+  const size = new T.Vector2();
+  const material = new T.ShaderMaterial({
+    uniforms:{ colours:{value:cells.texture}, depths:{value:depth}, outputSize:{value:size} },
+    depthFunc:T.AlwaysDepth, vertexShader,
+    fragmentShader:`
+      uniform sampler2D colours, depths;
+      uniform vec2 outputSize;
+      void main() {
+        ivec2 cell=ivec2(gl_FragCoord.xy*vec2(textureSize(colours,0))/outputSize);
+        gl_FragColor=texelFetch(colours,cell,0);
+        gl_FragDepth=texelFetch(depths,cell,0).x;
+      }`,
+  });
+  return { cells, material, size };
+}
+
 export function drawingPass(renderer, scene, low, foes, worldText) {
   // Keep the one-quad bars at native pixel resolution, including the fill and border.
   const overlays = new T.Scene();
@@ -98,6 +118,7 @@ export function drawingPass(renderer, scene, low, foes, worldText) {
   };
   const shaders = new Map(), quad = new T.Mesh(new T.PlaneGeometry(2,2),null);
   quad.frustumCulled=false;display.add(quad);
+  let indexed;
 
   return {
     sample,
@@ -121,6 +142,14 @@ export function drawingPass(renderer, scene, low, foes, worldText) {
       try {
         renderer.setRenderTarget(target);
         renderer.render(scene,camera);
+        if (retro && (w !== el.width || h !== el.height)) {
+          indexed ??= indexedOutput(depth);
+          indexed.cells.setSize(w,h);
+          indexed.size.set(el.width,el.height);
+          renderer.setRenderTarget(indexed.cells);
+          renderer.render(display,eye);
+          quad.material=indexed.material;
+        }
         renderer.setRenderTarget(null);
         renderer.render(display,eye);
         renderer.autoClear = false;
@@ -137,6 +166,7 @@ export function drawingPass(renderer, scene, low, foes, worldText) {
       scene.add(worldText);
       for (const f of foes) scene.add(f.bar.mesh);
       for (const material of shaders.values()) material.dispose();
+      indexed?.cells.dispose(); indexed?.material.dispose();
       quad.geometry.dispose(); target.dispose();uniforms.palette.value?.dispose();
     },
   };
