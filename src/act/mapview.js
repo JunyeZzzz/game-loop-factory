@@ -33,7 +33,10 @@ export function createMapView(level, { coarse = false } = {}) {
   let last = null;
   function marks(ctx, toCanvas, s, { names = false } = {}) {
     const { feet, yaw, next, spots, foes } = last;
-    const dot = (p, r, fill, stroke = 'rgba(0,0,0,0.55)') => { const [x, y] = toCanvas(p); ctx.beginPath(); ctx.arc(x, y, r * s, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = s; ctx.strokeStyle = stroke; ctx.stroke(); };
+    const dot = (p, r, fill, stroke = 'rgba(0,0,0,0.55)') => { const [x, y] = toCanvas(p); ctx.beginPath();
+      if (!names && document.body.dataset?.drawn === 'retro') ctx.rect(Math.round(x-r*s),Math.round(y-r*s),2*r*s,2*r*s);
+      else ctx.arc(x, y, r * s, 0, Math.PI * 2);
+      ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = s; ctx.strokeStyle = stroke; ctx.stroke(); };
     for (const sp of spots) {
       if (sp.kind === 'person') dot(sp.at, 3, '#b48ad8');
       else if (sp.kind === 'chest' && !sp.opened) dot(sp.at, 2.5, '#8a5a2b');
@@ -61,10 +64,17 @@ export function createMapView(level, { coarse = false } = {}) {
     ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#222'; ctx.lineWidth = 1.5 * s; ctx.stroke(); ctx.restore();
   }
   function drawMini() {
+    const pixel = document.body.dataset?.drawn === 'retro';
+    const size = pixel ? M : M * 2;
+    if (mini.width !== size) mini.width = mini.height = size;
     const ctx = mini.getContext('2d'); const W = mini.width; const s = W / M;
     const [cx, cy] = pic.toPx(last.feet[0], last.feet[2]); const half = MAP_RADIUS * scale;
     ctx.save(); ctx.clearRect(0, 0, W, W);
-    ctx.beginPath(); ctx.arc(W / 2, W / 2, W / 2 - s, 0, Math.PI * 2); ctx.clip();
+    ctx.imageSmoothingEnabled = !pixel;
+    ctx.beginPath();
+    if (pixel) ctx.rect(s, s, W - 2*s, W - 2*s);
+    else ctx.arc(W / 2, W / 2, W / 2 - s, 0, Math.PI * 2);
+    ctx.clip();
     ctx.fillStyle = '#3f6f8f'; ctx.fillRect(0, 0, W, W);
     ctx.drawImage(base, cx - half, cy - half, half * 2, half * 2, 0, 0, W, W);
     const toCanvas = (p) => { const [x, y] = pic.toPx(p[0], p[2]); return [(x - cx) / (half * 2) * W + W / 2, (y - cy) / (half * 2) * W + W / 2]; };
@@ -72,14 +82,18 @@ export function createMapView(level, { coarse = false } = {}) {
     // a target off the minimap: an arrowhead on its rim
     if (last.next?.at) {
       const [tx, ty] = toCanvas(last.next.at); const dx = tx - W / 2; const dy = ty - W / 2; const d = Math.hypot(dx, dy);
-      if (d > W / 2 - 8 * s) {
-        const a = Math.atan2(dy, dx); const r = W / 2 - 9 * s;
+      const distance = pixel ? Math.max(Math.abs(dx), Math.abs(dy)) : d;
+      if (distance > W / 2 - 8 * s) {
+        const a = Math.atan2(dy, dx); const r = (W / 2 - 9 * s) * d / distance;
         ctx.save(); ctx.translate(W / 2 + Math.cos(a) * r, W / 2 + Math.sin(a) * r); ctx.rotate(a + Math.PI / 2);
         ctx.beginPath(); ctx.moveTo(0, -7 * s); ctx.lineTo(6 * s, 5 * s); ctx.lineTo(-6 * s, 5 * s); ctx.closePath(); ctx.fillStyle = '#e6281e'; ctx.fill(); ctx.restore();
       }
     }
     ctx.restore();
-    ctx.beginPath(); ctx.arc(W / 2, W / 2, W / 2 - s, 0, Math.PI * 2); ctx.lineWidth = 2 * s; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke();
+    ctx.beginPath();
+    if (pixel) ctx.rect(s, s, W - 2*s, W - 2*s);
+    else ctx.arc(W / 2, W / 2, W / 2 - s, 0, Math.PI * 2);
+    ctx.lineWidth = 2 * s; ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.stroke();
     ctx.font = `bold ${11 * s}px sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText('北', W / 2, 13 * s);
   }
   function drawBig() {

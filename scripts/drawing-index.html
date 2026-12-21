@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 body{height:100vh;height:100dvh;margin:0;background:var(--base);color:var(--paper);font:14px/1.5 system-ui,"PingFang SC",sans-serif;display:flex;flex-direction:column}
 body.ink{--base:#201926;--accent:#ffd247}
-body.pixel{--base:#1b2039;--accent:#ffc785}
+body.pixel,body.retro{--base:#1b2039;--accent:#ffc785}
 header,nav,.settings,footer,section,.intro{display:flex;align-items:center;gap:9px}
 header,footer,section{justify-content:space-between}
 header,footer{padding:12px max(16px,2vw);border-bottom:1px solid var(--hair)}
@@ -33,7 +33,7 @@ dialog{color:var(--paper);background:var(--base);width:min(97vw,1480px);max-heig
 dialog::backdrop{background:#030912d8}
 section{background:var(--base);position:sticky;top:-18px;padding:10px 0;z-index:1}
 .intro{flex-wrap:wrap;justify-content:space-between;color:#d0ddde}
-#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:13px 0}
+#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:13px 0}
 #cards button{text-align:left;padding:0 0 11px;overflow:hidden;white-space:normal}
 img{display:block;width:100%;aspect-ratio:16/9;margin-bottom:12px}
 #cards b,#cards span{display:block;padding:3px 12px}
@@ -44,10 +44,11 @@ img{display:block;width:100%;aspect-ratio:16/9;margin-bottom:12px}
 label{cursor:pointer}
 input{accent-color:var(--accent)}
 #close{line-height:1;font-size:20px}
-@media(max-width:1090px){h1 svg{display:none}h1,h2{font-size:17px}select,button{font-size:13px;padding:8px}header,footer{padding:8px 12px}}
-@media(max-width:930px){h1,.explain{display:none}#cards{grid-template-columns:1fr}#cards img{max-height:57vh;object-fit:contain}section,.settings,nav{gap:4px}section{flex-wrap:wrap}}
-@media(max-width:770px){header{flex-direction:column;padding:6px;gap:5px}nav,.settings{width:100%;justify-content:center}nav button,.settings > *{font-size:12px;padding:6px 3px;flex:1}footer{font-size:11px;flex-wrap:wrap;justify-content:center;gap:3px}#status{font-size:12px}dialog{padding:11px}section{top:-11px}}
-@media(max-height:470px){header{flex-direction:row}footer,h1,nav button:first-child{display:none}header select,header button{font-size:11px;padding:5px 3px}nav{width:42%}.settings{width:58%}}
+@media(max-width:1210px){h1 svg{display:none}h1,h2{font-size:17px}select,button{font-size:13px;padding:8px}header,footer{padding:8px 12px}}
+@media(max-width:1040px){header{flex-wrap:wrap}h1,.explain{display:none}}
+@media(max-width:830px){h1,.explain{display:none}#cards{grid-template-columns:1fr}#cards img{max-height:57vh;object-fit:contain}section,.settings,nav{gap:4px}section{flex-wrap:wrap}}
+@media(max-width:910px){header{flex-direction:column;padding:6px;gap:5px}nav,.settings{width:100%;justify-content:center}nav button,.settings > *{font-size:12px;padding:6px 3px;flex:1}footer{font-size:11px;flex-wrap:wrap;justify-content:center;gap:3px}#status{font-size:12px}dialog{padding:11px}section{top:-11px}}
+@media(max-height:470px) and (min-width:710px){header{flex-direction:row}footer,h1,nav button:first-child{display:none}header select,header button{font-size:11px;padding:5px 3px}nav{width:42%}.settings{width:58%}}
 </style>
 <header>
 <h1><svg viewBox="0 0 38 38" aria-hidden="true"><path d="m4 29 7-17 6 10 8-15 10 22zM7 33h25M19 18l6 4 4-5"/><circle cx="15" cy="7" r="3"/></svg><span><small>玩法工坊</small>画风对照</span></h1>
@@ -56,7 +57,7 @@ input{accent-color:var(--accent)}
 <select id="scene" aria-label="场景"><option value="motion">林间试刀</option><option value="companion">湖畔捉宠</option><option value="defense">雪夜守炉</option></select>
 <select id="theme" aria-label="主题"></select>
 <select id="quality" aria-label="画质"><option value="normal">标准档</option><option value="low">省电档</option></select>
-<button id="compare">并排看</button></div></header>
+<button id="angle">俯看</button><button id="compare">并排看</button></div></header>
 <main><iframe title="画风实玩" allow="fullscreen; gamepad"></iframe><div id="status" role="status"></div></main>
 <footer><span><b id="tip"></b><span class="explain">　·　Esc 松开鼠标，同关换画风保留进度，切关和画质会重载</span></span><output></output></footer>
 <dialog>
@@ -79,17 +80,32 @@ for(const [input,key] of [[level,'level'],[theme,'art'],[quality,'detail']]){
   if([...input.options].some(o=>o.value===params.get(key)))input.value=params.get(key);
 }
 subject.innerHTML=level.innerHTML;
-let id=drawingOf(params.get('drawing')||'cel').id, current, pending, times=[];
+let id=drawingOf(params.get('drawing')||'retro').id, current, pending, times=[];
+let previousView, initialAngle=params.get('view')==='raised';
+const angle=$('#angle');
+angle.onclick=()=>{
+  if (!current || current.cam.first) return;
+  const c=current.cam;
+  if(previousView) {
+    Object.assign(c,previousView); previousView=null; angle.textContent='俯看';
+  } else {
+    previousView={pitch:c.pitch,dist:c.dist};
+    c.pitch=.72; c.dist=8.1; angle.textContent='还原';
+  }
+  show();frame.contentWindow.focus();
+};
 const tips={motion:'横移时朝镜头出刀，靠近后再砍一次',companion:'先击晕再捉，试试留守和培养',defense:'点金圈建塔，开战后看弹道与炉火'};
-const copy={cel:'束发与双片披风，分层明暗和亮边',ink:'宽肩和铆钉背具，墨线、排线和网点',pixel:'逐帧像素人物，立体地形与分层景深'};
+const copy={cel:'束发与双片披风，分层明暗和亮边',ink:'宽肩和铆钉背具，墨线、排线和网点',pixel:'羽帽旅人，完整骨骼与分层景深',retro:'翼盔、方格树与 64 色像素画面'};
 function show(){
   document.body.className=id;
   for(const b of $('nav').children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
   $('#tip').textContent=tips[level.value];
   const q=new URLSearchParams({level:level.value,drawing:id,art:theme.value,detail:quality.value});
-  history.replaceState(null,'','?'+q);return q;
+  if(previousView||initialAngle)q.set('view','raised');
+  history.replaceState(null,'','?'+q);q.delete('view');return q;
 }
 function enter(){
+  previousView=null;angle.textContent='俯看';angle.disabled=true;
   const q=show();q.set('trial','1');q.set('session','drawing-'+level.value);
   current=null;pending=true;times=[];$('output').textContent='';
   state.textContent='正在进入山谷…';frame.src='play/?'+q;
@@ -108,7 +124,14 @@ for(const drawing of DRAWINGS){
   b.dataset.id=drawing.id;b.onclick=()=>{id=drawing.id;change()};$('nav').append(b);
 }
 theme.onchange=change;quality.onchange=level.onchange=enter;
-frame.onload=()=>{pending=false};
+frame.onload=()=>{
+  // The comparison page already provides a style selector above the game.
+  const doc=frame.contentDocument;
+  const style=doc.createElement('style');
+  style.textContent='body[data-art=valley] .artbar:not(.expanded) select{display:none}';
+  doc.head.append(style);
+  pending=false;
+};
 enter();
 setInterval(()=>{
   if(pending)return;
@@ -125,6 +148,11 @@ setInterval(()=>{
     if(a.view.drawing.id!==id||a.view.presentation.id!==theme.value)change();
   }
   const drawing=a.view.drawing, art=a.view.presentation;
+  angle.disabled=a.cam.first||a.modes.now.id==='top';
+  if(initialAngle) {
+    initialAngle=false;
+    if(!angle.disabled) angle.click(); else show();
+  }
   if(id!==drawing.id||themes.includes(art.id)&&theme.value!==art.id) {
     id=drawing.id;if(themes.includes(art.id))theme.value=art.id;show();
   }
@@ -136,9 +164,9 @@ setInterval(()=>{
 function grid(){
   $('#cameraHint').textContent=subject.value==='defense'?
     '相同的布防视角和位置。观察树冠、轮廓、明暗和操作区。':
-    '同一出生点和任务。像素版拉高镜头，另两版沿用肩后视角。';
+    '同一出生点、同一视角。进游戏后可单独选择俯看。';
   const cards=$('#cards');cards.replaceChildren();compare.classList.toggle('blind',blind.checked);
-  for(const [i,drawing] of DRAWINGS.slice(1).entries()){
+  for(const [i,drawing] of [...DRAWINGS.slice(1)].reverse().entries()){
     const b=document.createElement('button'),img=document.createElement('img'),title=document.createElement('b'),description=document.createElement('span');
     img.src='shots/'+subject.value+'-'+drawing.id+'.jpg';
     img.alt=title.textContent=blind.checked?'画面 '+(i+1):drawing.name;

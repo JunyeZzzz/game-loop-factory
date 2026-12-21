@@ -18,7 +18,8 @@ export const DRAWINGS = [
   { id: 'original', name: '原版低多边形' },
   { id: 'cel', name: '动画赛璐璐', form: 'ponytail', trees: 'round', light: 'cel' },
   { id: 'ink', name: '墨线漫画', form: 'pauldrons', trees: 'slab', light: 'print' },
-  { id: 'pixel', name: '像素 2.5D', form: 'sprite', trees: 'stepped', light: 'miniature' },
+  { id: 'pixel', name: '像素 2.5D', form: 'traveller', trees: 'stepped', light: 'miniature' },
+  { id: 'retro', name: '16 位像素', form: 'winged', trees: 'tiered', light: 'indexed' },
 ];
 export const drawingOf = id => DRAWINGS.find(d => d.id === id) || DRAWINGS[0];
 

@@ -58,8 +58,8 @@ async function record(level, low) {
         frames.push([Math.round((f.ms-t)*10)/10,calls,triangles]);t=f.ms;
       }
       const bytes=performance.getEntriesByType('resource').find(e=>e.name.includes('drawing-'+id+'.glb'))?.decodedBodySize || 0;
-      const { width, height, sprite }=view.drawing;
-      return { theme:view.presentation.id,at:ch.feet, fov:view.camera.fov, sprite:!!sprite, width:width||innerWidth,height:height||innerHeight,bytes,frames };
+      const { width, height, articulated, steppedParts }=view.drawing;
+      return { theme:view.presentation.id,at:ch.feet, fov:view.camera.fov, articulated:!!articulated,steppedParts,width:width||innerWidth,height:height||innerHeight,bytes,frames };
     },id);
     assert.equal(r.theme,'valley');assert.deepEqual(r.at,initial);
     assert.equal(r.bytes>0,id!=='original');
@@ -71,16 +71,20 @@ async function record(level, low) {
     console.log(level,id,low,sample.ms,sample.calls,sample.triangles);
   }
   if (level==='motion') {
-    for (const [theme,expect] of [['coast','pixel'],['plain','original'],['lunar','pixel'],['valley','pixel']]){
-      await page.locator('[data-look=open]').click();
-      await page.locator('[data-look='+theme+']').click();
-      await page.waitForFunction(({theme,expect})=>{
-        const {presentation:p,drawing:d}=__act.view;
-        return p.id===theme && (theme==='plain'||p.pack==='ready') && d.active===expect;
-      },{theme,expect});
-      const current=await page.evaluate(()=>({id:__act.view.drawing.id,active:__act.view.drawing.active,feet:__act.ch.feet}));
-      assert.equal(current.id,'pixel');assert.deepEqual(current.feet,initial);
-      report.switches.push({theme,low,...current});
+    for (const id of ['pixel','retro']) {
+      await switchArt(id);
+      for (const theme of ['coast','plain','lunar','valley']){
+        const expect=theme==='plain'?'original':id;
+        await page.locator('[data-look=open]').click();
+        await page.locator('[data-look='+theme+']').click();
+        await page.waitForFunction(({theme,expect})=>{
+          const {presentation:p,drawing:d}=__act.view;
+          return p.id===theme && (theme==='plain'||p.pack==='ready') && d.active===expect;
+        },{theme,expect});
+        const current=await page.evaluate(()=>({id:__act.view.drawing.id,active:__act.view.drawing.active,feet:__act.ch.feet}));
+        assert.equal(current.id,id);assert.deepEqual(current.feet,initial);
+        report.switches.push({theme,low,...current});
+      }
     }
     await switchArt('original');
     assert.equal(await page.evaluate(()=>__act.view.presentation.id),'valley');

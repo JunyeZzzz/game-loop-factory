@@ -118,7 +118,9 @@ const ground = common + `
   #endif
   void main(){
     vec2 x=p.xz;
-    #ifdef PIXEL_FIELD
+    #ifdef RETRO_FIELD
+      x=floor(x*6.)/6.;
+    #elif defined(PIXEL_FIELD)
       x=floor(x*10.)*.1;
     #endif
     float dist=distance(cameraPosition,p);
@@ -160,6 +162,12 @@ const ground = common + `
       #elif defined(INK_FIELD)
         grass=mix(vec3(.235,.548,.548),vec3(.741,.806,.425),smoothstep(.31,.77,broad*.58+dab*.42));
         sand=vec3(.945,.673,.413)+vec3(.09,.11,.12)*step(.5,dab);
+      #elif defined(RETRO_FIELD)
+        float patchValue=.5*broad+.42*dab+.08*hash(floor(x*6.));
+        grass=mix(vec3(.035,.406,.387),vec3(.66,.84,.30),floor(patchValue*6.)/5.);
+        float moss=hash(floor(x*2.));
+        grass+=step(.91,moss)*vec3(.1,.093,.02);
+        sand=mix(vec3(.799,.423,.29),vec3(1.,.863,.52),floor(dab*4.)/3.);
       #elif defined(PIXEL_FIELD)
         float fleck=hash(floor(x*10.));
         grass=mix(vec3(.044,.324,.39),vec3(.67,.85,.353),floor((.5*broad+.55*dab+.1*fleck)*7.)/6.);
@@ -213,7 +221,9 @@ const water = common + `
   void main(){
     vec3 eye=normalize(cameraPosition-p);
     vec2 uv=p.xz*vec2(.68,2.9);
-    #ifdef PIXEL_FIELD
+    #ifdef RETRO_FIELD
+      uv=floor(uv*4.)*.25;
+    #elif defined(PIXEL_FIELD)
       uv=floor(uv*8.)*.125;
     #endif
     float wave=noise2(uv+vec2(time*.37,-time*.42));

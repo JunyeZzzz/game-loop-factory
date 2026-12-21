@@ -9,7 +9,8 @@
 // Plain mode skips the optional kit, terrain textures and shadow pass.
 import * as THREE from 'three';
 import { drawingOf } from './direction.js';
-import { drawingPass, miniature } from './drawing.js';
+import { drawingPass } from './drawing.js';
+import { pixelActors, pixelWeapon } from './pixel-art.js';
 import { modelPreview } from './model-preview.js';
 import { published } from './release.js';
 import { DEG } from './level.js';
@@ -207,20 +208,22 @@ function makePortrait(renderer, lib, states) {
   const outfit = dressFigure(model.rig);
   const change = costume(model.rig);
   const fit = clearance(outfit);
+  const blade = pixelWeapon(model.rig);
   scene.add(model.root);
   const target = new THREE.WebGLRenderTarget(width, height);
   target.texture.colorSpace = THREE.SRGBColorSpace;
   const pixels = new Uint8Array(width * height * 4);
   const image = new ImageData(width, height);
-  let previous;
+  let previous, previousKit;
   return (canvas, looks, kit) => {
-    const id = JSON.stringify([looks, !!kit]);
-    if (previous !== id) {
+    const id = JSON.stringify([looks, !!kit, kit?.drawing]);
+    if (previous !== id || previousKit !== kit) {
       fit(change(kit));
       camera.position.y = kit ? 1.725 : 1.65;
       camera.zoom = kit ? 0.91 : 1;
       camera.updateProjectionMatrix();
       outfit.wear(looks);
+      blade(kit?.pixelBlade, looks.weapon);
       model.update({ pose: 'idle', t: 0, speed: 0, acc: 0, turn: 0, armed: false }, 0.1);
       const before = renderer.getRenderTarget(), alpha = renderer.getClearAlpha();
       try {
@@ -234,7 +237,7 @@ function makePortrait(renderer, lib, states) {
       for (let y = 0; y < height; y++) {
         image.data.set(pixels.subarray(y * stride, (y + 1) * stride), (height - 1 - y) * stride);
       }
-      previous = id;
+      previous = id; previousKit = kit;
     }
     canvas.width = width; canvas.height = height;
     canvas.getContext('2d').putImageData(image, 0, 0);
@@ -432,7 +435,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const bodies = bodiesOf(level.bodies);
   const updateMods = addModMeshes(scene, mods, mat, { lib, states: bodies.man.states, styled: () => SKY.styled.value, kit: () => land?.kit });
   let clock = 0;
-  const labels = new THREE.Group(); scene.add(labels);
+  const worldText = new THREE.Group(); scene.add(worldText);
+  const labels = new THREE.Group(); worldText.add(labels);
   for (const l of level.labels) { const s = labelSprite(l.text); s.position.set(...l.at); labels.add(s); }
 
   const hero = createFigure(lib, { weapon: combat ? 'blade' : null, states: bodies.man.states }); scene.add(hero.root);
@@ -478,6 +482,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const dressHero = traveller(hero.rig);
   const outfit = costume(hero.rig);
   const fitGear = clearance(dress);
+  const blade = dress && pixelWeapon(hero.rig);
+  const actorArt = pixelActors(foes);
   const packs = new Map();
   const seasons = new Map(), sketches = new Map();
   let technique = 'original', display, voice;
@@ -494,7 +500,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   return {
     camera, scene, labels, lines,
     get drawing() {
-      return { ...display?.sample, id: technique, active: land?.kit?.drawing || 'original',
+      return { ...display?.sample, steppedParts: actorArt.count, id: technique, active: land?.kit?.drawing || 'original',
         state: !art.world ? 'off' : technique === 'original' || land?.kit?.drawing === technique ? 'ready' :
           sketches.get(technique)?.failed || packs.get(art.world)?.state === 'fallback' || !art.world.pack ? 'fallback' : 'loading' };
     },
@@ -534,7 +540,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         sketches.set(id, record);
         loadModel(published('assets/drawing-' + id + '.glb')).then(({ scene }) => {
           const parts = partsOf(scene);
-          if (!parts.broadleaf || !parts.maple || (id !== 'pixel' && (!parts.Head || !parts.spine_03)))
+          if (!parts.broadleaf || !parts.maple || !parts.Head || !parts.spine_03)
             throw Error('画风缺少必要造型');
           record.parts = parts;
           if (art.world && technique === id) this.setPresentation(art.id, art.pin, voice);
@@ -608,8 +614,16 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       const equipped = outfit(kit);
       fitGear(equipped);
       dressHero(equipped ? null : s);
-      team ??= companions(foes, mods, scene, labelSprite, play);
+      team ??= companions(foes, mods, worldText, labelSprite, play);
+      actorArt.restore();
       team?.set(next.companion);
+      if (kit?.drawing === 'retro') actorArt.apply();
+      // A selection may have rendered while its models were still loading.
+      if (land !== prior) {
+        document.body.dataset.drawn = kit?.drawing || 'original';
+        const sheet = document.querySelector('.panel:not([hidden]) .pack-portrait');
+        if (sheet && portrait) portrait(sheet, worn(), kit);
+      }
       if (!kit?.drawing && display) { display.release(); display = null; }
       art = next;
       return art;
@@ -618,7 +632,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     shownGear: () => dress?.shown() ?? null,
     preview(canvas, id, pose) {
       preview ??= modelPreview(renderer, low);
-      preview(canvas, foes.find(v => v.f.id === id), { ...pose, pixel: land?.kit?.drawing === 'pixel' });
+      preview(canvas, foes.find(v => v.f.id === id), { ...pose, drawing: land?.kit?.drawing });
     },
     portrait: dress ? (out) => {
       portrait ??= makePortrait(renderer, lib, bodies.man.states);
@@ -685,7 +699,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
     },
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
-    render(ch, cam, dt, { feet = ch.feet, fromAbove = false, roaming = false, freeCamera = roaming, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival } = {}) {
+    render(ch, cam, dt, { feet = ch.feet, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival } = {}) {
       resize();
       clock += dt;
       updateWaves(clock);
@@ -740,7 +754,11 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       hero.root.rotation.y = ch.yaw;
       // the legs are fitted to the ground under each foot
       const ground = phys ? (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, ch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : null;
-      if (dress) dress.wear(worn());
+      if (dress) {
+        const looks = worn();
+        dress.wear(looks);
+        blade(land?.kit?.pixelBlade, looks.weapon);
+      }
       hero.update(ch.anim, dt, { pos: feet, yaw: ch.yaw, ground });
       hero.root.visible = !cam.tooClose;
       if (combat) {
@@ -803,10 +821,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (lines.visible && phys) this.setColliders(true, phys);
       camera.lookAt(...cam.look);
       const drawing = land?.kit?.drawing;
-      const small = drawing === 'pixel' && freeCamera && !cam.tooClose && !arrival && miniature(camera, feet, phys, ch.collider);
-      const lens = small || 62;
-      if (camera.fov !== lens) { camera.fov = lens; camera.updateProjectionMatrix(); }
-      if (!small && land?.kit && roaming && phys && !cam.tooClose) shoulder(camera, feet, phys, ch.collider);
+      // A drawing never owns the camera. Keep pitch, zoom and collision from the controller.
+      if (land?.kit && roaming && phys && !cam.tooClose) shoulder(camera, feet, phys, ch.collider);
       if (arrival && phys) {
         // Pause is owned by the existing choice. Frame the real teammate from a
         // clear side, keep the protagonist out of the portrait, restore on return.
@@ -840,8 +856,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       for (const v of foes) v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio());
       team?.frame(clock, dt, camera, fromAbove);
       if (drawing) {
-        display ??= drawingPass(renderer, scene, low, foes);
-        display.draw(drawing, camera, hero, ch, clock, heroHitT, !fromAbove && !arrival);
+        display ??= drawingPass(renderer, scene, low, foes, worldText);
+        display.draw(drawing, camera, hero);
       } else renderer.render(scene, camera);
     },
     DEG,

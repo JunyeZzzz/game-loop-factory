@@ -1,14 +1,14 @@
 // One colour/depth pass shared between the optional drawing techniques.
 // The camera, held weapon and every cue are still projected in world space.
 import * as T from 'three';
-import { pixelTraveller } from './pixel-traveller.js';
+import { indexedPalette } from './pixel-art.js';
 
 const vertexShader = `
 varying vec2 at;
 void main(){ at=uv; gl_Position=vec4(position.xy,0.,1.); }
 `;
 const fragmentShader = `
-uniform sampler2D paint, depthMap;
+uniform sampler2D paint, depthMap, palette;
 uniform vec2 texel;
 uniform float nearPlane, farPlane, focus, screenScale;
 varying vec2 at;
@@ -22,9 +22,19 @@ void main() {
   vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
   float depth=z(uv);
   vec3 c=ink(uv);
-  #ifdef PIXEL
-    // A miniature stage. Blur only distant planes, retain the sprite grid around the player.
-    float outOfFocus=smoothstep(focus+3.9,focus+13.,depth)+1.-smoothstep(1.,focus*.48,depth);
+  #ifdef RETRO
+    // One-pixel silhouettes at depth discontinuities, not at every grass fleck.
+    float edge=max(max(z(uv+dx),z(uv-dx)),max(z(uv+dy),z(uv-dy)))-depth;
+    vec2 cell=floor(uv/texel);
+    float checker=mod(cell.x+cell.y,2.)-.5;
+    vec3 rgb=mix(vec3(lum(c)),c,1.16)*1.04+vec3(.01,-.015,.018);
+    rgb+=checker*.036;
+    if(edge>max(.22,depth*.073) && depth<25.) rgb=mix(vec3(.095,.067,.19),rgb,.19);
+    vec3 q=floor(clamp(rgb,0.,1.)*31.+.5);
+    c=texture2D(palette,(vec2(q.r+q.g*32.,q.b)+.5)/vec2(1024.,32.)).rgb;
+  #elif defined(PIXEL)
+    // A miniature stage. Blur only distant planes, retain near targets and ground marks.
+    float outOfFocus=smoothstep(focus+8.,focus+23.,depth)+1.-smoothstep(1.,focus*.48,depth);
     vec3 spread=vec3(0.);
     for (int i=0;i<8;i++) {
       float a=float(i)*.785398;
@@ -69,55 +79,42 @@ void main() {
     #endif
   #endif
   gl_FragColor=vec4(c,1.);
+  gl_FragDepth=texture2D(depthMap,uv).x;
 }`;
 
-// Keep horizontal aim. Never back the camera through a wall or replace first-person,
-// deliberate targeting, the strategic view or the arrival close-up.
-export function miniature(camera, feet, phys, collider) {
-  const axis = camera.getWorldDirection(new T.Vector3());
-  axis.y=0;axis.normalize();
-  const anchor = new T.Vector3(...feet);anchor.y+=.87;
-  const offset=axis.clone().multiplyScalar(-8.1);offset.y=8.65;
-  const length=offset.length();
-  const dir=offset.normalize();
-  const reach=phys ? Math.min(length,phys.sweepBall(anchor.toArray(),dir.toArray(),length+.09,.23,collider)-.09) : length;
-  if (reach<2.2) return false;
-  camera.position.copy(anchor).addScaledVector(dir,reach);
-  camera.lookAt(anchor.addScaledVector(axis,reach*.18));
-  return T.MathUtils.clamp(2*Math.atan(4.66/reach)*180/Math.PI,39,76);
-}
-
-export function drawingPass(renderer, scene, low, foes) {
+export function drawingPass(renderer, scene, low, foes, worldText) {
   // Keep the one-quad bars at native pixel resolution, including the fill and border.
   const overlays = new T.Scene();
+  // Copy scene depth in the resolve pass so native text still hides behind geometry.
+  overlays.add(worldText);
   for (const f of foes) overlays.add(f.bar.mesh);
   const sample = {};
   const depth = new T.DepthTexture(1,1,T.UnsignedIntType);
   const target = new T.WebGLRenderTarget(1,1,{depthTexture:depth,magFilter:T.NearestFilter,minFilter:T.NearestFilter});
   const display = new T.Scene(), eye = new T.OrthographicCamera(-1,1,1,-1,0,1);
   const uniforms = {
-    paint:{value:target.texture},depthMap:{value:depth},texel:{value:new T.Vector2()},
+    palette:{value:null},paint:{value:target.texture},depthMap:{value:depth},texel:{value:new T.Vector2()},
     nearPlane:{value:0},farPlane:{value:0},focus:{value:0},screenScale:{value:1},
   };
   const shaders = new Map(), quad = new T.Mesh(new T.PlaneGeometry(2,2),null);
   quad.frustumCulled=false;display.add(quad);
-  let sprite;
+
   return {
     sample,
-    draw(id,camera,hero,ch,clock,hit,showSprite) {
-      const pixel = id==='pixel', el=renderer.domElement;
-      const k = Math.min(1,(pixel ? low ? 234 : 300 : low ? 680 : 1120)/Math.max(el.height,el.width*.55));
+    draw(id,camera,hero) {
+      const retro=id==='retro', pixel = id==='pixel', el=renderer.domElement;
+      const k = Math.min(1,(retro ? low ? 180 : 216 : pixel ? low ? 234 : 300 : low ? 680 : 1120)/Math.max(el.height,el.width*.55));
       const w=Math.max(1,Math.round(el.width*k)), h=Math.max(1,Math.round(el.height*k));
       target.setSize(w,h);
       if(!shaders.has(id)) shaders.set(id,new T.ShaderMaterial({
-        uniforms,vertexShader,fragmentShader,defines:{ [id.toUpperCase()]:1 },depthWrite:false,depthTest:false,
+        uniforms,vertexShader,fragmentShader,defines:{ [id.toUpperCase()]:1 },depthWrite:true,depthTest:true,depthFunc:T.AlwaysDepth,
       }));
       quad.material=shaders.get(id);
       uniforms.texel.value.set(1/w,1/h);
       uniforms.nearPlane.value=camera.near;uniforms.farPlane.value=camera.far;
       uniforms.screenScale.value=Math.max(1,h/690);
       uniforms.focus.value=camera.position.distanceTo(hero.root.position);
-      if (pixel && showSprite) (sprite ??= pixelTraveller(scene)).pose(hero,camera,ch,clock,hit);
+      if (retro) uniforms.palette.value ??= indexedPalette();
       const auto = renderer.autoClear, reset = renderer.info.autoReset;
       renderer.info.autoReset = false;
       renderer.info.reset();
@@ -129,18 +126,18 @@ export function drawingPass(renderer, scene, low, foes) {
         renderer.autoClear = false;
         if (overlays.children.some(m => m.visible)) renderer.render(overlays,camera);
         const { calls, triangles } = renderer.info.render;
-        Object.assign(sample, { calls, triangles, width:w, height:h, sprite: !!(pixel && showSprite && hero.root.visible) });
+        Object.assign(sample, { calls, triangles, width:w, height:h, articulated: hero.root.visible });
       } finally {
         renderer.autoClear = auto;
         renderer.info.autoReset = reset;
         renderer.setRenderTarget(null);
-        sprite?.restore();
       }
     },
     release() {
+      scene.add(worldText);
       for (const f of foes) scene.add(f.bar.mesh);
       for (const material of shaders.values()) material.dispose();
-      quad.geometry.dispose(); target.dispose();sprite?.release();
+      quad.geometry.dispose(); target.dispose();uniforms.palette.value?.dispose();
     },
   };
 }

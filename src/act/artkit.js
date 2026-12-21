@@ -44,6 +44,15 @@ export async function replaceSlot(entry, slot, load) {
 // Sample lighting on the actual normals, before fog and the display pass.
 const ramps = new Map();
 function toon(id) {
+  if (id === 'retro' || id === 'pixel') {
+    // Retain colour in the shadowed half of a small face or helmet.
+    const mat = new T.MeshLambertMaterial({ vertexColors: true });
+    mat.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',
+        'outgoingLight = outgoingLight * .75 + diffuseColor.rgb * .37;\n#include <opaque_fragment>');
+    };
+    return mat;
+  }
   if (!ramps.has(id)) {
     const levels = id === 'ink' ? [0, 0, 0, 202, 202, 255] : [18, 18, 31, 192, 192, 255];
     const gradient = new T.DataTexture(Uint8Array.from(levels), levels.length, 1, T.RedFormat);

@@ -238,7 +238,9 @@ async function check(scene, device) {
     const run = { ...spec, device, ...await p.evaluate(() => __act.cues), observations, outcome, next };
     console.log(name, run.events.map(e => e.key).join(' '), run.rendered.length);
     assert.deepEqual(errors, []);
-    assert.deepEqual(sceneGaps(spec, run), []);
+    const gaps = sceneGaps(spec, run);
+    if (gaps.length) await fs.writeFile(path.join(out, name+'-incomplete.json'), JSON.stringify(run,null,2));
+    assert.deepEqual(gaps, []);
     (result.scenes[scene] ??= { work })[device] = run;
   } catch (err) {
     await shot('error');

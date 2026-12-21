@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { pixelKit } from './pixel-pack.mjs';
 import { compact } from './art-pack.mjs';
 
 const gold = '#ffbc43', pearl = '#fff0c1', night = '#1d2341', red = '#eb2721', shade = '#961932';
@@ -13,7 +14,7 @@ const teal = '#008b89', deep = '#084356', leather = '#542939', honey = '#ffa51d'
 const sides = [-1,1], tau = Math.PI * 2;
 
 export function figureArt(style) {
-  const hard = style === 'ink', pixel = style === 'pixel';
+  const hard = style === 'ink', pixel = style === 'pixel' || style === 'retro';
   const scene = new T.Scene();
   const material = new T.MeshStandardMaterial({ vertexColors: true });
   const parts = [];
@@ -54,7 +55,10 @@ export function figureArt(style) {
     shape.computeVertexNormals();
     paint(shape,c,0,0,0);
   }
-  if (!pixel) {
+  if (pixel) {
+    pixelKit({block, finish}, style === 'retro');
+    if (style === 'retro') return scene;
+  } else {
     const hair = hard ? '#2a2133' : '#462339', copper = hard ? '#e7501b' : '#793038';
     const scale = hard ? .147 : .186;
     egg('#ffbd89',0,.096,.033,scale,.183,scale*.91);
@@ -223,10 +227,11 @@ export async function buildDrawing(style) {
     async readAsArrayBuffer(blob) { this.result = await blob.arrayBuffer(); this.onloadend(); }
   };
   const bytes = await new GLTFExporter().parseAsync(figureArt(style),{binary:true});
-  return compact(Buffer.from(bytes),{simplify:true});
+  // A single voxel can be a highlight or a stitch. Preserve small components.
+  return compact(Buffer.from(bytes),{simplify:style !== 'retro' && style !== 'pixel'});
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  for(const style of ['cel','ink','pixel']) {
+  for(const style of ['cel','ink','pixel','retro']) {
     const data=await buildDrawing(style);
     await fs.writeFile(new URL('../src/act/assets/drawing-'+style+'.glb',import.meta.url),data);
     console.log(style,data.length);

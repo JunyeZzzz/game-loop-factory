@@ -107,7 +107,7 @@ export function qualification(plan) {
   if (plan.route && (!plan.routeEnd || list(order?.product).at(-1) !== plan.routeEnd
     || list(order?.product).length < 2)) errors.push('完整创作未接入工厂验收');
   const items = new Map(plan.items.map((it) => [it.id, it]));
-  for (const key of ['scenes', 'craft', 'editions', 'drawings']) {
+  for (const key of ['scenes', 'craft', 'editions', 'drawings', 'pixels']) {
     if (!plan.factory?.[key]) continue;
     const rehearsal = items.get(plan.factory[key]);
     if (!rehearsal) { errors.push('连续操作未接入工作项'); continue; }
@@ -119,7 +119,7 @@ export function qualification(plan) {
     const file = rehearsal.factory?.proof;
     const report = key === 'editions' ? editionReport : sceneReport;
     const gaps = localProof(file) && file.endsWith('.json') ?
-      report(path.join(root, file), rehearsal.factory?.revision || null, { craft: key === 'craft', drawings: key === 'drawings' }) : ['缺连续操作记录'];
+      report(path.join(root, file), rehearsal.factory?.revision || null, { craft: key === 'craft', drawings: key === 'drawings', pixels: key === 'pixels' }) : ['缺连续操作记录'];
     for (const gap of gaps) errors.push(rehearsal.id + '：' + gap);
     if (gaps.length) blocked.add(rehearsal.id);
   }
@@ -233,6 +233,9 @@ export function reviewSummary(plan) {
     (editions.status === 'done' && !result.blocked.has(editions.id) ? '装配和开销有记录' : '待验') + ' / 用户否决作为不同画风的依据');
   const drawings = plan.items.find(it => it.id === plan.factory?.drawings);
   if (drawings) rows.push(drawings.id + ' 同主题画风对照 · ' +
-    (drawings.status === 'done' && !result.blocked.has(drawings.id) ? '同题材实玩和两档开销有记录' : '待验') + ' / 画风辨识、本人选择和真机另验');
+    (drawings.status === 'done' && !result.blocked.has(drawings.id) ? '同题材实玩和两档开销有记录' : '待验') + ' / 旧版像素操作被否决，保留作对照');
+  const pixels = plan.items.find(it => it.id === plan.factory?.pixels);
+  if (pixels) rows.push(pixels.id + ' 两种像素画法 · ' +
+    (pixels.status === 'done' && !result.blocked.has(pixels.id) ? '同输入镜头和各三段操作有记录' : '待验') + ' / 本人手感、配套与真机另验');
   return rows.join('\n');
 }

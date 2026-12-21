@@ -121,10 +121,11 @@ export function craftGaps(record) {
   return gaps;
 }
 
-export function sceneReport(file, revision, { craft = false, drawings = false } = {}) {
+export function sceneReport(file, revision, { craft = false, drawings = false, pixels = false } = {}) {
   let record;
   try { record = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return ['缺少连续操作记录']; }
   if (revision !== undefined && digest(record) !== revision) return ['记录与计划中的实测版本不符'];
+  if (pixels) return pixelGaps(record);
   if (drawings) return drawingGaps(record);
   return craft ? craftGaps(record) : rehearsalGaps(record);
 }
@@ -203,6 +204,73 @@ export function drawingGaps(record) {
     if (item?.id!=='pixel'||item.active!==(theme==='plain'?'original':'pixel')||
         list(item.feet).length!==3||item.feet.some((v,i)=>v!==base?.at?.[i])) {
       gaps.push(theme+' 未保留画法或位置');
+    }
+  }
+  return gaps;
+}
+
+// SU.46 requires the same input to reach the rendered camera. The original
+// drawing study intentionally records a locked camera and cannot satisfy this.
+export function pixelGaps(record) {
+  const {runtime,controls} = record || {};
+  if (!sha(runtime) || record.theme!=='valley' || controls?.runtime!==runtime || !sha(controls.work))
+    return ['缺像素版同输入与同版本对照'];
+  const gaps=[],rows=list(record.samples),runs=list(controls.runs);
+  const finite=(a,n)=>list(a).length===n&&a.every(Number.isFinite);
+  const close=(a,b,eps=.001)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<eps;
+  const same=(a,b,n)=>finite(a,n)&&finite(b,n)&&a.every((v,i)=>close(v,b[i],.03));
+  const ref=runs.find(r=>r?.id==='original');
+  for (const id of ['original','pixel','retro']) {
+    const run=runs.find(r=>r?.id===id);
+    if (!run || !ref) {gaps.push(id+' 缺镜头实测');continue;}
+    for (const key of ['base','tilt','outward','zoom']) {
+      const a=run[key],b=ref[key];
+      if (!a||!b||!close(a.pitch,a.renderPitch)||!close(a.dist,b.dist)||
+          !same(a.from,b.from,3)||!same(a.dir,b.dir,3)||!same(a.enemy,b.enemy,2)||
+          !same(a.feet,ref.base?.feet,3)) gaps.push(id+' 镜头或站位偏离原版 '+key);
+    }
+    if (!(run.tilt?.renderPitch-run.base?.renderPitch>.15 && run.tilt?.dist-run.zoom?.dist>1.5 &&
+        finite(run.zoom.from,3)&&finite(run.tilt.from,3)&&!same(run.zoom.from,run.tilt.from,3))) {
+      gaps.push(id+' 俯角或滚轮输入未生效');
+    }
+    if (id==='original') continue;
+    const poses=list(run.poses);
+    for (const pose of ['guard','swing','roll']) {
+      if (!poses.some(p=>p?.pose===pose&&p.glove&&finite(p.at,3)&&(pose==='roll'||p.sword)))
+        gaps.push(id+' 缺手部和武器姿态 '+pose);
+    }
+    const first=poses.find(p=>p?.pose==='guard');
+    if (!first || !poses.some(p=>p?.pose==='swing' && !same(first.at,p.at,3)) || !(run.arc?.bladeSamples>=2))
+      gaps.push(id+' 缺实际剑刃运动');
+  }
+  for (const scene of ['motion','companion','defense']) {
+    for (const style of ['pixel','retro']) {
+      const run=list(record.checks).find(s=>s?.scene===scene && s.drawing?.active===style);
+      const touch=scene==='companion';
+      if (!run||run.device!==(touch?'touch':'desktop')||run.edition!=='valley'||run.drawing.id!==style||
+          run.drawing.state!=='ready'||!observed(scene,run)||run.reduced!==touch||run.muted!==touch||
+          (scene==='motion' && run.work!==controls.work)){
+        gaps.push(style+' 缺独立实玩 '+scene);continue;
+      }
+      gaps.push(...sceneGaps({scene,runtime,work:run.work},run));
+      if(scene==='motion'&&!list(run.rendered).some(e=>e?.fx==='arc'&&e.bladeSamples>=2))gaps.push(style+' 缺刀光采样');
+      const gallery=run.observations?.gallery;
+      if(touch&&!(gallery?.front?.count>250&&gallery.side?.count>250&&gallery.front.sum!==gallery.side.sum&&
+          gallery.paid>0&&gallery.after===gallery.before+1))gaps.push(style+' 缺旋转和培养');
+      for(const low of [false,true]){
+        const atLevel=rows.filter(r=>r?.low===low&&r.level===scene);
+        const base=atLevel.find(r=>r.id==='original'), r=atLevel.find(r=>r.id===style);
+        if (!r||!base||r.theme!==record.theme||r.work!==run.work||base.work!==run.work||
+            !same(r.at,base.at,3)||!close(r.fov,base.fov)||!r.articulated||
+            !(r.calls>0&&r.bytes>0&&r.triangles>0&&list(r.frames).length>=8)||
+            (style==='retro'&&scene==='companion'&&!(r.steppedParts>0))) gaps.push(style+' 缺同场实测 '+scene);
+        if (scene!=='motion') continue;
+        for(const theme of ['coast','plain','lunar','valley']){
+          const item=list(record.switches).find(s=>s?.id===style&&s.low===low&&s.theme===theme);
+          if(item?.active!==(theme==='plain'?'original':style)||!same(item.feet,base?.at,3))
+            gaps.push(style+' 换主题时位置或画风丢失 '+theme);
+        }
+      }
     }
   }
   return gaps;

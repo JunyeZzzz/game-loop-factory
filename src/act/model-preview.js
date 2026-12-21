@@ -10,7 +10,7 @@ export function modelPreview(renderer, low) {
   sun.position.set(-3, 5, 4); rim.position.set(2, 1, -4);
   scene.add(pivot, sun, rim, new T.HemisphereLight(0xfffaf0, 0xb3ddf3, 2.1));
   const targets = new Map();
-  let current, surface, model, wings;
+  let current, surface, model, wings, lastDrawing;
   function select(actor) {
     pivot.clear();
     current = actor;
@@ -32,14 +32,17 @@ export function modelPreview(renderer, low) {
     wings = (actor.m.rig?.wings || []).map(w => ({ ...w, joint: copy[children.indexOf(w.joint)] }));
     pivot.add(model);
   }
-  return (canvas, actor, { yaw, t, pulse, icon, pixel }) => {
+  return (canvas, actor, { yaw, t, pulse, icon, drawing }) => {
+    const pixel = drawing === 'pixel' || drawing === 'retro';
     if (!actor) return;
-    if (actor !== current || surface !== canvas) { select(actor); surface = canvas; }
+    if (actor !== current || surface !== canvas || lastDrawing !== drawing) {
+      select(actor); surface = canvas; lastDrawing = drawing;
+    }
     pivot.rotation.y = yaw;
     pivot.rotation.x = pulse * 0.18;
     pivot.position.y = Math.sin(t * 2.5) * 0.045 + pulse * 0.13;
     for (const w of wings || []) if (w.joint) w.joint.rotation.z = w.base + w.side * (Math.sin(5 * t) * 0.23 + pulse * 0.48);
-    const n = icon ? 96 : pixel ? 128 : low ? 288 : 448;
+    const n = drawing === 'retro' ? (icon ? 64 : 128) : icon ? 96 : pixel ? 128 : low ? 288 : 448;
     if (!targets.has(n)) {
       const target = new T.WebGLRenderTarget(n, n, { samples: low || icon || pixel ? 0 : 2 });
       target.texture.colorSpace = T.SRGBColorSpace;

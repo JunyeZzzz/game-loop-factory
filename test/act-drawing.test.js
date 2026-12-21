@@ -9,10 +9,11 @@ import { FIRST_STARTERS, FIRST_LEVEL } from '../src/act/first-example.js';
 import { apply, checkDraft, firstPrompt } from '../src/act/remake.js';
 import { workFile, parseWork } from '../platform/src/works.js';
 import { directionOf, drawingOf, DRAWINGS } from '../src/act/direction.js';
-import { miniature } from '../src/act/drawing.js';
+import { steppedPart, pixelActors, pixelWeapon, indexedPalette, swatches } from '../src/act/pixel-art.js';
+import { LOOKS } from '../src/act/looks.js';
 import { partsOf } from '../src/act/artkit.js';
 import { buildDrawing } from '../scripts/drawing-pack.mjs';
-import { drawingGaps } from '../scripts/scene-review.mjs';
+import { drawingGaps, pixelGaps } from '../scripts/scene-review.mjs';
 import { digest } from '../scripts/review-receipt.mjs';
 import { rehearsals } from '../scripts/scene-study.mjs';
 
@@ -28,7 +29,7 @@ test('a drawing is independent of theme, authored controls, simplification and l
   let {game}=original;
   assert.equal(game.camp.parts.artStyle,'cel');
   assert.ok(firstPrompt(FIRST_LEVEL,game,'只改画风').includes('artStyle'));
-  for(const [id,v] of [['artStyle','ink'],['worldStyle','lunar'],['artStyle','pixel'],['worldStyle','plain'],['worldStyle','valley']]) {
+  for(const [id,v] of [['artStyle','ink'],['worldStyle','lunar'],['artStyle','pixel'],['artStyle','retro'],['worldStyle','plain'],['worldStyle','valley']]) {
     const next=apply(FIRST_LEVEL,game,[{op:'part',id,v}]);
     assert.ifError(next.why);
     const want=structuredClone(game.camp);want.parts[id]=v;
@@ -51,24 +52,17 @@ test('the alternate kit has real geometry, is reproducible and attaches to the s
     assert.ok((await buildDrawing(id)).equals(bytes));
     const kit=partsOf((await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer,'')).scene);
     assert.ok(kit.broadleaf&&kit.maple);
-    if(id!=='pixel')for(const name of ['Head','spine_03','neck_01','upperarm_l','lowerarm_r','thigh_r','calf_l'])assert.ok(kit[name],name);
+    for(const name of ['Head','spine_03','neck_01','upperarm_l','lowerarm_r','thigh_r','calf_l'])assert.ok(kit[name],name);
     sets.push(kit);
   }
-  assert.equal(new Set(sets.map(x=>x.broadleaf.geometry.attributes.position.count)).size,3);
+  assert.equal(new Set(sets.map(x=>x.broadleaf.geometry.attributes.position.count)).size,4);
   assert.notEqual(sets[0].Head.geometry.attributes.position.count,sets[1].Head.geometry.attributes.position.count);
-  assert.ok(!sets[2].Head);
-});
-test('miniature camera follows view heading and fits its boom to real obstructions',()=>{
-  const cam=new T.PerspectiveCamera(62,1,.05,900);
-  cam.position.set(0,1.5,-4);cam.lookAt(0,1,0);
-  const fov=miniature(cam,[0,0,0],null);
-  assert.ok(fov>0&&fov<62);
-  assert.ok(miniature(cam,[0,0,0],{sweepBall:()=>6})>fov);
-  assert.ok(cam.position.distanceTo(new T.Vector3(0,.87,0))<6);
-  assert.ok(cam.getWorldDirection(new T.Vector3()).z>0);
-  const at=cam.position.clone();
-  assert.equal(miniature(cam,[0,0,0],{sweepBall:()=>1}),false);
-  assert.deepEqual(cam.position,at);
+  for(const kit of sets.slice(2)) {
+    assert.ok(kit.pixelBlade&&kit.ball_l&&kit.hand_r);
+    const blade = new T.Box3().setFromObject(kit.pixelBlade);
+    assert.ok(Math.abs(blade.max.y - 1.02)<.002);
+  }
+  for (const k of ['post','lantern','panel','eaves','lid','trunk','snowPine','bastion','pad','brazier']) assert.ok(sets[3][k],k);
 });
 test('ordinary theme swaps, a reused picture, missing gameplay or a different build cannot prove drawing changes',async()=>{
   const report=JSON.parse(await read('docs/data/drawings/report.json'));
@@ -86,10 +80,86 @@ test('ordinary theme swaps, a reused picture, missing gameplay or a different bu
     assert.equal(shots.length,8);
     assert.ok(shots.every(r=>r.work===digest(work)));
     const pictures=new Set();
-    for(const {id} of DRAWINGS) {
+    for(const id of ['original','cel','ink','pixel']) {
       const file=await read('docs/data/drawings/'+level+'-'+id+'.jpg');
       assert.ok(file.length>10000);pictures.add(digest(file.toString('base64')));
     }
     assert.equal(pictures.size,4);
+  }
+});
+
+test('step geometry can change and revert without moving joints or tinting an authored garment',()=>{
+  const lift=new T.Group(), wing=new T.Group(), sphere=new T.SphereGeometry(.44);
+  const bird=new T.Mesh(sphere),tip=new T.Mesh(new T.BoxGeometry(.5,.1,.2));
+  lift.add(wing);wing.add(bird,tip);wing.rotation.z=.41;
+  const art=pixelActors([{m:{made:true,rig:{lift}}}]);
+  const material=bird.material;
+  art.apply();
+  const stepped=bird.geometry;
+  assert.notEqual(stepped,sphere);assert.equal(art.count,1);
+  assert.equal(bird.parent,wing);assert.equal(wing.rotation.z,.41);
+  assert.equal(bird.material,material);assert.equal(tip.geometry.type,'BoxGeometry');
+  stepped.computeBoundingBox();
+  assert.ok(Math.abs(stepped.boundingBox.max.y-.44)<.001);
+  art.restore();assert.equal(bird.geometry,sphere);assert.equal(art.count,0);
+  art.apply();assert.equal(bird.geometry,stepped);
+  assert.ok(steppedPart(new T.ConeGeometry(.3,.6)).index.count>0);
+  const texture=indexedPalette();
+  assert.equal(swatches.length,64);
+  assert.ok(texture.image.data.every((v,i)=>i%4!==3||v===255));
+  texture.dispose();
+});
+
+test('a standard blade can be switched in either socket without overriding a recolour or pistol',()=>{
+  const rig={inHand:new T.Group(),onBack:new T.Group(),edge:[]};
+  const part=new T.Mesh(new T.BoxGeometry());
+  const equip=pixelWeapon(rig);
+  for(const g of [rig.inHand,rig.onBack]) g.add(new T.Group());
+  const weapon={id:'blade',...LOOKS.blade};
+  equip(part,weapon);
+  for(const g of [rig.inHand,rig.onBack]){
+    assert.equal(g.children.length,2);
+    assert.ok(!g.children[0].visible&&g.children[1].visible);
+  }
+  equip(null,weapon);
+  assert.ok(rig.inHand.children[0].visible&&!rig.inHand.children[1].visible);
+  const custom=structuredClone(weapon);custom.parts[0].color='#0000ff';
+  rig.edge=[];equip(part,custom);
+  assert.ok(rig.inHand.children[0].visible);
+  rig.edge=[];equip(part,{id:'pistol',...LOOKS.pistol});
+  assert.ok(!rig.inHand.children[1].visible);
+});
+
+test('camera and hand regressions or a missing playthrough fail even with good screenshots',async()=>{
+  const report=JSON.parse(await read('docs/data/pixels/report.json'));
+  assert.deepEqual(pixelGaps(report),[]);
+  const legacy=JSON.parse(await read('docs/data/pixels/legacy-controls.json'));
+  const previous=JSON.parse(await read('docs/data/drawings/report.json'));
+  assert.equal(legacy.runtime,previous.runtime);
+  const old=legacy.runs.find(r=>r.id==='pixel');
+  assert.ok(old.tilt.renderPitch===old.base.renderPitch && old.tilt.enemy[1]===old.zoom.enemy[1]);
+  assert.ok(pixelGaps(previous).length);
+  for(const change of [
+    r=>r.controls.runs[1].tilt.renderPitch=.70,
+    r=>r.controls.runs[2].zoom.from=r.controls.runs[2].tilt.from,
+    r=>r.controls.runs[1].poses.forEach(p=>{p.glove=false;}),
+    r=>r.controls.runs[2].poses.forEach(p=>{p.sword=false;}),
+    r=>r.controls.runs[1].arc.bladeSamples=1,
+    r=>r.checks.splice(1,1),
+    r=>r.samples.find(s=>s.id==='retro'&&s.level==='companion').steppedParts=0,
+    r=>r.switches.pop(),
+    r=>r.controls.runtime='b'.repeat(64),
+  ]){
+    const copy=structuredClone(report);change(copy);assert.ok(pixelGaps(copy).length);
+  }
+  for (const [level,work] of Object.entries(await rehearsals())){
+    const set=new Set();
+    for(const {id} of DRAWINGS){
+      const rows=report.samples.filter(s=>s.level===level&&s.id===id);
+      assert.equal(rows.length,2);assert.ok(rows.every(s=>s.work===digest(work)));
+      const shot=await read('docs/data/pixels/'+level+'-'+id+'.jpg');
+      assert.ok(shot.length>10000);set.add(digest(shot.toString('base64')));
+    }
+    assert.equal(set.size,DRAWINGS.length);
   }
 });

@@ -97,3 +97,13 @@ test('a validated theme comparison cannot qualify as a drawing comparison', () =
   Object.assign(drawing.factory, {proof, revision});
   assert.ok(qualification(p).blocked.has(drawing.id));
 });
+
+test('the original pixel demo cannot replace the separate per-style gameplay runs', () => {
+  const p = readPlan();
+  const row = p.items.find(it => it.id === p.factory.pixels);
+  assert.equal(row.id, 'SU.46');
+  assert.ok(!qualification(p).blocked.has(row.id));
+  const {proof,revision}=p.items.find(it=>it.id===p.factory.drawings).factory;
+  Object.assign(row.factory,{proof,revision});
+  assert.ok(qualification(p).blocked.has(row.id));
+});

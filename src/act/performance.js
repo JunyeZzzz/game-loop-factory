@@ -121,6 +121,12 @@ export function createPerformance(context, { audio, view, reduced, audit }) {
 
   return {
     ...actions, trace, reduced,
+    // Several simulation steps can land in one draw. Don't hide a real sword
+    // under the welcome close-up before its last strike has reached the screen.
+    // Recruitment and the choice menu still happen on the committing step.
+    welcome(actor) {
+      return actor && queue.some(q => q.key === 'swing' && q.action === context.cb.hero.act) ? null : actor;
+    },
     draw(dt, camera, rig, roaming, arrival, fromAbove) {
       const root = rig.root;
       marks?.(dt, fromAbove && waves.waitingForCall());

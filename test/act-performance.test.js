@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
-import { observeActions } from '../src/act/performance.js';
+import { createPerformance, observeActions } from '../src/act/performance.js';
 import { createEffects } from '../src/act/cue-effects.js';
 import { rehearsals } from '../scripts/scene-study.mjs';
 import { digest } from '../scripts/review-receipt.mjs';
@@ -148,4 +148,33 @@ test('real free swings face the centre ray on both sides of a camera turn while 
   assert.ok(b.when > a.when && Math.abs(b.ray - a.ray) > 0.25);
   assert.ok(Math.hypot(b.at[0] - a.at[0], b.at[2] - a.at[2]) > 0.3);
   assert.ok(swings.every(s => s.strafe && Math.abs(s.facing - s.ray) < 0.03));
+});
+
+test('a welcome on the same draw as a strike retains the real weapon for that draw only', () => {
+  const ch = actor(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  const act = { kind:'swing', spec:{} };
+  const cb = {hero:{act},events:[],foes:[]};
+  const unit = { ch: actor() };
+  const context = {ch,cb,mods:[
+    {id:'pets', events:[], actor:()=>unit, companions:()=>[]},
+    {id:'catch', events:[{type:'caught',id:'pet',partner:true}]},
+  ]};
+  const view = { scene, presentation:{ id:'valley' } };
+  const cues = createPerformance(context, {audio:{accent:()=>false},view,reduced:true,audit:true});
+  const rig = {root:new THREE.Group(),inHand:new THREE.Group(),edge:[[0,.12,0],[0,1.02,0]]};
+  rig.root.add(rig.inHand);
+  assert.equal(cues.welcome(unit),unit);
+  ch.anim.fight={phase:'windup'};
+  cues.draw(.05,camera,rig,false,null,false);
+  ch.anim.fight.phase='active';rig.inHand.rotation.x=.55;
+  cues.step();
+  const portrait = cues.welcome(unit);
+  assert.equal(portrait,null);
+  rig.root.visible=!portrait;
+  cues.draw(.05,camera,rig,false,portrait,false);
+  for (const o of scene.children) o.onAfterRender();
+  assert.equal(cues.welcome(unit),unit);
+  assert.equal(cues.trace.rendered.find(x=>x.fx==='arc').bladeSamples,2);
+  assert.equal(cues.trace.rendered.length,2);
+  assert.equal(cb.hero.act,act);
 });
