@@ -92,14 +92,14 @@ export const COMBAT = {
 
 // the hero's blade: a combo of three, then a heavy blow (hold the attack)
 export const WEAPON = {
-  name: '刀', reach: 2.1, arc: 110,
+  name: '刀', reach: 2.1, arc: 110, planted: true,
   combo: [
-    { dmg: 2, knock: 3.5, poise: 1, windup: 0.18, active: 0.1, recover: 0.26, lunge: 2.6, swing: 'r2l', anim: 'Sword_Regular_A' },
-    { dmg: 2, knock: 3.5, poise: 1, windup: 0.17, active: 0.1, recover: 0.28, lunge: 2.6, swing: 'l2r', anim: 'Sword_Regular_B' },
-    { dmg: 3, knock: 6, poise: 2.5, windup: 0.32, active: 0.12, recover: 0.42, lunge: 3.2, swing: 'spin', anim: 'Sword_Regular_C' },
+    { dmg: 2, knock: 3.5, poise: 1, windup: 0.18, active: 0.1, recover: 0.26, lunge: 0, swing: 'r2l', anim: 'Sword_Regular_A' },
+    { dmg: 2, knock: 3.5, poise: 1, windup: 0.17, active: 0.1, recover: 0.28, lunge: 0, swing: 'l2r', anim: 'Sword_Regular_B' },
+    { dmg: 3, knock: 6, poise: 2.5, windup: 0.32, active: 0.12, recover: 0.42, lunge: 0, swing: 'spin', anim: 'Sword_Regular_C' },
   ],
-  heavy: { dmg: 5, knock: 9, poise: 5, windup: 0.14, active: 0.14, recover: 0.5, lunge: 4.2, swing: 'down', reach: 2.4, arc: 140, anim: 'Sword_Attack', animFrom: 0.23 },
-  // at a run: the body keeps its speed through the blow (the combo goes on with its second)
+  heavy: { dmg: 5, knock: 9, poise: 5, windup: 0.14, active: 0.14, recover: 0.5, lunge: 0, swing: 'down', reach: 2.4, arc: 140, anim: 'Sword_Attack', animFrom: 0.23 },
+  // Running selects a stronger opener. Grounded blade swings plant through recovery.
   dash: { dmg: 3, knock: 6, poise: 2, windup: 0.14, active: 0.14, recover: 0.36, lunge: 0, swing: 'thrust', reach: 2.4, arc: 120, dash: true, anim: 'Sword_Dash' },
   // in the air: straight down, onto a foe below as well
   air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: 'down', reach: 2.0, arc: 140, air: true, anim: 'Sword_Attack', animFrom: 0.2 },
@@ -796,6 +796,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (!a) return null;
     switch (a.kind) {
       case 'swing': {
+        if (a.planted) return { move: [0, 0], drive: { vel: [0, 0], yaw: a.yaw } };
         const s = a.spec; const { phase, u } = swingPhase(a);
         // the lunge: the windup's last half and the blow, easing off; not into the target
         // in the air the body keeps its flight (no steering); landed in the blow, the flight's
@@ -942,7 +943,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       // sheathed: the blow draws the blade on its way
       if (draw()) spec = { ...spec, windup: spec.windup + C.drawTime, draw: true };
       startSwing(H, spec, step, t && !cameraMelee ? yawTo(ch.feet, t.ch.feet) : wantYaw, t);
-      if (spec.dash) H.act.carry = cameraMelee
+      if (W.planted && !spec.air && !spec.shot) H.act.planted = true;
+      else if (spec.dash) H.act.carry = cameraMelee
         ? Math.max(0, ch.vel[0] * Math.sin(wantYaw) + ch.vel[2] * Math.cos(wantYaw))
         : hyp(ch.vel[0], ch.vel[2]);
       if (spec.air) ch.yaw = H.act.yaw;
@@ -1050,7 +1052,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     };
     if (H.freeze > 0) return { ...base, move: [0, 0], jumpPressed: false, drive: { vel: [0, 0] } };
     const ai = actIntent(H);
-    if (cameraMelee && ai?.drive && H.act?.kind === 'swing' && !H.act.spec.air && !H.act.spec.shot && mag > 0.1) {
+    if (cameraMelee && ai?.drive && H.act?.kind === 'swing' && !H.act.planted && !H.act.spec.air && !H.act.spec.shot && mag > 0.1) {
       const { yaw, vel } = ai.drive;
       const forward = mv[0] * Math.sin(yaw) + mv[1] * Math.cos(yaw);
       // Sidesteps and retreat keep their direction. Never convert a backwards
@@ -1596,7 +1598,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         const { phase, u } = swingPhase(a); const s = a.spec;
         // drawing (0..1): the first half of the windup, where the hand goes back for the blade
         const drawing = s.draw && phase === 'windup' && a.t < s.windup * 0.5 ? Math.max(0.001, a.t / (s.windup * 0.5)) : 0;
-        return { pose: a.heavy ? 'heavy' : 'swing', swing: s.swing, strafe: !!a.strafe, form: s.form, pitch: a.pitch != null ? a.pitch * 180 / Math.PI : s.pitch, lift: !!s.lift, aimed: !!a.aimAt, phase, u, step: a.step, air: !!s.air, dash: !!s.dash, drawing, anim: s.anim, animFrom: s.animFrom, w: [s.windup, s.active, s.recover] };
+        return { pose: a.heavy ? 'heavy' : 'swing', swing: s.swing, planted: !!a.planted, strafe: !!a.strafe, form: s.form, pitch: a.pitch != null ? a.pitch * 180 / Math.PI : s.pitch, lift: !!s.lift, aimed: !!a.aimAt, phase, u, step: a.step, air: !!s.air, dash: !!s.dash, drawing, anim: s.anim, animFrom: s.animFrom, w: [s.windup, s.active, s.recover] };
       }
       case 'aim': return { pose: 'aim', form: H.wpn.combo[0].form, k: clamp(a.t / C.aimRaise, 0, 1), pitch: (a.pitch || 0) * 180 / Math.PI };
       case 'charge': return { pose: 'charge', k: clamp((a.t - C.chargeMin) / (C.chargeMax - C.chargeMin), 0, 1), form: f === H ? H.wpn.heavy?.form : undefined };

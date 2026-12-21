@@ -139,6 +139,13 @@ test('fire draws what seeks it from far off and burns what fears it', () => {
   assert.ok(sc.cb.isDown('moth-0'), 'and burnt');
 });
 
+test('a roller that destroys the guard identifies the last attacker even after bursting', () => {
+  const sc = scene(yard(['roller'], { hp: 1, posts: [{ id: 'w', at: [5, -10] }] }));
+  run(sc, 18);
+  assert.ok(sc.cb.isDown('roller-0'));
+  assert.equal(lineOf(sc).next()?.by, KINDS.roller.name);
+});
+
 test('a roller grows as it goes and breaks on the wall, as hard as it is big', () => {
   const sc = scene(yard(['roller'], { posts: [{ id: 'w', at: [0, -10] }] }));
   const L = lineOf(sc); L.build('w', 'wall');

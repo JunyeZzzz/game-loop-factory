@@ -64,6 +64,50 @@ test('blows: the clip\'s strike (the hand at its fastest) falls in the blow\'s a
   }
 });
 
+test('standing and crouching breathe at zero speed, with standing feet fixed and hit-stop respected', () => {
+  for (const pose of ['idle', 'crouch']) {
+    const fig = createFigure(lib, { weapon: 'blade' });
+    const rest = { pose, speed: 0, dist: 0, t: 0, acc: 0, turn: 0 };
+    const env = { pos: [0, 0, 0], yaw: 0, ground: flat };
+    const heights = { Head: [], spine_03: [], upperarm_l: [] };
+    let foot;
+    for (let i = 0; i < 210; i++) {
+      fig.update(rest, DT, env);
+      if (i < 30) continue;
+      for (const bone of Object.keys(heights)) heights[bone].push(fig.joint(bone).y);
+      foot ??= fig.joint('foot_r');
+      if (pose === 'idle') assert.ok(foot.distanceTo(fig.joint('foot_r')) < 0.002);
+    }
+    for (const [bone, h] of Object.entries(heights)) assert.ok(Math.max(...h) - Math.min(...h) > 0.008, pose + ' ' + bone);
+    const head = fig.joint('Head');
+    for (let i = 0; i < 15; i++) fig.update({ ...rest, freeze: true }, DT, env);
+    assert.ok(head.distanceTo(fig.joint('Head')) < 1e-5);
+  }
+});
+
+test('a running cut blends in from the stride and uses the recorded hips and legs at contact', () => {
+  const dash = MOVES.find(m => m.id === 'dash');
+  const fig = createFigure(lib, { weapon: 'blade' });
+  const recorded = createFigure(lib, { weapon: 'blade' });
+  const [start] = dash.phases[0];
+  for (let i = 0; i < Math.round(start / DT); i++) fig.update(dash.at(i * DT), DT);
+  const foot = fig.joint('foot_l');
+  fig.update(dash.at(start), DT);
+  assert.ok(foot.distanceTo(fig.joint('foot_l')) < 0.08, 'no snap on the first tick');
+  const strike = blowTimes(lib, WEAPON.dash.anim);
+  let contacts = 0;
+  for (let i = 1; i <= Math.floor((WEAPON.dash.windup + WEAPON.dash.active) / DT); i++) {
+    const anim = dash.at(start + i * DT);
+    fig.update(anim, DT);
+    assert.ok(anim.speed === 0 && anim.fight.planted);
+    if (anim.fight.phase !== 'active') continue;
+    contacts++;
+    recorded.showClip(WEAPON.dash.anim, strike.t1 + anim.fight.u * (strike.t2 - strike.t1));
+    for (const b of ['pelvis', 'foot_r', 'foot_l']) assert.ok(fig.joint(b).distanceTo(recorded.joint(b)) < 0.001, b);
+  }
+  assert.ok(contacts > 0);
+});
+
 test('move bench: every move plays through without a bone going astray', () => {
   for (const m of MOVES) {
     const fig = createFigure(lib, { weapon: m.look === 'archer' ? 'bow' : 'blade' });

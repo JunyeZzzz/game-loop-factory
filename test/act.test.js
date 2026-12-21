@@ -7,6 +7,7 @@ import R from '@dimforge/rapier3d-compat';
 import { buildLevel, moverAt } from '../src/act/level.js';
 import { makeScene, run } from '../src/act/sim.js';
 import { MOVE } from '../src/act/controller.js';
+import { footing } from '../scripts/scene-study.mjs';
 import { measureAbilities } from '../src/act/measure.js';
 
 await R.init();
@@ -190,6 +191,8 @@ test('abilities: measured from the controller, in a sane order', () => {
   const a = measureAbilities(R);
   assert.ok(a.stepUp >= 0.28 && a.stepUp <= 0.45, `step ${a.stepUp}`);
   near(a.maxSlope, 46, 2, 'slope');
+  const saved = JSON.parse(fs.readFileSync(new URL('../src/act/abilities.json', import.meta.url), 'utf8'));
+  near(a.reach, saved.reach, 0.02, 'saved reach of the first stationary cut');
   near(a.jumpHeight, 1.2, 0.05, 'the jump reaches its set height');
   assert.ok(a.runGap > 2.5 && a.sprintGap > a.runGap, 'sprinting jumps further');
   assert.ok(a.stepUp < a.vault && a.vault < a.climbOnto, 'step < vault < climb');
@@ -288,6 +291,45 @@ test('slopes: too steep to stand on, it slides down facing down and steps off th
   assert.ok(top <= 8.01, `slide speed at most 8 m/s: ${top.toFixed(2)}`);
   assert.ok(facing < -0.9, 'faces down the slope (-z)');
   near(sc.ch.feet[1], 0, 0.05, 'at the foot'); assert.equal(sc.ch.mode, 'ground');
+});
+
+test('slopes: successive taps off real contacts reach the 50° and 60° landings, holding jump only takes off once', () => {
+  for (const [x, height] of [[0, 4.77], [-6, 6.93]]) {
+    for (const hold of [true, false]) {
+      const sc = makeScene(R, footing(), { at: [x, 0, -1.5], yaw: 0, combat: true });
+      const tr = run(sc, 4, (t, ch) => {
+        const tick = Math.round(t * 60) - 21;
+        return ch.feet[2] > 5 ? {} : { move: [0, 1], jump: tick >= 0 && (hold || tick % 26 < 4) };
+      });
+      const jumps = tr.filter((s, i) => s.pose === 'jump' && tr[i - 1]?.pose !== 'jump');
+      assert.ok(poses(tr).has('slide'));
+      if (hold) {
+        assert.equal(jumps.length, 1);
+        assert.ok(sc.ch.feet[1] < 0.25);
+      } else {
+        assert.ok(jumps.length > 1 && sc.ch.feet[2] > 4);
+        near(sc.ch.feet[1], height, 0.03, 'on top');
+        assert.equal(sc.ch.mode, 'ground');
+      }
+    }
+  }
+});
+
+test('slopes: braced against a wall, walk out either side, jump uphill or vault the low wall', () => {
+  for (const [x, z] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) {
+    const sc = makeScene(R, footing(), { view: 'corner', combat: true });
+    const c = sc.ch;
+    const entry = run(sc, 1.5);
+    assert.ok(poses(entry).has('slide') && c.braced && c.anim.pose === 'idle');
+    const [x0, y0, z0] = c.feet;
+    assert.ok(z0 >= 3.5 + MOVE.radius, 'solid wall stops the slide');
+    const tr = run(sc, x ? 0.62 : z > 0 ? 0.3 : 0.85, t => ({ move: [x, z], jump: !x && t < 0.05 }));
+    assert.ok(!c.braced);
+    near(c.kcc.offset(), MOVE.skin, 1e-6, 'normal clearance restored');
+    if (x) assert.ok(poses(tr).has('walk') && (c.feet[0] - x0) * x > 1.5);
+    else if (z > 0) assert.ok(poses(tr).has('jump') && c.feet[1] > y0 + 1 && c.feet[2] > z0 + 0.5);
+    else assert.ok(poses(tr).has('vault') && c.feet[2] < 2.5);
+  }
 });
 
 test('slopes: running into one too steep to climb, it leans into it', () => {

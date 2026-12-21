@@ -26,10 +26,11 @@ const total = (s) => s.windup + s.active + s.recover;
 const ready = { pose: 'ready' };
 
 /** A move that is one blow from standing, then the figure stands on. */
+const bladeBlow = (spec, t, step = 0) => blow(spec, t, step, { planted: WEAPON.planted });
 function oneBlow(id, name, spec, { after = 1.3, step = 0, info = '' } = {}) {
   return {
     id, group: '主角出招', name, dur: total(spec) + after, info, phases: phasesOf(spec), spec,
-    at(t) { const f = blow(spec, t, step); return calm('idle', 0, { t, fight: f || ready }); },
+    at(t) { const f = bladeBlow(spec, t, step); return calm('idle', 0, { t, fight: f || ready }); },
   };
 }
 
@@ -164,25 +165,24 @@ export const MOVES = [
     phases: C3.flatMap((s, i) => phasesOf(s, startAt[i])).filter(([a, b], i, all) => !all[i + 1] || all[i + 1][0] >= a),
     at(t) {
       let f = null;
-      for (let i = 2; i >= 0 && !f; i--) if (t >= startAt[i]) f = blow(C3[i], t - startAt[i], i);
+      for (let i = 2; i >= 0 && !f; i--) if (t >= startAt[i]) f = bladeBlow(C3[i], t - startAt[i], i);
       return calm('idle', 0, { t, fight: f || ready });
     },
   },
-  { ...oneBlow('draw', '拔刀出第一击', drawn), at(t) { const f = blow(drawn, t, 0); return calm('idle', 0, { t, armed: t > drawn.windup * 0.5, fight: f || ready }); } },
+  { ...oneBlow('draw', '拔刀出第一击', drawn), at(t) { const f = bladeBlow(drawn, t); return calm('idle', 0, { t, armed: t > drawn.windup * 0.5, fight: f || ready }); } },
   {
     id: 'dash', group: '主角出招', name: '冲刺斩', dur: 0.6 + total(WEAPON.dash) + 1.2, phases: phasesOf(WEAPON.dash, 0.6),
     at(t) {
       if (t < 0.6) return calm('run', 6, { t });
-      const f = blow(WEAPON.dash, t - 0.6);
-      const sp = f ? Math.max(0, 6 * (1 - Math.max(0, t - 0.6 - WEAPON.dash.windup) / 0.3)) : 0;
-      return calm(sp > 3.3 ? 'run' : sp > 0.2 ? 'walk' : 'idle', sp, { t, fight: f || ready });
+      const f = bladeBlow(WEAPON.dash, t - 0.6);
+      return calm('idle', 0, { t, fight: f || ready });
     },
   },
   {
     id: 'heavy', group: '主角出招', name: '蓄力重击', dur: 0.9 + total(heavy) + 1.4, phases: [[0, 0.9, 'charge'], ...phasesOf(heavy, 0.9)],
     at(t) {
       if (t < 0.9) return calm('idle', 0, { t, fight: { pose: 'charge', k: Math.max(0, (t + COMBAT.chargeAfter - COMBAT.chargeMin) / (COMBAT.chargeMax - COMBAT.chargeMin)) } });
-      return calm('idle', 0, { t, fight: blow(heavy, t - 0.9) || ready });
+      return calm('idle', 0, { t, fight: bladeBlow(heavy, t - 0.9) || ready });
     },
   },
   {

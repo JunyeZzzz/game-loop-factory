@@ -32,10 +32,10 @@ test('a shield bearer: a light cut off its shield does nothing; a heavy blow kno
   const tr = run(sc, 0.7, (t) => ({ attack: t < 0.05 }));
   assert.ok(evs(tr, 'shieldBlock').length, 'blocked');
   assert.equal(s.hp, s.hpMax, 'not a scratch');
-  // a heavy blow (held: the first cut, then the charge and its lunge), from a step further off
+  // From a step further off, close the gap before pressing and while charging.
   const sc2 = makeScene(R, arena([{ kind: 'foe', id: 's', type: 'shield', at: [0, 0, 3.6], yaw: 180 }]), { combat: true });
   const s2 = foe(sc2, 's');
-  const tr2 = run(sc2, 1.4, (t) => ({ attack: t < 0.8 }));
+  const tr2 = run(sc2, 1.6, (t) => ({ attack: t >= 0.2 && t < 1, move: [0, 1] }));
   assert.ok(evs(tr2, 'shieldBreak').length, 'the shield knocked aside');
   assert.ok(s2.shieldT > 0, 'open for a while');
   // it reels back from the blow: after it, and cut while the shield is still down

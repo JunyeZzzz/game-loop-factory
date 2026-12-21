@@ -28,14 +28,15 @@ function combo(sc, move, opts = {}) {
   });
   return blows;
 }
-test('eight movement directions preserve the camera at each combo link and legs keep moving', () => {
+test('grounded cuts plant the feet against eight movement directions and re-aim each combo link', () => {
   for (let i = 0; i < 8; i++) {
     const sc = arena(), v = [Math.sin(i * Math.PI / 4), Math.cos(i * Math.PI / 4)];
     const swings = combo(sc, v);
     assert.deepEqual(swings.map(a => a.step), [0, 1, 2]);
     assert.deepEqual(swings.map(a => a.yaw), [0, 0.78, -0.62]);
-    assert.ok(swings.every(a => a.strafe));
-    assert.ok(sc.ch.feet[0] * v[0] + sc.ch.feet[2] * v[1] > 1);
+    assert.ok(swings.every(a => a.planted && !a.strafe));
+    // Only the first three ticks, before the button press, can move the hero.
+    assert.ok(Math.hypot(sc.ch.feet[0], sc.ch.feet[2]) < 0.1);
   }
 });
 test('explicit locks, charged attacks and original movement-directed melee retain their own controls', () => {

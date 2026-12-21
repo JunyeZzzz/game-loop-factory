@@ -140,7 +140,7 @@ test('the revised trial needs consecutive blade samples, a rotatable model and a
   }
 });
 
-test('real free swings face the centre ray on both sides of a camera turn while strafing', () => {
+test('SU.42 archive: moving swings faced the centre ray on both sides of a camera turn', () => {
   const { runtime, swings } = read('../docs/data/craft/steering.json');
   assert.equal(runtime, read('../docs/data/craft/scenes.json').runtime);
   assert.equal(swings.length, 2);

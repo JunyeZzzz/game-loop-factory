@@ -78,7 +78,7 @@ const opts=new URLSearchParams(location.search);
 const art=['valley','coast','lunar'];
 const icons=['M2 20 10 5l4 8 3-6 5 13zM6 13l4 2 2-2','M12 3v14M4 17h16l-3 4H7zM5 14l5-9v9zm10-9 5 9h-5z','M12 3A9 9 0 1021 13 8 8 0 0112 3zM18 3v6m-3-3h6'];
 const copy=['原版旅行者 · 赤枫瓦舍 · 金色剑锋','草帽水手 · 海湾风车 · 拨弦与浪花','月牙巫帽 · 星盘灯塔 · 玻璃轻响'];
-const hints={motion:'横移时朝镜头出刀，走近焰尾兽再砍一次',companion:'先击晕再捉，打开伙伴图鉴试试近看和留守',defense:'点金圈建弩台，开战后看弹道和炉火'};
+const hints={motion:'走近焰尾兽，按 J 站稳朝镜头出刀',companion:'先击晕再捉，打开伙伴图鉴试试近看和留守',defense:'点金圈建弩台，开战后看弹道和炉火'};
 let selected=art.includes(opts.get('art'))?opts.get('art'):'lunar';
 scene.value=[...scene.options].some(o=>o.value===opts.get('level'))?opts.get('level'):'motion';
 quality.value=opts.get('detail')==='low'?'low':'normal';

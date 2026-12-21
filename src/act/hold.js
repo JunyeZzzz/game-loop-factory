@@ -34,7 +34,11 @@ export function defender(sc, plan = [], { fight = false } = {}) {
     const near = sc.cb.foes.filter((f) => activeFoe(f) && !f.pet).map((f) => [f, Math.hypot(f.ch.feet[0] - H[0], f.ch.feet[2] - H[2])]).sort((a, b) => a[1] - b[1])[0];
     if (near && near[1] < HOLD.near) {
       const f = near[0]; const d = [f.ch.feet[0] - H[0], f.ch.feet[2] - H[2]]; const l = Math.hypot(...d) || 1;
-      return { move: near[1] > HOLD.reach ? [d[0] / l, d[1] / l] : [0, 0], attack: Math.floor(t * 4) % 2 === 0, camYaw: Math.atan2(d[0], d[1]) };
+      // A stationary swing cannot close a gap. Approach first, and chase
+      // again after knockback instead of chaining attacks out of reach.
+      const weapon = sc.cb.hero.wpn;
+      const inRange = !weapon.planted || near[1] <= weapon.reach;
+      return { move: near[1] > HOLD.reach ? [d[0] / l, d[1] / l] : [0, 0], attack: inRange && Math.floor(t * 4) % 2 === 0, camYaw: Math.atan2(d[0], d[1]) };
     }
     // back by the kept thing, where the ways in end (the mean of the lanes' last points; else the kept thing)
     const ends = (sc.level.line?.lanes || []).map((l) => l.path?.at(-1)).filter(Boolean);
@@ -81,7 +85,7 @@ function fightWave(sc, plan, fight, secs) {
 //
 //   proveNights(R, spec, { levels?: { name: spec }, nights?, strategy, secs?, tries? }) -> [{ night, map, held, tries,
 //     enemy, ours, hero: { lv, dmgMul, hpMax, power }, gold: { start, in, out, spent, left }, points, tree, put, and, lost: wave, left:
-//     what was still standing by kind }]
+//     what was still standing by kind, lostBy: kind that dealt the last hit }]
 //   strategy: { name, plan(spec) -> [{ t?, what, at? | post? }], tree: [node ids, first first], fight? (default true), spend(ctx) each second }
 //     spend's ctx: { sc, line, grow, gold(), t, night, spec }: upgrade, buy boons, call waves; the gold it spends is counted
 //   tries: a night lost is played again from its start (as the game does), so many times at most
@@ -157,7 +161,7 @@ function fightNight(sc, spec, strategy, night, secs) {
     left[f.def.name] = (left[f.def.name] || 0) + 1;
     if (timedOut) remaining.push({ id: f.id, lane: f.lane?.id, waypoint: f.li, at: f.ch.feet.map((v) => +v.toFixed(2)) });
   }
-  return { held: !!W.readout().held, lost, t, enemy, ours, left, wave: W.readout().wave, put: L.readout().put.length,
+  return { held: !!W.readout().held, lost, t, enemy, ours, left, lostBy: L.next()?.by, wave: W.readout().wave, put: L.readout().put.length,
     guard: L.readout().guard.hp, ...(partners ? { pets: partners.readout() } : {}), ...(timedOut ? { remaining } : {}),
     hero: { hp: Math.round(H.hp), lv: g?.lv || 1, dmgMul: Math.round((H.dmgMul || 1) * 100) / 100, hpMax: H.hpMax, power: Math.round((H.dmgMul || 1) * H.hpMax * 10) / 10 },
     // The line already restored the opening wallet for a retry. Keep real expenditure and
@@ -172,7 +176,7 @@ export function proveNights(R, spec, { levels = {}, nights = 10, strategy = {}, 
     if (meta && at.grow?.tree) { meta = structuredClone(meta); for (const id of strategy.tree || []) buyNode(at.grow, meta.stats, id); }
     let r = null; let k = 0;
     while (k < tries) { k++; r = playNight(R, at, meta, strategy, n, secs); if (r.held) break; }
-    rows.push({ night: n, map: at.name, held: r.held, tries: k, ...(r.held ? {} : { wave: r.wave, left: r.left }), enemy: r.enemy, ours: r.ours, hero: r.hero, gold: r.gold, put: r.put, points: r.meta.stats?.points || 0, tree: [...(r.meta.stats?.tree || [])],
+    rows.push({ night: n, map: at.name, held: r.held, tries: k, ...(r.held ? {} : { wave: r.wave, left: r.left, lostBy: r.lostBy }), enemy: r.enemy, ours: r.ours, hero: r.hero, gold: r.gold, put: r.put, points: r.meta.stats?.points || 0, tree: [...(r.meta.stats?.tree || [])],
       guard: r.guard, ...(r.pets ? { pets: r.pets } : {}), ...(r.remaining ? { timedOut: true, remaining: r.remaining } : {}) });
     onNight?.(rows.at(-1));
     if (!r.held) break;

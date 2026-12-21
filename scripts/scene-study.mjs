@@ -62,6 +62,30 @@ export async function rehearsals() {
   return { motion, companion, defense };
 }
 
+// SU.49. Use the default blade and the same controller as any authored work.
+export function footing() {
+  const spawn = [0, 0, -8];
+  return {
+    name: '白模动作场', title: '试刀与跳坡', spawn, spawnYaw: 0, killY: -20,
+    views: {
+      start: { at: spawn, yaw: 0, name: '跑步出刀' },
+      incline: { at: [0, 0, -1.5], yaw: 0, name: '连续跳坡' },
+      corner: { at: [8, 9.52, 7.5], yaw: 0, name: '滑坡遇阻', pitch: 32 },
+    },
+    pieces: [
+      { kind: 'box', at: [0, -1, 0], size: [48, 1, 45] },
+      { kind: 'ramp', at: [0, 0, 2], size: [4, 4.77, 4], label: '50°' },
+      { kind: 'box', at: [0, 0, 6], size: [4, 4.77, 4] },
+      { kind: 'ramp', at: [-6, 0, 2], size: [4, 6.93, 4], label: '60°' },
+      { kind: 'box', at: [-6, 0, 6], size: [4, 6.93, 4] },
+      { kind: 'ramp', at: [8, 0, 5], size: [4, 11.9, 10] },
+      { kind: 'box', at: [8, 0, 3], size: [2, 5.7, 1] },
+      { kind: 'box', at: [8, 0, 12], size: [4, 11.9, 4] },
+      { kind: 'foe', type: 'dummy', at: [-4, 0, -3], yaw: 180, id: 'post' },
+    ],
+  };
+}
+
 // These pages are often served without HTTP compression. The archive uses the
 // very same installed libraries, including both embedded WebAssembly modules.
 // Studio releases keep their own versioned entry and shared vendor cache.
@@ -97,6 +121,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const folder = path.join(path.resolve(target), 'play');
   execFileSync(process.execPath, [fileURLToPath(source('scripts/act-bundle.mjs')), folder, '--start=companion']);
   await compactRehearsal(folder);
+  await fs.writeFile(path.join(folder, 'levels/footing.json'), JSON.stringify(footing()), { flag: 'wx' });
   for (const [id, level] of Object.entries(await rehearsals())) {
     await fs.copyFile(source('docs/data/craft/' + id + '.jpg'), path.join(target, id + '.jpg'));
     await fs.writeFile(path.join(folder, 'levels', id + '.json'), JSON.stringify(level), { flag: 'wx' });

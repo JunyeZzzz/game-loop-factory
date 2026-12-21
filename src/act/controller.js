@@ -136,7 +136,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
   const ch = {
     T, collider, kcc,
     feet: [...pos], vel: [0, 0, 0], yaw, mode: 'ground', crouch: false, grounded: false, powerSlide: null,
-    ground: null, below: Infinity, slope: 0, onMover: null,
+    ground: null, below: Infinity, slope: 0, onMover: null, braced: false,
     coyote: 0, buffer: 0, airLeft: 0, jumping: false, jumpT: 0, land: 0, landHard: false, impact: 0, peakY: pos[1], fell: 0,
     grabCool: 0, hang: null, mantle: null, climb: null, pull: null, water: null, depth: 0,
     lastSafe: [...pos], safeT: 0, spawn: [...pos], spawnYaw: yaw,
@@ -163,9 +163,16 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
   const facing = () => [Math.sin(ch.yaw), 0, Math.cos(ch.yaw)];
   const faceAway = (n) => { ch.yaw = Math.atan2(-n[0], -n[2]); };
 
-  function kccMove(d) {
+  function kccMove(d, tight = false) {
     // one that flies (ch.overBodies, SG.1) passes over the other characters' bodies; everyone else is stopped by them
-    kcc.computeColliderMovement(collider, { x: d[0], y: d[1], z: d[2] }, filter, undefined, ch.overBodies && phys.notBody ? phys.notBody : undefined);
+    // In a ramp/wall corner Rapier can alternate between the two margins.
+    // Keep the solid cylinder, narrowing only the clearance for this sweep.
+    if (tight) kcc.setOffset(T.skin * 0.5);
+    try {
+      kcc.computeColliderMovement(collider, { x: d[0], y: d[1], z: d[2] }, filter, undefined, ch.overBodies && phys.notBody ? phys.notBody : undefined);
+    } finally {
+      if (tight) kcc.setOffset(T.skin);
+    }
     const m = kcc.computedMovement();
     setFeet([ch.feet[0] + m.x, ch.feet[1] + m.y, ch.feet[2] + m.z]);
     const normals = [];
@@ -182,8 +189,26 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     ch.below = hit ? Math.max(0, hit.dist - up) : Infinity;
     ch.ground = hit && ch.below < 0.2 ? hit : null;
     // (a ray that starts inside something reports no normal: that is not a wall underfoot)
-    ch.slope = hit && ch.below < 0.6 && Math.hypot(...hit.normal) > 0.5 ? Math.acos(Math.min(1, Math.max(-1, hit.normal[1]))) : 0;
+    // On steep ramps the support is under the uphill rim, sometimes more
+    // than 0.6 m above the centre ray. Keep near-vertical faces as walls.
+    const slope = hit?.normal[1] > 0.35 ? Math.acos(Math.min(1, hit.normal[1])) : 0;
+    ch.slope = ch.below < Math.max(0.6, T.radius * Math.tan(slope) + 0.12) ? slope : 0;
     ch.groundHit = hit;
+  }
+
+  // The bottom rim can rest between a ramp and a second solid even on a
+  // near-vertical bank. Measure clearance perpendicular to the bank, then
+  // check both sides of the cylinder. A lone wall gives no foothold.
+  function wedged() {
+    const n = ch.groundHit?.normal;
+    if (!n || n[1] <= 0.001 || n[1] >= Math.cos(T.maxSlope * DEG)) return false;
+    const nh = hyp(n[0], n[2]);
+    if (Math.abs(ch.below * n[1] - T.radius * nh) > 1.5 * T.skin) return false;
+    const blocked = d => phys.bodyBlocked([ch.feet[0] + d * n[0], ch.feet[1], ch.feet[2] + d * n[2]], T.radius, height(), collider);
+    const step = 3 * T.skin / nh;
+    // The downward ray already identifies normal ramps. For very steep
+    // faces also verify that the bank itself is next to the cylinder.
+    return blocked(step) && (n[1] > 0.35 || blocked(-step * 1.5));
   }
 
   /** Ground within r of the middle (8 rays round it): { below, hit, count, dir: unit vector toward it } or null. */
@@ -403,7 +428,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     const want = dir ? [dir[0] * target, dir[2] * target] : [0, 0];
     // on a slope too steep to stand on (it was sliding last step, and still is)
     const n0 = ch.groundHit?.normal;
-    const sliding = ch.mode === 'slide' && n0 != null && n0[1] < Math.cos(T.maxSlope * DEG) && hyp(n0[0], n0[2]) > 1e-3;
+    let sliding = ch.mode === 'slide' && n0 != null && (ch.braced || ch.slope > T.maxSlope * DEG);
 
     // horizontal velocity
     const vx = ch.vel[0]; const vz = ch.vel[2]; const speed = hyp(vx, vz);
@@ -416,11 +441,14 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       let s = Math.max(0, ch.vel[0] * down[0] + ch.vel[1] * down[1] + ch.vel[2] * down[2]);
       s = Math.min(T.slideMax, s + Math.max(0, D.gravity * sinA - T.slideDrag) * dt);
       let l = ch.vel[0] * across[0] + ch.vel[2] * across[2];
-      const lw = dir ? (dir[0] * across[0] + dir[2] * across[2]) * T.run * T.slideControl : 0;
-      l += Math.max(-T.slideSteer * dt, Math.min(T.slideSteer * dt, lw - l));
+      // Stop pushing into a downhill obstacle and let the player walk out sideways.
+      if (ch.braced) s = 0;
+      const lw = dir ? (dir[0] * across[0] + dir[2] * across[2]) * (ch.braced ? target : T.run * T.slideControl) : 0;
+      const steer = ch.braced ? D.runAccel : T.slideSteer;
+      l += Math.max(-steer * dt, Math.min(steer * dt, lw - l));
       ch.vel = [down[0] * s + across[0] * l, down[1] * s, down[2] * s + across[2] * l];
-      const dl = hyp(down[0], down[2]);
-      ch.anim.turn = turnToward([down[0] / dl, 0, down[2] / dl], T.slideTurn, dt);
+      ch.anim.turn = ch.braced || (ch.buffer > 0 && !drive) ? (dir ? turnToward(dir, T.turnStill, dt) : 0)
+        : turnToward([n[0] / nh, 0, n[2] / nh], T.slideTurn, dt);
     } else if (drive) {
       // driven: this is the level speed, on the ground and off it
       ch.skid = false;
@@ -483,16 +511,27 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     }
 
     // facing in the air (on the ground and sliding it turned above)
-    if (!wasGrounded && !sliding && !drive) ch.anim.turn = dir ? turnToward(dir, T.turnAir, dt) : 0;
+    if (!wasGrounded && !sliding && !drive) {
+      const turningOffSlope = ch.jumping && ch.slope > T.maxSlope * DEG;
+      ch.anim.turn = dir ? turnToward(dir, turningOffSlope ? T.turnStill : T.turnAir, dt) : 0;
+    }
 
     // jumping: buffered, with coyote time; a low wall in front is vaulted instead
     if (wasGrounded) { ch.coyote = T.coyote; ch.airLeft = T.airJumps; } else ch.coyote -= dt;
-    if (ch.buffer > 0 && (wasGrounded || ch.coyote > 0) && !sliding && !drive) {
+    if (ch.buffer > 0 && (wasGrounded || ch.coyote > 0 || sliding) && !drive) {
       if (dir) {
         const low = findLedge(dir, T.vaultMax, T.stepUp + 0.05);
         if (low) { ch.buffer = 0; startMantle(low, 'vault'); return; }
       }
       if (!ch.crouch || setCrouch(false)) {
+        if (sliding) {
+          // Push off in the requested direction. Limit the uphill component
+          // so the ascent clears the slope before air steering takes over.
+          const grade = dir ? -(dir[0] * n0[0] + dir[2] * n0[2]) / n0[1] : 0;
+          const v = grade > 0 ? Math.min(target, D.jumpV * 0.45 / grade) : target;
+          ch.vel = dir ? [dir[0] * v, 0, dir[2] * v] : [0, 0, 0];
+          sliding = false; ch.braced = false;
+        }
         // one height for every jump, however long the button is held; just off a hook's line while
         // going up fast, the jump adds to that
         ch.vel[1] = Math.max(D.jumpV, ch.vel[1] + 0.5 * D.jumpV);
@@ -521,13 +560,13 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     // the ground itself slides the body (mods/storm.js: a deck rolling in a storm): ch.drift, level m/s
     if (wasGrounded && ch.drift && (ch.drift[0] || ch.drift[1])) kccMove([ch.drift[0] * dt, 0, ch.drift[1] * dt]);
     // the step's average vertical speed (exact under constant gravity: the jump reaches its height)
-    const want3 = sliding
+    const want3 = sliding && !ch.braced
       // along the slope, and a little down so it keeps touching (not into it: pushing into a slope
       // too steep to climb, the controller steps up it)
       ? [ch.vel[0] * dt, (ch.vel[1] - 0.3) * dt, ch.vel[2] * dt]
       : [ch.vel[0] * dt, wasGrounded && !rising ? 0 : (vyStart + ch.vel[1]) / 2 * dt, ch.vel[2] * dt];
     const vyBefore = ch.vel[1];
-    const res = kccMove(want3);
+    const res = kccMove(want3, ch.braced);
 
     // in the air, walls take the part of the velocity that goes into them; ceilings stop a rise.
     // (on the ground the speed is steered to the input every step anyway, and cutting it
@@ -542,6 +581,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     }
     ch.grounded = res.grounded && ch.vel[1] <= 0.01;
     probeGround();
+    ch.braced = ch.vel[1] <= 0 && wedged();
 
     if (ch.grounded && ch.slope > T.maxSlope * DEG + 0.02 && ch.below > 0.05) ch.grounded = false;
     // footing: what is under the feet, not only under the middle
@@ -565,8 +605,8 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     // resting on something (a rim, a corner) the body cannot fall through: no speed builds up downward
     if (!ch.grounded && want3[1] < 0 && res.m[1] > want3[1] * 0.5) ch.vel[1] = Math.max(ch.vel[1], Math.min(0, res.m[1] / dt));
 
-    const steepNow = ch.slope > T.maxSlope * DEG;
-    if (ch.grounded && steepNow) {
+    const steepNow = ch.slope > T.maxSlope * DEG && ch.vel[1] <= 0;
+    if (ch.grounded && (steepNow || ch.braced)) {
       // on a slope too steep to stand on: it slides and keeps its speed
       ch.jumping = false; ch.onMover = null;
     } else if (ch.grounded) {
@@ -590,7 +630,8 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       ch.onMover = null;
     }
     // (on a slope the flat-bottomed body rests on its uphill rim: its middle is radius·tan(slope) up)
-    ch.mode = ch.grounded ? (steepNow ? 'slide' : 'ground') : (steepNow && ch.below < T.radius * Math.tan(ch.slope) + 0.12 ? 'slide' : 'air');
+    const onSlope = steepNow && (ch.grounded || ch.below < T.radius * Math.tan(ch.slope) + 0.12);
+    ch.mode = ch.braced || onSlope ? 'slide' : ch.grounded ? 'ground' : 'air';
     // pushing against something that does not give (a wall, a slope too steep): for the pose
     const pushing = ch.mode === 'ground' && dir && target > 0.5 && ch.moved < 0.3 && dir[0] * facing()[0] + dir[2] * facing()[2] > 0.8;
     ch.blocked = pushing ? (ch.blocked || 0) + dt : 0;
@@ -701,6 +742,9 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       probeGround();
     } else stepBody(intent, dt);
 
+    if (ch.mode !== 'slide') ch.braced = false;
+    else ch.jumping = false;
+
     // the breath: held while the head is under the surface; run out, the hero has drowned
     const sNow = phys.waterAt([ch.feet[0], ch.feet[1] + 0.05, ch.feet[2]]);
     ch.headUnder = sNow != null && ch.feet[1] + height() < sNow - 0.05;
@@ -745,7 +789,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
       case 'hang': pose = a.side ? 'shimmy' : 'hang'; break;
       case 'climb': pose = Math.abs(a.up) + Math.abs(a.side) > 0.1 ? 'climb' : 'climbIdle'; break;
       case 'swim': pose = ch.headUnder ? 'dive' : sp > 0.4 ? 'swim' : 'tread'; break;
-      case 'slide': pose = 'slide'; break;
+      case 'slide': pose = ch.braced ? (sp < 0.2 ? 'idle' : sp < 3.3 ? 'walk' : 'run') : 'slide'; break;
       case 'air': pose = ch.vel[1] > 0.5 ? 'jump' : 'fall'; break;
       case 'pull': pose = 'pull'; break;
       default:
@@ -760,7 +804,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
   }
 
   ch.teleport = (p, yaw = ch.yaw) => {
-    ch.mode = 'ground'; ch.hang = null; ch.mantle = null; ch.climb = null; ch.pull = null; ch.powerSlide = null;
+    ch.mode = 'ground'; ch.hang = null; ch.mantle = null; ch.climb = null; ch.pull = null; ch.powerSlide = null; ch.braced = false;
     ch.vel = [0, 0, 0]; ch.jumping = false; ch.land = 0; ch.yaw = yaw; ch.anim.acc = 0; ch.skid = false; ch.blocked = 0; ch.under = 0;
     if (ch.crouch) { ch.crouch = false; collider.setHalfHeight(hhStand); }
     setFeet(p); ch.peakY = p[1]; ch.grounded = false;

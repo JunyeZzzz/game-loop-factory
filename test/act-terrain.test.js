@@ -50,3 +50,20 @@ test('walked for real: up the hill and onto its top; the cliff stops the hero at
   run(sc, 16, go(-5, 30));
   assert.ok(sc.ch.feet[1] < 5 && sc.ch.feet[2] < 20, `stopped at the cliff's foot (${sc.ch.feet.map((v) => v.toFixed(1))})`);
 });
+
+test('a steep bank is a wall on its own, but a blocked slide between it and another solid has an exit', () => {
+  const bank = { kind: 'terrain', at: [0, 0, 0], size: [30, 30], cell: 0.5, base: 0, features: [
+    { type: 'plateau', at: [0, 8], size: [20, 10], edge: 1, h: 13 },
+    { type: 'road', from: [0, 0], to: [0, 4], w: 6 },
+  ] };
+  const cliff = makeScene(R, { name: 'bank', pieces: [bank], spawn: [0, 0, -1.5] });
+  const climb = run(cliff, 4, t => ({ move: [0, 1], jump: Math.round(t * 60) % 26 < 4 }));
+  assert.ok(climb.every(s => s.feet[1] < 2 && s.feet[2] < 0.5), 'no repeated jumps up a bare cliff');
+  const corner = makeScene(R, { name: 'bank', spawn: [0, 11.05, 3], pieces: [
+    bank, { kind: 'box', at: [0, 0, 1], size: [2, 13, 1] },
+  ] });
+  run(corner, 1.5);
+  assert.ok(corner.ch.braced && corner.ch.anim.pose === 'idle');
+  run(corner, 0.75, () => ({ move: [1, 0] }));
+  assert.ok(!corner.ch.braced && corner.ch.feet[0] > 1.5, 'clear the end of the wall');
+});

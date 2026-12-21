@@ -31,7 +31,7 @@ test('leaving one tower unattended loses the light and restores the opening purs
     fight: false, plan: () => [{ what: 'tower', at: [-8, 0, -10] }],
   } });
   assert.ok(!r.held && !r.timedOut && r.guard === 0 && r.tries === 2);
-  assert.ok(Object.keys(r.left).length, 'what broke it is said');
+  assert.ok(Object.keys(r.left).length && r.lostBy, 'record both survivors and the last hit');
   assert.ok(r.gold.spent.build > 0);
   assert.equal(r.gold.start + r.gold.in - r.gold.out, r.gold.left);
   assert.equal(r.gold.retry, r.gold.start);
@@ -59,5 +59,5 @@ test('buying hero upgrades produces a stronger hero and weaker structures on the
   }
   assert.deepEqual(b.map((r) => r.map), a.slice(0, b.length).map((r) => r.map));
   assert.ok(b.length === 10 || !b.at(-1).held, why);
-  if (!b.at(-1).held) assert.ok(Object.keys(b.at(-1).left).length, 'what broke it is said');
+  if (!b.at(-1).held) assert.ok(b.at(-1).lostBy, 'the last attacker is known even if none survived');
 });

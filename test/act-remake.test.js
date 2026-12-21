@@ -142,13 +142,13 @@ test('catching, played: the creature runs from the hero; struck down it is stunn
   // F while it is up: not yet
   const early = run(sc, 0.2, () => ({ talk: true }));
   assert.ok(!evs(early, 'caught').length);
-  // chased down at a sprint and cut: stunned, never killed
+  // Sprint close enough for the fleeing creature to remain in reach through windup.
   let dazed = false;
   const tr = run(sc, 20, (t, ch) => {
     sc.cb.hero.hp = sc.cb.hero.hpMax;
     if (s.dazed > 0) { dazed = true; return {}; }
     const d = flat(s.ch.feet, ch.feet);
-    return { move: [(s.ch.feet[0] - ch.feet[0]) / d, (s.ch.feet[2] - ch.feet[2]) / d], sprint: d > 2, attack: d < 2.3 && Math.round(t * 60) % 16 === 0 };
+    return { move: [(s.ch.feet[0] - ch.feet[0]) / d, (s.ch.feet[2] - ch.feet[2]) / d], sprint: true, attack: d < 1.3 && Math.round(t * 60) % 16 === 0 };
   });
   assert.ok(dazed && evs(tr, 'dazed').length, 'stunned');
   assert.ok(s.hp > 0 && !sc.cb.isDown('s1'), 'not killed');

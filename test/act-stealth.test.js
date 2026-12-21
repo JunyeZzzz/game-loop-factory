@@ -23,7 +23,8 @@ const foe = (sc, id) => sc.cb.foes.find((f) => f.id === id);
 test('in the dark a crouching hero creeps up behind a guard and takes it down with one blow', () => {
   // the guard looks north (+z); the hero comes from the south, behind it
   const sc = night(LEVEL([guard('g', [0, 0, 10], 0)]), [0, 0, 0]);
-  run(sc, 4, go(0, 9.2, { crouch: true }));
+  run(sc, 5, go(0, 9.2, { crouch: true }));
+  assert.ok(foe(sc, 'g').ch.feet[2] - sc.ch.feet[2] < 2, 'crept into reach before striking');
   assert.equal(foe(sc, 'g').aware, false, 'not seen on the way');
   const tr = run(sc, 1.2, (t) => ({ attack: t < 0.05 }));
   assert.ok(tr.some((s) => s.events.some((e) => e.type === 'takedown' && e.to === 'g')), 'a takedown');

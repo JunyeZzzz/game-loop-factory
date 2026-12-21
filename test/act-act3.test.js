@@ -26,6 +26,12 @@ const bag = (...xs) => ({ start: { gold: 0, bag: xs.map((item) => ({ item, n: 1 
 const evs = (tr, type) => tr.flatMap((s) => [...(s.events || []), ...(s.mechs || []), ...(s.mods || []), ...(s.world || [])]).filter((e) => e.type === type);
 const foe = (sc, id) => sc.cb.foes.find((f) => f.id === id);
 const mod = (sc, id) => sc.mods.find((m) => m.id === id);
+// Close the gap after knockback before committing to a stationary blade swing.
+function closeAndCut(ch, target, t) {
+  const dx = target.ch.feet[0] - ch.feet[0], dz = target.ch.feet[2] - ch.feet[2];
+  const d = Math.hypot(dx, dz);
+  return { move: d > 1.5 ? [dx / d, dz / d] : [0, 0], attack: d < 2 && Math.round(t * 60) % 20 === 0 };
+}
 const load = (n) => JSON.parse(fs.readFileSync(new URL(`../src/act/levels/${n}.json`, import.meta.url), 'utf8'));
 
 test('a rolling deck: what stands on it slides toward the low side; crouching, the hero slides much less', () => {
@@ -136,7 +142,11 @@ test('the black-sail captain: at two thirds its men come over the rail, at a thi
   const strike = (sc, frac) => {
     const cap = foe(sc, 'cap'); cap.hp = Math.ceil(cap.hpMax * frac) + 1; cap.freeze = 0;
     let crossed = false;
-    run(sc, 3, (t) => { sc.cb.hero.hp = sc.cb.hero.hpMax; if (cap.hp <= cap.hpMax * frac) crossed = true; return { attack: !crossed && Math.round(t * 60) % 20 === 0 }; });
+    run(sc, 3, (t, ch) => {
+      sc.cb.hero.hp = sc.cb.hero.hpMax;
+      if (cap.hp <= cap.hpMax * frac) crossed = true;
+      return crossed ? {} : closeAndCut(ch, cap, t);
+    });
     assert.ok(crossed, `cut below ${frac}`);
   };
   const tothird = () => {
@@ -212,8 +222,10 @@ test('the flagship: its deck rolls and the waves come; the helm on the quarterde
   assert.ok(evs(tr, 'gateLocked').some((e) => e.id === 'helm'), 'shut while the captain stands');
   // the captain, worn down to a last blow, comes up the stair; the hero's blow fells him
   cap.ch.collider.setEnabled(true); cap.ch.teleport([0, 3.9, -17.2], 0); cap.hp = 1;
-  run(sc, 0.4, (t) => { cap.freeze = 1; sc.ch.yaw = Math.PI; return { attack: t < 0.05, move: t < 0.1 ? [0, 1] : [0, 0] }; });
-  run(sc, 1.5, (t) => ({ attack: Math.round(t * 60) % 15 === 0 }));
+  run(sc, 1.9, (t, ch) => {
+    if (t < 0.4) cap.freeze = 1;
+    return sc.cb.isDown('blacksail') ? {} : closeAndCut(ch, cap, t);
+  });
   assert.ok(sc.cb.isDown('blacksail'), 'the captain down');
   tr = run(sc, 5, walk([[0, -18], [0, -20.6]]));
   assert.ok(evs(tr, 'restart').length, 'the helm: sail on');

@@ -1,0 +1,37 @@
+{
+  "runtime": "05bffbb0df21401cb1ad4787e149fe37e3496218806d91b12a2bbe3b99550409",
+  "swings": [
+    {
+      "step": 0,
+      "at": [
+        -14,
+        -6.99999999880791
+      ],
+      "travel": 0,
+      "planted": true,
+      "phases": [
+        "windup",
+        "active",
+        "recover"
+      ],
+      "facing": 0,
+      "ray": 0
+    },
+    {
+      "step": 0,
+      "at": [
+        -14.200264698942192,
+        -6.867374663911763
+      ],
+      "travel": 0,
+      "planted": true,
+      "phases": [
+        "windup",
+        "active",
+        "recover"
+      ],
+      "facing": 0.408,
+      "ray": 0.408
+    }
+  ]
+}

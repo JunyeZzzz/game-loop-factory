@@ -148,12 +148,13 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
 
   const hurtThing = (t, dmg, by) => {
     t.hp = Math.max(0, t.hp - dmg); t.hitT = 0.2;
-    if (t === guard) { if (t.hp <= 0 && !lost) lose(); return; }
+    if (t === guard) { if (t.hp <= 0 && !lost) lose(by); return; }
     if (t.hp <= 0) { events.push({ type: 'broken', id: t.id, text: `${t.def.name}被${by}毁了` }); t.fire?.off(); placer.drop(t.id); }
   };
 
-  function lose() {
-    lost = { why: 'lost', say: L.lose || N.lose, gold: purse.gold() };
+  function lose(by) {
+    // The last attacker can burst or die on this very tick.
+    lost = { why: 'lost', by, say: L.lose || N.lose, gold: purse.gold() };
     if (world) world.state.wallet.gold = gold0; // the night again, with the gold it began with
     events.push({ type: 'lost', text: lost.say });
   }
@@ -177,7 +178,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       if (hit || heroHit) {
         const dmg = Math.round(f.def.bursts * f.grow * 10) / 10;
         if (heroHit) C.strike('hero', { dmg, knock: 6, poise: 4 }, feet, f.id);
-        else hurtThing(hit, dmg, f.def.name || '');
+        else hurtThing(hit, dmg, f.def.name || f.type);
         f.burst = true;
         C.strike(f.id, { dmg: f.hp + 99 }, feet, f.id);
         events.push({ type: 'burst', by: f.id, dmg, text: '' });
@@ -188,7 +189,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     const it = f.steerOut;
     if (it?.gnaw) {
       f.gnawT += dt;
-      if (f.gnawT >= 1) { f.gnawT = 0; hurtThing(it.gnaw, (f.def.gnaw ?? N.gnaw) * (f.dmgMul || 1), f.def.name); }
+      if (f.gnawT >= 1) { f.gnawT = 0; hurtThing(it.gnaw, (f.def.gnaw ?? N.gnaw) * (f.dmgMul || 1), f.def.name || f.type); }
     } else f.gnawT = 0;
   }
 

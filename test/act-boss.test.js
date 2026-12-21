@@ -27,7 +27,7 @@ test('the foreman in three phases: its men come out at two thirds, it sweeps wid
     sc.cb.hero.hp = sc.cb.hero.hpMax; // the test is about the boss, not about surviving it
     const tr = run(sc, 0.5, (t, ch) => {
       const b = foe(sc, 'boss').ch.feet; const dx = b[0] - ch.feet[0]; const dz = b[2] - ch.feet[2]; const d = Math.hypot(dx, dz);
-      return { move: d > 2.2 ? [dx / d, dz / d] : [0, 0], attack: t < 0.05 };
+      return { move: d > 1.5 ? [dx / d, dz / d] : [0, 0], attack: d < 2 && t < 0.05 };
     });
     for (const s of tr) for (const e of s.events) if (e.type === 'phase' || e.type === 'wake') seen.push(e.type === 'phase' ? `phase${e.n}` : `wake:${e.to}`);
   }

@@ -243,23 +243,32 @@ test('a roll carries the speed it starts with: longer out of a run, longer still
   assert.ok(runRoll.v > runRoll.before * 0.85, `it comes out at ${runRoll.v.toFixed(1)} m/s (went in at ${runRoll.before.toFixed(1)})`);
 });
 
-test('attacking at a run is a running slash: the body keeps going into the blow and it lands', () => {
-  const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 9], yaw: 180, id: 'd' }]);
-  let during = 0;
-  const ev = events(run(sc, 2.5, (t, ch) => {
-    const a = sc.cb.hero.act; if (a?.kind === 'swing' && a.t < a.spec.windup) during = Math.max(during, speed(ch));
-    return { move: sc.cb.hero.act || ch.feet[2] > 6 ? [0, 0] : [0, 1], attack: ch.feet[2] > 5.6 && ch.feet[2] < 6 };
-  }));
-  const sw = of(ev, 'swing')[0];
-  assert.ok(sw, 'a swing');
-  assert.ok(during > COMBAT.dashAt, `moving at ${during.toFixed(1)} m/s in its windup`);
-  assert.equal(of(ev, 'hit', 'd')[0]?.dmg, WEAPON.dash.dmg);
+test('a running cut plants from the first tick through recovery, then running resumes without another press', () => {
+  for (const start of [5.6, 6.8]) {
+    const sc = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 9], yaw: 180, id: 'd' }]);
+    let z;
+    const phases = new Set();
+    const ev = events(run(sc, 2.5, (t, ch) => {
+      const attack = z == null && ch.feet[2] > start;
+      if (attack) { z = ch.feet[2]; assert.ok(speed(ch) > COMBAT.dashAt); }
+      if (sc.cb.hero.act?.kind === 'swing') {
+        const f = ch.anim.fight;
+        assert.ok(f.dash && f.planted && !f.strafe);
+        phases.add(f.phase);
+        assert.ok(speed(ch) < 0.001 && Math.abs(ch.feet[2] - z) < 0.001);
+      }
+      return { move: [0, 1], attack };
+    }));
+    assert.deepEqual([...phases], ['windup', 'active', 'recover']);
+    assert.ok(sc.ch.feet[2] > z + 0.5);
+    assert.deepEqual(of(ev, 'hit', 'd').map(e => e.dmg), start === 5.6 ? [] : [WEAPON.dash.dmg]);
+  }
   // from standing it is the first blow of the combo
   const sc2 = fight([{ kind: 'foe', type: 'dummy', at: [0, 0, 1.8], yaw: 180, id: 'd' }]);
   assert.equal(of(events(run(sc2, 1, (t) => ({ attack: tap(0.05)(t) }))), 'hit', 'd')[0]?.dmg, WEAPON.combo[0].dmg);
 });
 
-test('a blow\'s lunge stops at a ledge: swinging at the edge of a platform does not carry the hero off it', () => {
+test('swinging at the edge of a platform does not carry the hero off it', () => {
   const plat = [{ kind: 'box', at: [0, 0, -3], size: [4, 1.5, 6] }];
   for (const dash of [false, true]) {
     const sc = makeScene(R, arena([], plat), { combat: true, at: [0, 1.5, dash ? -5.5 : -0.5], yaw: 0 });
@@ -349,7 +358,7 @@ test('the boss: at half its health it rages (quicker, a sweep into the downswing
   const b = sc.cb.foes.find((f) => f.id === 'boss');
   assert.equal(b.hpMax, 40); assert.equal(b.def.attacks.length, 1);
   b.hp = 21; // one blow from half
-  const tr = run(sc, 1.0, (t) => ({ attack: t < 0.05 }));
+  const tr = run(sc, 1.0, (t) => ({ move: [0, 1], attack: tap(0.16)(t) }));
   assert.ok(b.hp <= 20, `the blow lands (${b.hp})`);
   assert.ok(b.raged, 'it rages');
   assert.ok(tr.some((x) => x.events.some((e) => e.type === 'rage' && e.by === 'boss')), 'it says so');

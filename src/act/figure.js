@@ -3,7 +3,7 @@
 // controller's anim, and anim.fight from combat.js).
 //
 //   on foot      idle, walk, jog and sprint blended by speed, the feet in step
-//                (one phase for all four, so speeding up never pops); crouching
+//                (shared stride phase, idle on its own clock); crouching
 //                the same with its own two; a blade drawn and a foe about: the
 //                sword stance when standing still
 //   in the air   the jump's push, the loop at the top, the landing (a hard one
@@ -176,7 +176,7 @@ export function createFigure(lib, opts = {}) {
   // where the left foot is furthest forward in each loop: the phase all the loops share starts there
   const footPhase = {};
   const tmp = newPose(n);
-  for (const name of [...new Set([...LOCO, ...CROUCH, ST.swim])]) {
+  for (const name of new Set([...LOCO.slice(1), ...CROUCH.slice(1)])) {
     const c = clip(name); let best = -1e9; let at = 0;
     for (let k = 0; k < c.frames - 1; k++) {
       sample(c, k / c.fps, tmp, true); fk(tmp);
@@ -186,7 +186,7 @@ export function createFigure(lib, opts = {}) {
     footPhase[name] = at;
   }
   const speedOf = (name) => (clip(name).travel > 0.05 ? clip(name).travel / clip(name).dur : 0);
-  const LOCO_SPEED = LOCO.map(speedOf); const CROUCH_SPEED = CROUCH.map(speedOf);
+  const LOCO_SPEED = [0, ...LOCO.slice(1).map(speedOf)]; const CROUCH_SPEED = [0, speedOf(ST.crouchWalk)];
   // the ankle's and the ball's height at rest: a foot this low is on the ground
   fk(rest); const FOOT_REST_H = Wp[I.foot_l].y; const BALL_REST_H = Wp[I.ball_l].y;
 
@@ -199,11 +199,15 @@ export function createFigure(lib, opts = {}) {
   const out = newPose(n); const a1 = newPose(n); const a2 = newPose(n); const a3 = newPose(n); const a4 = newPose(n); const procPose = newPose(n);
   copyPose(st.last, rest);
 
-  /** Blends loops (names, own speeds) by speed into p, all on one shared phase. */
+  /** Footfalls follow distance. The resting clip in each set follows elapsed animation time. */
   function loops(p, names, speeds, speed, phase) {
     let i = 0; while (i < names.length - 2 && speed > speeds[i + 1]) i++;
     const u = clamp((speed - speeds[i]) / (speeds[i + 1] - speeds[i]), 0, 1);
-    const at = (k, pose) => { const c = clip(names[k]); return sample(c, (((phase + footPhase[names[k]]) % 1 + 1) % 1) * c.dur, pose, true); };
+    const at = (k, pose) => {
+      const c = clip(names[k]);
+      const t = k === 0 ? st.time : (((phase + footPhase[names[k]]) % 1 + 1) % 1) * c.dur;
+      return sample(c, t, pose, true);
+    };
     if (u <= 0) return at(i, p);
     if (u >= 1) return at(i + 1, p);
     at(i, a2); at(i + 1, a3);
@@ -667,7 +671,11 @@ export function createFigure(lib, opts = {}) {
       if (full !== st.key) {
         const prevKey = st.key;
         // (the very first pose comes in as it is: there is nothing to fade from)
-        st.fade = prevKey ? { t: 0, dur: fadeOf(fk2 || key, (prevKey.split('|')[1] || prevKey.split('|')[0] || '')) } : null;
+        // Settle from the last running stride before contact. Don't carry braking
+        // lean or the strafe twist into the authored full-body weight transfer.
+        const dur = f?.planted && !prevKey.includes('|blow:') ? Math.min(0.12, f.w[0]) :
+          fadeOf(fk2 || key, (prevKey.split('|')[1] || prevKey.split('|')[0] || ''));
+        st.fade = prevKey ? { t: 0, dur } : null;
         copyPose(st.fadeFrom, st.last);
         if (key !== prevKey.split('|')[0]) st.keyT = 0;
         st.key = full;
@@ -677,7 +685,7 @@ export function createFigure(lib, opts = {}) {
         const u = st.fade.t / st.fade.dur;
         if (u >= 1) st.fade = null; else blend(out, st.fadeFrom, out, ease(u));
       }
-      additive(anim, out, key, dt);
+      additive(anim, out, f?.planted ? fk2 : key, dt);
       copyPose(st.last, out);
       fitLegs(anim, out, env, dt);
       twoHands(anim, out, dt);

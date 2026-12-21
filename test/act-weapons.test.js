@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
+import { defender } from '../src/act/hold.js';
 import { checkModifier, describeChanges } from '../src/act/modifiers.js';
 import { WEAPONS, timeScaleOf, AIR_AIM_SLOW } from '../src/act/combat.js';
 
@@ -39,6 +40,26 @@ test('the start gear is worn, and swapping it from the bag changes the weapon in
   assert.equal(sc.world.bag.count('cutlass'), 1, 'the cutlass went back into the bag, not lost');
   assert.ok(sc.world.equip.off('weapon'));
   assert.equal(sc.cb.weapon, 'fists', 'nothing worn: bare fists, not a blade');
+});
+
+test('the defending player closes before cutting, and a running spear thrust still carries speed', () => {
+  for (const weapon of ['cutlass', 'spear']) {
+    const sc = makeScene(R, level(6), { combat: true });
+    if (weapon === 'spear') assert.ok(sc.world.equip.put('spear'));
+    const input = defender(sc, [], { fight: true });
+    if (weapon === 'cutlass') assert.equal(input(0).attack, false);
+    let z, during;
+    const tr = run(sc, 1.6, (t, ch) => {
+      if (sc.cb.hero.act?.kind === 'swing') {
+        z ??= ch.feet[2];
+        during = ch.feet[2] - z;
+      }
+      return weapon === 'cutlass' ? input(t) : { move: [0, 1], attack: t > 0.6 && t < 0.65 };
+    });
+    assert.ok(hit(tr));
+    if (weapon === 'cutlass') assert.ok(z > 3 && Math.abs(during) < 0.001);
+    else assert.ok(during > 0.5);
+  }
 });
 
 test('a spear reaches a foe at 2.8 m that a cutlass cannot', () => {
