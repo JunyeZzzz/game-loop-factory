@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { createPerformance, observeActions } from '../src/act/performance.js';
 import { createEffects } from '../src/act/cue-effects.js';
-import { rehearsals } from '../scripts/scene-study.mjs';
+import { footing, rehearsals } from '../scripts/scene-study.mjs';
 import { digest } from '../scripts/review-receipt.mjs';
 import { rehearsalGaps, craftGaps, sceneReport } from '../scripts/scene-review.mjs';
 
@@ -177,4 +177,46 @@ test('a welcome on the same draw as a strike retains the real weapon for that dr
   assert.equal(cues.trace.rendered.find(x=>x.fx==='arc').bladeSamples,2);
   assert.equal(cues.trace.rendered.length,2);
   assert.equal(cb.hero.act,act);
+});
+
+test('unconfigured combat reaches the screen on the whitebox and both original tower maps', async () => {
+  const trace = id => read('../docs/data/craft/impact/' + id + '.json');
+  const plain = trace('plain'), old = trace('before'), quiet = trace('off');
+  const maps = { footing: footing(), companion: (await rehearsals()).companion };
+  for (const id of ['oasis', 'snowpost']) maps[id] = read('../src/act/levels/' + id + '.json');
+  for (const id of ['footing', 'oasis', 'snowpost']) {
+    assert.equal(maps[id].presentation?.cues, undefined);
+    assert.equal(maps[id].parts?.feedback, undefined);
+  }
+  assert.notEqual(old.runtime, plain.runtime);
+  assert.equal(quiet.runtime, plain.runtime);
+  assert.equal(quiet.params.cues, 'off');
+  for (const r of [old, quiet]) {
+    assert.equal(r.level, plain.level);
+    assert.deepEqual(r.facts, plain.facts);
+    assert.deepEqual(r.rendered, []);
+  }
+  for (const id of ['plain', 'ink', 'reduced', 'oasis', 'snowpost', 'companion']) {
+    const r = trace(id);
+    assert.equal(r.runtime, plain.runtime);
+    assert.equal(r.params.cues, undefined);
+    assert.equal(r.level, digest(maps[r.params.level]));
+    assert.equal(r.reduced, id === 'reduced');
+    assert.deepEqual(r.facts.map(e => e.type), ['swing', 'swing', 'hit']);
+    const hit = r.facts.at(-1);
+    const sparks = r.rendered.filter(e => e.fx === 'sparks');
+    assert.deepEqual(sparks.map(e => e.target), [hit.target]);
+    assert.ok(hit.freeze > 0 && hit.damage > 0);
+    const { body, contact } = sparks[0];
+    const [x, , z] = body.feet;
+    assert.ok(Math.abs(Math.hypot(contact[0] - x, contact[2] - z) - body.radius) < 1e-5);
+    const arcs = r.rendered.filter(e => e.fx === 'arc');
+    if (id === 'snowpost') {
+      assert.equal(arcs.length, 0);
+      assert.equal(body.radius, maps.snowpost.bodies.snowball.collider.radius * maps.snowpost.foeKinds.snowball.growMax);
+    } else {
+      assert.equal(arcs.length, 2);
+      assert.ok(arcs[0].frame < sparks[0].frame && arcs[1].bladeSamples >= 2);
+    }
+  }
 });

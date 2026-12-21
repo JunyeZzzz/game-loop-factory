@@ -500,6 +500,14 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const v3 = new THREE.Vector3();
   return {
     camera, scene, labels, lines,
+    // The displayed body can be between physics ticks or enlarged by a module.
+    // Use this only for visual contact, never for deciding whether a blow lands.
+    impactBody(id) {
+      const v = foes.find(({ f }) => f.id === id);
+      if (!v) return null;
+      const { position, scale } = v.m.root, { radius, height } = v.f.ch.T;
+      return { feet: position.toArray(), radius: radius * scale.x, height: height * scale.y };
+    },
     get drawing() {
       const finish=hero.rig.inHand?.children.find(c=>c.visible);
       const skin=finish?.userData.finish || (finish?.name==='pixelBlade' ? land?.kit?.drawing : null);

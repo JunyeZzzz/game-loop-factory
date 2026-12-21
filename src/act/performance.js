@@ -7,15 +7,15 @@ import { createEffects, approachMarks } from './cue-effects.js';
 const angle = d => Math.atan2(Math.sin(d), Math.cos(d));
 const above = (v, h) => [v[0], v[1] + h, v[2]];
 
-export function observeActions({ cb, ch, mods }, emit) {
-  const mod = id => mods.find(m => m.id === id);
+export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
+  const mod = id => combatOnly ? null : mods.find(m => m.id === id);
   const line = mod('line'), waves = mod('waves'), pets = mod('pets'), capture = mod('catch');
   let running = false, heading = 0, jump = false, swing = null, stride = 0;
   let built = new Map();
   const orders = new Map();
   const at = f => above(f.ch.feet, f.ch.T.height * 0.58);
   function motion() {
-    const { speed, dist, fight } = ch.anim;
+    const { speed, dist } = ch.anim;
     if (ch.grounded && ch.mode === 'ground' && speed > 2.4) {
       if (!running || dist - stride > 1.55) {
         emit('run', 'hero', ch.feet, { yaw: ch.yaw });
@@ -33,7 +33,10 @@ export function observeActions({ cb, ch, mods }, emit) {
     } else if (jump && ch.grounded && ch.mode === 'ground') {
       jump = false; emit('land', 'hero', ch.feet);
     } else if (ch.mode !== 'air' && ch.mode !== 'ground') jump = false;
-    const a = cb.hero.act;
+  }
+
+  function combat() {
+    const a = cb.hero.act, fight = ch.anim.fight;
     if (a?.kind === 'swing' && a !== swing && fight?.phase === 'active' && !a.spec.shot) {
       swing = a;
       emit('swing', 'hero', above(ch.feet, 1.05), { action: a });
@@ -96,18 +99,20 @@ export function observeActions({ cb, ch, mods }, emit) {
       built = current;
     },
     step() {
-      motion();
+      if (!combatOnly) motion();
+      combat();
       if (pets) companions();
       if (line) defense();
     },
   };
 }
 
-export function createPerformance(context, { audio, view, reduced, audit }) {
+export function createPerformance(context, { audio, view, reduced, audit, combatOnly = false }) {
   const trace = audit ? { events: [], rendered: [] } : null;
   let frame = 0, lean = 0, recoil = 0, landing = 0, previous = context.ch.yaw;
-  const effects = createEffects(view.scene, reduced, () => view.presentation.id, () => view.drawing?.active);
-  const waves = context.mods.find(m => m.id === 'waves');
+  // Allocate the effect batch on the first visible action, never at boot.
+  let effects;
+  const waves = combatOnly ? null : context.mods.find(m => m.id === 'waves');
   const marks = waves && approachMarks(view.scene, context.level, reduced);
   const sample = bladeTrack(reduced);
   const queue = [];
@@ -117,7 +122,7 @@ export function createPerformance(context, { audio, view, reduced, audit }) {
     const seq = trace && trace.events.length < 1500 ? trace.events.length : null;
     if (seq != null) trace.events.push({ key, subject, target: detail.target ?? null, frame });
     queue.push({ key, subject, ...detail, at: [...at], seq });
-  });
+  }, combatOnly);
 
   return {
     ...actions, trace, reduced,
@@ -131,13 +136,15 @@ export function createPerformance(context, { audio, view, reduced, audit }) {
       const root = rig.root;
       marks?.(dt, fromAbove && waves.waitingForCall());
       const { ch } = context;
-      const delta = angle(ch.yaw - previous);
-      previous = ch.yaw;
-      const turn = ch.grounded && ch.anim.speed > 2 && dt > 0 ? Math.max(-1, Math.min(1, delta / dt / 6)) : 0;
-      lean += (turn - lean) * (1 - Math.exp(-11 * dt));
-      landing = Math.max(0, landing - dt);
+      if (!combatOnly && !reduced) {
+        const delta = angle(ch.yaw - previous);
+        previous = ch.yaw;
+        const turn = ch.grounded && ch.anim.speed > 2 && dt > 0 ? Math.max(-1, Math.min(1, delta / dt / 6)) : 0;
+        lean += (turn - lean) * (1 - Math.exp(-11 * dt));
+        landing = Math.max(0, landing - dt);
+      }
       recoil = Math.max(0, recoil - dt);
-      const sounded = new Set();
+      const sounded = queue.length ? new Set() : null;
       for (const q of queue) {
         if (q.key === 'land') landing = 0.21;
         if (q.key === 'impact') recoil = 0.12;
@@ -146,11 +153,12 @@ export function createPerformance(context, { audio, view, reduced, audit }) {
         if (sound) sounded.add(q.key);
         q.fx = fx; q.sound = sound;
       }
-      if (!reduced) {
+      if (!reduced && !combatOnly) {
         root.rotation.z = -lean * 0.105;
         root.rotation.x = Math.sin(landing * Math.PI / 0.21) * 0.095;
-        if (roaming && !arrival) camera.rotateX(-0.009 * Math.sin(recoil * Math.PI / 0.12));
       }
+      if (!reduced && roaming && !arrival && recoil > 0)
+        camera.rotateX(-0.009 * Math.sin(recoil * Math.PI / 0.12));
       // Only reframe the paused welcome. Never move the controller camera, or
       // the crosshair when control returns. Portrait leaves the bottom sheet free.
       if (framed) { camera.clearViewOffset(); framed = false; }
@@ -172,12 +180,16 @@ export function createPerformance(context, { audio, view, reduced, audit }) {
           q.samples = path.samples;
         }
         if (q.key === 'impact') {
-          const target = context.cb.foes.find(f => f.id === q.target);
-          if (target) q.at = contactPoint(path?.samples.at(-1), target.ch.feet, target.ch.T.radius, target.ch.T.height, ch.feet);
+          const body = view.impactBody(q.target);
+          if (body) {
+            q.at = contactPoint(path?.samples.at(-1), body.feet, body.radius, body.height, ch.feet);
+            if (q.seq != null) q.body = body;
+          }
         }
+        effects ??= createEffects(view.scene, reduced, () => view.presentation.id, () => view.drawing?.active);
         effects.start(q, q.fx, q.sound);
       }
-      effects.frame(camera, dt, trace, frame);
+      effects?.frame(camera, dt, trace, frame);
       queue.length = 0;
       frame++;
     },

@@ -1,0 +1,92 @@
+{
+  "id": "companion",
+  "params": {
+    "level": "companion",
+    "drawing": "cel"
+  },
+  "device": "desktop",
+  "level": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+  "facts": [
+    {
+      "type": "swing",
+      "freeze": 0
+    },
+    {
+      "type": "swing",
+      "freeze": 0
+    },
+    {
+      "type": "hit",
+      "target": "bank",
+      "damage": 3,
+      "freeze": 0.06
+    }
+  ],
+  "runtime": "af502075cc13e6a67df6cbb63d11765a2fd0388ac171d1695adfe2f7f2d87403",
+  "reduced": false,
+  "events": [
+    {
+      "key": "swing",
+      "subject": "hero",
+      "target": null,
+      "frame": 8
+    },
+    {
+      "key": "swing",
+      "subject": "hero",
+      "target": null,
+      "frame": 23
+    },
+    {
+      "key": "impact",
+      "subject": "hero",
+      "target": "bank",
+      "frame": 23
+    }
+  ],
+  "rendered": [
+    {
+      "seq": 1,
+      "frame": 8,
+      "fx": "arc",
+      "subject": "hero",
+      "motif": "petal",
+      "target": null,
+      "sound": false,
+      "bladeSamples": 3
+    },
+    {
+      "seq": 5,
+      "frame": 23,
+      "fx": "sparks",
+      "subject": "hero",
+      "motif": "petal",
+      "target": "bank",
+      "sound": false,
+      "contact": [
+        0.15146188434037752,
+        0.7384815194708101,
+        -4.347061720142477
+      ],
+      "body": {
+        "feet": [
+          0.1070563891863685,
+          -0.04466913792202831,
+          -3.9495341714114147
+        ],
+        "radius": 0.4,
+        "height": 1.15
+      }
+    },
+    {
+      "seq": 4,
+      "frame": 23,
+      "fx": "arc",
+      "subject": "hero",
+      "motif": "petal",
+      "target": null,
+      "sound": false,
+      "bladeSamples": 2
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "id": "oasis",
+  "params": {
+    "level": "oasis"
+  },
+  "device": "desktop",
+  "level": "e3cb4abf347c7eea621de7208228be6b70213a1a80370b2dce953494243d7474",
+  "facts": [
+    {
+      "type": "swing",
+      "freeze": 0
+    },
+    {
+      "type": "swing",
+      "freeze": 0
+    },
+    {
+      "type": "hit",
+      "target": "w1-scorpion-0",
+      "damage": 2,
+      "freeze": 0.051
+    }
+  ],
+  "runtime": "af502075cc13e6a67df6cbb63d11765a2fd0388ac171d1695adfe2f7f2d87403",
+  "reduced": false,
+  "events": [
+    {
+      "key": "swing",
+      "subject": "hero",
+      "target": null,
+      "frame": 20
+    },
+    {
+      "key": "swing",
+      "subject": "hero",
+      "target": null,
+      "frame": 252
+    },
+    {
+      "key": "impact",
+      "subject": "hero",
+      "target": "w1-scorpion-0",
+      "frame": 252
+    }
+  ],
+  "rendered": [
+    {
+      "seq": 0,
+      "frame": 20,
+      "fx": "arc",
+      "subject": "hero",
+      "target": null,
+      "sound": false,
+      "bladeSamples": 2
+    },
+    {
+      "seq": 2,
+      "frame": 252,
+      "fx": "sparks",
+      "subject": "hero",
+      "target": "w1-scorpion-0",
+      "sound": false,
+      "contact": [
+        -5.400123997321049,
+        1.7337714561277462,
+        -12.879488185446668
+      ],
+      "body": {
+        "feet": [
+          -5.149875932096924,
+          1.000000695307449,
+          -12.446618798851148
+        ],
+        "radius": 0.5,
+        "height": 0.8
+      }
+    },
+    {
+      "seq": 1,
+      "frame": 252,
+      "fx": "arc",
+      "subject": "hero",
+      "target": null,
+      "sound": false,
+      "bladeSamples": 3
+    }
+  ]
+}

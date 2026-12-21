@@ -40,7 +40,7 @@ test('authored editions, pinned pet, simpler UI, muted cues and flowers survive 
       expected.parts.worldStyle = v;
       assert.deepEqual(game.camp, expected);
       const current = directionOf(game.camp);
-      assert.deepEqual(current, { style: v, cues: false, companion: chosen, camera: false, gallery: false });
+      assert.deepEqual(current, { style: v, cues: false, combat: false, companion: chosen, camera: false, gallery: false });
       assert.equal(appearance(v, current.companion).companion, v === 'plain' ? null : STYLES[chosen]);
     }
     const free = apply(FIRST_LEVEL, game, [{ op: 'part', id: 'petLook', v: 'follow' }]);

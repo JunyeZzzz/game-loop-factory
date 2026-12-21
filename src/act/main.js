@@ -159,7 +159,7 @@ const plays = createPlays(level, mods, modes);
 const topView = createTopView();
 // the view the game picked (parts.js: camp.parts.view; SU.20): the first person puts the eye in the hero's head
 const firstPerson = spec.parts?.view === 'first';
-const direction = directionOf(spec);
+const direction = directionOf(spec, params.get('cues'));
 const cameraMelee = direction.camera;
 const cam = createFollowCamera(phys, { exclude: ch.collider, first: firstPerson });
 const canvas = document.getElementById('view');
@@ -481,9 +481,9 @@ let nextAt = 0; let next = null;
 // music and sound (样板关 SP.14): made by the page; the browser lets it start only after a press; N mutes
 const audio = createAudio({ drawing: () => view.drawing.active, store: (() => { try { return localStorage; } catch { return null; } })() });
 const art = artBar({ view, audio, legacy: params.get('compare') === 'legacy', pets: !!level.pets, notify: (s) => hud.notify(s) });
-const cues = params.get('cues') === 'on' || (!params.has('cues') && direction.cues);
-const performanceCues = cues ? createPerformance({ cb, ch, mods, level }, {
-  audio, view, reduced, audit: params.get('trace') === 'cues',
+const cues = direction.cues;
+const performanceCues = direction.combat ? createPerformance({ cb, ch, mods, level }, {
+  audio, view, reduced, combatOnly: !cues, audit: params.get('trace') === 'cues',
 }) : null;
 const pets = mods.find(m => m.id === 'pets');
 pets?.useGallery(direction.gallery);

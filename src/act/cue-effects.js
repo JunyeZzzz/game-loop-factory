@@ -230,6 +230,7 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
           delivered.push({ seq: q.seq, frame, fx: q.fx, subject: q.subject,
             ...(motif ? { motif } : {}),
             target: q.target ?? null, sound: q.sound,
+            ...(q.fx === 'sparks' ? { contact: q.at, body: q.body } : {}),
             ...(q.fx === 'arc' ? { bladeSamples: q.samples.length } : {}) });
           q.seq = null;
         }

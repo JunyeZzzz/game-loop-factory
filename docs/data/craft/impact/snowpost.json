@@ -1,0 +1,70 @@
+{
+  "id": "snowpost",
+  "params": {
+    "level": "snowpost"
+  },
+  "device": "desktop",
+  "level": "b6cb31e23fd344420cddfc7d7ef854c971d0afb69671d5441187b2c9df7a160e",
+  "facts": [
+    {
+      "type": "swing",
+      "freeze": 0
+    },
+    {
+      "type": "swing",
+      "freeze": 0
+    },
+    {
+      "type": "hit",
+      "target": "w1-snowball-0",
+      "damage": 2,
+      "freeze": 0.06899999999999999
+    }
+  ],
+  "runtime": "af502075cc13e6a67df6cbb63d11765a2fd0388ac171d1695adfe2f7f2d87403",
+  "reduced": false,
+  "events": [
+    {
+      "key": "swing",
+      "subject": "hero",
+      "target": null,
+      "frame": 18
+    },
+    {
+      "key": "swing",
+      "subject": "hero",
+      "target": null,
+      "frame": 219
+    },
+    {
+      "key": "impact",
+      "subject": "hero",
+      "target": "w1-snowball-0",
+      "frame": 219
+    }
+  ],
+  "rendered": [
+    {
+      "seq": 2,
+      "frame": 219,
+      "fx": "sparks",
+      "subject": "hero",
+      "target": "w1-snowball-0",
+      "sound": false,
+      "contact": [
+        -1.0298412273056077,
+        2.1664130639831907,
+        -9.040585309918137
+      ],
+      "body": {
+        "feet": [
+          -0.9728044544929602,
+          1.0000130639831903,
+          -7.962092469632623
+        ],
+        "radius": 1.08,
+        "height": 2.16
+      }
+    }
+  ]
+}

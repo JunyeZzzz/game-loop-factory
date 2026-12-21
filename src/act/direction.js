@@ -32,21 +32,25 @@ export const DIRECTION = [
     ['original', '沿用作品'], ['valley', '风铃山谷'], ['coast', '晴风海湾'], ['lunar', '月萤秘境'], ['plain', '白模']]),
   choice('flowers', '林间花草', 'screen', '山谷系列白天地形的近景花丛，沿用地形和道路分布',
     FLOWERS.map(({ id, name }) => [id, name])),
-  choice('feedback', '动作演出', 'fight', '武器轨迹、命中、入队和守夜提示，独立于操作', [
-    ['original', '沿用作品'], ['on', '开启'], ['off', '关闭']]),
+  choice('feedback', '动作演出', 'fight', '默认有武器轨迹与命中反馈。完整演出另含跑跳、入队和守夜提示，白模也能用', [
+    ['original', '沿用作品'], ['combat', '仅打击反馈'], ['on', '完整演出'], ['off', '关闭演出']]),
   choice('journal', '伙伴管理', 'screen', '选择伙伴时展示模型、技能、培养和现有指令', [
     ['gallery', '立体图鉴'], ['list', '简洁列表']]),
   choice('petLook', '伙伴外观', 'screen', '切换主题时保留伙伴的装扮', [
     ['original', '沿用作品'], ['follow', '跟随主题'], ['valley', '固定风铃山谷'], ['coast', '固定晴风海湾'], ['lunar', '固定月萤秘境']]),
 ];
 
-export function directionOf(spec) {
+export function directionOf(spec, preview) {
   const p = spec.parts || {}, original = spec.presentation || {};
   const chosen = v => v && v !== 'original';
+  // A missing presentation never meant that the author turned combat feedback off.
+  // The view, drawing and art pack have no say in this choice.
+  const legacy = original.cues === true ? 'on' : original.cues === false ? 'off' : 'combat';
+  const feedback = ['on', 'combat', 'off'].includes(preview) ? preview : chosen(p.feedback) ? p.feedback : legacy;
   return {
     style: chosen(p.worldStyle) ? p.worldStyle : original.style,
     companion: chosen(p.petLook) ? (p.petLook === 'follow' ? null : p.petLook) : original.companion,
-    cues: chosen(p.feedback) ? p.feedback === 'on' : original.cues === true,
+    cues: feedback === 'on', combat: feedback !== 'off',
     gallery: p.journal !== 'list',
     camera: p.facing !== 'movement' && p.view !== 'first',
   };
