@@ -1,9 +1,11 @@
 // A browsable list, a live inspectable subject and the actions declared by its
 // module. UI keys select rows. Only explicit commands dispatch game actions.
+import { artSet } from './art-set.js';
+import { exhibit } from './field-art.js';
 const leaf = '<svg viewBox="0 0 40 40" width="34" height="34" fill="none" aria-hidden="true"><path d="M20 34C5 30 3 20 5 10c11 2 17 11 15 24Zm2-4C17 17 24 8 36 5c1 13-4 22-14 25Z" fill="currentColor"/><path d="M11 18l9 14 9-18" stroke="#174e4c" stroke-width="2"/></svg>';
 const compass = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="47" stroke="currentColor" fill="none" stroke-dasharray="1 4" stroke-width="4"/><path d="M15 60L50 50 60 15 70 50 105 60 70 70 60 105 50 70Z" fill="currentColor" opacity=".36"/><path d="M85 24 68 67 35 96 51 52Z" fill="currentColor"/><circle cx="60" cy="60" r="6" fill="#185953"/></svg>';
 export function createCollection(root, { esc, preview, onBrowse, onCollect, reduced }) {
-  let key, canvas, yaw, start, last, touched, drag, focus;
+  let key, previousFeedback, canvas, yaw, start, last, touched, drag, focus;
   root.addEventListener('click', e => {
     const zoom = e.target.closest('[data-zoom]');
     if (zoom && canvas) {
@@ -20,6 +22,9 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
 
   function install(c, book, entry) {
     const { entries, index, feedback } = book;
+    const drawing=document.body.dataset.drawn, set=artSet(drawing);
+    const backdrop=set?'<canvas class="landscape" aria-hidden="true"></canvas>':'<div class="halo"></div><div class="plinth"></div>';
+    const number=set ? '<div class="folio-numeral" aria-hidden="true">'+String(index+1).padStart(2,'0')+'</div>' : '';
     const tabs = entries.map((a, i) => `<button class="entry" data-browse="${i}" aria-pressed="${index === i}">
       <i>${a.model ? '<canvas aria-hidden="true"></canvas>' : compass}</i>
       <span><b>${esc(a.name)}</b><small>${esc(a.element)}系 · ${esc(a.status)}</small></span>
@@ -42,7 +47,7 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
       <strong>◆　${esc(book.gold)} 金</strong><button class="skip" data-skip aria-label="继续游戏">×</button></header>
       <div class="folio">
         <nav aria-label="选择伙伴">${tabs}</nav>
-        <div class="exhibit"><div class="halo"></div><div class="plinth"></div>${interactive}</div>
+        <div class="exhibit">${backdrop}${number}${interactive}</div>
         <div class="details" role="region" aria-label="${esc(c.about || entry.name)}">
           <div class="species">${esc(entry.element)}系　✦　${esc(entry.status)}</div>
           <div class="title">${esc(entry.name)} ${entry.level ? '<em>Lv. ' + entry.level + '</em>' : ''}</div>
@@ -52,14 +57,18 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
         </div>
       </div>
       <footer>${orders.join('')}<button class="leave" data-skip>继续游戏 <span>→</span></button></footer>`;
+    if(set) exhibit(root.querySelector('.landscape'), drawing);
     for (const img of root.querySelectorAll('.entry canvas')) {
       const id = entries[Number(img.closest('button').dataset.browse)].model;
       preview(img, id, { icon: true, t: 0, yaw: 0.14, pulse: 0 });
     }
     canvas = root.querySelector('.subject');
     start = performance.now(); last = 0; drag = null; yaw = 0.18;
-    if (feedback) onCollect(!!feedback.ok);
-    touched = feedback?.ok ? start : -Infinity;
+    const signal=feedback && JSON.stringify([index,feedback,book.gold,entry.level]);
+    const fresh=signal && signal!==previousFeedback;
+    previousFeedback=signal;
+    if(fresh)onCollect(!!feedback.ok);
+    touched = fresh && feedback.ok ? start : -Infinity;
     root.querySelector('.entry[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (!canvas) return;
     canvas.onpointerdown = e => {
@@ -89,7 +98,7 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
     const b = c?.collection;
     if (!b && !key) return false;
     root.classList.toggle('collection', !!b);
-    if (!b) { key = null; canvas = null; root.innerHTML = ''; root.hidden = true; return false; }
+    if (!b) { previousFeedback=null; key = null; canvas = null; root.innerHTML = ''; root.hidden = true; return false; }
     const entry = b.entries[b.index];
     // The preview clones the live mesh. Redraw both thumbnails and model after a wardrobe change, even in reduced motion.
     const stamp = JSON.stringify([b, c.options, document.body.dataset.petLook, document.body.dataset.drawn, document.body.dataset.edition]);

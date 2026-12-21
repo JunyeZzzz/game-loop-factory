@@ -1,6 +1,7 @@
 // One bounded, unlit vertex-colour batch. Existing depth hides cues behind terrain.
 // Coordinates, hit tests and visibility always come from the simulation.
 import * as THREE from 'three';
+import { ART_SETS, artSet } from './art-set.js';
 
 // A preview of declared approaches only during open deployment. No live enemy
 // coordinates or hidden spawns. The route ends at the same guard as the walkers.
@@ -45,7 +46,10 @@ const lilac = hue('#e4adff'), earth = hue('#eacc8f'), ice = hue('#a5e4ff');
 const life = { dust: 0.32, skid: 0.34, lift: 0.34, arc: 0.24, sparks: 0.32, tracer: 0.22,
   flare: 0.36, blossom: 1.2, sunrise: 1.6, glint: 0.8, raise: 0.8, anchor: 0.7 };
 
-export function createEffects(scene, reduced, style = () => null) {
+const paints=Object.fromEntries(Object.entries(ART_SETS).map(([id,s])=>[id,
+  { edge:hue(s.gem), gold:hue(s.metal), dark:hue(s.dark), flash:hue(s.light), dust:hue(s.cloth) }]));
+export function createEffects(scene, reduced, style = () => null, drawing = () => null) {
+  let motif, paintSet;
   const lagoon = hue('#00daff'), violet = hue('#ab71ff'), mint = hue('#54ffe2'), peach = hue('#ff9261');
   let stroke, glimmer, sky, gold;
   const plainSky = hue('#52f5ed'), plainGold = hue('#ffbe42');
@@ -75,7 +79,7 @@ export function createEffects(scene, reduced, style = () => null) {
   function radial(a, r, h) { return [base[0] + sin(a) * r, base[1] + h, base[2] + cos(a) * r]; }
   function ring(r, h, w, color, begin = 0, arc = TAU, slant = 0) {
     let a, b;
-    const count = reduced ? 14 : 30;
+    const count = motif==='cross' ? 8 : motif==='gem' ? 12 : reduced ? 14 : 30;
     for (let i = 0; i <= count; i++) {
       const angle = begin + arc * i / count;
       const fade = arc === TAU ? 1 : sin(Math.PI * i / count);
@@ -85,7 +89,34 @@ export function createEffects(scene, reduced, style = () => null) {
       a = d; b = c;
     }
   }
-  function star(at, size, color) {
+  // Orient fragments in the camera plane, while the real contact point,
+  // blade and depth still determine where they appear and disappear.
+  function offset(at,x,y) {
+    return v.fromArray(at).addScaledVector(right,x).addScaledVector(up,y).toArray();
+  }
+  function stamp(at, size, color, spin=0) {
+    const c=cos(spin)*size,s=sin(spin)*size;
+    const p=(x,y)=>offset(at,x*c-y*s,x*s+y*c);
+    const strip=(x,y,w,h,ink)=>band(p(x,y),p(x+w,y),p(x+w,y+h),p(x,y+h),ink,1);
+    if(motif==='cross'){
+      strip(-.32,-1,.64,2,color);strip(-1,-.32,2,.64,color);
+      strip(-.32,-.32,.64,.64,paintSet.flash);
+    } else if(motif==='slash'){
+      band(p(-.32,-1.4),p(.29,-1.36),p(.11,1.2),p(-.1,.9),paintSet.dark,1);
+      vertex(p(0,1.95),color);vertex(p(-.22,-1.04),color);vertex(p(.2,-1.04),pearl);
+    } else if(motif==='gem'){
+      const a=p(0,1.35),b=p(0,-1.35);
+      vertex(a,pearl);vertex(b,color);vertex(p(-.68,0),color);
+      vertex(a,color);vertex(b,paintSet.dust);vertex(p(.68,0),color);
+    } else {
+      const pts=[[0,-1.24],[-.57,.19],[-.44,.74],[-.2,.96],[0,.7],[.26,1.02],[.57,.73],[.54,.04]];
+      for(let i=0;i<pts.length;i++) {
+        vertex(at,pearl);vertex(p(...pts[i]),color);vertex(p(...pts[(i+1)%pts.length]),color,.75);
+      }
+    }
+  }
+  function star(at, size, color, spin=0) {
+    if(motif)return stamp(at,size,color,spin);
     const point = i => {
       const f = i % 2 ? 0.26 : 1;
       return v.fromArray(at).addScaledVector(right, f * size * cos(i * TAU / 8))
@@ -121,7 +152,13 @@ export function createEffects(scene, reduced, style = () => null) {
         const width = (reduced ? 0.11 : 0.28 + 0.32 * b.speed) * w;
         alpha = k * k * w * (0.22 + 0.62 * b.speed) * (reduced ? 0.54 : 1);
         band(edge(a, width * 0.85), a.tip, b.tip, edge(b, width), sky, 0);
-        if (stroke && !reduced) {
+        if (motif && !reduced) {
+          // Ribbon edges stay on measured samples, even for a stepped slash.
+          const rib=(lo,hi,c)=>band(edge(a,width*lo),edge(a,width*hi),edge(b,width*hi),edge(b,width*lo),c,.72);
+          if(motif==='slash') { rib(.74,1,paintSet.dark); rib(.42,.51,gold); }
+          else if(motif==='cross') { if(i%2)rib(.42,.92,gold); }
+          else { rib(.51,.64,glimmer); if(i%3===0)star(edge(a,width*.79),.052*k*w,glimmer,i); }
+        } else if (stroke && !reduced) {
           band(edge(a, width * .68),edge(a, width * .6),edge(b, width * .6),edge(b, width * .68),glimmer,.26);
           if (i % 3 === 0) star(edge(a,width*.9),.039*k*w,glimmer);
         }
@@ -145,13 +182,21 @@ export function createEffects(scene, reduced, style = () => null) {
     } else {
       const grand = fx === 'blossom' || fx === 'sunrise';
       const c = fx === 'glint' || fx === 'shield' ? ice : fx === 'stars' ? lilac : fx === 'scatter' ? ember : gold;
+      if (motif && !reduced && (fx==='sparks'||fx==='flare')) {
+        const count=motif==='slash'?11:6;
+        for(let i=0;i<count;i++){
+          const a=TAU*i/count+.27;
+          const r=(i%2?.33:.49)+u*.24;
+          stamp(offset(base,sin(a)*r,cos(a)*r),(.11+.12*(i%2))*k,i%2?sky:gold,motif==='cross'?0:-a);
+        }
+      }
       if (!grand) star(base, (fx === 'glint' ? 0.14 : 0.35) * k, c);
       const num = reduced ? 4 : grand ? 22 : 10;
       for (let i = 0; i < num; i++) {
         const a = i * TAU / num + (grand ? 1.5 * u : 0);
         const r = (grand ? 0.66 : 0.28) + u * (fx === 'sunrise' ? 2.65 : 0.6 + i % 4 * 0.1);
         const h = (grand ? u * (1.6 + i % 5 * 0.35) - 0.25 : (i % 5 - 1.5) * r * 0.35) - t * t * 0.42;
-        star(radial(a, r, h), (grand ? 0.115 : 0.093) * k * (1 + i % 3 * 0.42), i % 3 ? c : (grand ? sky : pearl));
+        star(radial(a, r, h), (grand ? 0.115 : 0.093) * k * (1 + i % 3 * 0.42), i % 3 ? c : (grand ? sky : pearl),reduced||motif==='cross'?0:a+t*2);
       }
     }
   }
@@ -163,12 +208,15 @@ export function createEffects(scene, reduced, style = () => null) {
     },
     frame(camera, dt, trace, frame) {
       if (!active.length) { mesh.visible = false; return; }
-      const id = style();
+      const id = style(), technique=drawing();
+      motif = artSet(technique)?.strike;
+      paintSet = paints[technique];
       const moon = id === 'lunar', coast = id === 'coast';
       sky = moon ? violet : coast ? lagoon : plainSky;
       gold = moon ? mint : coast ? peach : plainGold;
       stroke = moon || coast;
       glimmer = moon ? mint : plainGold;
+      if (motif) { sky=paintSet.edge;gold=paintSet.gold;glimmer=paintSet.flash; }
       right.set(1, 0, 0).applyQuaternion(camera.quaternion);
       up.set(0, 1, 0).applyQuaternion(camera.quaternion);
       eye.set(0, 0, 1).applyQuaternion(camera.quaternion);
@@ -180,6 +228,7 @@ export function createEffects(scene, reduced, style = () => null) {
         paint(q);
         if (q.seq != null && n > first) {
           delivered.push({ seq: q.seq, frame, fx: q.fx, subject: q.subject,
+            ...(motif ? { motif } : {}),
             target: q.target ?? null, sound: q.sound,
             ...(q.fx === 'arc' ? { bladeSamples: q.samples.length } : {}) });
           q.seq = null;

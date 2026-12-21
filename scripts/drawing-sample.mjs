@@ -58,8 +58,8 @@ async function record(level, low) {
         frames.push([Math.round((f.ms-t)*10)/10,calls,triangles]);t=f.ms;
       }
       const bytes=performance.getEntriesByType('resource').find(e=>e.name.includes('drawing-'+id+'.glb'))?.decodedBodySize || 0;
-      const { width, height, articulated, steppedParts }=view.drawing;
-      return { theme:view.presentation.id,at:ch.feet, fov:view.camera.fov, articulated:!!articulated,steppedParts,width:width||innerWidth,height:height||innerHeight,bytes,frames };
+      const { width, height, articulated, steppedParts, adorned, weaponArt }=view.drawing;
+      return { theme:view.presentation.id,at:ch.feet, fov:view.camera.fov, articulated:!!articulated,steppedParts,adorned,weaponArt,width:width||innerWidth,height:height||innerHeight,bytes,frames };
     },id);
     assert.equal(r.theme,'valley');assert.deepEqual(r.at,initial);
     assert.equal(r.bytes>0,id!=='original');
@@ -71,7 +71,7 @@ async function record(level, low) {
     console.log(level,id,low,sample.ms,sample.calls,sample.triangles);
   }
   if (level==='motion') {
-    for (const id of ['pixel','retro']) {
+    for (const id of process.argv.includes('--suite') ? DRAWINGS.slice(1).map(d=>d.id) : ['pixel','retro']) {
       await switchArt(id);
       for (const theme of ['coast','plain','lunar','valley']){
         const expect=theme==='plain'?'original':id;

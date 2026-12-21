@@ -3,6 +3,8 @@
 // and where the next thing is. The line under the health bars says what to do next, how far it is and
 // which way (an arrow turned as the camera is). M (or the map button) opens the whole map with its names.
 import { mapPicture } from './guide.js';
+import { artSet } from './art-set.js';
+import { chart } from './field-art.js';
 
 export const MAP_RADIUS = 40; // m from the hero to the minimap's edge
 export function actorsForMap(combat, feet) {
@@ -17,6 +19,16 @@ export function createMapView(level, { coarse = false } = {}) {
   const pic = mapPicture(level, { size: 512 });
   const base = document.createElement('canvas'); base.width = pic.w; base.height = pic.h;
   base.getContext('2d').putImageData(new ImageData(pic.data, pic.w, pic.h), 0, 0);
+  let lastStyle;
+  function paintMap(){
+    const id=document.body.dataset?.drawn;
+    if(lastStyle===id)return;
+    if(artSet(id)||lastStyle){
+      const image=artSet(id) ? chart(pic,id) : new ImageData(pic.data,pic.w,pic.h);
+      base.getContext('2d').putImageData(image,0,0);
+    }
+    lastStyle=id;
+  }
   const scale = pic.w / pic.span; // px per m on the base picture
 
   const mini = el('canvas', 'hud minimap'); const M = coarse ? 120 : 160; mini.width = M * 2; mini.height = M * 2;
@@ -113,6 +125,7 @@ export function createMapView(level, { coarse = false } = {}) {
     /** Each frame: feet, yaw (the hero's), camYaw, next (guide.js nextThing), spots and foes as they are now. */
     update({ feet, yaw, camYaw, next, spots = [], foes = [] }) {
       last = { feet, yaw, next, spots, foes };
+      paintMap();
       drawMini();
       if (!panel.hidden) drawBig();
       goal.hidden = !next;

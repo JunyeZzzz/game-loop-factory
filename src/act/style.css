@@ -1136,3 +1136,83 @@ body[data-art][data-drawn=retro] .modebar .extra:is([data-icon=pets],[data-icon=
 body[data-art][data-drawn=retro] .modebar .extra[data-icon=pets]::before {
   background-image:url("data:image/svg+xml,%3Csvg shape-rendering='crispEdges' viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill='%2384ebd4' d='M1 2h3v2h8V2h3v10h-2v2H3v-2H1z'/%3E%3Cpath fill='%23fff3ce' d='M3 6h10v6H3z'/%3E%3Cpath fill='%23302249' d='M4 7h2v3H4zm6 0h2v3h-2zm-3 3h2v1H7z'/%3E%3C/svg%3E");
 }
+
+/* SU.47. Only the active drawing owns these surfaces. A pending load or a
+   whitebox keeps the ordinary navigation and visible item silhouettes. */
+body[data-drawn=cel] { --binding:#113954;--lining:#205374;--metal:#ffbe65;--foil:#9ff3e0;--paper:#f3faf7;--letter:#11435a; }
+body[data-drawn=ink] { --binding:#21182c;--lining:#453148;--metal:#ffbe33;--foil:#ffe7bb;--paper:#fff0c5;--letter:#2c1b2e; }
+body[data-drawn=pixel] { --binding:#19294a;--lining:#244467;--metal:#ecb677;--foil:#74e6d5;--paper:#eef2da;--letter:#123450; }
+body[data-drawn=retro] { --binding:#1d1938;--lining:#363061;--metal:#ffb448;--foil:#8deaff;--paper:#fff1c1;--letter:#312347; }
+body:is([data-drawn=cel],[data-drawn=ink],[data-drawn=pixel],[data-drawn=retro]) {
+  --etched-edge:#1e1939;
+  & .pack-icon>path { display:none }
+  & .pack-icon .etch { display:inline }
+  & .loadout .pack-portrait { background:radial-gradient(ellipse at 50% 78%,var(--lining),var(--binding)); border-bottom:2px solid var(--metal); }
+  & .hud.choice.collection { background:var(--binding);border-color:var(--metal);--gold:var(--metal);--mint:var(--foil);--line:#ffedbe50 }
+  & .hud.choice.collection :is(header,footer) { background:linear-gradient(115deg,var(--lining),var(--binding) 55%);border-color:var(--metal) }
+  & .hud.collection :is(header span,small) { color:var(--foil) }
+  & .collection nav { background:var(--binding);border-color:#ffffff23 }
+  & .hud.choice.collection .entry { background:var(--lining);border-color:#f9f2d52b;position:relative }
+  & .hud.choice.collection .entry[aria-pressed=true] { border-color:var(--metal); box-shadow:inset 4px 0 var(--metal);background:linear-gradient(120deg,var(--lining),var(--binding)) }
+  & .collection .entry i { background:radial-gradient(circle,var(--lining),var(--binding));color:var(--foil) }
+  & .collection .exhibit::before { display:none }
+  & .collection .landscape { position:absolute;inset:0;width:100%;height:100%;pointer-events:none }
+  & .collection .folio-numeral { position:absolute;top:10px;left:14px;color:#fff9d9;font:italic 800 34px/1.12 Georgia,serif;text-shadow:0 2px 0 var(--binding);pointer-events:none }
+  & .collection .folio-numeral::before {content:'Nº';font-size:16px;vertical-align:top;margin-right:4px}
+  & .hud.choice.collection .details { background:var(--paper);color:var(--letter);border-left:2px solid var(--binding) }
+  & .collection .skillinfo p {color:var(--letter)}
+  & .hud.collection .title em {background:var(--binding);color:var(--foil);padding:4px 9px;border:none;font-weight:bold}
+  & .collection .orbit { background:var(--binding);color:white;border:1px solid #fff2c67a;bottom:3%;gap:8px }
+  & .hud.choice.collection .development .cmd:not(.train) { background:var(--lining);color:#fffbee;border-color:var(--binding) }
+  & .hud.choice.collection :is(.cmd.train,.leave) { color:var(--binding);background:var(--metal);border-color:var(--binding);font-weight:bold;box-shadow:none }
+  & .hud.collection .cmd:not(.train) {color:#fff9db}
+  & .hud.collection .cmd:hover {filter:brightness(1.14)}
+  & .hud.collection button.zoom {background:var(--binding);border:1px solid var(--foil);color:#fff}
+  & .collection .meter .rail {background:#0002}
+}
+body[data-drawn=ink] .hud.choice.collection {
+  & .title {font-style:italic;font-weight:900}
+  & .entry[aria-pressed=true] {transform:rotate(-1deg)}
+  & .details {background:repeating-linear-gradient(128deg,#87503316 0 1px,transparent 1px 6px),var(--paper)}
+  & .meter .rail {border:1px solid;height:10px;border-radius:0}
+  & .health i {background:#d74432}
+  & .cmd.train {box-shadow:3px 3px var(--binding)}
+  & .folio-numeral {font:italic 900 40px/1 system-ui;color:#ffde63;-webkit-text-stroke:1px #241531;transform:rotate(-6deg)}
+}
+body:is([data-drawn=pixel],[data-drawn=retro]) {
+  & .landscape {image-rendering:pixelated}
+  & .pack-icon .etch {shape-rendering:crispEdges}
+  & .collection :is(.entry i,.title em,.meter .rail,.meter .rail i,output,.orbit) {border-radius:0}
+  & .hud.collection .meter .rail {height:10px;outline:1px solid var(--binding)}
+  & .collection .meter .rail i {background:repeating-linear-gradient(90deg,transparent 0 13px,var(--binding) 13px 15px),linear-gradient(#69b68c 50%,#328878 50%)}
+  & .collection .xp .rail i {background:repeating-linear-gradient(90deg,transparent 0 13px,var(--binding) 13px 15px),linear-gradient(#fabc36 50%,#bd7232 50%)}
+  & .collection .folio-numeral {font:800 30px monospace;color:var(--foil);text-shadow:2px 2px var(--binding),-2px 2px var(--binding)}
+}
+@media(min-width:970px) and (min-height:566px) {
+  body:is([data-drawn=cel],[data-drawn=ink],[data-drawn=pixel],[data-drawn=retro]) .collection {
+    & .folio {grid-template-columns:minmax(0,1fr) minmax(320px,34%);grid-template-rows:minmax(0,1fr) 98px;grid-template-areas:"stage details" "tabs details"}
+    & .details {grid-area:details}
+    & .exhibit {grid-area:stage}
+    & nav {grid-area:tabs;display:flex;overflow:auto;gap:9px;touch-action:pan-x;padding:10px}
+    & .entry {flex:1 0 165px;min-height:0;width:auto;margin:0}
+    & .entry em {display:none}
+    & .entry i {width:50px;height:50px}
+    & .entry b {font-size:15px}
+    & .subject {height:85%}
+  }
+}
+@media(max-width:740px) {
+  body:is([data-drawn=cel],[data-drawn=ink],[data-drawn=pixel],[data-drawn=retro]) .hud.collection {
+    & .folio .exhibit {order:-1;height:clamp(162px,29dvh,280px)}
+    & .folio .details {padding:11px 13px;border-left:0;gap:7px 14px}
+    & .folio .skillinfo {padding-top:6px}
+    & .folio .skillinfo p {margin-top:2px}
+    & .folio .entry {min-height:47px;padding:6px 10px}
+    & .folio .entry i {height:34px;width:34px;flex-shrink:0}
+    & .folio nav {padding:6px;gap:5px}
+    & .folio .orbit {font-size:12px}
+    & .folio-numeral {font-size:24px}
+    & .development .cmd {padding:8px}
+    & footer {padding:7px}
+  }
+}

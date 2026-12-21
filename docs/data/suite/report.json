@@ -1,0 +1,8449 @@
+{
+  "runtime": "5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10",
+  "browser": "156.0.8078.79",
+  "renderer": "SwiftShader",
+  "viewport": {
+    "width": 960,
+    "height": 540
+  },
+  "theme": "valley",
+  "samples": [
+    {
+      "id": "original",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "articulated": false,
+      "steppedParts": 0,
+      "adorned": 0,
+      "weaponArt": null,
+      "width": 960,
+      "height": 540,
+      "bytes": 0,
+      "frames": [
+        [
+          1029.9,
+          91,
+          139844
+        ],
+        [
+          877,
+          91,
+          139844
+        ],
+        [
+          1254.2,
+          91,
+          139844
+        ],
+        [
+          1061.9,
+          91,
+          139844
+        ],
+        [
+          1109,
+          91,
+          139844
+        ],
+        [
+          1692.1,
+          91,
+          139844
+        ],
+        [
+          1197.8,
+          91,
+          139844
+        ],
+        [
+          1504,
+          91,
+          139844
+        ]
+      ],
+      "ms": 1109,
+      "calls": 91,
+      "triangles": 139844
+    },
+    {
+      "id": "cel",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 1,
+      "weaponArt": "cel",
+      "width": 960,
+      "height": 540,
+      "bytes": 247560,
+      "frames": [
+        [
+          1007.9,
+          91,
+          187010
+        ],
+        [
+          601,
+          91,
+          187010
+        ],
+        [
+          362,
+          91,
+          187010
+        ],
+        [
+          624.9,
+          91,
+          187010
+        ],
+        [
+          903.1,
+          91,
+          187010
+        ],
+        [
+          565.2,
+          91,
+          187010
+        ],
+        [
+          626.8,
+          91,
+          187010
+        ],
+        [
+          779.8,
+          91,
+          187010
+        ]
+      ],
+      "ms": 624.9,
+      "calls": 91,
+      "triangles": 187010
+    },
+    {
+      "id": "ink",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 1,
+      "weaponArt": "ink",
+      "width": 960,
+      "height": 540,
+      "bytes": 201076,
+      "frames": [
+        [
+          1158.5,
+          91,
+          132642
+        ],
+        [
+          452.9,
+          91,
+          132642
+        ],
+        [
+          550.2,
+          91,
+          132642
+        ],
+        [
+          664.6,
+          91,
+          132642
+        ],
+        [
+          563.2,
+          91,
+          132642
+        ],
+        [
+          528.3,
+          91,
+          132642
+        ],
+        [
+          1290.3,
+          91,
+          132642
+        ],
+        [
+          525.8,
+          91,
+          132642
+        ]
+      ],
+      "ms": 550.2,
+      "calls": 91,
+      "triangles": 132642
+    },
+    {
+      "id": "pixel",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 1,
+      "weaponArt": "pixel",
+      "width": 533,
+      "height": 300,
+      "bytes": 101184,
+      "frames": [
+        [
+          355,
+          92,
+          101218
+        ],
+        [
+          445.8,
+          92,
+          101218
+        ],
+        [
+          279.5,
+          92,
+          101218
+        ],
+        [
+          317.8,
+          92,
+          101218
+        ],
+        [
+          342.2,
+          92,
+          101218
+        ],
+        [
+          523.1,
+          92,
+          101218
+        ],
+        [
+          421.3,
+          92,
+          101218
+        ],
+        [
+          271.7,
+          92,
+          101218
+        ]
+      ],
+      "ms": 342.2,
+      "calls": 92,
+      "triangles": 101218
+    },
+    {
+      "id": "retro",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 11,
+      "adorned": 1,
+      "weaponArt": "retro",
+      "width": 384,
+      "height": 216,
+      "bytes": 256248,
+      "frames": [
+        [
+          593.5,
+          92,
+          91980
+        ],
+        [
+          382.6,
+          92,
+          91980
+        ],
+        [
+          331.1,
+          92,
+          91980
+        ],
+        [
+          301.1,
+          92,
+          91980
+        ],
+        [
+          614.9,
+          92,
+          91980
+        ],
+        [
+          47.8,
+          92,
+          91980
+        ],
+        [
+          567.9,
+          92,
+          91980
+        ],
+        [
+          45.6,
+          92,
+          91980
+        ]
+      ],
+      "ms": 331.1,
+      "calls": 92,
+      "triangles": 91980
+    },
+    {
+      "id": "original",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "articulated": false,
+      "steppedParts": 0,
+      "adorned": 0,
+      "weaponArt": null,
+      "width": 960,
+      "height": 540,
+      "bytes": 0,
+      "frames": [
+        [
+          602.7,
+          138,
+          146506
+        ],
+        [
+          698.5,
+          137,
+          146418
+        ],
+        [
+          1057.8,
+          137,
+          146418
+        ],
+        [
+          1031.1,
+          137,
+          146418
+        ],
+        [
+          651.7,
+          137,
+          146418
+        ],
+        [
+          1249.5,
+          137,
+          146418
+        ],
+        [
+          95.5,
+          137,
+          146418
+        ],
+        [
+          1668.8,
+          137,
+          146418
+        ]
+      ],
+      "ms": 698.5,
+      "calls": 137,
+      "triangles": 146418
+    },
+    {
+      "id": "cel",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 6,
+      "weaponArt": "cel",
+      "width": 960,
+      "height": 540,
+      "bytes": 247560,
+      "frames": [
+        [
+          1781.8,
+          141,
+          195288
+        ],
+        [
+          435.8,
+          141,
+          195288
+        ],
+        [
+          385.4,
+          141,
+          195288
+        ],
+        [
+          866.9,
+          141,
+          195288
+        ],
+        [
+          10,
+          141,
+          195288
+        ],
+        [
+          486.3,
+          141,
+          195288
+        ],
+        [
+          826.1,
+          141,
+          195288
+        ],
+        [
+          424.5,
+          141,
+          195288
+        ]
+      ],
+      "ms": 435.8,
+      "calls": 141,
+      "triangles": 195288
+    },
+    {
+      "id": "ink",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 6,
+      "weaponArt": "ink",
+      "width": 960,
+      "height": 540,
+      "bytes": 201076,
+      "frames": [
+        [
+          1104.4,
+          141,
+          139992
+        ],
+        [
+          683.8,
+          141,
+          139992
+        ],
+        [
+          516.9,
+          141,
+          139992
+        ],
+        [
+          968.3,
+          141,
+          139992
+        ],
+        [
+          17.9,
+          141,
+          139992
+        ],
+        [
+          456.1,
+          141,
+          139992
+        ],
+        [
+          657.3,
+          141,
+          139992
+        ],
+        [
+          567.4,
+          141,
+          139992
+        ]
+      ],
+      "ms": 567.4,
+      "calls": 141,
+      "triangles": 139992
+    },
+    {
+      "id": "pixel",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 6,
+      "weaponArt": "pixel",
+      "width": 533,
+      "height": 300,
+      "bytes": 101184,
+      "frames": [
+        [
+          877.7,
+          142,
+          108432
+        ],
+        [
+          416.2,
+          142,
+          108432
+        ],
+        [
+          391.2,
+          142,
+          108432
+        ],
+        [
+          477,
+          142,
+          108432
+        ],
+        [
+          450.9,
+          142,
+          108432
+        ],
+        [
+          370.8,
+          142,
+          108432
+        ],
+        [
+          446.5,
+          142,
+          108432
+        ],
+        [
+          369.9,
+          142,
+          108432
+        ]
+      ],
+      "ms": 416.2,
+      "calls": 142,
+      "triangles": 108432
+    },
+    {
+      "id": "retro",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 96,
+      "adorned": 6,
+      "weaponArt": "retro",
+      "width": 384,
+      "height": 216,
+      "bytes": 256248,
+      "frames": [
+        [
+          949.7,
+          142,
+          103740
+        ],
+        [
+          53.4,
+          142,
+          103740
+        ],
+        [
+          642.7,
+          142,
+          103740
+        ],
+        [
+          39.5,
+          142,
+          103740
+        ],
+        [
+          338.2,
+          142,
+          103740
+        ],
+        [
+          374.1,
+          142,
+          103740
+        ],
+        [
+          695.8,
+          142,
+          103740
+        ],
+        [
+          344.5,
+          142,
+          103740
+        ]
+      ],
+      "ms": 344.5,
+      "calls": 142,
+      "triangles": 103740
+    },
+    {
+      "id": "original",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "articulated": false,
+      "steppedParts": 0,
+      "adorned": 0,
+      "weaponArt": null,
+      "width": 960,
+      "height": 540,
+      "bytes": 0,
+      "frames": [
+        [
+          318.7,
+          78,
+          134592
+        ],
+        [
+          769.5,
+          78,
+          134592
+        ],
+        [
+          60.6,
+          78,
+          134592
+        ],
+        [
+          389.8,
+          78,
+          134592
+        ],
+        [
+          442.5,
+          78,
+          134592
+        ],
+        [
+          442.2,
+          78,
+          134592
+        ],
+        [
+          418.8,
+          78,
+          134592
+        ],
+        [
+          340.9,
+          78,
+          134592
+        ]
+      ],
+      "ms": 389.8,
+      "calls": 78,
+      "triangles": 134592
+    },
+    {
+      "id": "cel",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 3,
+      "weaponArt": "cel",
+      "width": 960,
+      "height": 540,
+      "bytes": 247560,
+      "frames": [
+        [
+          1063.2,
+          77,
+          192542
+        ],
+        [
+          413.2,
+          77,
+          192542
+        ],
+        [
+          346.9,
+          77,
+          192542
+        ],
+        [
+          353.1,
+          77,
+          192542
+        ],
+        [
+          369,
+          77,
+          192542
+        ],
+        [
+          259.7,
+          77,
+          192542
+        ],
+        [
+          667.8,
+          77,
+          192542
+        ],
+        [
+          129.3,
+          77,
+          192542
+        ]
+      ],
+      "ms": 353.1,
+      "calls": 77,
+      "triangles": 192542
+    },
+    {
+      "id": "ink",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 3,
+      "weaponArt": "ink",
+      "width": 960,
+      "height": 540,
+      "bytes": 201076,
+      "frames": [
+        [
+          779.9,
+          77,
+          126958
+        ],
+        [
+          265.7,
+          77,
+          126958
+        ],
+        [
+          322.2,
+          77,
+          126958
+        ],
+        [
+          209.7,
+          77,
+          126958
+        ],
+        [
+          511.9,
+          77,
+          126958
+        ],
+        [
+          67.1,
+          77,
+          126958
+        ],
+        [
+          485.7,
+          77,
+          126958
+        ],
+        [
+          70,
+          77,
+          126958
+        ]
+      ],
+      "ms": 265.7,
+      "calls": 77,
+      "triangles": 126958
+    },
+    {
+      "id": "pixel",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 3,
+      "weaponArt": "pixel",
+      "width": 533,
+      "height": 300,
+      "bytes": 101184,
+      "frames": [
+        [
+          666.5,
+          77,
+          87534
+        ],
+        [
+          330.3,
+          77,
+          87534
+        ],
+        [
+          194.5,
+          77,
+          87534
+        ],
+        [
+          162.4,
+          77,
+          87534
+        ],
+        [
+          141.7,
+          77,
+          87534
+        ],
+        [
+          162.3,
+          77,
+          87534
+        ],
+        [
+          265.8,
+          77,
+          87534
+        ],
+        [
+          43.2,
+          77,
+          87534
+        ]
+      ],
+      "ms": 162.4,
+      "calls": 77,
+      "triangles": 87534
+    },
+    {
+      "id": "retro",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 9,
+      "adorned": 3,
+      "weaponArt": "retro",
+      "width": 384,
+      "height": 216,
+      "bytes": 256248,
+      "frames": [
+        [
+          379.7,
+          82,
+          70446
+        ],
+        [
+          231.4,
+          82,
+          70446
+        ],
+        [
+          133.7,
+          82,
+          70446
+        ],
+        [
+          127.5,
+          82,
+          70446
+        ],
+        [
+          130.9,
+          82,
+          70446
+        ],
+        [
+          157.2,
+          82,
+          70446
+        ],
+        [
+          115.9,
+          82,
+          70446
+        ],
+        [
+          290.6,
+          82,
+          70446
+        ]
+      ],
+      "ms": 133.7,
+      "calls": 82,
+      "triangles": 70446
+    },
+    {
+      "id": "original",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "articulated": false,
+      "steppedParts": 0,
+      "adorned": 0,
+      "weaponArt": null,
+      "width": 960,
+      "height": 540,
+      "bytes": 0,
+      "frames": [
+        [
+          444.9,
+          64,
+          74560
+        ],
+        [
+          393.2,
+          64,
+          74560
+        ],
+        [
+          601.1,
+          64,
+          74560
+        ],
+        [
+          1254.7,
+          64,
+          74560
+        ],
+        [
+          544.5,
+          64,
+          74560
+        ],
+        [
+          1052.5,
+          64,
+          74560
+        ],
+        [
+          15.4,
+          64,
+          74560
+        ],
+        [
+          1070.3,
+          64,
+          74560
+        ]
+      ],
+      "ms": 544.5,
+      "calls": 64,
+      "triangles": 74560
+    },
+    {
+      "id": "cel",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 1,
+      "weaponArt": "cel",
+      "width": 960,
+      "height": 540,
+      "bytes": 247560,
+      "frames": [
+        [
+          966,
+          64,
+          98822
+        ],
+        [
+          398,
+          64,
+          98822
+        ],
+        [
+          634.6,
+          64,
+          98822
+        ],
+        [
+          807.2,
+          64,
+          98822
+        ],
+        [
+          422,
+          64,
+          98822
+        ],
+        [
+          759.3,
+          64,
+          98822
+        ],
+        [
+          488.8,
+          64,
+          98822
+        ],
+        [
+          629.9,
+          64,
+          98822
+        ]
+      ],
+      "ms": 629.9,
+      "calls": 64,
+      "triangles": 98822
+    },
+    {
+      "id": "ink",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 1,
+      "weaponArt": "ink",
+      "width": 960,
+      "height": 540,
+      "bytes": 201076,
+      "frames": [
+        [
+          842.8,
+          64,
+          71186
+        ],
+        [
+          677.3,
+          64,
+          71186
+        ],
+        [
+          629.7,
+          64,
+          71186
+        ],
+        [
+          755.1,
+          64,
+          71186
+        ],
+        [
+          1082.5,
+          64,
+          71186
+        ],
+        [
+          511.3,
+          64,
+          71186
+        ],
+        [
+          602.4,
+          64,
+          71186
+        ],
+        [
+          703.4,
+          64,
+          71186
+        ]
+      ],
+      "ms": 677.3,
+      "calls": 64,
+      "triangles": 71186
+    },
+    {
+      "id": "pixel",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 1,
+      "weaponArt": "pixel",
+      "width": 416,
+      "height": 234,
+      "bytes": 101184,
+      "frames": [
+        [
+          637.5,
+          64,
+          55394
+        ],
+        [
+          605.9,
+          64,
+          55394
+        ],
+        [
+          579.6,
+          64,
+          55394
+        ],
+        [
+          1205.4,
+          64,
+          55394
+        ],
+        [
+          465.1,
+          64,
+          55394
+        ],
+        [
+          432.9,
+          64,
+          55394
+        ],
+        [
+          395.1,
+          64,
+          55394
+        ],
+        [
+          463.4,
+          64,
+          55394
+        ]
+      ],
+      "ms": 465.1,
+      "calls": 64,
+      "triangles": 55394
+    },
+    {
+      "id": "retro",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 11,
+      "adorned": 1,
+      "weaponArt": "retro",
+      "width": 320,
+      "height": 180,
+      "bytes": 256248,
+      "frames": [
+        [
+          314.3,
+          64,
+          50670
+        ],
+        [
+          393.9,
+          64,
+          50670
+        ],
+        [
+          317.5,
+          64,
+          50670
+        ],
+        [
+          395.4,
+          64,
+          50670
+        ],
+        [
+          475.2,
+          64,
+          50670
+        ],
+        [
+          404.4,
+          64,
+          50670
+        ],
+        [
+          352.8,
+          64,
+          50670
+        ],
+        [
+          251.6,
+          64,
+          50670
+        ]
+      ],
+      "ms": 352.8,
+      "calls": 64,
+      "triangles": 50670
+    },
+    {
+      "id": "original",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "articulated": false,
+      "steppedParts": 0,
+      "adorned": 0,
+      "weaponArt": null,
+      "width": 960,
+      "height": 540,
+      "bytes": 0,
+      "frames": [
+        [
+          1228.2,
+          111,
+          81174
+        ],
+        [
+          1019.4,
+          111,
+          81174
+        ],
+        [
+          1182.6,
+          111,
+          81174
+        ],
+        [
+          2120.6,
+          110,
+          81134
+        ],
+        [
+          88.3,
+          110,
+          81134
+        ],
+        [
+          1049.4,
+          110,
+          81134
+        ],
+        [
+          915.3,
+          110,
+          81134
+        ],
+        [
+          890.8,
+          110,
+          81134
+        ]
+      ],
+      "ms": 1019.4,
+      "calls": 110,
+      "triangles": 81134
+    },
+    {
+      "id": "cel",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 6,
+      "weaponArt": "cel",
+      "width": 960,
+      "height": 540,
+      "bytes": 247560,
+      "frames": [
+        [
+          872.2,
+          114,
+          107100
+        ],
+        [
+          599,
+          114,
+          107100
+        ],
+        [
+          977.5,
+          114,
+          107100
+        ],
+        [
+          744.7,
+          114,
+          107100
+        ],
+        [
+          686,
+          114,
+          107100
+        ],
+        [
+          699.9,
+          114,
+          107100
+        ],
+        [
+          994.6,
+          114,
+          107100
+        ],
+        [
+          473.2,
+          114,
+          107100
+        ]
+      ],
+      "ms": 699.9,
+      "calls": 114,
+      "triangles": 107100
+    },
+    {
+      "id": "ink",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 6,
+      "weaponArt": "ink",
+      "width": 960,
+      "height": 540,
+      "bytes": 201076,
+      "frames": [
+        [
+          642.3,
+          114,
+          78536
+        ],
+        [
+          466.6,
+          114,
+          78536
+        ],
+        [
+          782.1,
+          114,
+          78536
+        ],
+        [
+          518,
+          114,
+          78536
+        ],
+        [
+          486.9,
+          114,
+          78536
+        ],
+        [
+          345.9,
+          114,
+          78536
+        ],
+        [
+          616.7,
+          114,
+          78536
+        ],
+        [
+          504.8,
+          114,
+          78536
+        ]
+      ],
+      "ms": 504.8,
+      "calls": 114,
+      "triangles": 78536
+    },
+    {
+      "id": "pixel",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 6,
+      "weaponArt": "pixel",
+      "width": 416,
+      "height": 234,
+      "bytes": 101184,
+      "frames": [
+        [
+          864.3,
+          114,
+          62608
+        ],
+        [
+          607.6,
+          114,
+          62608
+        ],
+        [
+          292.2,
+          114,
+          62608
+        ],
+        [
+          318.4,
+          114,
+          62608
+        ],
+        [
+          546.9,
+          114,
+          62608
+        ],
+        [
+          234.4,
+          114,
+          62608
+        ],
+        [
+          13.7,
+          114,
+          62608
+        ],
+        [
+          262.4,
+          114,
+          62608
+        ]
+      ],
+      "ms": 292.2,
+      "calls": 114,
+      "triangles": 62608
+    },
+    {
+      "id": "retro",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 96,
+      "adorned": 6,
+      "weaponArt": "retro",
+      "width": 320,
+      "height": 180,
+      "bytes": 256248,
+      "frames": [
+        [
+          211.6,
+          114,
+          62430
+        ],
+        [
+          176.5,
+          114,
+          62430
+        ],
+        [
+          139.4,
+          114,
+          62430
+        ],
+        [
+          413.1,
+          114,
+          62430
+        ],
+        [
+          374.1,
+          114,
+          62430
+        ],
+        [
+          99.4,
+          114,
+          62430
+        ],
+        [
+          131,
+          114,
+          62430
+        ],
+        [
+          285.4,
+          114,
+          62430
+        ]
+      ],
+      "ms": 176.5,
+      "calls": 114,
+      "triangles": 62430
+    },
+    {
+      "id": "original",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "articulated": false,
+      "steppedParts": 0,
+      "adorned": 0,
+      "weaponArt": null,
+      "width": 960,
+      "height": 540,
+      "bytes": 0,
+      "frames": [
+        [
+          323.8,
+          52,
+          75254
+        ],
+        [
+          338.3,
+          52,
+          75254
+        ],
+        [
+          269.7,
+          52,
+          75254
+        ],
+        [
+          490.9,
+          52,
+          75254
+        ],
+        [
+          302.7,
+          52,
+          75254
+        ],
+        [
+          410.5,
+          52,
+          75254
+        ],
+        [
+          26.6,
+          52,
+          75254
+        ],
+        [
+          270.8,
+          52,
+          75254
+        ]
+      ],
+      "ms": 302.7,
+      "calls": 52,
+      "triangles": 75254
+    },
+    {
+      "id": "cel",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 3,
+      "weaponArt": "cel",
+      "width": 960,
+      "height": 540,
+      "bytes": 247560,
+      "frames": [
+        [
+          858.1,
+          51,
+          104454
+        ],
+        [
+          302.5,
+          51,
+          104454
+        ],
+        [
+          339.8,
+          51,
+          104454
+        ],
+        [
+          171.1,
+          51,
+          104454
+        ],
+        [
+          133,
+          51,
+          104454
+        ],
+        [
+          562.1,
+          51,
+          104454
+        ],
+        [
+          16.2,
+          51,
+          104454
+        ],
+        [
+          195.7,
+          51,
+          104454
+        ]
+      ],
+      "ms": 195.7,
+      "calls": 51,
+      "triangles": 104454
+    },
+    {
+      "id": "ink",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 3,
+      "weaponArt": "ink",
+      "width": 960,
+      "height": 540,
+      "bytes": 201076,
+      "frames": [
+        [
+          349.7,
+          51,
+          71550
+        ],
+        [
+          156,
+          51,
+          71550
+        ],
+        [
+          94.7,
+          51,
+          71550
+        ],
+        [
+          98.5,
+          51,
+          71550
+        ],
+        [
+          129,
+          51,
+          71550
+        ],
+        [
+          127.8,
+          51,
+          71550
+        ],
+        [
+          549.1,
+          51,
+          71550
+        ],
+        [
+          98.4,
+          51,
+          71550
+        ]
+      ],
+      "ms": 127.8,
+      "calls": 51,
+      "triangles": 71550
+    },
+    {
+      "id": "pixel",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 0,
+      "adorned": 3,
+      "weaponArt": "pixel",
+      "width": 416,
+      "height": 234,
+      "bytes": 101184,
+      "frames": [
+        [
+          91.8,
+          51,
+          51838
+        ],
+        [
+          87.6,
+          51,
+          51838
+        ],
+        [
+          63,
+          51,
+          51838
+        ],
+        [
+          75.6,
+          51,
+          51838
+        ],
+        [
+          57.5,
+          51,
+          51838
+        ],
+        [
+          72.2,
+          51,
+          51838
+        ],
+        [
+          128.3,
+          51,
+          51838
+        ],
+        [
+          26.2,
+          51,
+          51838
+        ]
+      ],
+      "ms": 72.2,
+      "calls": 51,
+      "triangles": 51838
+    },
+    {
+      "id": "retro",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "articulated": true,
+      "steppedParts": 9,
+      "adorned": 3,
+      "weaponArt": "retro",
+      "width": 320,
+      "height": 180,
+      "bytes": 256248,
+      "frames": [
+        [
+          35.3,
+          56,
+          43638
+        ],
+        [
+          35,
+          56,
+          43638
+        ],
+        [
+          26.6,
+          56,
+          43638
+        ],
+        [
+          31.9,
+          56,
+          43638
+        ],
+        [
+          28.1,
+          56,
+          43638
+        ],
+        [
+          59.8,
+          56,
+          43638
+        ],
+        [
+          30.4,
+          56,
+          43638
+        ],
+        [
+          15.5,
+          56,
+          43638
+        ]
+      ],
+      "ms": 30.4,
+      "calls": 56,
+      "triangles": 43638
+    }
+  ],
+  "switches": [
+    {
+      "theme": "coast",
+      "low": false,
+      "id": "cel",
+      "active": "cel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "plain",
+      "low": false,
+      "id": "cel",
+      "active": "original",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "lunar",
+      "low": false,
+      "id": "cel",
+      "active": "cel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "valley",
+      "low": false,
+      "id": "cel",
+      "active": "cel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "coast",
+      "low": false,
+      "id": "ink",
+      "active": "ink",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "plain",
+      "low": false,
+      "id": "ink",
+      "active": "original",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "lunar",
+      "low": false,
+      "id": "ink",
+      "active": "ink",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "valley",
+      "low": false,
+      "id": "ink",
+      "active": "ink",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "coast",
+      "low": false,
+      "id": "pixel",
+      "active": "pixel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "plain",
+      "low": false,
+      "id": "pixel",
+      "active": "original",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "lunar",
+      "low": false,
+      "id": "pixel",
+      "active": "pixel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "valley",
+      "low": false,
+      "id": "pixel",
+      "active": "pixel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "coast",
+      "low": false,
+      "id": "retro",
+      "active": "retro",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "plain",
+      "low": false,
+      "id": "retro",
+      "active": "original",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "lunar",
+      "low": false,
+      "id": "retro",
+      "active": "retro",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "valley",
+      "low": false,
+      "id": "retro",
+      "active": "retro",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "coast",
+      "low": true,
+      "id": "cel",
+      "active": "cel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "plain",
+      "low": true,
+      "id": "cel",
+      "active": "original",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "lunar",
+      "low": true,
+      "id": "cel",
+      "active": "cel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "valley",
+      "low": true,
+      "id": "cel",
+      "active": "cel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "coast",
+      "low": true,
+      "id": "ink",
+      "active": "ink",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "plain",
+      "low": true,
+      "id": "ink",
+      "active": "original",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "lunar",
+      "low": true,
+      "id": "ink",
+      "active": "ink",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "valley",
+      "low": true,
+      "id": "ink",
+      "active": "ink",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "coast",
+      "low": true,
+      "id": "pixel",
+      "active": "pixel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "plain",
+      "low": true,
+      "id": "pixel",
+      "active": "original",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "lunar",
+      "low": true,
+      "id": "pixel",
+      "active": "pixel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "valley",
+      "low": true,
+      "id": "pixel",
+      "active": "pixel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "coast",
+      "low": true,
+      "id": "retro",
+      "active": "retro",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "plain",
+      "low": true,
+      "id": "retro",
+      "active": "original",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "lunar",
+      "low": true,
+      "id": "retro",
+      "active": "retro",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "valley",
+      "low": true,
+      "id": "retro",
+      "active": "retro",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "scene": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "runtime": "5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10",
+      "edition": "valley",
+      "drawing": {
+        "calls": 77,
+        "triangles": 192542,
+        "width": 1120,
+        "height": 720,
+        "articulated": true,
+        "weaponArt": "cel",
+        "adorned": 3,
+        "steppedParts": 0,
+        "id": "cel",
+        "active": "cel",
+        "state": "ready"
+      },
+      "device": "desktop",
+      "events": [
+        {
+          "key": "build",
+          "subject": "yard-ne-crossbow",
+          "target": null,
+          "frame": 17
+        },
+        {
+          "key": "build",
+          "subject": "yard-nw-crossbow",
+          "target": null,
+          "frame": 25
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 40
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 40
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 52
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 52
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 52
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 52
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 63
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 63
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 102
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 102
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 113
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 113
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 121
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 121
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 124
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 124
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 133
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 133
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 135
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 135
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 145
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 145
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 156
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 156
+        },
+        {
+          "key": "hold",
+          "subject": "guard",
+          "target": null,
+          "frame": 156
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 17,
+          "fx": "raise",
+          "subject": "yard-ne-crossbow",
+          "motif": "petal",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 1,
+          "frame": 25,
+          "fx": "raise",
+          "subject": "yard-nw-crossbow",
+          "motif": "petal",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 3,
+          "frame": 40,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "petal",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 40,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "petal",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 7,
+          "frame": 52,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "petal",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 52,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "petal",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 52,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "petal",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 52,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "petal",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 9,
+          "frame": 63,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "petal",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 63,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "petal",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 11,
+          "frame": 102,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "petal",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 102,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "petal",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 13,
+          "frame": 113,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "petal",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 113,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "petal",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 15,
+          "frame": 121,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "petal",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 121,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "petal",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 17,
+          "frame": 124,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "petal",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 16,
+          "frame": 124,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "petal",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 19,
+          "frame": 133,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "petal",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 18,
+          "frame": 133,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "petal",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 21,
+          "frame": 135,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "petal",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 20,
+          "frame": 135,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "petal",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 23,
+          "frame": 145,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "petal",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 22,
+          "frame": 145,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "petal",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 26,
+          "frame": 156,
+          "fx": "sunrise",
+          "subject": "guard",
+          "motif": "petal",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 25,
+          "frame": 156,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "petal",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 24,
+          "frame": 156,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "petal",
+          "target": "rush-2",
+          "sound": true
+        }
+      ],
+      "reduced": false,
+      "instrument": "glass",
+      "muted": false,
+      "observations": {
+        "wave": 2,
+        "of": 2,
+        "held": true,
+        "lost": false,
+        "hp": 40
+      },
+      "outcome": "held",
+      "next": "显示结算和接着打"
+    },
+    {
+      "scene": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "runtime": "5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10",
+      "edition": "valley",
+      "drawing": {
+        "calls": 87,
+        "triangles": 184552,
+        "width": 1120,
+        "height": 720,
+        "articulated": true,
+        "weaponArt": "cel",
+        "adorned": 1,
+        "steppedParts": 0,
+        "id": "cel",
+        "active": "cel",
+        "state": "ready"
+      },
+      "device": "desktop",
+      "events": [
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 12
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 15
+        },
+        {
+          "key": "jump",
+          "subject": "hero",
+          "target": null,
+          "frame": 16
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 22
+        },
+        {
+          "key": "land",
+          "subject": "hero",
+          "target": null,
+          "frame": 22
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 23
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 25
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 33
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 37
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 40
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 41
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 42
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 45
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 46
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "spar",
+          "frame": 46
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 53
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 58
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 12,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 15,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 16,
+          "fx": "lift",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 4,
+          "frame": 22,
+          "fx": "pulse",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 3,
+          "frame": 22,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 23,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 25,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 3
+        },
+        {
+          "seq": 7,
+          "frame": 33,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 37,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 9,
+          "frame": 40,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 41,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 11,
+          "frame": 42,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 45,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 46,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "petal",
+          "target": "spar",
+          "sound": false
+        },
+        {
+          "seq": 13,
+          "frame": 46,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 15,
+          "frame": 53,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 16,
+          "frame": 58,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        }
+      ],
+      "reduced": false,
+      "instrument": "glass",
+      "muted": false,
+      "observations": {
+        "before": 9,
+        "after": 7,
+        "moved": 2.6023128044024904,
+        "missed": true
+      },
+      "next": "收招后走开"
+    },
+    {
+      "scene": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "runtime": "5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10",
+      "edition": "valley",
+      "drawing": {
+        "calls": 66,
+        "triangles": 87344,
+        "width": 314,
+        "height": 680,
+        "articulated": true,
+        "weaponArt": "cel",
+        "adorned": 6,
+        "steppedParts": 0,
+        "id": "cel",
+        "active": "cel",
+        "state": "ready"
+      },
+      "plate": {
+        "image": "39a0df3c6391ed23158347cbf914408dcfd14be0111b78ed6376745a48ab8a72",
+        "overflow": 0,
+        "swaps": [
+          {
+            "id": "ink",
+            "image": "c6a135d1102de1ee76d008984c2ce629d53e9693ff0711aafb9b8dfaf9456423"
+          },
+          {
+            "id": "cel",
+            "image": "39a0df3c6391ed23158347cbf914408dcfd14be0111b78ed6376745a48ab8a72"
+          }
+        ]
+      },
+      "device": "touch",
+      "events": [
+        {
+          "key": "discover",
+          "subject": "bank",
+          "target": null,
+          "frame": 1
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 15
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 21
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 50
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 50
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 54
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 54
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 54
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 59
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 59
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 59
+        },
+        {
+          "key": "escape",
+          "subject": "bank",
+          "target": null,
+          "frame": 102
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 113
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 113
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 118
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 118
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 118
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 123
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 123
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 123
+        },
+        {
+          "key": "join",
+          "subject": "bank",
+          "target": null,
+          "frame": 125
+        },
+        {
+          "key": "wait",
+          "subject": "bank",
+          "target": null,
+          "frame": 136
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 143
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 146
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 148
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 153
+        },
+        {
+          "key": "recall",
+          "subject": "bank",
+          "target": null,
+          "frame": 178
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 1,
+          "fx": "glint",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 15,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 21,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 50,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "petal",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 3,
+          "frame": 50,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 7,
+          "frame": 54,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 54,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "petal",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 54,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 10,
+          "frame": 59,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 9,
+          "frame": 59,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "petal",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 59,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 11,
+          "frame": 102,
+          "fx": "scatter",
+          "subject": "bank",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 13,
+          "frame": 113,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "petal",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 113,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 16,
+          "frame": 118,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 15,
+          "frame": 118,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "petal",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 118,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 19,
+          "frame": 123,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 18,
+          "frame": 123,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "petal",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 17,
+          "frame": 123,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 20,
+          "frame": 125,
+          "fx": "blossom",
+          "subject": "bank",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 21,
+          "frame": 136,
+          "fx": "anchor",
+          "subject": "bank",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 22,
+          "frame": 143,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 23,
+          "frame": 146,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 24,
+          "frame": 148,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 25,
+          "frame": 153,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 26,
+          "frame": 178,
+          "fx": "ripple",
+          "subject": "bank",
+          "motif": "petal",
+          "target": null,
+          "sound": false
+        }
+      ],
+      "reduced": true,
+      "instrument": "glass",
+      "muted": true,
+      "observations": {
+        "point": [
+          195,
+          244.76000000000002
+        ],
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "menu": [
+          11.6875,
+          460.734375
+        ],
+        "left": [
+          -1.5638810034985045,
+          -0.00001869621041805658,
+          -4.679254856953558
+        ],
+        "stayed": [
+          -1.5638810034985045,
+          -0.00001869621041805658,
+          -4.679254856953558
+        ],
+        "apart": 6.769015662532768,
+        "recalled": 1.1,
+        "gallery": {
+          "front": {
+            "count": 2743,
+            "sum": 3653359
+          },
+          "side": {
+            "count": 2460,
+            "sum": 3172437
+          },
+          "paid": 25,
+          "before": 1,
+          "after": 2
+        }
+      },
+      "next": "等候后离开，召回伙伴向玩家移动"
+    },
+    {
+      "scene": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "runtime": "5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10",
+      "edition": "valley",
+      "drawing": {
+        "calls": 77,
+        "triangles": 126958,
+        "width": 1120,
+        "height": 720,
+        "articulated": true,
+        "weaponArt": "ink",
+        "adorned": 3,
+        "steppedParts": 0,
+        "id": "ink",
+        "active": "ink",
+        "state": "ready"
+      },
+      "device": "desktop",
+      "events": [
+        {
+          "key": "build",
+          "subject": "yard-ne-crossbow",
+          "target": null,
+          "frame": 18
+        },
+        {
+          "key": "build",
+          "subject": "yard-nw-crossbow",
+          "target": null,
+          "frame": 27
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 42
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 42
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 55
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 55
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 55
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 55
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 66
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 66
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 104
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 104
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 115
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 115
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 124
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 124
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 128
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 128
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 137
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 137
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 139
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 139
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 148
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 148
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 159
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 159
+        },
+        {
+          "key": "hold",
+          "subject": "guard",
+          "target": null,
+          "frame": 159
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 18,
+          "fx": "raise",
+          "subject": "yard-ne-crossbow",
+          "motif": "slash",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 1,
+          "frame": 27,
+          "fx": "raise",
+          "subject": "yard-nw-crossbow",
+          "motif": "slash",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 3,
+          "frame": 42,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "slash",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 42,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "slash",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 7,
+          "frame": 55,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "slash",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 55,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "slash",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 55,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "slash",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 55,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "slash",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 9,
+          "frame": 66,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "slash",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 66,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "slash",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 11,
+          "frame": 104,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "slash",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 104,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "slash",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 13,
+          "frame": 115,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "slash",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 115,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "slash",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 15,
+          "frame": 124,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "slash",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 124,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "slash",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 17,
+          "frame": 128,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "slash",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 16,
+          "frame": 128,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "slash",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 19,
+          "frame": 137,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "slash",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 18,
+          "frame": 137,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "slash",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 21,
+          "frame": 139,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "slash",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 20,
+          "frame": 139,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "slash",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 23,
+          "frame": 148,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "slash",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 22,
+          "frame": 148,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "slash",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 26,
+          "frame": 159,
+          "fx": "sunrise",
+          "subject": "guard",
+          "motif": "slash",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 25,
+          "frame": 159,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "slash",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 24,
+          "frame": 159,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "slash",
+          "target": "rush-2",
+          "sound": true
+        }
+      ],
+      "reduced": false,
+      "instrument": "reed",
+      "muted": false,
+      "observations": {
+        "wave": 2,
+        "of": 2,
+        "held": true,
+        "lost": false,
+        "hp": 40
+      },
+      "outcome": "held",
+      "next": "显示结算和接着打"
+    },
+    {
+      "scene": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "runtime": "5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10",
+      "edition": "valley",
+      "drawing": {
+        "calls": 87,
+        "triangles": 130184,
+        "width": 1120,
+        "height": 720,
+        "articulated": true,
+        "weaponArt": "ink",
+        "adorned": 1,
+        "steppedParts": 0,
+        "id": "ink",
+        "active": "ink",
+        "state": "ready"
+      },
+      "device": "desktop",
+      "events": [
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 11
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 14
+        },
+        {
+          "key": "jump",
+          "subject": "hero",
+          "target": null,
+          "frame": 15
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 21
+        },
+        {
+          "key": "land",
+          "subject": "hero",
+          "target": null,
+          "frame": 21
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 22
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 24
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 32
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 36
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 39
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 41
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 41
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 45
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "spar",
+          "frame": 45
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 52
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 57
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 11,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 14,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 15,
+          "fx": "lift",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 4,
+          "frame": 21,
+          "fx": "pulse",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 3,
+          "frame": 21,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 22,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 24,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 7,
+          "frame": 32,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 36,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 9,
+          "frame": 39,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 11,
+          "frame": 41,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 41,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 13,
+          "frame": 45,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "slash",
+          "target": "spar",
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 45,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 3
+        },
+        {
+          "seq": 14,
+          "frame": 52,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 15,
+          "frame": 57,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        }
+      ],
+      "reduced": false,
+      "instrument": "reed",
+      "muted": false,
+      "observations": {
+        "before": 9,
+        "after": 7,
+        "moved": 3.0385500092328086,
+        "missed": true
+      },
+      "next": "收招后走开"
+    },
+    {
+      "scene": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "runtime": "5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10",
+      "edition": "valley",
+      "drawing": {
+        "calls": 66,
+        "triangles": 64523,
+        "width": 314,
+        "height": 680,
+        "articulated": true,
+        "weaponArt": "ink",
+        "adorned": 6,
+        "steppedParts": 0,
+        "id": "ink",
+        "active": "ink",
+        "state": "ready"
+      },
+      "plate": {
+        "image": "c6a135d1102de1ee76d008984c2ce629d53e9693ff0711aafb9b8dfaf9456423",
+        "overflow": 0,
+        "swaps": [
+          {
+            "id": "retro",
+            "image": "5be2d97cee7974c3bbe764c7e97d5d19f2c632402df81ac4b79448a881efeb4f"
+          },
+          {
+            "id": "ink",
+            "image": "c6a135d1102de1ee76d008984c2ce629d53e9693ff0711aafb9b8dfaf9456423"
+          }
+        ]
+      },
+      "device": "touch",
+      "events": [
+        {
+          "key": "discover",
+          "subject": "bank",
+          "target": null,
+          "frame": 1
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 14
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 20
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 52
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 52
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 56
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 56
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 56
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 62
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 62
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 62
+        },
+        {
+          "key": "escape",
+          "subject": "bank",
+          "target": null,
+          "frame": 105
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 111
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 111
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 111
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 116
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 116
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 116
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 122
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 122
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 122
+        },
+        {
+          "key": "join",
+          "subject": "bank",
+          "target": null,
+          "frame": 128
+        },
+        {
+          "key": "wait",
+          "subject": "bank",
+          "target": null,
+          "frame": 139
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 146
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 147
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 151
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 157
+        },
+        {
+          "key": "recall",
+          "subject": "bank",
+          "target": null,
+          "frame": 182
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 1,
+          "fx": "glint",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 14,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 20,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 52,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "slash",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 3,
+          "frame": 52,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 7,
+          "frame": 56,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 56,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "slash",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 56,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 10,
+          "frame": 62,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 9,
+          "frame": 62,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "slash",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 62,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 11,
+          "frame": 105,
+          "fx": "scatter",
+          "subject": "bank",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 111,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "slash",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 13,
+          "frame": 111,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 12,
+          "frame": 111,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 17,
+          "frame": 116,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 16,
+          "frame": 116,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "slash",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 15,
+          "frame": 116,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 20,
+          "frame": 122,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 19,
+          "frame": 122,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "slash",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 18,
+          "frame": 122,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 21,
+          "frame": 128,
+          "fx": "blossom",
+          "subject": "bank",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 22,
+          "frame": 139,
+          "fx": "anchor",
+          "subject": "bank",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 23,
+          "frame": 146,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 24,
+          "frame": 147,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 25,
+          "frame": 151,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 26,
+          "frame": 157,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 27,
+          "frame": 182,
+          "fx": "ripple",
+          "subject": "bank",
+          "motif": "slash",
+          "target": null,
+          "sound": false
+        }
+      ],
+      "reduced": true,
+      "instrument": "reed",
+      "muted": true,
+      "observations": {
+        "point": [
+          195,
+          244.75999999999993
+        ],
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "menu": [
+          11.6875,
+          460.734375
+        ],
+        "left": [
+          -2.501399409503618,
+          -1.9547859046731286e-8,
+          -5.216833480840835
+        ],
+        "stayed": [
+          -2.501399409503618,
+          -1.9547859046731286e-8,
+          -5.216833480840835
+        ],
+        "apart": 6.662485308490027,
+        "recalled": 1.1000001493693456,
+        "gallery": {
+          "front": {
+            "count": 2557,
+            "sum": 3051302
+          },
+          "side": {
+            "count": 2410,
+            "sum": 2654483
+          },
+          "paid": 25,
+          "before": 1,
+          "after": 2
+        }
+      },
+      "next": "等候后离开，召回伙伴向玩家移动"
+    },
+    {
+      "scene": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "runtime": "5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10",
+      "edition": "valley",
+      "drawing": {
+        "calls": 77,
+        "triangles": 87534,
+        "width": 467,
+        "height": 300,
+        "articulated": true,
+        "weaponArt": "pixel",
+        "adorned": 3,
+        "steppedParts": 0,
+        "id": "pixel",
+        "active": "pixel",
+        "state": "ready"
+      },
+      "device": "desktop",
+      "events": [
+        {
+          "key": "build",
+          "subject": "yard-ne-crossbow",
+          "target": null,
+          "frame": 17
+        },
+        {
+          "key": "build",
+          "subject": "yard-nw-crossbow",
+          "target": null,
+          "frame": 26
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 42
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 42
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 53
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 53
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 53
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 53
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 64
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 64
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 104
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 104
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 115
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 115
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 125
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 125
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 128
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 128
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 136
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 136
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 139
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 139
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 148
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 148
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 160
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 160
+        },
+        {
+          "key": "hold",
+          "subject": "guard",
+          "target": null,
+          "frame": 160
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 17,
+          "fx": "raise",
+          "subject": "yard-ne-crossbow",
+          "motif": "gem",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 1,
+          "frame": 26,
+          "fx": "raise",
+          "subject": "yard-nw-crossbow",
+          "motif": "gem",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 3,
+          "frame": 42,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "gem",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 42,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "gem",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 7,
+          "frame": 53,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "gem",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 53,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "gem",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 53,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "gem",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 53,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "gem",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 9,
+          "frame": 64,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "gem",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 64,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "gem",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 11,
+          "frame": 104,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "gem",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 104,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "gem",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 13,
+          "frame": 115,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "gem",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 115,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "gem",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 15,
+          "frame": 125,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "gem",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 125,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "gem",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 17,
+          "frame": 128,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "gem",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 16,
+          "frame": 128,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "gem",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 19,
+          "frame": 136,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "gem",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 18,
+          "frame": 136,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "gem",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 21,
+          "frame": 139,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "gem",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 20,
+          "frame": 139,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "gem",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 23,
+          "frame": 148,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "gem",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 22,
+          "frame": 148,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "gem",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 26,
+          "frame": 160,
+          "fx": "sunrise",
+          "subject": "guard",
+          "motif": "gem",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 25,
+          "frame": 160,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "gem",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 24,
+          "frame": 160,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "gem",
+          "target": "rush-2",
+          "sound": true
+        }
+      ],
+      "reduced": false,
+      "instrument": "musicbox",
+      "muted": false,
+      "observations": {
+        "wave": 2,
+        "of": 2,
+        "held": true,
+        "lost": false,
+        "hp": 40
+      },
+      "outcome": "held",
+      "next": "显示结算和接着打"
+    },
+    {
+      "scene": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "runtime": "5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10",
+      "edition": "valley",
+      "drawing": {
+        "calls": 88,
+        "triangles": 98760,
+        "width": 467,
+        "height": 300,
+        "articulated": true,
+        "weaponArt": "pixel",
+        "adorned": 1,
+        "steppedParts": 0,
+        "id": "pixel",
+        "active": "pixel",
+        "state": "ready"
+      },
+      "device": "desktop",
+      "events": [
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 10
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 11
+        },
+        {
+          "key": "jump",
+          "subject": "hero",
+          "target": null,
+          "frame": 12
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 20
+        },
+        {
+          "key": "land",
+          "subject": "hero",
+          "target": null,
+          "frame": 20
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 23
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 24
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 29
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 33
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 37
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 38
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 42
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "spar",
+          "frame": 42
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 50
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 55
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 10,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 11,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 12,
+          "fx": "lift",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 4,
+          "frame": 20,
+          "fx": "pulse",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 3,
+          "frame": 20,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 23,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 24,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 7,
+          "frame": 29,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 33,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 9,
+          "frame": 37,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 38,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 42,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "gem",
+          "target": "spar",
+          "sound": false
+        },
+        {
+          "seq": 11,
+          "frame": 42,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 13,
+          "frame": 50,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 55,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        }
+      ],
+      "reduced": false,
+      "instrument": "musicbox",
+      "muted": false,
+      "observations": {
+        "before": 9,
+        "after": 7,
+        "moved": 2.9198801837770354,
+        "missed": true
+      },
+      "next": "收招后走开"
+    },
+    {
+      "scene": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "runtime": "5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10",
+      "edition": "valley",
+      "drawing": {
+        "calls": 66,
+        "triangles": 50790,
+        "width": 108,
+        "height": 234,
+        "articulated": true,
+        "weaponArt": "pixel",
+        "adorned": 6,
+        "steppedParts": 0,
+        "id": "pixel",
+        "active": "pixel",
+        "state": "ready"
+      },
+      "plate": {
+        "image": "ef7b9395b3a1feb8906ca0172c3bcdbb082fbe444aa6a3e5027b55094d0973f3",
+        "overflow": 0,
+        "swaps": [
+          {
+            "id": "ink",
+            "image": "c6a135d1102de1ee76d008984c2ce629d53e9693ff0711aafb9b8dfaf9456423"
+          },
+          {
+            "id": "pixel",
+            "image": "ef7b9395b3a1feb8906ca0172c3bcdbb082fbe444aa6a3e5027b55094d0973f3"
+          }
+        ]
+      },
+      "device": "touch",
+      "events": [
+        {
+          "key": "discover",
+          "subject": "bank",
+          "target": null,
+          "frame": 1
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 18
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 25
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 55
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 55
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 59
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 59
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 59
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 66
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 66
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 66
+        },
+        {
+          "key": "escape",
+          "subject": "bank",
+          "target": null,
+          "frame": 107
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 117
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 117
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 121
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 121
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 121
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 127
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 127
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 127
+        },
+        {
+          "key": "join",
+          "subject": "bank",
+          "target": null,
+          "frame": 128
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 128
+        },
+        {
+          "key": "wait",
+          "subject": "bank",
+          "target": null,
+          "frame": 139
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 147
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 147
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 152
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 157
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 162
+        },
+        {
+          "key": "recall",
+          "subject": "bank",
+          "target": null,
+          "frame": 179
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 1,
+          "fx": "glint",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 18,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 25,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 55,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "gem",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 3,
+          "frame": 55,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 7,
+          "frame": 59,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 59,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "gem",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 59,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 10,
+          "frame": 66,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 9,
+          "frame": 66,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "gem",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 66,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 11,
+          "frame": 107,
+          "fx": "scatter",
+          "subject": "bank",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 13,
+          "frame": 117,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "gem",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 117,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 16,
+          "frame": 121,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 15,
+          "frame": 121,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "gem",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 121,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 19,
+          "frame": 127,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 18,
+          "frame": 127,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "gem",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 17,
+          "frame": 127,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 21,
+          "frame": 128,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 20,
+          "frame": 128,
+          "fx": "blossom",
+          "subject": "bank",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 22,
+          "frame": 139,
+          "fx": "anchor",
+          "subject": "bank",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 24,
+          "frame": 147,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 23,
+          "frame": 147,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 25,
+          "frame": 152,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 26,
+          "frame": 157,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 27,
+          "frame": 162,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 28,
+          "frame": 179,
+          "fx": "ripple",
+          "subject": "bank",
+          "motif": "gem",
+          "target": null,
+          "sound": false
+        }
+      ],
+      "reduced": true,
+      "instrument": "musicbox",
+      "muted": true,
+      "observations": {
+        "point": [
+          194.99999999999997,
+          244.76
+        ],
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "menu": [
+          11.6875,
+          460.734375
+        ],
+        "left": [
+          -1.4073486963054749,
+          -2.8833710530307144e-8,
+          -4.7190716261802095
+        ],
+        "stayed": [
+          -1.4073486963054749,
+          -2.8833710530307144e-8,
+          -4.7190716261802095
+        ],
+        "apart": 6.6104052096962365,
+        "recalled": 1.1,
+        "gallery": {
+          "front": {
+            "count": 523,
+            "sum": 616661
+          },
+          "side": {
+            "count": 495,
+            "sum": 559432
+          },
+          "paid": 25,
+          "before": 1,
+          "after": 2
+        }
+      },
+      "next": "等候后离开，召回伙伴向玩家移动"
+    },
+    {
+      "scene": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "runtime": "5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10",
+      "edition": "valley",
+      "drawing": {
+        "calls": 82,
+        "triangles": 70446,
+        "width": 336,
+        "height": 216,
+        "articulated": true,
+        "weaponArt": "retro",
+        "adorned": 3,
+        "steppedParts": 9,
+        "id": "retro",
+        "active": "retro",
+        "state": "ready"
+      },
+      "device": "desktop",
+      "events": [
+        {
+          "key": "build",
+          "subject": "yard-ne-crossbow",
+          "target": null,
+          "frame": 16
+        },
+        {
+          "key": "build",
+          "subject": "yard-nw-crossbow",
+          "target": null,
+          "frame": 24
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 39
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 39
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 50
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 50
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 50
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 50
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 61
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 61
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 100
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 100
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 112
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 112
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 121
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 121
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 123
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 123
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 132
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 132
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 134
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 134
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 143
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 143
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 155
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 155
+        },
+        {
+          "key": "hold",
+          "subject": "guard",
+          "target": null,
+          "frame": 155
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 16,
+          "fx": "raise",
+          "subject": "yard-ne-crossbow",
+          "motif": "cross",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 1,
+          "frame": 24,
+          "fx": "raise",
+          "subject": "yard-nw-crossbow",
+          "motif": "cross",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 3,
+          "frame": 39,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "cross",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 39,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "cross",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 7,
+          "frame": 50,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "cross",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 50,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "cross",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 50,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "cross",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 50,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "cross",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 9,
+          "frame": 61,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "cross",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 61,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "cross",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 11,
+          "frame": 100,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "cross",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 100,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "cross",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 13,
+          "frame": 112,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "cross",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 112,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "cross",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 15,
+          "frame": 121,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "cross",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 121,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "cross",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 17,
+          "frame": 123,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "cross",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 16,
+          "frame": 123,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "cross",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 19,
+          "frame": 132,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "cross",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 18,
+          "frame": 132,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "cross",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 21,
+          "frame": 134,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "motif": "cross",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 20,
+          "frame": 134,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "motif": "cross",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 23,
+          "frame": 143,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "cross",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 22,
+          "frame": 143,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "cross",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 26,
+          "frame": 155,
+          "fx": "sunrise",
+          "subject": "guard",
+          "motif": "cross",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 25,
+          "frame": 155,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "motif": "cross",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 24,
+          "frame": 155,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "motif": "cross",
+          "target": "rush-2",
+          "sound": true
+        }
+      ],
+      "reduced": false,
+      "instrument": "pulse",
+      "muted": false,
+      "observations": {
+        "wave": 2,
+        "of": 2,
+        "held": true,
+        "lost": false,
+        "hp": 40
+      },
+      "outcome": "held",
+      "next": "显示结算和接着打"
+    },
+    {
+      "scene": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "runtime": "5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10",
+      "edition": "valley",
+      "drawing": {
+        "calls": 88,
+        "triangles": 89916,
+        "width": 336,
+        "height": 216,
+        "articulated": true,
+        "weaponArt": "retro",
+        "adorned": 1,
+        "steppedParts": 11,
+        "id": "retro",
+        "active": "retro",
+        "state": "ready"
+      },
+      "device": "desktop",
+      "events": [
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 11
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 12
+        },
+        {
+          "key": "jump",
+          "subject": "hero",
+          "target": null,
+          "frame": 14
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 22
+        },
+        {
+          "key": "land",
+          "subject": "hero",
+          "target": null,
+          "frame": 22
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 24
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 25
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 31
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 35
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 39
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 41
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 45
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "spar",
+          "frame": 45
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 52
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 58
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 11,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 12,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 14,
+          "fx": "lift",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 4,
+          "frame": 22,
+          "fx": "pulse",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 3,
+          "frame": 22,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 24,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 25,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 1
+        },
+        {
+          "seq": 7,
+          "frame": 31,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 35,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 9,
+          "frame": 39,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 41,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 45,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "cross",
+          "target": "spar",
+          "sound": false
+        },
+        {
+          "seq": 11,
+          "frame": 45,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 3
+        },
+        {
+          "seq": 13,
+          "frame": 52,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 58,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        }
+      ],
+      "reduced": false,
+      "instrument": "pulse",
+      "muted": false,
+      "observations": {
+        "before": 9,
+        "after": 7,
+        "moved": 3.0849699972992255,
+        "missed": true
+      },
+      "next": "收招后走开"
+    },
+    {
+      "scene": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "runtime": "5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10",
+      "edition": "valley",
+      "drawing": {
+        "calls": 66,
+        "triangles": 50344,
+        "width": 83,
+        "height": 180,
+        "articulated": true,
+        "weaponArt": "retro",
+        "adorned": 6,
+        "steppedParts": 96,
+        "id": "retro",
+        "active": "retro",
+        "state": "ready"
+      },
+      "plate": {
+        "image": "5be2d97cee7974c3bbe764c7e97d5d19f2c632402df81ac4b79448a881efeb4f",
+        "overflow": 0,
+        "swaps": [
+          {
+            "id": "ink",
+            "image": "c6a135d1102de1ee76d008984c2ce629d53e9693ff0711aafb9b8dfaf9456423"
+          },
+          {
+            "id": "retro",
+            "image": "5be2d97cee7974c3bbe764c7e97d5d19f2c632402df81ac4b79448a881efeb4f"
+          }
+        ]
+      },
+      "device": "touch",
+      "events": [
+        {
+          "key": "discover",
+          "subject": "bank",
+          "target": null,
+          "frame": 1
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 18
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 24
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 55
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 55
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 59
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 59
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 59
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 65
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 65
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 65
+        },
+        {
+          "key": "escape",
+          "subject": "bank",
+          "target": null,
+          "frame": 109
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 115
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 115
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 115
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 119
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 119
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 119
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 126
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 126
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 126
+        },
+        {
+          "key": "join",
+          "subject": "bank",
+          "target": null,
+          "frame": 131
+        },
+        {
+          "key": "wait",
+          "subject": "bank",
+          "target": null,
+          "frame": 142
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 149
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 153
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 155
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 160
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 166
+        },
+        {
+          "key": "recall",
+          "subject": "bank",
+          "target": null,
+          "frame": 183
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 1,
+          "fx": "glint",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 18,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 24,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 55,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "cross",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 3,
+          "frame": 55,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 7,
+          "frame": 59,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 59,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "cross",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 59,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 10,
+          "frame": 65,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 9,
+          "frame": 65,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "cross",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 65,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 11,
+          "frame": 109,
+          "fx": "scatter",
+          "subject": "bank",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 115,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "cross",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 13,
+          "frame": 115,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 12,
+          "frame": 115,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 17,
+          "frame": 119,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 16,
+          "frame": 119,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "cross",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 15,
+          "frame": 119,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 20,
+          "frame": 126,
+          "fx": "stars",
+          "subject": "bank",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 19,
+          "frame": 126,
+          "fx": "sparks",
+          "subject": "hero",
+          "motif": "cross",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 18,
+          "frame": 126,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 21,
+          "frame": 131,
+          "fx": "blossom",
+          "subject": "bank",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 22,
+          "frame": 142,
+          "fx": "anchor",
+          "subject": "bank",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 23,
+          "frame": 149,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 24,
+          "frame": 153,
+          "fx": "skid",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 25,
+          "frame": 155,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 26,
+          "frame": 160,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 27,
+          "frame": 166,
+          "fx": "dust",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 28,
+          "frame": 183,
+          "fx": "ripple",
+          "subject": "bank",
+          "motif": "cross",
+          "target": null,
+          "sound": false
+        }
+      ],
+      "reduced": true,
+      "instrument": "pulse",
+      "muted": true,
+      "observations": {
+        "point": [
+          195,
+          244.76
+        ],
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "menu": [
+          11.6875,
+          460.734375
+        ],
+        "left": [
+          -2.6010835822110834,
+          -2.8133702034693897e-8,
+          -5.274418133417015
+        ],
+        "stayed": [
+          -2.6010835822110834,
+          -2.8133702034693897e-8,
+          -5.274418133417015
+        ],
+        "apart": 6.5002474915035275,
+        "recalled": 1.099999969155575,
+        "gallery": {
+          "front": {
+            "count": 585,
+            "sum": 725823
+          },
+          "side": {
+            "count": 548,
+            "sum": 619430
+          },
+          "paid": 25,
+          "before": 1,
+          "after": 2
+        }
+      },
+      "next": "等候后离开，召回伙伴向玩家移动"
+    }
+  ],
+  "controls": {
+    "runtime": "5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10",
+    "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+    "runs": [
+      {
+        "id": "original",
+        "base": {
+          "pitch": 0.28,
+          "renderPitch": 0.28000000000000047,
+          "dist": 5.2,
+          "from": [
+            -13.292191553751184,
+            2.891891026663543,
+            -10.479089128837776
+          ],
+          "dir": [
+            0,
+            -0.2763556485641142,
+            0.9610554383107708
+          ],
+          "enemy": [
+            506.88288130043526,
+            255.07203144619635
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "tilt": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 5.2,
+          "from": [
+            -13.087757460528728,
+            4.00927432076329,
+            -10.363949630435572
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            514.6432808390904,
+            183.38093814351635
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "outward": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 5.862983628212754,
+          "from": [
+            -13.087757460528092,
+            4.00927432076675,
+            -10.363949630435116
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            514.6432808391105,
+            183.38093814364834
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "zoom": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 2.853820507688937,
+          "from": [
+            -13.690883467728433,
+            3.07498579575262,
+            -9.32143026717436
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            493.2782767473713,
+            160.01125597938162
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        }
+      },
+      {
+        "id": "pixel",
+        "base": {
+          "pitch": 0.28,
+          "renderPitch": 0.28000000000000047,
+          "dist": 5.2,
+          "from": [
+            -13.292191553753879,
+            2.891891026787036,
+            -10.47908912879058
+          ],
+          "dir": [
+            0,
+            -0.2763556485641142,
+            0.9610554383107708
+          ],
+          "enemy": [
+            506.8828813003585,
+            255.0720314511852
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "tilt": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 5.2,
+          "from": [
+            -13.087757460528728,
+            4.00927432076329,
+            -10.363949630435572
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            514.6432808390904,
+            183.38093814351635
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "outward": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 5.862983628212754,
+          "from": [
+            -13.087757460528092,
+            4.00927432076675,
+            -10.363949630435116
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            514.6432808391105,
+            183.38093814364834
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "zoom": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 2.853820507688937,
+          "from": [
+            -13.690883467728433,
+            3.07498579575262,
+            -9.32143026717436
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            493.2782767473713,
+            160.01125597938162
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "poses": [
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.285318206285325,
+              0.7527561090616728,
+              -7.123738430643562
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.360523119479376,
+              0.47520229874421666,
+              -6.119387113413727
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.732928961573156,
+              1.3741812921036238,
+              -6.818687798896029
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.750230815111703,
+              1.3594157214136195,
+              -6.86758533835735
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.82168458990772,
+              1.2844601244520195,
+              -6.933720747674547
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.803831434166973,
+              1.2728613824095572,
+              -6.924317827449765
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.625740461823163,
+              1.366429949711529,
+              -6.605622815882907
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.340922484196453,
+              0.439534651565482,
+              -5.903996738314923
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.304908344303511,
+              0.4417687440253625,
+              -5.609559477592322
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.385086995869994,
+              0.42622581981283847,
+              -4.8112431346451885
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.345267127883226,
+              0.7152609302704407,
+              -4.534883753393294
+            ]
+          }
+        ],
+        "arc": {
+          "seq": 1,
+          "frame": 67,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "gem",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        }
+      },
+      {
+        "id": "retro",
+        "base": {
+          "pitch": 0.28,
+          "renderPitch": 0.28000000000000047,
+          "dist": 5.2,
+          "from": [
+            -13.292191553753772,
+            2.891891026771926,
+            -10.479089128795813
+          ],
+          "dir": [
+            0,
+            -0.2763556485641142,
+            0.9610554383107708
+          ],
+          "enemy": [
+            506.88288130036057,
+            255.07203145057983
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "tilt": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 5.2,
+          "from": [
+            -13.087757460528447,
+            4.009274320764864,
+            -10.363949630435343
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            514.6432808390991,
+            183.38093814357674
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "outward": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 5.862983628212754,
+          "from": [
+            -13.087757460528096,
+            4.009274320766735,
+            -10.363949630435117
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            514.6432808391104,
+            183.38093814364782
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "zoom": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 2.853820507688937,
+          "from": [
+            -13.690883467728433,
+            3.07498579575262,
+            -9.32143026717436
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            493.2782767473713,
+            160.01125597938162
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "poses": [
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.291738652814642,
+              0.9207632961202349,
+              -7.1769038635059905
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.283286178363957,
+              0.7977147108527333,
+              -7.155238680521723
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.9746933674584,
+              0.7305227980731414,
+              -5.937576071944004
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.64968912903474,
+              1.0969003108322732,
+              -6.080763088456955
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.732928961573156,
+              1.3743920133356209,
+              -6.818687798896029
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.803831434166973,
+              1.2728613824095572,
+              -6.924317827449765
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.625740461823163,
+              1.366429949711529,
+              -6.605622815882907
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.34092248401503,
+              0.4394367458905618,
+              -6.017114725828468
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.304919002204624,
+              0.44026427550169805,
+              -5.70255773293457
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.385086995216875,
+              0.42576474205030357,
+              -4.884162484941449
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.37422272636716,
+              0.5149238149350731,
+              -4.8488558457398705
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.342649453661242,
+              0.7787560544060557,
+              -4.521414793945336
+            ]
+          }
+        ],
+        "arc": {
+          "seq": 1,
+          "frame": 68,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "cross",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        }
+      },
+      {
+        "id": "cel",
+        "base": {
+          "pitch": 0.28,
+          "renderPitch": 0.28000000000000047,
+          "dist": 5.2,
+          "from": [
+            -13.292191553753772,
+            2.891891026771926,
+            -10.479089128795813
+          ],
+          "dir": [
+            0,
+            -0.2763556485641142,
+            0.9610554383107708
+          ],
+          "enemy": [
+            506.88288130036057,
+            255.07203145057983
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "tilt": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 5.2,
+          "from": [
+            -13.087757460528447,
+            4.009274320764864,
+            -10.363949630435343
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            514.6432808390991,
+            183.38093814357674
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "outward": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 5.862983628212754,
+          "from": [
+            -13.087757460528083,
+            4.009274320766798,
+            -10.363949630435112
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            514.6432808391108,
+            183.38093814365016
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "zoom": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 2.853820507688937,
+          "from": [
+            -13.690883467728433,
+            3.07498579575262,
+            -9.32143026717436
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            493.2782767473713,
+            160.01125597938162
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "poses": [
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.285318206285325,
+              0.7527561090616728,
+              -7.123738430643562
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.360523119540856,
+              0.4751044521732098,
+              -6.16106077992818
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.732928961573156,
+              1.374392878720557,
+              -6.818687798896029
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.750230815111703,
+              1.3594157214136195,
+              -6.86758533835735
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.775070053385054,
+              1.3418152973248734,
+              -6.915728947194472
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.800304176775734,
+              1.3283129903863664,
+              -6.924647452164248
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.693996297714177,
+              1.3281679739884384,
+              -6.781104502307995
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.663278034662333,
+              1.344589959417517,
+              -6.721907347013693
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.340922484014657,
+              0.43943654485221495,
+              -6.017347000956818
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.304919024188475,
+              0.4401754331326181,
+              -5.702789242992276
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.319585378290494,
+              0.42764301875881655,
+              -5.507770976116453
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.381661529257554,
+              0.4625209678789628,
+              -4.891729090526743
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.374222726435995,
+              0.5149226362949403,
+              -4.848583006226062
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.342649453517263,
+              0.7787538100618715,
+              -4.52122458838569
+            ]
+          }
+        ],
+        "arc": {
+          "seq": 1,
+          "frame": 67,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "petal",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        }
+      },
+      {
+        "id": "ink",
+        "base": {
+          "pitch": 0.28,
+          "renderPitch": 0.28000000000000047,
+          "dist": 5.2,
+          "from": [
+            -13.29219155375377,
+            2.8918910267718303,
+            -10.479089128795849
+          ],
+          "dir": [
+            0,
+            -0.2763556485641142,
+            0.9610554383107708
+          ],
+          "enemy": [
+            506.8828813003607,
+            255.07203145057593
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "tilt": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 5.2,
+          "from": [
+            -13.087757460528447,
+            4.009274320764861,
+            -10.363949630435343
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            514.6432808390991,
+            183.38093814357657
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "outward": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 5.862983628212754,
+          "from": [
+            -13.087757460528083,
+            4.009274320766798,
+            -10.363949630435112
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            514.6432808391108,
+            183.38093814365016
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "zoom": {
+          "pitch": 0.5296,
+          "renderPitch": 0.5296000000000016,
+          "dist": 2.853820507688937,
+          "from": [
+            -13.690883467728433,
+            3.07498579575262,
+            -9.32143026717436
+          ],
+          "dir": [
+            0,
+            -0.5051881779431789,
+            0.863009214821285
+          ],
+          "enemy": [
+            493.2782767473713,
+            160.01125597938162
+          ],
+          "feet": [
+            -14,
+            2.0227162167429924e-9,
+            -6.99999999880791
+          ]
+        },
+        "poses": [
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "guard",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.26016768450234,
+              1.2046450513728217,
+              -6.509152855450966
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.285318206285325,
+              0.7527561090616728,
+              -7.123738430643562
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.36052311948013,
+              0.47520109817279327,
+              -6.11989844674519
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.732928961573156,
+              1.374183888258433,
+              -6.818687798896029
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.775070053385054,
+              1.3418152973248734,
+              -6.915728947194472
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.828535575543963,
+              1.311689912033939,
+              -6.9272607348182795
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.82168458990772,
+              1.2844601244520195,
+              -6.933720747674547
+            ]
+          },
+          {
+            "pose": "swing",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -13.640768403514546,
+              1.3576038300508269,
+              -6.66248756352926
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.340922484194962,
+              0.43953384741209456,
+              -5.904925838828365
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.338892000751859,
+              0.40102343150621267,
+              -5.887549761803797
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.319585378183103,
+              0.42617622801696514,
+              -5.418623308994937
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.33083743801889,
+              0.47238898174870814,
+              -5.181273414456707
+            ]
+          },
+          {
+            "pose": "roll",
+            "glove": true,
+            "sword": true,
+            "at": [
+              -14.374222726495596,
+              0.5150203665215702,
+              -4.782769743386901
+            ]
+          }
+        ],
+        "arc": {
+          "seq": 1,
+          "frame": 67,
+          "fx": "arc",
+          "subject": "hero",
+          "motif": "slash",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        }
+      }
+    ]
+  }
+}

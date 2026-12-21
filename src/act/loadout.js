@@ -10,10 +10,27 @@ const outlines = {
   relic: 'M16 3 30 16 16 29 2 16zm0 5 7 8-7 8-7-8z',
 };
 const tone = { weapon:'#ffc876',body:'#62dfc5',charm:'#ffcf70',consumable:'#ffa594',material:'#80d6ff',quest:'#ffe3a2',relic:'#deb3ff' };
+// Authored colour still comes from the item. A second silhouette lets an
+// open pack change weapons and insignia without replacing any focused control.
+const etched = {
+  blade: ['M3 25l3-3 4 4-3 3zM7 17l9 9-3 2-8-8z','M10 18L24 4l6-2-2 7-14 13z'],
+  cutlass: ['M4 24l4-4 4 4-5 5zM6 14Q1 30 18 26L6 14z','M9 16Q23 14 28 2Q30 17 15 22z'],
+  spear: ['M4 26L22 8l2 2L6 29zM13 14l4 3-7 3z','M16 10L30 2l-7 14-6-1z'],
+  pistol: ['M3 12l7-3 5 5-4 13-6-2 3-9z','M6 8h22v7H7zM21 5h4v3h-4z'],
+  charm: ['M3 3l13 10L29 3l-4 11-9 5-9-5z','M16 11l8 8-8 11-8-11z'],
+  body: ['M10 4L3 8v9l5 2v9h16v-9l5-2V8l-7-4-6 5z','M8 11l8 4 8-4v5l-8 5-8-5z'],
+  consumable: ['M10 3h12v5H10zM12 9h8v4l6 6v7l-4 3H10l-4-3v-7l6-6z','M10 20h12v5H10zM14 16h4v11h-4z'],
+  material: ['M4 19l4-10 9-5 9 4 3 12-10 9-9-2z','M8 10l9-6 6 4-9 7zM14 17l14-5-11 14z'],
+  quest: ['M3 6h26v21H3z','M3 7l13 10 13-10v5L16 22 3 12z'],
+  relic: ['M16 2L30 16 16 30 2 16z','M16 8l5 8-5 8-5-8z'],
+};
 export function itemIcon(item) {
   const kind = item?.slot || item?.kind;
   const color = /^#[0-9a-f]{6}$/i.test(item?.look?.color) ? item.look.color : tone[kind] || '#a6e7db';
-  return `<svg class="pack-icon" viewBox="0 0 32 32" stroke="${color}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" fill="${color}" fill-opacity=".27" aria-hidden="true"><path d="${outlines[kind] || outlines.material}"/></svg>`;
+  const model = typeof item?.look==='string'?item.look:item?.look?.base || item?.fight?.weapon;
+  const [frame,inlay]=kind==='weapon' ? (Object.hasOwn(etched,model)?etched[model]:etched.blade) :
+    Object.hasOwn(etched,kind)?etched[kind]:etched.material;
+  return `<svg class="pack-icon" viewBox="0 0 32 32" stroke="${color}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" fill="${color}" fill-opacity=".27" aria-hidden="true"><path d="${outlines[kind] || outlines.material}"/><g class="etch" display="none" stroke-width="1.3" fill-opacity="1"><path fill="var(--metal)" stroke="var(--etched-edge)" d="${frame}"/><path fill="${color}" stroke="var(--etched-edge)" d="${inlay}"/></g></svg>`;
 }
 export const reading = (now,max) => Math.max(0, Math.ceil(now)) + ' / ' + Math.ceil(max);
 export function personSheet(hero, worn, escape, portrait) {

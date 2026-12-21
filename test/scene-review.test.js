@@ -107,3 +107,13 @@ test('the original pixel demo cannot replace the separate per-style gameplay run
   Object.assign(row.factory,{proof,revision});
   assert.ok(qualification(p).blocked.has(row.id));
 });
+
+test('the four-drawing handoff requires instrument, actor and collection evidence',()=>{
+  const p=readPlan();
+  const row=p.items.find(it=>it.id===p.factory.suite);
+  assert.equal(row.id,'SU.47');
+  assert.ok(!qualification(p).blocked.has(row.id));
+  const {proof,revision}=p.items.find(it=>it.id===p.factory.pixels).factory;
+  Object.assign(row.factory,{proof,revision});
+  assert.ok(qualification(p).blocked.has(row.id));
+});

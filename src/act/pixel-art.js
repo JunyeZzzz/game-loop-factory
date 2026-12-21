@@ -40,7 +40,8 @@ export function pixelWeapon(rig) {
   return (part, weapon)=>{
     if(part===previous && last===rig.edge) return;
     previous=part;last=rig.edge;
-    const enabled=part&&weapon?.id==='blade'&&JSON.stringify(weapon.parts)===normal;
+    const enabled=part&&weapon?.id==='blade'&&weapon.socket===LOOKS.blade.socket&&weapon.sheath===LOOKS.blade.sheath&&
+      weapon.grip2===LOOKS.blade.grip2&&JSON.stringify(weapon.parts)===normal;
     for(const p of pairs){
       if (p.skin) p.skin.visible=false;
       for(const child of p.joint.children) if (child!==p.skin) child.visible=!enabled;

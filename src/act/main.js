@@ -477,7 +477,7 @@ const mapView = level.terrains?.length ? createMapView(level, { coarse: matchMed
 if (mapView) { hud.adopt('minimap', mapView.mini); hud.adoptTask(mapView.goal); }
 let nextAt = 0; let next = null;
 // music and sound (样板关 SP.14): made by the page; the browser lets it start only after a press; N mutes
-const audio = createAudio({ store: (() => { try { return localStorage; } catch { return null; } })() });
+const audio = createAudio({ drawing: () => view.drawing.active, store: (() => { try { return localStorage; } catch { return null; } })() });
 const art = artBar({ view, audio, legacy: params.get('compare') === 'legacy', pets: !!level.pets, notify: (s) => hud.notify(s) });
 const cues = params.get('cues') === 'on' || (!params.has('cues') && direction.cues);
 const performanceCues = cues ? createPerformance({ cb, ch, mods, level }, {
@@ -831,4 +831,4 @@ if (!staged && window.parent !== window) window.workshop = {
 };
 // for scripts (screenshots, checks): the live objects
 window.__act = { ready: true, staged, ch, cb, mx, mods, plays, world, panel, wheel, cam, phys, level, levelName, goTo, openLevel, feel, build, modes, topView, switchMode, view, get steps() { return steps; } };
-if (performanceCues?.trace) window.__act.cues = { ...performanceCues.trace, reduced, get muted() { return audio.muted; } };
+if (performanceCues?.trace) window.__act.cues = { ...performanceCues.trace, reduced, get instrument() { return audio.instrument; }, get muted() { return audio.muted; } };

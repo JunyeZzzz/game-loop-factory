@@ -75,9 +75,10 @@ export function moodOf({ phase = 'day', alarm = false, boss = false, storm = fal
 const freq = (m) => 440 * 2 ** ((m - 69) / 12);
 
 /** The player (a browser's): unlock() on the first press, setMood(name) each frame, sfx(name), toggleMute(). */
+import { artSet } from './art-set.js';
 import { published } from './release.js';
 
-export function createAudio({ store = null } = {}) {
+export function createAudio({ store = null, drawing = () => null } = {}) {
   let edition;
   const voices = new Map();
   function loadVoice() {
@@ -191,6 +192,36 @@ export function createAudio({ store = null } = {}) {
     const g = ctx.createGain(); g.gain.setValueAtTime(vel, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
     o.connect(g); g.connect(fx); o.start(t); o.stop(t + len + 0.02);
   }
+  // Timbres share the existing effects bus. The pitch sequence still identifies
+  // each action. Percussion and pitched cues are mutually exclusive with stock SFX.
+  const instruments={
+    glass:    ['sine', .44,.085, 2.01, .047],
+    reed:     ['sawtooth',.118,.054, .5, .06],
+    musicbox: ['triangle',.33,.089, 3, .082],
+    pulse:    ['square',.128,.054, 2, .05],
+  };
+  const color=()=>artSet(drawing())?.voice;
+  function melody(t,notes,voice,pitch=1) {
+    const [type,len,vel,partial,step]=instruments[voice];
+    notes.forEach((freq,i)=>{
+      const f=freq*pitch, start=t+step*i;
+      tone(start,{f,type,len,vel});
+      tone(start+(voice==='pulse'?.027:.004),{f:f*partial,len:len*.53,vel:vel*.55,
+        type:voice==='pulse'?'square':'sine'});
+    });
+  }
+  function flourish(voice,name,t,o) {
+    if(name==='companion'){melody(t,o.notes || [],voice,o.pitch);return true;}
+    if(name==='block'){melody(t,[1175,1760],voice);return true;}
+    if(!['hit','swing','shot'].includes(name))return false;
+    const hit=name!=='swing', harsh=voice==='reed', chip=voice==='pulse';
+    const len=chip?.087:harsh?.14:.198;
+    if(!chip || hit)burst(t,{len,f:hit?2100:harsh?1700:550,sweep:hit?230:3800,vel:hit?.46:.2,q:hit?1:2});
+    tone(t,{f:hit?(o.big?137:240):chip?960:380,f1:hit?48:chip?170:1150,
+      type:hit&&!chip?'triangle':instruments[voice][0],len,vel:hit?(chip?.15:.4):harsh?.035:.074});
+    if(!chip && !harsh && hit)melody(t+.021,[voice==='glass'?1568:1047],voice);
+    return true;
+  }
   const SFX = {
     companion: (t, { notes = [], pitch = 1 }) => notes.forEach((n, i) => {
       tone(t + i * 0.09, { f: n * pitch, len: 0.29, vel: 0.14 });
@@ -222,6 +253,7 @@ export function createAudio({ store = null } = {}) {
       edition = ['coast', 'lunar'].includes(id) ? id : null;
       loadVoice();
     },
+    get instrument() { return color() || 'original'; },
     get mood() { return mood; },
     get muted() { return muted; },
     // Short pitched gestures share the same effects bus and mute as existing sounds.
@@ -230,6 +262,8 @@ export function createAudio({ store = null } = {}) {
       const start = ctx.currentTime + 0.01;
       const chord = notes.length > 2;
       if (chord) chime(start, edition === 'lunar' ? .84 : 1.15);
+      const voice=color();
+      if (voice) { melody(start,notes,voice); return true; }
       notes.forEach((f, i) => {
         const t = start + i * (chord ? 0.092 : 0.038);
         tone(t, { f, f1: f * 0.985, len: chord ? 0.61 : 0.16, vel: chord ? 0.18 : 0.085, type: 'triangle' });
@@ -241,7 +275,8 @@ export function createAudio({ store = null } = {}) {
       if (!ctx || muted || !SFX[name]) return;
       const t = ctx.currentTime + .01;
       if (name === 'companion' || name === 'block' || name === 'coin') chime(t, o.pitch);
-      SFX[name](t, o);
+      const voice=color();
+      if (!voice || !flourish(voice,name,t,o)) SFX[name](t, o);
     },
     toggleMute() {
       muted = !muted; try { store?.setItem('glf-mute', muted ? '1' : '0'); } catch { /* */ }

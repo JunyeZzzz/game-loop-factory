@@ -2,6 +2,7 @@
 // dressFigure(rig) takes over what the rig held (rig.inHand, rig.onBack: figure.js shows one or the other as
 // the blade is drawn or sheathed) and puts there whatever is worn now; wear(worn) swaps what changed.
 import * as THREE from 'three';
+import { dressPart } from './finery.js';
 import { SOCKETS } from './looks.js';
 import { bladeEnds } from './blade-track.js';
 import { GRIP } from './rig.js';
@@ -37,7 +38,19 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
 
   const mats = new Map();
   const mat = (c) => { if (!mats.has(c)) { const m = new THREE.MeshLambertMaterial({ color: c }); mats.set(c, m); rig.mats.push(m); } return mats.get(c); };
-  const build = (L) => {
+  let enamel;
+  const build = (L, drawing) => {
+    const skin = drawing && dressPart(drawing, L);
+    if (skin) {
+      if (!enamel) {
+        enamel = new THREE.MeshLambertMaterial({vertexColors:true});
+        rig.mats.push(enamel);
+      }
+      const mesh = new THREE.Mesh(skin,enamel);
+      mesh.name=L.id;
+      mesh.userData.finish=drawing;
+      return mesh;
+    }
     const g = new THREE.Group(); g.name = L.id;
     for (const p of L.parts) { const m = new THREE.Mesh(new THREE.BoxGeometry(...p.size), mat(p.color)); m.position.fromArray(p.at); g.add(m); }
     return g;
@@ -50,20 +63,21 @@ export function dressFigure(rig, sockets = SOCKETS.biped) {
     /** What each slot shows now: { slot: look id } (for the tests and the page check). */
     shown: () => Object.fromEntries(Object.entries(on).map(([k, v]) => [k, v.show])),
     /** Puts on what is worn ({ weapon, body?, charm? }: looks from looks.js wornLooks); what did not change stays. */
-    wear(worn) {
+    wear(worn,drawing) {
       for (const slot of new Set([...Object.keys(on), ...Object.keys(worn)])) {
-        const L = worn[slot]; const key = L ? `${L.id}:${L.sheath || ''}:${L.socket}:${JSON.stringify(L.parts)}` : null;
+        const L = worn[slot]; const key = L ? `${drawing || ''}:${L.id}:${L.grip2 || 0}:${L.sheath || ''}:${L.socket}:${JSON.stringify(L.parts)}` : null;
         if (on[slot]?.key === key) continue;
+        const sameEdge = slot === 'weapon' && L && on[slot]?.parts===JSON.stringify(L.parts) ? rig.edge : null;
         clear(slot);
         if (slot === 'weapon') { rig.grip2 = 0; rig.edge = null; }
         if (!L) continue;
         if (slot === 'weapon') {
           // in the hand and, sheathed, on the back (or the hip): figure.js shows the one or the other
-          rig.edge = bladeEnds(L.parts);
-          const a = build(L); hand.add(a); const b = build(L); (L.sheath === 'hip' ? hip : back).add(b);
-          on[slot] = { key, show: `${L.id}:${L.parts[0].color}`, groups: [a, b] };
+          rig.edge = sameEdge || bladeEnds(L.parts);
+          const a = build(L,drawing); hand.add(a); const b = build(L,drawing); (L.sheath === 'hip' ? hip : back).add(b);
+          on[slot] = { key, show: `${L.id}:${L.parts[0].color}`, parts: JSON.stringify(L.parts), groups: [a, b] };
           rig.grip2 = L.grip2 || 0; // two hands on it: figure.js reaches the left hand there
-        } else { const g = build(L); at[L.socket].add(g); on[slot] = { key, show: `${L.id}:${L.parts[0].color}`, groups: [g] }; }
+        } else { const g = build(L,drawing); at[L.socket].add(g); on[slot] = { key, show: `${L.id}:${L.parts[0].color}`, groups: [g] }; }
       }
     },
   };

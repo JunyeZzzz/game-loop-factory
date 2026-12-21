@@ -181,7 +181,38 @@ async function check(scene, device) {
       assert.ok(trained.lv > stayed.lv && trained.hpMax > stayed.hpMax && trained.waiting);
       const paid = gold - await p.evaluate(() => __act.world.state.wallet.gold);
       assert.equal(paid, works[scene].pets.cost);
+      if (spec.drawing) {
+        const canvas = menu.locator('.landscape');
+        if (await canvas.count()) {
+          const image=await canvas.evaluate(c=>c.toDataURL());
+          const overflow=await menu.evaluate(el=>el.scrollWidth-el.clientWidth);
+          spec.plate={image:digest(image),overflow};
+          assert.ok(overflow<=1,'图鉴横向超出屏幕');
+        }
+      }
       await shot('trained');
+      if (spec.plate && start.searchParams.has('wardrobe')) {
+        const zoom=menu.locator('[data-zoom]');
+        await click(zoom);
+        assert.equal(await zoom.getAttribute('aria-pressed'),'true');
+        await click(zoom);
+        const other=spec.drawing.id==='ink'?'retro':'ink';
+        const swaps=[];
+        for (const id of [other,spec.drawing.id]){
+          await p.evaluate(id=>{
+            const control=document.querySelector('.artbar select');
+            control.value=id;control.dispatchEvent(new Event('change'));
+          },id);
+          await p.waitForFunction(id=>__act.view.drawing.active===id && document.body.dataset.drawn===id,id);
+          await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+          const nextPlate=digest(await menu.locator('.landscape').evaluate(c=>c.toDataURL()));
+          assert.equal(nextPlate===spec.plate.image,id===spec.drawing.id);
+          assert.deepEqual(await ally(),trained);
+          assert.equal(gold-paid,await p.evaluate(()=>__act.world.state.wallet.gold));
+          swaps.push({id,image:nextPlate});
+        }
+        spec.plate.swaps=swaps;
+      }
       const changes = [];
       if (['coast','lunar'].includes(spec.edition)) {
         const zoom = menu.locator('[data-zoom]');

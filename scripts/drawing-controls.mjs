@@ -68,7 +68,7 @@ async function check(id) {
         if(!hand)return;
         let glove=false, sword=false;
         hand.traverseVisible(m=>{
-          if (m.name==='pixelBlade') sword=true;
+          if (m.name==='pixelBlade'||(m.name==='blade'&&m.userData.finish)) sword=true;
           if (m.isMesh&&m.parent===hand&&m.geometry.attributes.color) glove=true;
         });
         poses.push({pose,glove,sword,at:hand.matrixWorld.elements.slice(12,15)});
@@ -93,5 +93,7 @@ async function check(id) {
   await fs.writeFile(path.join(out,'controls.json'),JSON.stringify(controls,null,2)+'\n');
 }
 try {
-  for(const id of reference?['original','pixel']:['original','pixel','retro'])await check(id);
+  const ids=reference?['original','pixel']:['original','pixel','retro'];
+  if(process.argv.includes('--suite'))ids.push('cel','ink');
+  for(const id of ids)await check(id);
 }finally{await browser.close();}

@@ -26,7 +26,7 @@ export const drawingOf = id => DRAWINGS.find(d => d.id === id) || DRAWINGS[0];
 export const DIRECTION = [
   choice('facing', '近战方向', 'fight', '第三人称每次出刀的方向，主动锁定优先', [
     ['camera', '跟随镜头中心'], ['movement', '跟随移动方向']]),
-  choice('artStyle', '画风', 'screen', '角色造型、材质光影、空间和界面。保留主题和玩法，白模暂不显示',
+  choice('artStyle', '画风', 'screen', '人物、装备、伙伴、光影、界面、打击效果与声音一起换。保留主题和玩法，白模暂不显示',
     DRAWINGS.map(d => [d.id, d.name])),
   choice('worldStyle', '场景主题', 'screen', '地点、装扮和音色。保留画风，不改变碰撞和关卡内容', [
     ['original', '沿用作品'], ['valley', '风铃山谷'], ['coast', '晴风海湾'], ['lunar', '月萤秘境'], ['plain', '白模']]),

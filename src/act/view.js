@@ -16,6 +16,7 @@ import { published } from './release.js';
 import { DEG } from './level.js';
 import { createFigure } from './figure.js';
 import { createHealthBar } from './healthbar.js';
+import { actorWardrobe } from './finery.js';
 import { dressFigure } from './gear.js';
 import { createQuad } from './quad.js';
 import { bodyOf, bodiesOf } from './bodies.js';
@@ -222,7 +223,7 @@ function makePortrait(renderer, lib, states) {
       camera.position.y = kit ? 1.725 : 1.65;
       camera.zoom = kit ? 0.91 : 1;
       camera.updateProjectionMatrix();
-      outfit.wear(looks);
+      outfit.wear(looks,kit?.drawing);
       blade(kit?.pixelBlade, looks.weapon);
       model.update({ pose: 'idle', t: 0, speed: 0, acc: 0, turn: 0, armed: false }, 0.1);
       const before = renderer.getRenderTarget(), alpha = renderer.getClearAlpha();
@@ -484,6 +485,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const fitGear = clearance(dress);
   const blade = dress && pixelWeapon(hero.rig);
   const actorArt = pixelActors(foes);
+  const wardrobe = actorWardrobe(foes);
   const packs = new Map();
   const seasons = new Map(), sketches = new Map();
   let technique = 'original', display, voice;
@@ -500,7 +502,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   return {
     camera, scene, labels, lines,
     get drawing() {
-      return { ...display?.sample, steppedParts: actorArt.count, id: technique, active: land?.kit?.drawing || 'original',
+      const finish=hero.rig.inHand?.children.find(c=>c.visible);
+      const skin=finish?.userData.finish || (finish?.name==='pixelBlade' ? land?.kit?.drawing : null);
+      return { ...display?.sample, weaponArt: skin, adorned: wardrobe.count, steppedParts: actorArt.count, id: technique, active: land?.kit?.drawing || 'original',
         state: !art.world ? 'off' : technique === 'original' || land?.kit?.drawing === technique ? 'ready' :
           sketches.get(technique)?.failed || packs.get(art.world)?.state === 'fallback' || !art.world.pack ? 'fallback' : 'loading' };
     },
@@ -616,6 +620,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       dressHero(equipped ? null : s);
       team ??= companions(foes, mods, worldText, labelSprite, play);
       actorArt.restore();
+      wardrobe.set(kit?.drawing, next.pin);
       team?.set(next.companion);
       if (kit?.drawing === 'retro') actorArt.apply();
       // A selection may have rendered while its models were still loading.
@@ -756,7 +761,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       const ground = phys ? (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, ch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : null;
       if (dress) {
         const looks = worn();
-        dress.wear(looks);
+        dress.wear(looks,land?.kit?.drawing);
         blade(land?.kit?.pixelBlade, looks.weapon);
       }
       hero.update(ch.anim, dt, { pos: feet, yaw: ch.yaw, ground });

@@ -1,5 +1,6 @@
 // A rehearsal is a trace of facts and rendered responses. It has no power to
 // approve a game or to change the user's selection of mechanics.
+import { ART_SETS } from '../src/act/art-set.js';
 import { SCENES, CUES } from '../src/act/cues.js';
 import { digest } from './review-receipt.mjs';
 import fs from 'node:fs';
@@ -121,10 +122,11 @@ export function craftGaps(record) {
   return gaps;
 }
 
-export function sceneReport(file, revision, { craft = false, drawings = false, pixels = false } = {}) {
+export function sceneReport(file, revision, { craft = false, drawings = false, pixels = false, suite = false } = {}) {
   let record;
   try { record = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return ['缺少连续操作记录']; }
   if (revision !== undefined && digest(record) !== revision) return ['记录与计划中的实测版本不符'];
+  if (suite) return suiteGaps(record);
   if (pixels) return pixelGaps(record);
   if (drawings) return drawingGaps(record);
   return craft ? craftGaps(record) : rehearsalGaps(record);
@@ -211,7 +213,7 @@ export function drawingGaps(record) {
 
 // SU.46 requires the same input to reach the rendered camera. The original
 // drawing study intentionally records a locked camera and cannot satisfy this.
-export function pixelGaps(record) {
+export function pixelGaps(record,styles=['pixel','retro']) {
   const {runtime,controls} = record || {};
   if (!sha(runtime) || record.theme!=='valley' || controls?.runtime!==runtime || !sha(controls.work))
     return ['缺像素版同输入与同版本对照'];
@@ -220,7 +222,7 @@ export function pixelGaps(record) {
   const close=(a,b,eps=.001)=>Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<eps;
   const same=(a,b,n)=>finite(a,n)&&finite(b,n)&&a.every((v,i)=>close(v,b[i],.03));
   const ref=runs.find(r=>r?.id==='original');
-  for (const id of ['original','pixel','retro']) {
+  for (const id of ['original',...styles]) {
     const run=runs.find(r=>r?.id===id);
     if (!run || !ref) {gaps.push(id+' 缺镜头实测');continue;}
     for (const key of ['base','tilt','outward','zoom']) {
@@ -244,7 +246,7 @@ export function pixelGaps(record) {
       gaps.push(id+' 缺实际剑刃运动');
   }
   for (const scene of ['motion','companion','defense']) {
-    for (const style of ['pixel','retro']) {
+    for (const style of styles) {
       const run=list(record.checks).find(s=>s?.scene===scene && s.drawing?.active===style);
       const touch=scene==='companion';
       if (!run||run.device!==(touch?'touch':'desktop')||run.edition!=='valley'||run.drawing.id!==style||
@@ -273,5 +275,41 @@ export function pixelGaps(record) {
       }
     }
   }
+  return gaps;
+}
+
+// Reuse the camera/hand and per-style operation checks. A loaded pack alone
+// cannot vouch for a raised weapon, real feedback, or a usable collection.
+export function suiteGaps(record) {
+  const styles=Object.keys(ART_SETS), gaps=pixelGaps(record,styles);
+  if(gaps.length)return gaps;
+  const plates=new Set();
+  for(const sample of record.samples){
+    if(sample.id==='original'){
+      if(sample.adorned||sample.weaponArt)gaps.push('原版仍留着画风部件');
+    } else if(sample.weaponArt!==sample.id||!(sample.adorned>0)){
+      gaps.push(sample.id+' 未按画质应用造型 '+sample.level);
+    }
+  }
+  for(const [drawing,kit] of Object.entries(ART_SETS)){
+    for(const [scene,fx] of [['motion','sparks'],['companion','blossom'],['defense','flare']]){
+      const run=record.checks.find(s=>s.scene===scene&&s.drawing.active===drawing);
+      const {adorned,weaponArt}=run.drawing;
+      if(!(adorned>0) || weaponArt!==drawing)gaps.push(drawing+' 缺角色或装备 '+scene);
+      if(!run.rendered.some(e=>e.fx===fx&&e.motif===kit.strike) ||
+        scene==='motion'&&!run.rendered.some(e=>e.fx==='arc'&&e.bladeSamples>=2&&e.motif===kit.strike))
+        gaps.push(drawing+' 缺实际绘制的效果 '+scene);
+      if(run.instrument!==kit.voice || (!run.muted && !run.rendered.some(e=>e.sound)))
+        gaps.push(drawing+' 缺配套声部 '+scene);
+      if(scene!=='companion')continue;
+      const plate=run.plate, [alternate,restore]=list(plate?.swaps);
+      const other=record.checks.find(x=>x.scene==='companion'&&x.drawing?.active===alternate?.id);
+      if(!sha(plate?.image)||plate.overflow<0||!(plate.overflow<=1)||!sha(alternate?.image)||
+        other?.plate?.image!==alternate.image||alternate.image===plate.image ||
+        alternate.id===drawing||restore?.id!==drawing||restore.image!==plate.image)gaps.push(drawing+' 缺图鉴切换对照');
+      plates.add(plate?.image);
+    }
+  }
+  if(plates.size!==styles.length)gaps.push('图鉴场景重复');
   return gaps;
 }
