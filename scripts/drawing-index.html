@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16282a">
+<link rel="icon" href="data:,">
+<title>同一座山谷 · 画风对照</title>
+<style>
+:root{color-scheme:dark;--base:#122b30;--paper:#f8f4de;--accent:#ffe09b;--hair:#ffffff30}
+*{box-sizing:border-box}
+body{height:100vh;height:100dvh;margin:0;background:var(--base);color:var(--paper);font:14px/1.5 system-ui,"PingFang SC",sans-serif;display:flex;flex-direction:column}
+body.ink{--base:#201926;--accent:#ffd247}
+body.pixel{--base:#1b2039;--accent:#ffc785}
+header,nav,.settings,footer,section,.intro{display:flex;align-items:center;gap:9px}
+header,footer,section{justify-content:space-between}
+header,footer{padding:12px max(16px,2vw);border-bottom:1px solid var(--hair)}
+h1,h2{margin:0;font:700 20px/1.15 serif;letter-spacing:.08em}
+h1{display:flex;white-space:nowrap;align-items:center;gap:9px}
+h1 svg{width:38px;stroke:var(--accent);fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7}
+h1 small{display:block;font:10px/1.6 system-ui;letter-spacing:.28em;color:var(--accent)}
+select,button{font:600 14px/1.4 system-ui;cursor:pointer;border:1px solid var(--hair);padding:9px 13px;color:inherit;border-radius:9px;background:var(--base);white-space:nowrap}
+nav{padding:3px;gap:3px;background:#070f1880;border:1px solid var(--hair);border-radius:13px}
+nav button{display:flex;align-items:center;justify-content:center;gap:6px;background:transparent;border-color:transparent}
+nav button[aria-pressed=true],#compare{background:var(--accent);color:#202337}
+button:hover,select:hover{border-color:var(--accent)}
+main{position:relative;flex:1;min-height:0}
+iframe{border:0;display:block;width:100%;height:100%}
+#status{position:absolute;top:16%;left:50%;transform:translateX(-50%);background:#0b122adc;padding:9px 17px;border-radius:12px;pointer-events:none}
+#status:empty{display:none}
+footer{color:#c9dadd;font-size:13px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+output{color:var(--accent);font-variant-numeric:tabular-nums}
+dialog{color:var(--paper);background:var(--base);width:min(97vw,1480px);max-height:95dvh;border:1px solid var(--hair);border-radius:18px;padding:18px}
+dialog::backdrop{background:#030912d8}
+section{background:var(--base);position:sticky;top:-18px;padding:10px 0;z-index:1}
+.intro{flex-wrap:wrap;justify-content:space-between;color:#d0ddde}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:13px 0}
+#cards button{text-align:left;padding:0 0 11px;overflow:hidden;white-space:normal}
+img{display:block;width:100%;aspect-ratio:16/9;margin-bottom:12px}
+#cards b,#cards span{display:block;padding:3px 12px}
+#cards b{color:var(--accent);font-size:16px}
+#cards span{font-size:13px;font-weight:400;color:#cddce1}
+.blind img{filter:grayscale(1)}
+.blind #cards span{display:none}
+label{cursor:pointer}
+input{accent-color:var(--accent)}
+#close{line-height:1;font-size:20px}
+@media(max-width:1090px){h1 svg{display:none}h1,h2{font-size:17px}select,button{font-size:13px;padding:8px}header,footer{padding:8px 12px}}
+@media(max-width:930px){h1,.explain{display:none}#cards{grid-template-columns:1fr}#cards img{max-height:57vh;object-fit:contain}section,.settings,nav{gap:4px}section{flex-wrap:wrap}}
+@media(max-width:770px){header{flex-direction:column;padding:6px;gap:5px}nav,.settings{width:100%;justify-content:center}nav button,.settings > *{font-size:12px;padding:6px 3px;flex:1}footer{font-size:11px;flex-wrap:wrap;justify-content:center;gap:3px}#status{font-size:12px}dialog{padding:11px}section{top:-11px}}
+@media(max-height:470px){header{flex-direction:row}footer,h1,nav button:first-child{display:none}header select,header button{font-size:11px;padding:5px 3px}nav{width:42%}.settings{width:58%}}
+</style>
+<header>
+<h1><svg viewBox="0 0 38 38" aria-hidden="true"><path d="m4 29 7-17 6 10 8-15 10 22zM7 33h25M19 18l6 4 4-5"/><circle cx="15" cy="7" r="3"/></svg><span><small>玩法工坊</small>画风对照</span></h1>
+<nav aria-label="画风"></nav>
+<div class="settings">
+<select id="scene" aria-label="场景"><option value="motion">林间试刀</option><option value="companion">湖畔捉宠</option><option value="defense">雪夜守炉</option></select>
+<select id="theme" aria-label="主题"></select>
+<select id="quality" aria-label="画质"><option value="normal">标准档</option><option value="low">省电档</option></select>
+<button id="compare">并排看</button></div></header>
+<main><iframe title="画风实玩" allow="fullscreen; gamepad"></iframe><div id="status" role="status"></div></main>
+<footer><span><b id="tip"></b><span class="explain">　·　Esc 松开鼠标，同关换画风保留进度，切关和画质会重载</span></span><output></output></footer>
+<dialog>
+<section><h2>同一座山谷</h2>
+<div class="settings"><select id="subject" aria-label="对照场景"></select><button id="close" aria-label="关闭">×</button></div></section>
+<div class="intro"><span id="cameraHint"></span><label><input type="checkbox" id="blind">隐藏名称，去掉颜色</label></div>
+<div id="cards"></div>
+<div class="intro">点图回到对应画法的风铃山谷。对照图为标准档实玩截图，游戏仍会继续。</div>
+</dialog>
+<script type="module">
+import { DRAWINGS, drawingOf } from './play/direction.js';
+import { STYLES } from './play/presentation.js';
+const $=s=>document.querySelector(s);
+const frame=$('iframe'),level=$('#scene'),theme=$('#theme'),quality=$('#quality'),state=$('#status');
+const compare=$('dialog'),subject=$('#subject'),blind=$('#blind');
+const params=new URLSearchParams(location.search);
+const themes=['valley','coast','lunar'];
+for(const id of themes) theme.add(new Option(STYLES[id].name,id));
+for(const [input,key] of [[level,'level'],[theme,'art'],[quality,'detail']]){
+  if([...input.options].some(o=>o.value===params.get(key)))input.value=params.get(key);
+}
+subject.innerHTML=level.innerHTML;
+let id=drawingOf(params.get('drawing')||'cel').id, current, pending, times=[];
+const tips={motion:'横移时朝镜头出刀，靠近后再砍一次',companion:'先击晕再捉，试试留守和培养',defense:'点金圈建塔，开战后看弹道与炉火'};
+const copy={cel:'束发与双片披风，分层明暗和亮边',ink:'宽肩和铆钉背具，墨线、排线和网点',pixel:'逐帧像素人物，立体地形与分层景深'};
+function show(){
+  document.body.className=id;
+  for(const b of $('nav').children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
+  $('#tip').textContent=tips[level.value];
+  const q=new URLSearchParams({level:level.value,drawing:id,art:theme.value,detail:quality.value});
+  history.replaceState(null,'','?'+q);return q;
+}
+function enter(){
+  const q=show();q.set('trial','1');q.set('session','drawing-'+level.value);
+  current=null;pending=true;times=[];$('output').textContent='';
+  state.textContent='正在进入山谷…';frame.src='play/?'+q;
+}
+function change(){
+  show();times=[];
+  if(!current)return;
+  const d=frame.contentDocument;
+  if(current.view.presentation.id!==theme.value)d.querySelector('[data-look="'+theme.value+'"]').click();
+  const picker=d.querySelector('.artbar select');
+  picker.value=id;picker.dispatchEvent(new Event('change'));
+  frame.contentWindow.focus();
+}
+for(const drawing of DRAWINGS){
+  const b=document.createElement('button');b.textContent=drawing.id==='original'?'原版':drawing.name;
+  b.dataset.id=drawing.id;b.onclick=()=>{id=drawing.id;change()};$('nav').append(b);
+}
+theme.onchange=change;quality.onchange=level.onchange=enter;
+frame.onload=()=>{pending=false};
+enter();
+setInterval(()=>{
+  if(pending)return;
+  const a=frame.contentWindow.__act;
+  if(!a?.ready||!frame.contentDocument.querySelector('.artbar select'))return;
+  if(current!==a){
+    current=a;const scene=a.view.scene, prev=scene.onAfterRender;
+    scene.onAfterRender=function(...args){
+      prev.apply(this,args);
+      if(document.hidden||a!==current)return;
+      const now=performance.now();
+      times.push(now);while(times[0]<now-3000)times.shift();
+    };
+    if(a.view.drawing.id!==id||a.view.presentation.id!==theme.value)change();
+  }
+  const drawing=a.view.drawing, art=a.view.presentation;
+  if(id!==drawing.id||themes.includes(art.id)&&theme.value!==art.id) {
+    id=drawing.id;if(themes.includes(art.id))theme.value=art.id;show();
+  }
+  state.textContent=art.id==='plain'?'白模调试，点上方画风恢复':drawing.state==='loading'||art.pack==='loading'?'正在加载，仍可移动':
+    drawing.state==='fallback'||art.pack==='fallback'?'未载入完整画风，暂用基础造型':'';
+  const span=times.at(-1)-times[0];
+  $('output').textContent=span>700&&performance.now()-times.at(-1)<1200?'本机 '+Math.round((times.length-1)*1000/span)+' 帧/秒':'';
+},240);
+function grid(){
+  $('#cameraHint').textContent=subject.value==='defense'?
+    '相同的布防视角和位置。观察树冠、轮廓、明暗和操作区。':
+    '同一出生点和任务。像素版拉高镜头，另两版沿用肩后视角。';
+  const cards=$('#cards');cards.replaceChildren();compare.classList.toggle('blind',blind.checked);
+  for(const [i,drawing] of DRAWINGS.slice(1).entries()){
+    const b=document.createElement('button'),img=document.createElement('img'),title=document.createElement('b'),description=document.createElement('span');
+    img.src='shots/'+subject.value+'-'+drawing.id+'.jpg';
+    img.alt=title.textContent=blind.checked?'画面 '+(i+1):drawing.name;
+    description.textContent=copy[drawing.id];b.append(img,title,description);
+    b.onclick=()=>{compare.close();theme.value='valley';id=drawing.id;
+      if(level.value===subject.value)change();else{level.value=subject.value;enter()}};
+    cards.append(b);
+  }
+}
+$('#compare').onclick=()=>{subject.value=level.value;grid();compare.showModal()};
+subject.onchange=blind.onchange=grid;
+$('#close').onclick=()=>compare.close();
+if(params.get('compare')==='1')$('#compare').click();
+</script>
+</html>

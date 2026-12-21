@@ -1,0 +1,2719 @@
+{
+  "runtime": "cc58eeda6e64b83b3c5c5de32573c3840881b6c78bfd1b75a5ae7b28eac02f9c",
+  "browser": "156.0.8078.79",
+  "renderer": "SwiftShader",
+  "viewport": {
+    "width": 960,
+    "height": 540
+  },
+  "theme": "valley",
+  "samples": [
+    {
+      "id": "original",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 0,
+      "frames": [
+        [
+          270.3,
+          91,
+          139844
+        ],
+        [
+          302.8,
+          91,
+          139844
+        ],
+        [
+          249.1,
+          91,
+          139844
+        ],
+        [
+          475.2,
+          91,
+          139844
+        ],
+        [
+          53.2,
+          91,
+          139844
+        ],
+        [
+          388,
+          91,
+          139844
+        ],
+        [
+          223.9,
+          91,
+          139844
+        ],
+        [
+          260.8,
+          91,
+          139844
+        ]
+      ],
+      "ms": 260.8,
+      "calls": 91,
+      "triangles": 139844
+    },
+    {
+      "id": "cel",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 247560,
+      "frames": [
+        [
+          256.3,
+          92,
+          185654
+        ],
+        [
+          232,
+          92,
+          185654
+        ],
+        [
+          282.8,
+          92,
+          185654
+        ],
+        [
+          222.5,
+          92,
+          185654
+        ],
+        [
+          250.2,
+          92,
+          185654
+        ],
+        [
+          217.2,
+          92,
+          185654
+        ],
+        [
+          198.3,
+          92,
+          185654
+        ],
+        [
+          220.2,
+          92,
+          185654
+        ]
+      ],
+      "ms": 222.5,
+      "calls": 92,
+      "triangles": 185654
+    },
+    {
+      "id": "ink",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 201076,
+      "frames": [
+        [
+          578.9,
+          92,
+          132190
+        ],
+        [
+          200.5,
+          92,
+          132190
+        ],
+        [
+          203,
+          92,
+          132190
+        ],
+        [
+          229.8,
+          92,
+          132190
+        ],
+        [
+          210,
+          92,
+          132190
+        ],
+        [
+          208,
+          92,
+          132190
+        ],
+        [
+          198.5,
+          92,
+          132190
+        ],
+        [
+          289.8,
+          92,
+          132190
+        ]
+      ],
+      "ms": 208,
+      "calls": 92,
+      "triangles": 132190
+    },
+    {
+      "id": "pixel",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 42.932972286244315,
+      "sprite": true,
+      "width": 533,
+      "height": 300,
+      "bytes": 43004,
+      "frames": [
+        [
+          170.5,
+          46,
+          93598
+        ],
+        [
+          181.1,
+          46,
+          93598
+        ],
+        [
+          159.8,
+          46,
+          93598
+        ],
+        [
+          199.3,
+          46,
+          93598
+        ],
+        [
+          141.5,
+          46,
+          93598
+        ],
+        [
+          205.1,
+          46,
+          93598
+        ],
+        [
+          147.9,
+          46,
+          93598
+        ],
+        [
+          164.4,
+          46,
+          93598
+        ]
+      ],
+      "ms": 164.4,
+      "calls": 46,
+      "triangles": 93598
+    },
+    {
+      "id": "original",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 0,
+      "frames": [
+        [
+          289.4,
+          137,
+          146418
+        ],
+        [
+          309.1,
+          137,
+          146418
+        ],
+        [
+          262.4,
+          137,
+          146418
+        ],
+        [
+          272.5,
+          137,
+          146418
+        ],
+        [
+          256.9,
+          137,
+          146418
+        ],
+        [
+          232.8,
+          137,
+          146418
+        ],
+        [
+          233.7,
+          137,
+          146418
+        ],
+        [
+          271.4,
+          137,
+          146418
+        ]
+      ],
+      "ms": 262.4,
+      "calls": 137,
+      "triangles": 146418
+    },
+    {
+      "id": "cel",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 247560,
+      "frames": [
+        [
+          283.3,
+          138,
+          192228
+        ],
+        [
+          249.6,
+          138,
+          192228
+        ],
+        [
+          284.6,
+          138,
+          192228
+        ],
+        [
+          300.4,
+          138,
+          192228
+        ],
+        [
+          205.7,
+          138,
+          192228
+        ],
+        [
+          267.5,
+          138,
+          192228
+        ],
+        [
+          232.2,
+          138,
+          192228
+        ],
+        [
+          465,
+          138,
+          192228
+        ]
+      ],
+      "ms": 267.5,
+      "calls": 138,
+      "triangles": 192228
+    },
+    {
+      "id": "ink",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 201076,
+      "frames": [
+        [
+          359.5,
+          138,
+          138764
+        ],
+        [
+          220.7,
+          138,
+          138764
+        ],
+        [
+          225.5,
+          138,
+          138764
+        ],
+        [
+          203.4,
+          138,
+          138764
+        ],
+        [
+          249.9,
+          138,
+          138764
+        ],
+        [
+          408.3,
+          138,
+          138764
+        ],
+        [
+          10,
+          138,
+          138764
+        ],
+        [
+          236.3,
+          138,
+          138764
+        ]
+      ],
+      "ms": 225.5,
+      "calls": 138,
+      "triangles": 138764
+    },
+    {
+      "id": "pixel",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 42.932972286244315,
+      "sprite": true,
+      "width": 533,
+      "height": 300,
+      "bytes": 43004,
+      "frames": [
+        [
+          297.5,
+          82,
+          100362
+        ],
+        [
+          178.4,
+          82,
+          100362
+        ],
+        [
+          340.4,
+          82,
+          100362
+        ],
+        [
+          7.1,
+          82,
+          100362
+        ],
+        [
+          181.4,
+          82,
+          100362
+        ],
+        [
+          156.7,
+          82,
+          100362
+        ],
+        [
+          186.7,
+          82,
+          100362
+        ],
+        [
+          188.2,
+          82,
+          100362
+        ]
+      ],
+      "ms": 181.4,
+      "calls": 82,
+      "triangles": 100362
+    },
+    {
+      "id": "original",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 0,
+      "frames": [
+        [
+          91.6,
+          78,
+          134592
+        ],
+        [
+          109.9,
+          78,
+          134592
+        ],
+        [
+          112.3,
+          78,
+          134592
+        ],
+        [
+          152.1,
+          78,
+          134592
+        ],
+        [
+          170.3,
+          78,
+          134592
+        ],
+        [
+          112.5,
+          78,
+          134592
+        ],
+        [
+          210.3,
+          78,
+          134592
+        ],
+        [
+          12.2,
+          78,
+          134592
+        ]
+      ],
+      "ms": 112.3,
+      "calls": 78,
+      "triangles": 134592
+    },
+    {
+      "id": "cel",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 247560,
+      "frames": [
+        [
+          137.3,
+          79,
+          192094
+        ],
+        [
+          124.4,
+          79,
+          192094
+        ],
+        [
+          194.6,
+          79,
+          192094
+        ],
+        [
+          106.6,
+          79,
+          192094
+        ],
+        [
+          129.7,
+          79,
+          192094
+        ],
+        [
+          149.7,
+          79,
+          192094
+        ],
+        [
+          130.8,
+          79,
+          192094
+        ],
+        [
+          127.3,
+          79,
+          192094
+        ]
+      ],
+      "ms": 129.7,
+      "calls": 79,
+      "triangles": 192094
+    },
+    {
+      "id": "ink",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 201076,
+      "frames": [
+        [
+          257,
+          79,
+          126734
+        ],
+        [
+          115.2,
+          79,
+          126734
+        ],
+        [
+          145.3,
+          79,
+          126734
+        ],
+        [
+          120.9,
+          79,
+          126734
+        ],
+        [
+          114,
+          79,
+          126734
+        ],
+        [
+          120.5,
+          79,
+          126734
+        ],
+        [
+          136.7,
+          79,
+          126734
+        ],
+        [
+          115.1,
+          79,
+          126734
+        ]
+      ],
+      "ms": 120.5,
+      "calls": 79,
+      "triangles": 126734
+    },
+    {
+      "id": "pixel",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": false,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 533,
+      "height": 300,
+      "bytes": 43004,
+      "frames": [
+        [
+          91.7,
+          79,
+          94554
+        ],
+        [
+          82.8,
+          79,
+          94554
+        ],
+        [
+          103.2,
+          79,
+          94554
+        ],
+        [
+          83.6,
+          79,
+          94554
+        ],
+        [
+          89.2,
+          79,
+          94554
+        ],
+        [
+          90.7,
+          79,
+          94554
+        ],
+        [
+          103.5,
+          79,
+          94554
+        ],
+        [
+          77.1,
+          79,
+          94554
+        ]
+      ],
+      "ms": 89.2,
+      "calls": 79,
+      "triangles": 94554
+    },
+    {
+      "id": "original",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 0,
+      "frames": [
+        [
+          194.4,
+          64,
+          74560
+        ],
+        [
+          342.3,
+          64,
+          74560
+        ],
+        [
+          182.6,
+          64,
+          74560
+        ],
+        [
+          172.3,
+          64,
+          74560
+        ],
+        [
+          188.1,
+          64,
+          74560
+        ],
+        [
+          164.6,
+          64,
+          74560
+        ],
+        [
+          339,
+          64,
+          74560
+        ],
+        [
+          9,
+          64,
+          74560
+        ]
+      ],
+      "ms": 182.6,
+      "calls": 64,
+      "triangles": 74560
+    },
+    {
+      "id": "cel",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 247560,
+      "frames": [
+        [
+          138.5,
+          65,
+          97466
+        ],
+        [
+          161.7,
+          65,
+          97466
+        ],
+        [
+          193.7,
+          65,
+          97466
+        ],
+        [
+          205.8,
+          65,
+          97466
+        ],
+        [
+          138.6,
+          65,
+          97466
+        ],
+        [
+          173.7,
+          65,
+          97466
+        ],
+        [
+          148.9,
+          65,
+          97466
+        ],
+        [
+          269.8,
+          65,
+          97466
+        ]
+      ],
+      "ms": 161.7,
+      "calls": 65,
+      "triangles": 97466
+    },
+    {
+      "id": "ink",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 201076,
+      "frames": [
+        [
+          134.9,
+          65,
+          70734
+        ],
+        [
+          159.6,
+          65,
+          70734
+        ],
+        [
+          128.2,
+          65,
+          70734
+        ],
+        [
+          134.8,
+          65,
+          70734
+        ],
+        [
+          169.2,
+          65,
+          70734
+        ],
+        [
+          134.3,
+          65,
+          70734
+        ],
+        [
+          154.1,
+          65,
+          70734
+        ],
+        [
+          139.1,
+          65,
+          70734
+        ]
+      ],
+      "ms": 134.9,
+      "calls": 65,
+      "triangles": 70734
+    },
+    {
+      "id": "pixel",
+      "level": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ],
+      "fov": 42.932972286244315,
+      "sprite": true,
+      "width": 416,
+      "height": 234,
+      "bytes": 43004,
+      "frames": [
+        [
+          97.3,
+          38,
+          49130
+        ],
+        [
+          160.2,
+          38,
+          49130
+        ],
+        [
+          117.1,
+          38,
+          49130
+        ],
+        [
+          145.6,
+          38,
+          49130
+        ],
+        [
+          98,
+          38,
+          49130
+        ],
+        [
+          123.9,
+          38,
+          49130
+        ],
+        [
+          80.9,
+          38,
+          49130
+        ],
+        [
+          135.3,
+          38,
+          49130
+        ]
+      ],
+      "ms": 117.1,
+      "calls": 38,
+      "triangles": 49130
+    },
+    {
+      "id": "original",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 0,
+      "frames": [
+        [
+          148.9,
+          111,
+          81174
+        ],
+        [
+          186.3,
+          110,
+          81134
+        ],
+        [
+          196.4,
+          110,
+          81134
+        ],
+        [
+          199.6,
+          110,
+          81134
+        ],
+        [
+          170.6,
+          110,
+          81134
+        ],
+        [
+          139.9,
+          110,
+          81134
+        ],
+        [
+          166.1,
+          110,
+          81134
+        ],
+        [
+          150.4,
+          110,
+          81134
+        ]
+      ],
+      "ms": 166.1,
+      "calls": 110,
+      "triangles": 81134
+    },
+    {
+      "id": "cel",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 247560,
+      "frames": [
+        [
+          112.5,
+          111,
+          104040
+        ],
+        [
+          147.2,
+          111,
+          104040
+        ],
+        [
+          231.7,
+          111,
+          104040
+        ],
+        [
+          9.2,
+          111,
+          104040
+        ],
+        [
+          124,
+          111,
+          104040
+        ],
+        [
+          154.9,
+          111,
+          104040
+        ],
+        [
+          125.9,
+          111,
+          104040
+        ],
+        [
+          150.3,
+          111,
+          104040
+        ]
+      ],
+      "ms": 125.9,
+      "calls": 111,
+      "triangles": 104040
+    },
+    {
+      "id": "ink",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 201076,
+      "frames": [
+        [
+          233.2,
+          111,
+          77308
+        ],
+        [
+          135.6,
+          111,
+          77308
+        ],
+        [
+          143.4,
+          111,
+          77308
+        ],
+        [
+          194.1,
+          111,
+          77308
+        ],
+        [
+          262.4,
+          111,
+          77308
+        ],
+        [
+          134.3,
+          111,
+          77308
+        ],
+        [
+          9.6,
+          111,
+          77308
+        ],
+        [
+          122.7,
+          111,
+          77308
+        ]
+      ],
+      "ms": 135.6,
+      "calls": 111,
+      "triangles": 77308
+    },
+    {
+      "id": "pixel",
+      "level": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        2.0227162167429924e-9,
+        -9.350000000298023
+      ],
+      "fov": 42.932972286244315,
+      "sprite": true,
+      "width": 416,
+      "height": 234,
+      "bytes": 43004,
+      "frames": [
+        [
+          223.9,
+          74,
+          55894
+        ],
+        [
+          86.7,
+          74,
+          55894
+        ],
+        [
+          131.7,
+          74,
+          55894
+        ],
+        [
+          112.5,
+          74,
+          55894
+        ],
+        [
+          109.9,
+          74,
+          55894
+        ],
+        [
+          92.1,
+          74,
+          55894
+        ],
+        [
+          107.4,
+          74,
+          55894
+        ],
+        [
+          109.3,
+          74,
+          55894
+        ]
+      ],
+      "ms": 109.3,
+      "calls": 74,
+      "triangles": 55894
+    },
+    {
+      "id": "original",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 0,
+      "frames": [
+        [
+          63.3,
+          52,
+          75254
+        ],
+        [
+          185,
+          52,
+          75254
+        ],
+        [
+          108.2,
+          52,
+          75254
+        ],
+        [
+          93.8,
+          52,
+          75254
+        ],
+        [
+          140.8,
+          52,
+          75254
+        ],
+        [
+          107.5,
+          52,
+          75254
+        ],
+        [
+          112.9,
+          52,
+          75254
+        ],
+        [
+          84.7,
+          52,
+          75254
+        ]
+      ],
+      "ms": 107.5,
+      "calls": 52,
+      "triangles": 75254
+    },
+    {
+      "id": "cel",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 247560,
+      "frames": [
+        [
+          91.8,
+          53,
+          104006
+        ],
+        [
+          99.2,
+          53,
+          104006
+        ],
+        [
+          109.2,
+          53,
+          104006
+        ],
+        [
+          81.1,
+          53,
+          104006
+        ],
+        [
+          70.5,
+          53,
+          104006
+        ],
+        [
+          85.2,
+          53,
+          104006
+        ],
+        [
+          120,
+          53,
+          104006
+        ],
+        [
+          73.4,
+          53,
+          104006
+        ]
+      ],
+      "ms": 85.2,
+      "calls": 53,
+      "triangles": 104006
+    },
+    {
+      "id": "ink",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 960,
+      "height": 540,
+      "bytes": 201076,
+      "frames": [
+        [
+          196.5,
+          53,
+          71326
+        ],
+        [
+          75.5,
+          53,
+          71326
+        ],
+        [
+          78.8,
+          53,
+          71326
+        ],
+        [
+          100.5,
+          53,
+          71326
+        ],
+        [
+          82.6,
+          53,
+          71326
+        ],
+        [
+          67.1,
+          53,
+          71326
+        ],
+        [
+          95.1,
+          53,
+          71326
+        ],
+        [
+          91,
+          53,
+          71326
+        ]
+      ],
+      "ms": 82.6,
+      "calls": 53,
+      "triangles": 71326
+    },
+    {
+      "id": "pixel",
+      "level": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "low": true,
+      "theme": "valley",
+      "at": [
+        0,
+        0.9999999834035407,
+        -22
+      ],
+      "fov": 62,
+      "sprite": false,
+      "width": 416,
+      "height": 234,
+      "bytes": 43004,
+      "frames": [
+        [
+          61.8,
+          53,
+          55236
+        ],
+        [
+          107.9,
+          53,
+          55236
+        ],
+        [
+          63.2,
+          53,
+          55236
+        ],
+        [
+          18.9,
+          53,
+          55236
+        ],
+        [
+          69,
+          53,
+          55236
+        ],
+        [
+          59.3,
+          53,
+          55236
+        ],
+        [
+          77.1,
+          53,
+          55236
+        ],
+        [
+          74.9,
+          53,
+          55236
+        ]
+      ],
+      "ms": 63.2,
+      "calls": 53,
+      "triangles": 55236
+    }
+  ],
+  "switches": [
+    {
+      "theme": "coast",
+      "low": false,
+      "id": "pixel",
+      "active": "pixel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "plain",
+      "low": false,
+      "id": "pixel",
+      "active": "original",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "lunar",
+      "low": false,
+      "id": "pixel",
+      "active": "pixel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "valley",
+      "low": false,
+      "id": "pixel",
+      "active": "pixel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "coast",
+      "low": true,
+      "id": "pixel",
+      "active": "pixel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "plain",
+      "low": true,
+      "id": "pixel",
+      "active": "original",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "lunar",
+      "low": true,
+      "id": "pixel",
+      "active": "pixel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    },
+    {
+      "theme": "valley",
+      "low": true,
+      "id": "pixel",
+      "active": "pixel",
+      "feet": [
+        -14,
+        2.0227162167429924e-9,
+        -6.99999999880791
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "scene": "defense",
+      "work": "b3bfeb19d9ceeefe0c5c15157fe9f09dcfbccfaca0cc024f2a37ebaf622ef0d6",
+      "runtime": "cc58eeda6e64b83b3c5c5de32573c3840881b6c78bfd1b75a5ae7b28eac02f9c",
+      "edition": "valley",
+      "drawing": {
+        "calls": 79,
+        "triangles": 192094,
+        "width": 1120,
+        "height": 720,
+        "sprite": false,
+        "id": "cel",
+        "active": "cel",
+        "state": "ready"
+      },
+      "device": "desktop",
+      "events": [
+        {
+          "key": "build",
+          "subject": "yard-ne-crossbow",
+          "target": null,
+          "frame": 17
+        },
+        {
+          "key": "build",
+          "subject": "yard-nw-crossbow",
+          "target": null,
+          "frame": 24
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 40
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 40
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 51
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 51
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 51
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "frame": 51
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 62
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "frame": 62
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 101
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 101
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 114
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 114
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 123
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 123
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 126
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 126
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 135
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 135
+        },
+        {
+          "key": "fire",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 137
+        },
+        {
+          "key": "strike",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "frame": 137
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 146
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 146
+        },
+        {
+          "key": "fire",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 157
+        },
+        {
+          "key": "strike",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "frame": 157
+        },
+        {
+          "key": "hold",
+          "subject": "guard",
+          "target": null,
+          "frame": 157
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 17,
+          "fx": "raise",
+          "subject": "yard-ne-crossbow",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 1,
+          "frame": 24,
+          "fx": "raise",
+          "subject": "yard-nw-crossbow",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 3,
+          "frame": 40,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 40,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 7,
+          "frame": 51,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 51,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 51,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 51,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 9,
+          "frame": 62,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 62,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-0",
+          "sound": true
+        },
+        {
+          "seq": 11,
+          "frame": 101,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 101,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 13,
+          "frame": 114,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 114,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 15,
+          "frame": 123,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 123,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 17,
+          "frame": 126,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 16,
+          "frame": 126,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 19,
+          "frame": 135,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 18,
+          "frame": 135,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 21,
+          "frame": 137,
+          "fx": "flare",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": false
+        },
+        {
+          "seq": 20,
+          "frame": 137,
+          "fx": "tracer",
+          "subject": "yard-nw-crossbow",
+          "target": "rush-1",
+          "sound": true
+        },
+        {
+          "seq": 23,
+          "frame": 146,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 22,
+          "frame": 146,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": true
+        },
+        {
+          "seq": 26,
+          "frame": 157,
+          "fx": "sunrise",
+          "subject": "guard",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 25,
+          "frame": 157,
+          "fx": "flare",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": false
+        },
+        {
+          "seq": 24,
+          "frame": 157,
+          "fx": "tracer",
+          "subject": "yard-ne-crossbow",
+          "target": "rush-2",
+          "sound": true
+        }
+      ],
+      "reduced": false,
+      "muted": false,
+      "observations": {
+        "wave": 2,
+        "of": 2,
+        "held": true,
+        "lost": false,
+        "hp": 40
+      },
+      "outcome": "held",
+      "next": "显示结算和接着打"
+    },
+    {
+      "scene": "motion",
+      "work": "43a007ab15d07154e00ef7b25d374d67fe4efdd6ed7dd95fcaf6fb404a647ddf",
+      "runtime": "cc58eeda6e64b83b3c5c5de32573c3840881b6c78bfd1b75a5ae7b28eac02f9c",
+      "edition": "valley",
+      "drawing": {
+        "calls": 88,
+        "triangles": 129732,
+        "width": 1120,
+        "height": 720,
+        "sprite": false,
+        "id": "ink",
+        "active": "ink",
+        "state": "ready"
+      },
+      "device": "desktop",
+      "events": [
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 11
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 14
+        },
+        {
+          "key": "jump",
+          "subject": "hero",
+          "target": null,
+          "frame": 15
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 23
+        },
+        {
+          "key": "land",
+          "subject": "hero",
+          "target": null,
+          "frame": 23
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 24
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 26
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 34
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 38
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 41
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 42
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 42
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 46
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "spar",
+          "frame": 46
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 54
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 59
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 11,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 14,
+          "fx": "skid",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 15,
+          "fx": "lift",
+          "subject": "hero",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 4,
+          "frame": 23,
+          "fx": "pulse",
+          "subject": "hero",
+          "target": null,
+          "sound": true
+        },
+        {
+          "seq": 3,
+          "frame": 23,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 24,
+          "fx": "skid",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 26,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 7,
+          "frame": 34,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 38,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 9,
+          "frame": 41,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 11,
+          "frame": 42,
+          "fx": "skid",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 10,
+          "frame": 42,
+          "fx": "skid",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 13,
+          "frame": 46,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "spar",
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 46,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 14,
+          "frame": 54,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 15,
+          "frame": 59,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        }
+      ],
+      "reduced": false,
+      "muted": false,
+      "observations": {
+        "before": 9,
+        "after": 7,
+        "moved": 2.8715823399252303,
+        "missed": true
+      },
+      "next": "收招后走开"
+    },
+    {
+      "scene": "companion",
+      "work": "9ba829ad8a0185f19e9bac9274221a8eabffcc6be000fe6381543babc89ed6d3",
+      "runtime": "cc58eeda6e64b83b3c5c5de32573c3840881b6c78bfd1b75a5ae7b28eac02f9c",
+      "edition": "valley",
+      "drawing": {
+        "calls": 43,
+        "triangles": 51238,
+        "width": 108,
+        "height": 234,
+        "sprite": true,
+        "id": "pixel",
+        "active": "pixel",
+        "state": "ready"
+      },
+      "device": "touch",
+      "events": [
+        {
+          "key": "discover",
+          "subject": "bank",
+          "target": null,
+          "frame": 1
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 15
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 21
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 52
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 52
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 55
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 55
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 55
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 62
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 62
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 62
+        },
+        {
+          "key": "escape",
+          "subject": "bank",
+          "target": null,
+          "frame": 106
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 117
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 117
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 122
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 122
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 122
+        },
+        {
+          "key": "swing",
+          "subject": "hero",
+          "target": null,
+          "frame": 129
+        },
+        {
+          "key": "impact",
+          "subject": "hero",
+          "target": "bank",
+          "frame": 129
+        },
+        {
+          "key": "daze",
+          "subject": "bank",
+          "target": null,
+          "frame": 129
+        },
+        {
+          "key": "join",
+          "subject": "bank",
+          "target": null,
+          "frame": 130
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 130
+        },
+        {
+          "key": "wait",
+          "subject": "bank",
+          "target": null,
+          "frame": 141
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 148
+        },
+        {
+          "key": "turn",
+          "subject": "hero",
+          "target": null,
+          "frame": 148
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 153
+        },
+        {
+          "key": "run",
+          "subject": "hero",
+          "target": null,
+          "frame": 158
+        },
+        {
+          "key": "recall",
+          "subject": "bank",
+          "target": null,
+          "frame": 180
+        }
+      ],
+      "rendered": [
+        {
+          "seq": 0,
+          "frame": 1,
+          "fx": "glint",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 1,
+          "frame": 15,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 2,
+          "frame": 21,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 4,
+          "frame": 52,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 3,
+          "frame": 52,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 7,
+          "frame": 55,
+          "fx": "stars",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 6,
+          "frame": 55,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 5,
+          "frame": 55,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 10,
+          "frame": 62,
+          "fx": "stars",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 9,
+          "frame": 62,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 8,
+          "frame": 62,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 11,
+          "frame": 106,
+          "fx": "scatter",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 13,
+          "frame": 117,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 12,
+          "frame": 117,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 16,
+          "frame": 122,
+          "fx": "stars",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 15,
+          "frame": 122,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 14,
+          "frame": 122,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 19,
+          "frame": 129,
+          "fx": "stars",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 18,
+          "frame": 129,
+          "fx": "sparks",
+          "subject": "hero",
+          "target": "bank",
+          "sound": false
+        },
+        {
+          "seq": 17,
+          "frame": 129,
+          "fx": "arc",
+          "subject": "hero",
+          "target": null,
+          "sound": false,
+          "bladeSamples": 2
+        },
+        {
+          "seq": 21,
+          "frame": 130,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 20,
+          "frame": 130,
+          "fx": "blossom",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 22,
+          "frame": 141,
+          "fx": "anchor",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 24,
+          "frame": 148,
+          "fx": "skid",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 23,
+          "frame": 148,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 25,
+          "frame": 153,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 26,
+          "frame": 158,
+          "fx": "dust",
+          "subject": "hero",
+          "target": null,
+          "sound": false
+        },
+        {
+          "seq": 27,
+          "frame": 180,
+          "fx": "ripple",
+          "subject": "bank",
+          "target": null,
+          "sound": false
+        }
+      ],
+      "reduced": true,
+      "muted": true,
+      "observations": {
+        "point": [
+          195,
+          244.76
+        ],
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "menu": [
+          11.6875,
+          460.734375
+        ],
+        "left": [
+          -1.431883446064896,
+          -0.0009873803505797696,
+          -4.582770650567454
+        ],
+        "stayed": [
+          -1.431883446064896,
+          -0.0009873803505797696,
+          -4.582770650567454
+        ],
+        "apart": 6.935736454447258,
+        "recalled": 1.1000000746549017,
+        "gallery": {
+          "front": {
+            "count": 503,
+            "sum": 609043
+          },
+          "side": {
+            "count": 453,
+            "sum": 523481
+          },
+          "paid": 25,
+          "before": 1,
+          "after": 2
+        }
+      },
+      "next": "等候后离开，召回伙伴向玩家移动"
+    }
+  ]
+}

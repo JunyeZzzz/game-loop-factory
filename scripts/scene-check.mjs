@@ -63,6 +63,12 @@ async function check(scene, device) {
       spec.edition = await p.evaluate(() => __act.view.presentation.id);
       assert.equal(spec.edition, start.searchParams.get('art'));
     }
+    if (start.searchParams.has('drawing')) {
+      const drawing = start.searchParams.get('drawing');
+      await p.waitForFunction(id => __act.view.drawing.active === id && __act.view.drawing.calls > 0, drawing);
+      spec.drawing = await p.evaluate(() => __act.view.drawing);
+      assert.equal(spec.drawing.state, 'ready');
+    }
     await shot('start');
     if (scene === 'motion') {
       // A continuous change of heading. Two separate taps can walk and stop twice.

@@ -41,6 +41,30 @@ export async function replaceSlot(entry, slot, load) {
 }
 
 // A narrow, honey-coloured highlight on sunward contours. Keep Three's fog, shadows and hit tint.
+// Sample lighting on the actual normals, before fog and the display pass.
+const ramps = new Map();
+function toon(id) {
+  if (!ramps.has(id)) {
+    const levels = id === 'ink' ? [0, 0, 0, 202, 202, 255] : [18, 18, 31, 192, 192, 255];
+    const gradient = new T.DataTexture(Uint8Array.from(levels), levels.length, 1, T.RedFormat);
+    gradient.magFilter = gradient.minFilter = T.NearestFilter;
+    gradient.needsUpdate = true;
+    ramps.set(id, gradient);
+  }
+  const mat = new T.MeshToonMaterial({ vertexColors: true, gradientMap: ramps.get(id) });
+  mat.onBeforeCompile = shader => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+      float facing = max(0.,dot(normalize(vViewPosition),normal));
+      float light = dot(normal,normalize(mat3(viewMatrix)*vec3(.64,.83,.44)));
+      ${id === 'ink' ? 'outgoingLight *= mix(vec3(.71,.73,.84),vec3(1.18),step(.08,light));' :
+        'outgoingLight *= mix(vec3(.77,.8,1.),vec3(1.18,1.13,1.07),step(.02,light)); outgoingLight += vec3(.63,.45,.21)*step(facing,.28)*step(.08,light);'}
+      #include <opaque_fragment>
+    `);
+  };
+  mat.customProgramCacheKey = () => 'drawing-' + id;
+  return mat;
+}
+
 function enamel() {
   const mat = new T.MeshLambertMaterial({ vertexColors: true });
   mat.onBeforeCompile = shader => {
@@ -96,7 +120,7 @@ export function costume(rig, resident = false) {
     rig.bodyMeshes.forEach(m => { m.visible = !ready; });
     if (!ready) return false;
     if (!layers.has(kit)) {
-      const mat = enamel();
+      const mat = kit.drawing ? toon(kit.drawing) : enamel();
       mat.emissive.copy(rig.mats[0].emissive); rig.mats.push(mat);
       layers.set(kit, transforms.map(([b, local]) => {
         const part = (resident && kit['resident_' + b.name]) || kit[b.name];
@@ -115,7 +139,7 @@ export function costume(rig, resident = false) {
 
 export function furnish(entry, kit, level, pieces) {
   const batches = new Map(), roofs = new Map(), xf = new T.Object3D();
-  const mat = new T.MeshLambertMaterial({ vertexColors: true });
+  const mat = kit.drawing ? toon(kit.drawing) : new T.MeshLambertMaterial({ vertexColors: true });
   function place(part, [x, y, z], sx, sy, sz, yaw = 0) {
     if (!part) return;
     xf.position.set(x, y, z); xf.rotation.y = yaw; xf.scale.set(sx, sy, sz);

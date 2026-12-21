@@ -1,3 +1,4 @@
+import { DRAWINGS } from './direction.js';
 import { looks } from './presentation.js';
 
 const marks = {
@@ -34,10 +35,19 @@ export function artBar({ view, audio, pets, notify, legacy = false }) {
   const options = looks.filter(x => legacy || ['plain', 'valley', 'coast', 'lunar'].includes(x.id)).map(({ id, name }) => button(id, name, () => {
     show(id, view.presentation.pin); expand(false);
   }));
+  const picker = document.createElement('select');
+  picker.setAttribute('aria-label', '画风');
+  for (const { id, name } of DRAWINGS) picker.add(new Option(name, id));
+  function draw(id) {
+    picker.value = view.setDrawing(id);
+    document.body.dataset.drawing = picker.value;
+  }
+  picker.onchange = () => { draw(picker.value); picker.blur(); expand(false); };
+  wrap.append(picker);
   const lock = pets ? button('pin', '锁定伙伴', () => {
     const { id, pin } = view.presentation;
     show(id, pin ? null : id);
-    notify(pin ? '伙伴外观随画风变化' : '已保留当前伙伴外观');
+    notify(pin ? '伙伴装扮随主题变化' : '已保留当前伙伴外观');
   }) : null;
   button('close', '收起画风对照', () => { wrap.hidden = true; expand(false); });
   document.addEventListener('pointerdown', (e) => {
@@ -70,7 +80,7 @@ export function artBar({ view, audio, pets, notify, legacy = false }) {
       lock.title = active.pin ? '解除伙伴外观锁定' : '保留这套伙伴外观';
     }
   }
-  return { show, toggle() {
+  return { show, draw, toggle() {
     if (!wrap.hidden) wrap.hidden = true;
     else { show(view.presentation.id, view.presentation.pin); expand(true); }
   } };

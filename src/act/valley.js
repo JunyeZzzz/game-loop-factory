@@ -118,6 +118,9 @@ const ground = common + `
   #endif
   void main(){
     vec2 x=p.xz;
+    #ifdef PIXEL_FIELD
+      x=floor(x*10.)*.1;
+    #endif
     float dist=distance(cameraPosition,p);
     float broad=noise2(x*.28);
     float dab=noise2(x*.86)*.5+noise2(x*2.7)*.32+noise2(x*7.)*.18;
@@ -148,6 +151,22 @@ const ground = common + `
         sand=mix(vec3(.25,.18,.42),vec3(.93,.59,.57),dab*.86);
       #endif
     #endif
+    #if !defined(SNOW) && !defined(LUNAR)
+      #ifdef CEL_FIELD
+        float paintBand=smoothstep(.464,.534,.41*broad+.46*dab+.13*flakes);
+        vec3 wash=mix(vec3(.115,.575,.469),vec3(.60,.835,.337),paintBand);
+        grass=mix(grass,wash,.64)+step(.78,flakes)*vec3(.13,.088,.039);
+        sand=mix(vec3(.927,.69,.457),vec3(.968,.824,.615),smoothstep(.42,.54,dab));
+      #elif defined(INK_FIELD)
+        grass=mix(vec3(.235,.548,.548),vec3(.741,.806,.425),smoothstep(.31,.77,broad*.58+dab*.42));
+        sand=vec3(.945,.673,.413)+vec3(.09,.11,.12)*step(.5,dab);
+      #elif defined(PIXEL_FIELD)
+        float fleck=hash(floor(x*10.));
+        grass=mix(vec3(.044,.324,.39),vec3(.67,.85,.353),floor((.5*broad+.55*dab+.1*fleck)*7.)/6.);
+        grass+=step(.95,fleck)*.085;
+        sand*=.96+.092*step(.64,fleck);
+      #endif
+    #endif
     float trail=smoothstep(.33,.68,paint.x+(dab-.5)*.96);
     vec3 c=mix(grass,sand+step(.8,flakes)*.07,trail);
     float steep=smoothstep(.19,.66,1.-normalize(norm).y);
@@ -165,6 +184,9 @@ const ground = common + `
     shadow=max(shadow,(1.-smoothstep(.58,1.,body))*.78*(1.-smoothstep(.11,.52,abs(p.y-feet.y))));
     #endif
     c*=mix(vec3(.8,.90,1.),vec3(1.09,1.04,1.),smoothstep(.22,.9,sun));
+    #ifdef CEL_FIELD
+      shadow=mix(shadow,smoothstep(.4,.52,shadow),.74);
+    #endif
     c*=mix(vec3(1.),vec3(.39,.56,.84),shadow);
     float pool=texture2D(stamps,(x-area.xy)*area.zw).a;
     #if defined(COAST) || defined(LUNAR)
@@ -191,6 +213,9 @@ const water = common + `
   void main(){
     vec3 eye=normalize(cameraPosition-p);
     vec2 uv=p.xz*vec2(.68,2.9);
+    #ifdef PIXEL_FIELD
+      uv=floor(uv*8.)*.125;
+    #endif
     float wave=noise2(uv+vec2(time*.37,-time*.42));
     float small=noise2(uv*vec2(4.3,1.8)+vec2(-time*.46,time*.51));
     float depth=stamp(p.xz).g;
@@ -274,12 +299,18 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
   entry.kit = kit;
   entry.edition = edition;
   const style = edition === 'lunar' ? { LUNAR: 1 } : edition === 'coast' ? { COAST: 1 } : {};
+  if (kit.drawing) style[kit.drawing.toUpperCase() + '_FIELD'] = 1;
   furnish(entry, kit, level, pieces);
   if (!entry.sky.visible) return;
   const snow = level.theme?.weather === 'snow';
   const feet = { value: new T.Vector3(0, -1e4, 0) };
   const uniforms = { time: entry.time, feet };
-  const shader = (fragmentShader, extra = {}) => new T.ShaderMaterial({ vertexShader: vertex, fragmentShader, uniforms, ...extra });
+  // The authored ramp is already in display space. The drawing target expects linear inputs.
+  const shader = (source, extra = {}) => {
+    const fragmentShader = kit.drawing ? source.replace('void main()', 'void fieldColor()') + `
+      void main(){fieldColor();gl_FragColor=sRGBTransferEOTF(gl_FragColor);}` : source;
+    return new T.ShaderMaterial({ vertexShader: vertex, fragmentShader, uniforms, ...extra });
+  };
   entry.sky.material = shader(sky, { side: T.BackSide, depthWrite: false, defines: snow ? { ...style, SNOW: 1 } : style });
   entry.grounds = grounds.map(({ s, geo }) => {
     const t = s.terrain;

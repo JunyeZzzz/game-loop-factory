@@ -1,0 +1,234 @@
+// Rest-space art for a shared traveller and its environment. Original geometry.
+// A style changes the cut of the silhouette. Themes continue to supply the buildings,
+// equipment sockets, weather, companion accessories and level data.
+import * as T from 'three';
+import fs from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { compact } from './art-pack.mjs';
+
+const gold = '#ffbc43', pearl = '#fff0c1', night = '#1d2341', red = '#eb2721', shade = '#961932';
+const teal = '#008b89', deep = '#084356', leather = '#542939', honey = '#ffa51d';
+const sides = [-1,1], tau = Math.PI * 2;
+
+export function figureArt(style) {
+  const hard = style === 'ink', pixel = style === 'pixel';
+  const scene = new T.Scene();
+  const material = new T.MeshStandardMaterial({ vertexColors: true });
+  const parts = [];
+  function paint(shape, color, x, y, z, rx = 0, ry = 0, rz = 0) {
+    const g = shape.index ? shape.toNonIndexed() : shape;
+    g.deleteAttribute('uv');
+    const c = new T.Color(color), a = new T.Float32BufferAttribute(g.attributes.position.count * 3, 3);
+    for (let i = 0; i < a.count; i++) a.setXYZ(i, c.r, c.g, c.b);
+    g.setAttribute('color', a);
+    g.rotateX(rx).rotateZ(rz).rotateY(ry).translate(x,y,z);
+    if (hard || !g.attributes.normal) g.computeVertexNormals();
+    parts.push(g);
+  }
+  const block = (c,x,y,z,w,h,d,...r) => paint(new T.BoxGeometry(w,h,d),c,x,y,z,...r);
+  const egg = (c,x,y,z,w,h,d,...r) => paint(new T.SphereGeometry(1,hard?7:12,hard?5:8).scale(w,h,d),c,x,y,z,...r);
+  const band = (c,x,y,z,a,b,h,d=1,...r) => paint(new T.CylinderGeometry(a,b,h,hard?7:14).scale(1,1,d),c,x,y,z,...r);
+  function finish(name) {
+    const node = new T.Mesh(mergeVertices(mergeGeometries(parts.splice(0)), .00001),material);
+    node.name = name;
+    scene.add(node);
+  }
+  // Curved, tapered locks and cloth panels. Parallel rings also give the back a silhouette in motion.
+  function sweep(c, path, width, thick) {
+    const v = [], faces = [], n = hard ? 4 : 8;
+    path.forEach(([x,y,z,r],k) => {
+      for (let i = 0; i < n; i++) {
+        const a = tau*i/n;
+        v.push(x + width*r*Math.cos(a),y,z + thick*r*Math.sin(a));
+        if (k) {
+          const p = (k-1)*n+i, q = (k-1)*n+(i+1)%n;
+          faces.push(p,q,p+n,q,q+n,p+n);
+        }
+      }
+    });
+    const shape = new T.BufferGeometry();
+    shape.setAttribute('position',new T.Float32BufferAttribute(v,3));
+    shape.setIndex(faces);
+    shape.computeVertexNormals();
+    paint(shape,c,0,0,0);
+  }
+  if (!pixel) {
+    const hair = hard ? '#2a2133' : '#462339', copper = hard ? '#e7501b' : '#793038';
+    const scale = hard ? .147 : .186;
+    egg('#ffbd89',0,.096,.033,scale,.183,scale*.91);
+    egg(hair,0,.164,-.035,scale*1.13,.195,scale*1.16);
+    for (const s of sides) {
+      egg(night,s*.071,.118,scale*.953,.022,.044,.02);
+      egg('#1a867c',s*.071,.11,scale*.964,.017,.03,.02);
+      egg('#fff',s*.066,.13,scale*.991,.009,.012,.02);
+      egg(hair,s*.066,.164,scale*.951,.05,.01,.016,0,0,s*.15);
+      egg('#e77562',s*.112,.07,scale*.845,.03,.009,.009,0,s*.6);
+      sweep(copper,[[s*.09,.31,.054,.35],[s*.148,.204,.1,.94],[s*.165,.05,.10,.65],[s*.205,-.079,.1,.025]],.062,.038);
+    }
+    if (hard) {
+      // Squared respirator, serrated crest, exposed brass and leather.
+      block(deep,0,.02,.144,.205,.107,.098);
+      for (const s of sides) {
+        band(honey,s*.114,.015,.145,.049,.06,.072,1,Math.PI/2);
+        block('#c44f20',s*.164,.103,.018,.042,.147,.128);
+        block(night,s*.181,.099,.021,.026,.089,.093);
+      }
+      for (let i=0;i<7;i++) {
+        const z=.14-.046*i, h=.16+.115*Math.sin(i*.54);
+        band(i%2?honey:copper,0,.3+h*.3,z,.008,.078,h,.72,-.29-i*.102,0,i%2?.13:-.14);
+      }
+      band(honey,0,.159,0,.19,.184,.043);
+      for(const s of sides) egg('#1d5b6c',s*.072,.155,.162,.067,.04,.025);
+    } else {
+      for (let i=-4;i<=4;i++) {
+        const x=i*.045;
+        sweep(i%2?hair:copper,[[x*.4,.316,-.052,.46],[x,.17,-.157,.88],
+          [x*1.02,.041,-.172,.78],[x*1.35+.025,-.06+.023*(i%2),-.21,.025]],.072,.07);
+      }
+      for (let i=-2;i<=2;i++) {
+        const x=i*.065;
+        sweep(copper,[[x*.59,.326,.026,.45],[x,.245,.138,.92],[x-.062,.156+Math.abs(i)*.014,.216,.012]],.068,.038);
+      }
+      // High ponytail, forked bow, swept bangs and a long gold-edged ribbon.
+      egg(hair,-.029,.292,-.172,.107,.097,.111);
+      for (let i=-2;i<=2;i++) {
+        const x=i*.031;
+        sweep(i%2?copper:'#592335',[[-.03,.337,-.185,.43],[x-.105,.308,-.28,.87],
+          [x-.146,.156,-.382,.86],[x*1.4-.172,-.075,-.402,.77],
+          [x*1.6-.243,-.234,-.44,.63],[x*2-.347,-.32+.045*i,-.462,.02]],.074,.071);
+      }
+      for (const s of sides) {
+        egg(teal,s*.091-.026,.351,-.226,.106,.04,.049,0,.08,s*.48);
+        egg(pearl,s*.113-.025,.394,-.242,.082,.013,.02,0,.08,s*.47);
+      }
+      egg(gold,-.023,.352,-.25,.043,.04,.046);
+      sweep(teal,[[.044,.338,-.256,.84],[.151,.198,-.265,.86],[.225,.073,-.299,.66],[.32,.01,-.30,.026]],.049,.021);
+    }
+    finish('Head');
+    band(shade,0,-.038,-.01,.192,.23,.128,.87);
+    egg(red,0,-.025,-.04,.254,.082,.224,-.095,0,.17);
+    egg(hard?gold:pearl,.119,.008,-.224,.055,.042,.04);
+    for (const i of [0,1]) {
+      sweep(i?shade:red,[[.125,.004,-.192,.49],[.192,-.117,-.253,.82],[.312,-.258,-.33,.84],
+        [.43+i*.087,-.341-i*.16,-.4,.66],[.518+i*.117,-.393-i*.197,-.481,.034]],.095,.024);
+    }
+    finish('neck_01');
+    band(hard?leather:pearl,0,-.015,0,hard?.285:.201,.167,.367,.79);
+    if (hard) {
+      // Riveted leather harness and an angular plated pack with an enamel insignia.
+      block(night,0,-.021,-.169,.449,.44,.159);
+      block('#9d4025',0,-.024,-.251,.391,.381,.065);
+      block(honey,0,-.037,-.302,.296,.278,.056);
+      for (const s of sides) {
+        block(deep,s*.196,-.002,-.256,.054,.346,.108);
+        for (let i=0;i<3;i++) block(pearl,s*.187,.142-i*.146,-.318,.024,.023,.01);
+        band(s<0?teal:'#71708a',s*.242,-.105,-.186,.064,.059,.33);
+        band(night,s*.242,-.14,-.186,.071,.074,.05);
+        block(night,.05*s,-.046,-.344,.042,.175,.014,0,0,s*.53);
+      }
+      block(pearl,0,.052,-.338,.119,.032,.011);
+      for(let i=0;i<4;i++)block(night,.074+i*.025,.027-i*.013,-.333,.008,.057,.014,0,0,.68);
+    } else {
+      // Split cape and central brocade. Leave the actual weapon arm and blade socket free.
+      for(const s of sides) {
+        const edge = [[.043*s,.126,-.134,.69],[.131*s,-.036,-.182,1],
+          [.151*s,-.315,-.218,.99],[.198*s,-.59,-.292,.9],[.267*s,-.768,-.35,.035]];
+        sweep(s>0?teal:deep,edge,.154,.073);
+        sweep(gold,edge.map(([x,y,z,r])=>[x+s*.101*r,y,z-.051,r]),.014,.012);
+        sweep(pearl,edge.map(([x,y,z,r])=>[x+s*.071*r,y,z-.065,r]),.009,.008);
+        egg(gold,s*.129,-.238,-.299,.017,.065,.009,0,0,.44*s);
+      }
+      block(gold,0,-.101,-.278,.128,.128,.017,0,0,.785);
+      block(deep,0,-.101,-.289,.096,.096,.014,0,0,.785);
+      block(pearl,0,-.101,-.301,.049,.049,.008,0,0,.785);
+    }
+    finish('spine_03');
+    band(hard?night:teal,0,-.062,.013,.168,hard?.214:.275,.382,.81);
+    for (const [y,r,c,w] of [[.012,.19,leather,.088],[-.019,.199,gold,.021],[-.235,hard?.222:.28,gold,.025]])
+      band(c,0,y,.014,r,r,w,.81);
+    block(leather,-.191,-.042,0,.104,.114,.153);
+    finish('spine_01');
+    egg(night,0,0,.042,.2,.129,.139);finish('pelvis');
+    for(const s of sides) {
+      const side=s>0?'l':'r';
+      egg(hard?night:pearl,s*.137,0,0,.207,hard?.132:.084,hard?.133:.089);
+      if(hard) {
+        egg(s>0?honey:teal,s*.05,.045,0,.17,.148,.176);
+        for(let i=-1;i<=1;i++)band(pearl,s*.046,.179,i*.086,.001,.044,.109,1,i*.47,0,-s*.32);
+      } else {
+        band(teal,s*.153,0,0,.092,.092,.051,1,0,0,1.57);
+        band(gold,s*.18,0,0,.093,.093,.013,1,0,0,1.57);
+      }
+      finish('upperarm_'+side);
+      for (const [p,r,w,c] of [[.08,.071,.226,hard?leather:pearl],[.17,.089,.127,deep],[.221,.091,.028,gold],[.265,.065,.08,leather]])
+        band(c,p*s,0,0,r,r,w,1,0,0,1.57);
+      finish('lowerarm_'+side);
+      egg(leather,s*.068,0,0,.103,.061,.072);finish('hand_'+side);
+      band(hard?'#515471':night,0,-.183,0,.093,.073,.442);finish('thigh_'+side);
+      band(deep,0,-.216,0,.093,.069,.405);
+      for(const [y,r,h,c] of [[-.116,.107,.069,hard?honey:pearl],[-.156,.105,.014,gold],[-.34,.087,.056,leather]])
+        band(c,0,y,0,r,r,h);
+      finish('calf_'+side);
+    }
+  }
+  // Each tree is one instance. Group foliage into luminous rounded masses,
+  // slashed planes, or stepped pixel clusters instead of scaling a shared tree.
+  for (const name of ['broadleaf','maple']) {
+    const leaves = name==='maple' ? ['#8e2734','#e24022','#ff7130','#ffbd35'] :
+      hard ? ['#153448','#285954','#66984a','#ccbd49'] : ['#085d57','#169547','#67c643','#c9ed35'];
+    if (pixel) {
+      for (let i=0;i<5;i++)block(i%2?leather:'#694039',.014*(i%2),i*.105+.049,0,.088,.127,.09);
+      for(let i=0;i<4;i++) for(let j=0;j<5;j++) {
+        const a=j*tau/5+i*1.7,r=.225-i*.058;
+        const x=Math.round(Math.sin(a)*r*16)/16,z=Math.round(Math.cos(a)*r*16)/16;
+        block(leaves[Math.min(3,i+(j%2))],x,.432+i*.139-.036*(j%2),z,.236,.224,.241);
+        block(leaves[Math.min(3,i+1)],x+.039,.535+i*.139-.036*(j%2),z,.149,.095,.155);
+      }
+    } else {
+      band(leather,0,.202,0,.024,.057,.445);
+      if (name !== 'maple') for (let i=0;i<6;i++) {
+        const a=i*tau/6;
+        band(leather,.041*Math.cos(a),.06,-.041*Math.sin(a),.019,.029,.168,1,0,a,.59);
+      }
+      for(let i=0;i<11;i++) {
+        const a=i*2.4,h=i/11,r=.334*Math.sqrt(1-h);
+        const x=Math.cos(a)*r, z=-Math.sin(a)*r, y=.453+h*.445+.067*Math.sin(4*a);
+        band(leather,x*.51,(y+.241)*.5,z*.51,.019,.031,Math.hypot(r,y-.234),1,0,a,-Math.atan2(r,y-.234));
+        if(hard) {
+          band(leaves[1+i%2],x,y,z,.219,.099,.138,.85,.13,a,.18);
+          band(leaves[2+(i%2)],x,y+.081,z,.106,.222,.07,.83,.13,a,.18);
+          for(let k=0;k<3;k++) {
+            const b=a+k*2.117;
+            paint(new T.OctahedronGeometry(.082).scale(1.8,.46,.86),leaves[2+k%2],x+.148*Math.cos(b),y+.052+k*.024,z+.14*Math.sin(b),0,b,.18);
+          }
+        } else {
+          paint(new T.IcosahedronGeometry(1,1).scale(.209,.157,.181),leaves[i%2],x,y,z,.18,a,.19);
+          for(let j=0;j<5;j++) {
+            const b=a+j*2.38;
+            paint(new T.IcosahedronGeometry(1,0).scale(.122,.093,.127),leaves[j%3+1],
+              x+Math.cos(b)*.101,y+.058+.024*j,z+Math.sin(b)*.109,.1,b,.23);
+          }
+        }
+      }
+    }
+    finish(name);
+  }
+  return scene;
+}
+
+export async function buildDrawing(style) {
+  globalThis.FileReader ??= class {
+    async readAsArrayBuffer(blob) { this.result = await blob.arrayBuffer(); this.onloadend(); }
+  };
+  const bytes = await new GLTFExporter().parseAsync(figureArt(style),{binary:true});
+  return compact(Buffer.from(bytes),{simplify:true});
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  for(const style of ['cel','ink','pixel']) {
+    const data=await buildDrawing(style);
+    await fs.writeFile(new URL('../src/act/assets/drawing-'+style+'.glb',import.meta.url),data);
+    console.log(style,data.length);
+  }
+}

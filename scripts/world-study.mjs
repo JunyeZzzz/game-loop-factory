@@ -14,4 +14,4 @@ const json = async file => JSON.parse(await fs.readFile(path.join(out, file), 'u
 const { runtime } = await json('play/build.json');
 const measured = await json('shots/samples.json');
 if (measured.runtime !== runtime) console.warn('试玩已更新。对照保留记录版本', measured.runtime);
-console.log('三段实玩与三套画风', runtime);
+console.log('三段实玩与三套主题', runtime);

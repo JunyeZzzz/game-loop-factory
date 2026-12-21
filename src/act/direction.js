@@ -13,10 +13,21 @@ export const FLOWERS = [
   { id: 'mixed', name: '混植花甸', packs: ['ursinia', 'light'] },
 ];
 
+// Themes supply objects and palettes. Drawings control their representation.
+export const DRAWINGS = [
+  { id: 'original', name: '原版低多边形' },
+  { id: 'cel', name: '动画赛璐璐', form: 'ponytail', trees: 'round', light: 'cel' },
+  { id: 'ink', name: '墨线漫画', form: 'pauldrons', trees: 'slab', light: 'print' },
+  { id: 'pixel', name: '像素 2.5D', form: 'sprite', trees: 'stepped', light: 'miniature' },
+];
+export const drawingOf = id => DRAWINGS.find(d => d.id === id) || DRAWINGS[0];
+
 export const DIRECTION = [
   choice('facing', '近战方向', 'fight', '第三人称每次出刀的方向，主动锁定优先', [
     ['camera', '跟随镜头中心'], ['movement', '跟随移动方向']]),
-  choice('worldStyle', '场景画风', 'screen', '不改变碰撞和关卡内容', [
+  choice('artStyle', '画风', 'screen', '角色造型、材质光影、空间和界面。保留主题和玩法，白模暂不显示',
+    DRAWINGS.map(d => [d.id, d.name])),
+  choice('worldStyle', '场景主题', 'screen', '地点、装扮和音色。保留画风，不改变碰撞和关卡内容', [
     ['original', '沿用作品'], ['valley', '风铃山谷'], ['coast', '晴风海湾'], ['lunar', '月萤秘境'], ['plain', '白模']]),
   choice('flowers', '林间花草', 'screen', '山谷系列白天地形的近景花丛，沿用地形和道路分布',
     FLOWERS.map(({ id, name }) => [id, name])),
@@ -24,8 +35,8 @@ export const DIRECTION = [
     ['original', '沿用作品'], ['on', '开启'], ['off', '关闭']]),
   choice('journal', '伙伴管理', 'screen', '选择伙伴时展示模型、技能、培养和现有指令', [
     ['gallery', '立体图鉴'], ['list', '简洁列表']]),
-  choice('petLook', '伙伴外观', 'screen', '切换场景时保留伙伴的装扮', [
-    ['original', '沿用作品'], ['follow', '跟随画风'], ['valley', '固定风铃山谷'], ['coast', '固定晴风海湾'], ['lunar', '固定月萤秘境']]),
+  choice('petLook', '伙伴外观', 'screen', '切换主题时保留伙伴的装扮', [
+    ['original', '沿用作品'], ['follow', '跟随主题'], ['valley', '固定风铃山谷'], ['coast', '固定晴风海湾'], ['lunar', '固定月萤秘境']]),
 ];
 
 export function directionOf(spec) {

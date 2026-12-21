@@ -748,16 +748,17 @@ function frame(now) {
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
   const room = roomAt(level.rooms, ch.feet);
   if ((room?.id || null) !== roomWas) { roomWas = room?.id || null; if (room?.name) hud.notify(room.name, 'place'); }
-  const roaming = !fromAbove && !firstPerson && !auto && !room && !lockAt && !aiming && !hookMod && cam.aimK < 0.001;
+  const freeCamera = !fromAbove && !firstPerson && !auto && !room && !aiming && !hookMod && cam.aimK < 0.001;
+  const roaming = freeCamera && !lockAt;
   const ch0 = chooser();
   const cardsOut = ch0 && ch0 !== cardsMod ? { ...(cardsMod?.readout() || {}), choice: choiceOf(ch0) } : cardsMod?.readout();
   const arrival = cues && pets?.arrival && ch0 === pets ? pets.arrival : null;
   if (cues && pets && (arrival || (!fromAbove && pets.guide()?.why === 'wild'))) hud.dismiss('pet-search');
   // The book pauses the world. Keep its existing canvas behind the overlay,
   // refreshing on entry or resize. The model has its own offscreen target.
-  const backdrop = cardsOut?.choice?.collection ? innerWidth + 'x' + innerHeight : null;
+  const backdrop = cardsOut?.choice?.collection ? innerWidth + 'x' + innerHeight + '/' + view.drawing.active : null;
   if (!backdrop || backdrop !== galleryBackdrop) {
-    view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
+    view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, roaming, freeCamera, phys, feetOf, events, roll, flash: cb.flash || 0,
       room, roofTime: hud.ui.fade.roof, performanceCues, arrival });
   }
   galleryBackdrop = backdrop;
@@ -812,7 +813,9 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 // A requested preview may decorate an already playable frame. Never await a model or a texture to start.
-const requestedArt = params.get('art') || direction.style;
+const drawing = params.get('drawing') || spec.parts?.artStyle;
+const requestedArt = params.get('art') || direction.style || (drawing && drawing !== 'original' ? 'valley' : null);
+if (drawing) art.draw(drawing);
 if (requestedArt) requestAnimationFrame(() => art.show(requestedArt, direction.companion));
 boot?.remove();
 

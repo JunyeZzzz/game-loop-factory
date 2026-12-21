@@ -107,7 +107,7 @@ export function qualification(plan) {
   if (plan.route && (!plan.routeEnd || list(order?.product).at(-1) !== plan.routeEnd
     || list(order?.product).length < 2)) errors.push('完整创作未接入工厂验收');
   const items = new Map(plan.items.map((it) => [it.id, it]));
-  for (const key of ['scenes', 'craft', 'editions']) {
+  for (const key of ['scenes', 'craft', 'editions', 'drawings']) {
     if (!plan.factory?.[key]) continue;
     const rehearsal = items.get(plan.factory[key]);
     if (!rehearsal) { errors.push('连续操作未接入工作项'); continue; }
@@ -119,7 +119,7 @@ export function qualification(plan) {
     const file = rehearsal.factory?.proof;
     const report = key === 'editions' ? editionReport : sceneReport;
     const gaps = localProof(file) && file.endsWith('.json') ?
-      report(path.join(root, file), rehearsal.factory?.revision || null, { craft: key === 'craft' }) : ['缺连续操作记录'];
+      report(path.join(root, file), rehearsal.factory?.revision || null, { craft: key === 'craft', drawings: key === 'drawings' }) : ['缺连续操作记录'];
     for (const gap of gaps) errors.push(rehearsal.id + '：' + gap);
     if (gaps.length) blocked.add(rehearsal.id);
   }
@@ -229,7 +229,10 @@ export function reviewSummary(plan) {
   if (craft) rows.push(craft.id + ' 剑刃轨迹、图鉴与培养 · ' +
     (craft.status === 'done' && !result.blocked.has(craft.id) ? '桌面与模拟触屏有记录' : '待验') + ' / 手感与观感待本人确认');
   const editions = plan.items.find(it => it.id === plan.factory?.editions);
-  if (editions) rows.push(editions.id + ' 整套表现 · ' +
-    (editions.status === 'done' && !result.blocked.has(editions.id) ? '三版、三段、两档和加载失败有记录' : '待验') + ' / 真机表现与本人选择另记');
+  if (editions) rows.push(editions.id + ' 同画风三套主题 · ' +
+    (editions.status === 'done' && !result.blocked.has(editions.id) ? '装配和开销有记录' : '待验') + ' / 用户否决作为不同画风的依据');
+  const drawings = plan.items.find(it => it.id === plan.factory?.drawings);
+  if (drawings) rows.push(drawings.id + ' 同主题画风对照 · ' +
+    (drawings.status === 'done' && !result.blocked.has(drawings.id) ? '同题材实玩和两档开销有记录' : '待验') + ' / 画风辨识、本人选择和真机另验');
   return rows.join('\n');
 }

@@ -121,10 +121,11 @@ export function craftGaps(record) {
   return gaps;
 }
 
-export function sceneReport(file, revision, { craft = false } = {}) {
+export function sceneReport(file, revision, { craft = false, drawings = false } = {}) {
   let record;
   try { record = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return ['缺少连续操作记录']; }
   if (revision !== undefined && digest(record) !== revision) return ['记录与计划中的实测版本不符'];
+  if (drawings) return drawingGaps(record);
   return craft ? craftGaps(record) : rehearsalGaps(record);
 }
 
@@ -170,4 +171,39 @@ export function editionReport(file, revision) {
   } catch { return ['缺整套表现记录']; }
   if (digest(records) !== revision) return ['整套实测与计划版本不符'];
   return editionGaps(...records);
+}
+
+// Costs and independent theme switching are observable. Whether styles are
+// distinct or appealing is a separate human judgement, never inferred here.
+export function drawingGaps(record) {
+  if (!sha(record?.runtime) || record.theme !== 'valley') return ['缺同一主题画风对照'];
+  const gaps=[], rows=list(record.samples);
+  for (const [scene,id] of [['defense','cel'],['motion','ink'],['companion','pixel']]) {
+    const run=list(record.checks).find(r=>r?.scene===scene);
+    if (run?.edition!=='valley'||run.drawing?.active!==id||run.drawing.id!==id||run.drawing.state!=='ready'
+      || !observed(scene,run)) gaps.push(scene+' 缺实际画风下的连续操作');
+    else gaps.push(...sceneGaps({scene,work:run.work,runtime:record.runtime},run));
+    for (const low of [false,true]) {
+      const shots=rows.filter(s=>s?.level===scene&&s.low===low);
+      const base=shots.find(s=>s.id==='original');
+      for (const style of ['original','cel','ink','pixel']) {
+        const row=shots.find(s=>s.id===style);
+        if (!row||row.theme!==record.theme||row.work!==run?.work||list(row.at).length!==3||
+            !row.at.every((v,i)=>Number.isFinite(v)&&v===base?.at?.[i])||
+            !(row.calls>0&&row.triangles>0&&row.width>0&&row.height>0&&list(row.frames).length>=8)||
+            (style==='original'?row.bytes!==0:!(row.bytes>0))) gaps.push(scene+' '+style+' 缺同地点、同作品和同档位记录');
+        if (scene==='motion'&&row&&(style==='pixel'? !row.sprite||row.fov===base?.fov : row.sprite||row.fov!==base?.fov))
+          gaps.push(style+' 角色或镜头未切换');
+      }
+    }
+  }
+  for (const low of [false,true]) for (const theme of ['coast','plain','lunar','valley']) {
+    const item=list(record.switches).find(s=>s?.low===low&&s.theme===theme);
+    const base=rows.find(s=>s?.level==='motion'&&s.low===low&&s.id==='original');
+    if (item?.id!=='pixel'||item.active!==(theme==='plain'?'original':'pixel')||
+        list(item.feet).length!==3||item.feet.some((v,i)=>v!==base?.at?.[i])) {
+      gaps.push(theme+' 未保留画法或位置');
+    }
+  }
+  return gaps;
 }

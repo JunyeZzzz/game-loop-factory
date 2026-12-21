@@ -92,7 +92,7 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
     if (!b) { key = null; canvas = null; root.innerHTML = ''; root.hidden = true; return false; }
     const entry = b.entries[b.index];
     // The preview clones the live mesh. Redraw both thumbnails and model after a wardrobe change, even in reduced motion.
-    const stamp = JSON.stringify([b, c.options, document.body.dataset.petLook]);
+    const stamp = JSON.stringify([b, c.options, document.body.dataset.petLook, document.body.dataset.drawing]);
     if (stamp !== key) {
       focus = root.contains(document.activeElement);
       root.hidden = false; install(c, b, entry); key = stamp;

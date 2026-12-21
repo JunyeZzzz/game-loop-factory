@@ -87,3 +87,13 @@ test('a flower comparison cannot stand in for whole-game editions or approve pla
   assert.ok(result.blocked.has(row.id));
   assert.deepEqual(result.reviews.map(r => r.gaps), original.reviews.map(r => r.gaps));
 });
+
+test('a validated theme comparison cannot qualify as a drawing comparison', () => {
+  const p = readPlan();
+  const drawing = p.items.find(it => it.id === p.factory.drawings);
+  assert.equal(drawing.id, 'SU.45');
+  assert.ok(!qualification(p).blocked.has(drawing.id));
+  const {proof, revision} = p.items.find(it => it.id === p.factory.editions).factory;
+  Object.assign(drawing.factory, {proof, revision});
+  assert.ok(qualification(p).blocked.has(drawing.id));
+});
