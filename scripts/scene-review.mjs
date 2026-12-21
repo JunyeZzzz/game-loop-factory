@@ -1,6 +1,7 @@
 // A rehearsal is a trace of facts and rendered responses. It has no power to
 // approve a game or to change the user's selection of mechanics.
 import { SCENES, CUES } from '../src/act/cues.js';
+import { digest } from './review-receipt.mjs';
 import fs from 'node:fs';
 
 const id = s => typeof s === 'string' && !!s.trim();
@@ -59,9 +60,29 @@ export function sceneGaps(spec, run) {
   return gaps;
 }
 
-export function sceneReport(file) {
-  let record;
-  try { record = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return ['缺少连续操作记录']; }
+// The three full rehearsals have stricter requirements than an author's
+// custom scene. These observations come from the live state and screen.
+function observed(scene, run) {
+  const o = run?.observations;
+  if (!o) return false;
+  if (scene === 'motion') {
+    const firstHit = list(run.events).findIndex(e => e?.key === 'impact');
+    return firstHit > 0 && run.events.slice(0, firstHit).filter(e => e?.key === 'swing').length >= 2 &&
+      o.missed === true && o.before > o.after && o.after >= 0 && o.moved > 0.7;
+  }
+  if (scene === 'defense') return o.wave === 2 && o.of === o.wave && o.held === true && o.lost === false && o.hp > 0;
+  const [x, y] = list(o.point);
+  const [left, top] = list(o.menu);
+  const [a, , b] = list(o.left);
+  const [c, , d] = list(o.stayed);
+  const missed = list(run.events).some((e, i, ev) => e?.key === 'escape' &&
+    ev.slice(0, i).some(f => f?.key === 'daze' && f.subject === e.subject) &&
+    ev.slice(i + 1).some(f => f?.key === 'join' && f.subject === e.subject));
+  return missed && x > 0 && x < o.viewport?.width && y > 0 && y < o.viewport?.height &&
+    (x < left || y < top) && Math.hypot(c - a, d - b) < 0.05 && o.apart > 3 && o.recalled < o.apart;
+}
+
+export function rehearsalGaps(record) {
   const gaps = [];
   if (!sha(record?.runtime)) return ['缺运行版本'];
   for (const [scene, { name }] of Object.entries(SCENES)) {
@@ -69,10 +90,20 @@ export function sceneReport(file) {
     for (const device of ['desktop', 'touch']) {
       const run = row?.[device];
       if (run?.device !== device) gaps.push(name + ' 缺 ' + device + ' 操作记录');
-      if (device === 'touch' && (!run?.muted || !run?.reduced)) gaps.push(name + ' 缺静音减弱动效对照');
+      if (device === 'touch' && (run?.muted !== true || run?.reduced !== true)) gaps.push(name + ' 缺静音减弱动效对照');
+      if (device === 'desktop' && (run?.muted !== false || run?.reduced !== false || !list(run.rendered).some(r => r?.sound)))
+        gaps.push(name + ' 缺正常动效与发声记录');
+      if (!observed(scene, run)) gaps.push(name + ' ' + device + ' 缺实战结果或后续操作');
       const spec = { scene, work: row?.work, runtime: record.runtime };
       for (const issue of sceneGaps(spec, run)) gaps.push(name + ' ' + device + ' ' + issue);
     }
   }
   return gaps;
+}
+
+export function sceneReport(file, revision) {
+  let record;
+  try { record = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return ['缺少连续操作记录']; }
+  if (revision !== undefined && digest(record) !== revision) return ['记录与计划中的实测版本不符'];
+  return rehearsalGaps(record);
 }

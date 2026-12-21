@@ -328,7 +328,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       }
       if (!page.joined) add('返回图鉴', '查看伙伴和栖息地', back);
       return { title: `${page.joined ? '新伙伴 · ' : ''}${u.f.name} · ${u.kind.element}系 · ${v.lv} 级　${money()} 金`,
-        about, options, skip: '继续游戏' };
+        about, options, skip: '继续游戏', ...(page.joined ? { arrival: u.id } : {}) };
     }
     if (waves?.waitingForCall?.()) add('开始守夜', '伙伴跟你下场，或在俯视时点空位派它驻守', () => waves.call());
     for (const a of team()) {
@@ -365,6 +365,9 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   const over = () => !!(line?.lost || (level.plays?.includes('td') && waves?.held));
   return {
     events, step, recruit, welcome, deployables, train, equip, recall, focus, readout, guide,
+    actor(id) { const u = units.get(id); return u?.record ? u.f : null; },
+    companions() { return team().map(u => [u.id, u.f]); },
+    get arrival() { return page?.joined ? this.actor(page.id) : null; },
     // Only expose a nearby observed wild animal or a live teammate. A skin has no say over eligibility.
     presentation(f) {
       if (!activeActor(f) || done) return null;

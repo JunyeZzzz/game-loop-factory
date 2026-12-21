@@ -1,0 +1,163 @@
+// Optional, read-only observer. Sample the simulation at its fixed step so a quick
+// takeoff, contact or last shot isn't swallowed by a long rendered frame.
+import { CUES, shotResult } from './cues.js';
+import { createEffects, approachMarks } from './cue-effects.js';
+
+const angle = d => Math.atan2(Math.sin(d), Math.cos(d));
+const above = (v, h) => [v[0], v[1] + h, v[2]];
+
+export function observeActions({ cb, ch, mods }, emit) {
+  const mod = id => mods.find(m => m.id === id);
+  const line = mod('line'), waves = mod('waves'), pets = mod('pets'), capture = mod('catch');
+  let running = false, heading = 0, jump = false, swing = null, stride = 0;
+  let built = new Map();
+  const orders = new Map();
+  const at = f => above(f.ch.feet, f.ch.T.height * 0.58);
+  function motion() {
+    const { speed, dist, fight } = ch.anim;
+    if (ch.grounded && ch.mode === 'ground' && speed > 2.4) {
+      if (!running || dist - stride > 1.55) {
+        emit('run', 'hero', ch.feet, { yaw: ch.yaw });
+        if (!running) heading = ch.yaw;
+        stride = dist;
+      }
+      if (Math.abs(angle(ch.yaw - heading)) > 0.68) {
+        emit('turn', 'hero', ch.feet, { yaw: heading });
+        heading = ch.yaw;
+      }
+      running = true;
+    } else running = false;
+    if (!jump && ch.jumping && ch.mode === 'air' && ch.vel[1] > 0) {
+      jump = true; emit('jump', 'hero', ch.feet);
+    } else if (jump && ch.grounded && ch.mode === 'ground') {
+      jump = false; emit('land', 'hero', ch.feet);
+    } else if (ch.mode !== 'air' && ch.mode !== 'ground') jump = false;
+    const a = cb.hero.act;
+    if (a?.kind === 'swing' && a !== swing && fight?.phase === 'active' && !a.spec.shot) {
+      swing = a;
+      emit('swing', 'hero', above(ch.feet, 1.05), { yaw: a.yaw, reach: a.spec.range, reverse: a.step % 2 });
+    }
+    for (const e of cb.events) {
+      if (e.type === 'hit' && e.by === 'hero' && e.dmg > 0 && e.at)
+        emit('impact', 'hero', above(e.at, 0.86), { target: e.to });
+    }
+  }
+
+  function companions() {
+    const find = id => cb.foes.find(f => f.id === id);
+    for (const e of pets.events) {
+      if (e.type !== 'spotted-wild' && e.type !== 'escaped') continue;
+      const f = find(e.id);
+      if (f && pets.presentation(f)) emit(e.type === 'escaped' ? 'escape' : 'discover', f.id, at(f));
+    }
+    for (const e of cb.events) if (e.type === 'dazed') {
+      const f = find(e.to);
+      if (f && pets.presentation(f) === 'dazed') emit('daze', f.id, at(f));
+    }
+    for (const e of capture?.events || []) if (e.type === 'caught' && e.partner) {
+      const unit = pets.actor(e.id);
+      if (unit) emit('join', e.id, at(unit));
+    }
+    for (const [id, f] of pets.companions()) {
+      const state = pets.presentation(f);
+      if (state === 'wait' && orders.get(id) && orders.get(id) !== 'wait') emit('wait', id, f.ch.feet);
+      if (state === 'follow' && orders.get(id) === 'wait') emit('recall', id, f.ch.feet);
+      orders.set(id, state);
+    }
+  }
+
+  function defense() {
+    let lastHit;
+    for (const e of line.events) if (e.type === 'shot' || e.type === 'bounced') {
+      const tower = built.get(e.by);
+      const f = cb.foes.find(v => v.id === e.to);
+      if (!tower || !f || f.obscured) continue;
+      const end = at(f);
+      emit('fire', e.by, above(tower.at, 1.55), { end, target: e.to });
+      const result = shotResult(e, cb.events);
+      if (result === 'strike') lastHit = end;
+      if (result) emit(result, e.by, end, { target: e.to });
+    }
+    if (!line.lost && waves?.held && waves.events.some(e => e.type === 'held'))
+      emit('hold', 'guard', lastHit || ch.feet);
+  }
+
+  return {
+    // During a paused menu a placement happens between steps. Compare committed
+    // objects, not clicks, prices or a transient "put" message cleared on step.
+    buildings() {
+      if (!line) return;
+      const current = new Map();
+      for (const b of line.placements()) {
+        if (built.get(b.id) !== b) emit('build', b.id, b.at);
+        current.set(b.id, b);
+      }
+      built = current;
+    },
+    step() {
+      motion();
+      if (pets) companions();
+      if (line) defense();
+    },
+  };
+}
+
+export function createPerformance(context, { audio, view, reduced, audit }) {
+  const trace = audit ? { events: [], rendered: [] } : null;
+  let frame = 0, lean = 0, recoil = 0, landing = 0, previous = context.ch.yaw;
+  const effects = createEffects(view.scene, reduced);
+  const waves = context.mods.find(m => m.id === 'waves');
+  const marks = waves && approachMarks(view.scene, context.level, reduced);
+  const queue = [];
+  let framed = false;
+  const actions = observeActions(context, (key, subject, at, detail = {}) => {
+    if (queue.length >= 96) return;
+    const seq = trace && trace.events.length < 1500 ? trace.events.length : null;
+    if (seq != null) trace.events.push({ key, subject, target: detail.target ?? null, frame });
+    queue.push({ key, subject, ...detail, at: [...at], seq });
+  });
+
+  return {
+    ...actions, trace, reduced,
+    draw(dt, camera, root, roaming, arrival, fromAbove) {
+      marks?.(dt, fromAbove && waves.waitingForCall());
+      const { ch } = context;
+      const delta = angle(ch.yaw - previous);
+      previous = ch.yaw;
+      const turn = ch.grounded && ch.anim.speed > 2 && dt > 0 ? Math.max(-1, Math.min(1, delta / dt / 6)) : 0;
+      lean += (turn - lean) * (1 - Math.exp(-11 * dt));
+      landing = Math.max(0, landing - dt);
+      recoil = Math.max(0, recoil - dt);
+      const sounded = new Set();
+      for (const q of queue) {
+        if (q.key === 'land') landing = 0.21;
+        if (q.key === 'impact') recoil = 0.12;
+        const { fx, notes } = CUES[q.key];
+        const sound = !!(notes && !sounded.has(q.key) && audio.accent(notes));
+        if (sound) sounded.add(q.key);
+        effects.start(q, fx, sound);
+      }
+      if (!reduced) {
+        root.rotation.z = -lean * 0.105;
+        root.rotation.x = Math.sin(landing * Math.PI / 0.21) * 0.095;
+        if (roaming && !arrival) camera.rotateX(-0.009 * Math.sin(recoil * Math.PI / 0.12));
+      }
+      // Only reframe the paused welcome. Never move the controller camera, or
+      // the crosshair when control returns. Portrait leaves the bottom sheet free.
+      if (framed) { camera.clearViewOffset(); framed = false; }
+      if (arrival) {
+        camera.updateMatrixWorld();
+        const p = camera.position.clone().fromArray(above(arrival.ch.feet, arrival.ch.T.height * 0.6)).project(camera);
+        if (Math.abs(p.z) <= 1 && Math.abs(p.x) < 1.5) {
+          const w = innerWidth, h = innerHeight, narrow = w < 740 && h > w;
+          const x = narrow ? 0.5 : 0.3, y = narrow ? 0.29 : 0.46;
+          camera.setViewOffset(w, h, ((1 + p.x) / 2 - x) * w, ((1 - p.y) / 2 - y) * h, w, h);
+          framed = true;
+        }
+      }
+      effects.frame(camera, dt, trace, frame);
+      queue.length = 0;
+      frame++;
+    },
+  };
+}

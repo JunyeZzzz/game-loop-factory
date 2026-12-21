@@ -188,6 +188,18 @@ export function createAudio({ store = null } = {}) {
     unlock, setMood,
     get mood() { return mood; },
     get muted() { return muted; },
+    // Short pitched gestures share the same effects bus and mute as existing sounds.
+    accent(notes) {
+      if (!ctx || muted || ctx.state !== 'running') return false;
+      const start = ctx.currentTime + 0.01;
+      const chord = notes.length > 2;
+      notes.forEach((f, i) => {
+        const t = start + i * (chord ? 0.092 : 0.038);
+        tone(t, { f, f1: f * 0.985, len: chord ? 0.61 : 0.16, vel: chord ? 0.18 : 0.085, type: 'triangle' });
+        if (chord) tone(t, { f: 2.01 * f, len: 0.21, vel: 0.043 });
+      });
+      return true;
+    },
     sfx(name, o = {}) { if (!ctx || muted || !SFX[name]) return; SFX[name](ctx.currentTime + 0.01, o); },
     toggleMute() {
       muted = !muted; try { store?.setItem('glf-mute', muted ? '1' : '0'); } catch { /* */ }

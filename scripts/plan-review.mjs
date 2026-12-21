@@ -109,9 +109,14 @@ export function qualification(plan) {
   const items = new Map(plan.items.map((it) => [it.id, it]));
   const rehearsal = items.get(plan.factory?.scenes);
   if (plan.factory?.scenes && !rehearsal) errors.push('连续操作未接入工作项');
+  if (rehearsal && !list(items.get(rehearsal.factory?.followUp)?.deps).includes(rehearsal.id)) {
+    errors.push(rehearsal.id + '：后续生成与追改未依赖连续操作实测');
+    blocked.add(rehearsal.id);
+  }
   if (rehearsal?.status === 'done') {
     const file = rehearsal.factory?.proof;
-    const gaps = localProof(file) && file.endsWith('.json') ? sceneReport(path.join(root, file)) : ['缺连续操作记录'];
+    const gaps = localProof(file) && file.endsWith('.json') ?
+      sceneReport(path.join(root, file), rehearsal.factory?.revision || null) : ['缺连续操作记录'];
     for (const gap of gaps) errors.push(rehearsal.id + '：' + gap);
     if (gaps.length) blocked.add(rehearsal.id);
   }

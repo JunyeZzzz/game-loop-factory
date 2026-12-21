@@ -1,0 +1,176 @@
+// One bounded, unlit vertex-colour batch. Existing depth hides cues behind terrain.
+// Coordinates, hit tests and visibility always come from the simulation.
+import * as THREE from 'three';
+
+// A preview of declared approaches only during open deployment. No live enemy
+// coordinates or hidden spawns. The route ends at the same guard as the walkers.
+export function approachMarks(scene, level, reduced) {
+  if (!level.line?.lanes?.length) return null;
+  const points = [];
+  for (const lane of level.line.lanes) {
+    const path = [...lane.path, level.line.guard.at];
+    for (let i = 1; i < path.length && points.length < 18000; i++) {
+      const [x, z] = path[i - 1], dx = path[i][0] - x, dz = path[i][1] - z;
+      const d = Math.hypot(dx, dz);
+      for (let l = 1.3; l < d - 0.6 && points.length < 18000; l += 3.25) {
+        const vertex = (a, b) => {
+          const u = x + ((l + a) * dx + b * dz) / d, v = z + ((l + a) * dz - b * dx) / d;
+          points.push(u, (level.groundAt(u, v) || 0) + 0.095, v);
+        };
+        for (const sign of [1, -1]) {
+          vertex(0.44, 0); vertex(-0.14, 0.56 * sign); vertex(0.03, 0);
+          vertex(-0.14, 0.56 * sign); vertex(-0.55, 0.56 * sign); vertex(0.03, 0);
+        }
+      }
+    }
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+  const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, color: '#b33c21', transparent: true, depthWrite: false });
+  const marks = new THREE.Mesh(geom, material);
+  marks.visible = false;
+  scene.add(marks);
+  let time = 0;
+  return (dt, show) => {
+    marks.visible = !!show;
+    time += dt;
+    material.opacity = reduced ? 0.85 : 0.77 + 0.19 * Math.sin(time * 4);
+  };
+}
+
+const TAU = 2 * Math.PI, { sin, cos } = Math;
+const hue = hex => new THREE.Color(hex).toArray();
+const gold = hue('#ffbe42'), pearl = hue('#fffbd7'), sky = hue('#52f5ed'), ember = hue('#ff692b');
+const lilac = hue('#e4adff'), earth = hue('#eacc8f'), ice = hue('#a5e4ff');
+const life = { dust: 0.32, skid: 0.34, lift: 0.34, arc: 0.24, sparks: 0.32, tracer: 0.22,
+  flare: 0.36, blossom: 1.2, sunrise: 1.6, glint: 0.8, raise: 0.8, anchor: 0.7 };
+
+export function createEffects(scene, reduced) {
+  const geo = new THREE.BufferGeometry(), capacity = 24576;
+  const pos = new THREE.BufferAttribute(new Float32Array(capacity * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const tint = new THREE.BufferAttribute(new Float32Array(capacity * 4), 4).setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', pos); geo.setAttribute('color', tint);
+  const material = new THREE.MeshBasicMaterial({ transparent: true, vertexColors: true, depthWrite: false,
+    side: THREE.DoubleSide, toneMapped: false, fog: false });
+  material.forceSinglePass = true;
+  const mesh = new THREE.Mesh(geo, material);
+  mesh.name = 'action accents'; mesh.frustumCulled = false; mesh.renderOrder = 12; mesh.visible = false;
+  scene.add(mesh);
+  const right = new THREE.Vector3(), up = new THREE.Vector3(), eye = new THREE.Vector3();
+  const v = new THREE.Vector3(), side = new THREE.Vector3();
+  const active = [];
+  let n, base, alpha;
+  function vertex(point, c, a = 1) {
+    if (n >= capacity) return;
+    pos.setXYZ(n, ...point);
+    tint.setXYZW(n++, c[0], c[1], c[2], a * alpha);
+  }
+  function band(a, b, c, d, color, fade = 0.18) {
+    vertex(a, color, fade); vertex(b, color); vertex(c, color);
+    vertex(c, color); vertex(d, color, fade); vertex(a, color, fade);
+  }
+  function radial(a, r, h) { return [base[0] + sin(a) * r, base[1] + h, base[2] + cos(a) * r]; }
+  function ring(r, h, w, color, begin = 0, arc = TAU, slant = 0) {
+    let a, b;
+    const count = reduced ? 14 : 30;
+    for (let i = 0; i <= count; i++) {
+      const angle = begin + arc * i / count;
+      const fade = arc === TAU ? 1 : sin(Math.PI * i / count);
+      const y = h + slant * (i / count - 0.5);
+      const c = radial(angle, r, y), d = radial(angle, r - w * fade, y);
+      if (i) band(a, b, c, d, color);
+      a = d; b = c;
+    }
+  }
+  function star(at, size, color) {
+    const point = i => {
+      const f = i % 2 ? 0.26 : 1;
+      return v.fromArray(at).addScaledVector(right, f * size * cos(i * TAU / 8))
+        .addScaledVector(up, f * size * sin(i * TAU / 8) * 1.35).toArray();
+    };
+    for (let i = 0; i < 8; i++) {
+      vertex(at, pearl); vertex(point(i), color); vertex(point(i + 1), color);
+    }
+  }
+  function beam(end, w, color) {
+    side.fromArray(end).sub(v.fromArray(base)).cross(eye).normalize().multiplyScalar(w);
+    const edge = (e, k) => v.fromArray(e).addScaledVector(side, k).toArray();
+    band(edge(base, -1), edge(base, 1), edge(end, 1), edge(end, -1), color, 0.8);
+  }
+
+  function paint(q) {
+    const { fx, yaw = 0 } = q;
+    base = q.at;
+    const t = Math.min(1, q.age / q.life), k = 1 - t;
+    const u = reduced ? 0.22 : 1 - k * k;
+    alpha = reduced ? 0.74 * k : Math.min(1, 1.8 * k);
+    if (fx === 'tracer') {
+      beam(q.end, 0.09 * k, gold); beam(q.end, 0.035 * k, pearl);
+      star(base, 0.29 * k, gold);
+    } else if (fx === 'arc') {
+      const angle = yaw - 1.23 + (q.reverse ? -1 : 1) * (u - 0.5) * 0.88;
+      const reach = Math.min(2.1, q.reach || 1.55);
+      ring(reach, 0, 0.32, sky, angle, 2.46, q.reverse ? 0.47 : -0.47);
+      ring(reach + 0.02, 0, 0.075, pearl, angle, 2.46, q.reverse ? 0.47 : -0.47);
+    } else if (fx === 'dust' || fx === 'skid') {
+      if (fx === 'skid') ring(0.4 + 0.25 * u, 0.055, 0.13, earth, yaw + 1.55, 3.2);
+      alpha *= 0.66;
+      for (let i = 0; i < (reduced ? 1 : 5); i++)
+        star(radial(yaw + Math.PI + (i - 2) * 0.47, 0.16 + u * (0.38 + i * 0.045), 0.09 + u * 0.22),
+          (i % 2 ? 0.069 : 0.11) * k, earth);
+    } else if (['pulse', 'lift', 'anchor', 'ripple', 'raise'].includes(fx)) {
+      const r = fx === 'anchor' ? 1.08 - u * 0.59 : fx === 'lift' ? 0.32 + 0.4 * u : 0.49 + 0.85 * u;
+      const c = fx === 'raise' ? gold : fx === 'pulse' ? earth : sky;
+      ring(r, 0.06, 0.16, c);
+      ring(r + 0.05, 0.065, 0.038, pearl);
+      for (let i = 0; i < (reduced ? 3 : 9); i++)
+        star(radial(i * TAU / 9, r, 0.09 + sin(t * Math.PI) * (fx === 'raise' ? 1.65 : 0.28)), 0.112 * k, c);
+    } else {
+      const grand = fx === 'blossom' || fx === 'sunrise';
+      const c = fx === 'glint' || fx === 'shield' ? ice : fx === 'stars' ? lilac : fx === 'scatter' ? ember : gold;
+      if (!grand) star(base, (fx === 'glint' ? 0.14 : 0.35) * k, c);
+      const num = reduced ? 4 : grand ? 22 : 10;
+      for (let i = 0; i < num; i++) {
+        const a = i * TAU / num + (grand ? 1.5 * u : 0);
+        const r = (grand ? 0.66 : 0.28) + u * (fx === 'sunrise' ? 2.65 : 0.6 + i % 4 * 0.1);
+        const h = (grand ? u * (1.6 + i % 5 * 0.35) - 0.25 : (i % 5 - 1.5) * r * 0.35) - t * t * 0.42;
+        star(radial(a, r, h), (grand ? 0.115 : 0.093) * k * (1 + i % 3 * 0.42), i % 3 ? c : (grand ? sky : pearl));
+      }
+    }
+  }
+
+  return {
+    start(e, fx, sound) {
+      if (active.length >= 48) active.shift();
+      active.push({ ...e, fx, sound, age: 0, life: life[fx] || 0.54 });
+    },
+    frame(camera, dt, trace, frame) {
+      if (!active.length) { mesh.visible = false; return; }
+      right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+      eye.set(0, 0, 1).applyQuaternion(camera.quaternion);
+      const delivered = [];
+      n = 0;
+      for (let i = active.length - 1; i >= 0; i--) {
+        const q = active[i];
+        const first = n;
+        paint(q);
+        if (q.seq != null && n > first) {
+          delivered.push({ seq: q.seq, frame, fx: q.fx, subject: q.subject,
+            target: q.target ?? null, sound: q.sound });
+          q.seq = null;
+        }
+        q.age += dt;
+        if (q.age >= q.life) active.splice(i, 1);
+      }
+      mesh.visible = n > 0;
+      mesh.onAfterRender = () => {
+        if (delivered.length) trace.rendered.push(...delivered.splice(0));
+      };
+      geo.setDrawRange(0, n);
+      for (const attr of [pos, tint]) {
+        attr.clearUpdateRanges(); attr.addUpdateRange(0, n * attr.itemSize); attr.needsUpdate = true;
+      }
+    },
+  };
+}

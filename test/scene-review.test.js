@@ -58,3 +58,11 @@ test('presentation evidence never signs off gameplay or silently disappears from
   assert.ok(result.blocked.has(item.id));
   assert.deepEqual(result.reviews.map(r => r.gaps), original);
 });
+test('generation and edits cannot silently drop the presentation rehearsal', () => {
+  const p = readPlan();
+  const scenes = p.items.find(it => it.id === p.factory.scenes);
+  const edits = p.items.find(it => it.id === scenes.factory.followUp);
+  assert.ok(edits.deps.includes(scenes.id));
+  edits.deps = edits.deps.filter(id => id !== scenes.id);
+  assert.ok(qualification(p).blocked.has(scenes.id));
+});

@@ -617,7 +617,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
     },
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
-    render(ch, cam, dt, { feet = ch.feet, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35 } = {}) {
+    render(ch, cam, dt, { feet = ch.feet, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival } = {}) {
       resize();
       clock += dt;
       updateWaves(clock);
@@ -694,7 +694,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         hero.tint(...cue(combat.hero, heroHitT));
         const ground2 = phys ? (fch) => (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, fch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : () => null;
         for (const v of foes) {
-          const f = v.f; const p = feetOf ? feetOf(f) : f.ch.feet;
+          const f = v.f; const p = feetOf && f !== arrival ? feetOf(f) : f.ch.feet;
           v.m.root.position.set(p[0], p[1], p[2]); v.m.root.rotation.y = f.ch.yaw;
           v.m.root.scale.setScalar(f.grow || 1); // grown (a module may set it: mods/lanes.js, a ball of snow rolling)
           v.m.update(f.ch.anim, dt, { pos: p, yaw: f.ch.yaw, ground: ground2(f.ch) });
@@ -735,7 +735,27 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (lines.visible && phys) this.setColliders(true, phys);
       camera.lookAt(...cam.look);
       if (land?.kit && roaming && phys && !cam.tooClose) shoulder(camera, feet, phys, ch.collider);
+      if (arrival && phys) {
+        // Pause is owned by the existing choice. Frame the real teammate from a
+        // clear side, keep the protagonist out of the portrait, restore on return.
+        const target = new THREE.Vector3(...arrival.ch.feet);
+        target.y += arrival.ch.T.height * 0.67;
+        const angle = Math.atan2(feet[0] - target.x, feet[2] - target.z);
+        const reach = Math.max(2.55, arrival.ch.T.height * 2.65);
+        for (const offset of [1.04, -1.04, 2.2, -2.2]) {
+          const yaw = angle + offset;
+          const dir = new THREE.Vector3(Math.sin(yaw), 0.28, Math.cos(yaw)).normalize();
+          if (phys.sweepBall(target.toArray(), dir.toArray(), reach, 0.18, ch.collider) < reach) continue;
+          camera.position.copy(target).addScaledVector(dir, reach);
+          camera.lookAt(target);
+          const model = foes.find(v => v.f === arrival);
+          if (model) model.m.root.rotation.y = yaw;
+          break;
+        }
+        hero.root.visible = blob.visible = false;
+      }
       if (roll) camera.rotateZ(roll); // a ship's deck rolling (mods/storm.js): the horizon tips with it
+      performanceCues?.draw(dt, camera, hero.root, roaming, arrival, fromAbove);
       camera.updateMatrixWorld();
       land?.frame(camera, dt);
       land?.feet?.value.copy(blob.position);

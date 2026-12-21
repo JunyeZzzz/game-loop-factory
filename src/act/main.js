@@ -48,6 +48,7 @@ import { usedOf } from './sources.js';
 import { actorsForMap, createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
+import { createPerformance } from './performance.js';
 import { artBar } from './artbar.js';
 import { actionFor, available, holds, createPress, management } from './actions.js';
 import { createPlays, nextWords } from './plays.js';
@@ -470,6 +471,13 @@ let nextAt = 0; let next = null;
 // music and sound (样板关 SP.14): made by the page; the browser lets it start only after a press; N mutes
 const audio = createAudio({ store: (() => { try { return localStorage; } catch { return null; } })() });
 const art = artBar({ view, audio, pets: !!level.pets, notify: (s) => hud.notify(s) });
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.get('detail') === 'low';
+const cues = params.get('cues') === 'on' || (!params.has('cues') && spec.presentation?.cues === true);
+const performanceCues = cues ? createPerformance({ cb, ch, mods, level }, {
+  audio, view, reduced, audit: params.get('trace') === 'cues',
+}) : null;
+const pets = mods.find(m => m.id === 'pets');
+if (cues) document.body.dataset.cues = reduced ? 'reduced' : 'full';
 for (const t of ['keydown', 'pointerdown', 'touchstart']) addEventListener(t, () => audio.unlock(), { passive: true });
 world.on('chest', () => audio.sfx('chest'));
 world.on('earned', () => audio.sfx('coin'));
@@ -597,6 +605,7 @@ function frame(now) {
   if (waiting()) { acc = 0; edge = { ...NO_EDGE }; if (document.pointerLockElement) document.exitPointerLock(); } else if (!flags.暂停) acc += dt * scale; else if (inp.pressed.has('KeyN')) acc += DT;
   const move = fromAbove ? [0, 0] : cam.toWorld(inp.stick);
   const events = []; const mechEvents = [];
+  performanceCues?.buildings();
   while (acc >= DT) {
     steps++;
     if (director) {
@@ -618,6 +627,7 @@ function frame(now) {
     stepMods(mods, DT, auto ? { camYaw: cam.yaw, aim: cam.aimRay() } : fromAbove ? { camYaw: cam.yaw, aim: cam.aimRay(), point } : { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, optMove: edge.optMove, optPick: edge.optPick });
     events.push(...cb.events); // include real blows from the modules (towers, companions, world effects)
     for (const m of mods) mechEvents.push(...m.events);
+    performanceCues?.step();
     plays.step(); mechEvents.push(...plays.events);
     if (plays.wantMode && plays.wantMode !== modes.now.id && !auto && modes.set(plays.wantMode)) enterMode();
     world.step();
@@ -693,7 +703,16 @@ function frame(now) {
   }
   for (const e of mechEvents) {
     const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type] || e.text;
-    if (e.type === 'play-phase') hud.modeHint(text, kindOf(hud.ui, e.type));
+    if (cues && pets && ['spotted-wild', 'escaped', 'caught'].includes(e.type)) {
+      const group = 'wild:' + e.id;
+      hud.dismiss(group);
+      if (e.type !== 'caught' || !pets.arrival) hud.notify(text, kindOf(hud.ui, e.type), group);
+    }
+    else if (e.type === 'play-phase') {
+      const search = cues && e.play === 'pets';
+      if (!search || pets?.guide()?.why !== 'wild')
+        hud.modeHint(text, kindOf(hud.ui, e.type), search ? 'pet-search' : 'mode');
+    }
     else if (text) hud.notify(text, kindOf(hud.ui, e.type));
   }
   const a = acc / DT;
@@ -718,7 +737,10 @@ function frame(now) {
   const room = roomAt(level.rooms, ch.feet);
   if ((room?.id || null) !== roomWas) { roomWas = room?.id || null; if (room?.name) hud.notify(room.name, 'place'); }
   const roaming = !fromAbove && !firstPerson && !auto && !room && !lockAt && !aiming && !hookMod && cam.aimK < 0.001;
-  view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0, room, roofTime: hud.ui.fade.roof });
+  const arrival = cues && pets?.arrival && chooser() === pets ? pets.arrival : null;
+  if (cues && pets && (arrival || (!fromAbove && pets.guide()?.why === 'wild'))) hud.dismiss('pet-search');
+  view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
+    room, roofTime: hud.ui.fade.roof, performanceCues, arrival });
   const fr = cb.readout();
   const talk = peopleMod?.readout();
   shownFocus = talk?.open?.kind === 'person' || fromAbove ? null : talk?.focus;
@@ -786,3 +808,4 @@ if (!staged && window.parent !== window) window.workshop = {
 };
 // for scripts (screenshots, checks): the live objects
 window.__act = { ready: true, staged, ch, cb, mx, mods, plays, world, panel, wheel, cam, phys, level, levelName, goTo, openLevel, feel, build, modes, topView, switchMode, view, get steps() { return steps; } };
+if (performanceCues?.trace) window.__act.cues = { ...performanceCues.trace, reduced, get muted() { return audio.muted; } };

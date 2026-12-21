@@ -229,16 +229,18 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     toggleMenu() { fold(list.hidden); },
     // Controls are specific to the view. Never replay their old instructions
     // after switching, even if an alert put them at the back of the queue.
-    modeHint(text, kind = 'toast') {
+    modeHint(text, kind = 'toast', group = 'mode') {
       notices.clear('mode');
-      notices.push(text, kind === 'pop' ? 'banner' : kind, 'mode');
+      notices.clear('pet-search');
+      notices.push(text, kind === 'pop' ? 'banner' : kind, group);
     },
+    dismiss(group) { notices.clear(group); },
     /** News: kind 'toast' (light), 'banner', 'alert' (jumps the queue), 'pop' (a word in the middle), or an event's type. */
-    notify(text, kind = 'toast') {
+    notify(text, kind = 'toast', group) {
       if (!text) return;
       if (!['toast', 'banner', 'alert', 'pop'].includes(kind)) kind = kindOf(ui, kind); // an event's type: its kind (ui.kinds)
-      if (kind === 'pop') { notices.push(text, 'banner'); return; }
-      notices.push(text, kind);
+      if (kind === 'pop') { notices.push(text, 'banner', group); return; }
+      notices.push(text, kind, group);
       if (kind === 'alert' && /发现|警报/.test(text)) { edgeK = ui.edge.spotted; edgeTone = 'spotted'; }
     },
     /** The old one-line news: a banner. */
@@ -342,6 +344,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       if (prompt.dataset.h !== pz) { prompt.dataset.h = pz; prompt.innerHTML = pz; prompt.hidden = !pz; }
       // A choice may also describe what the player already has.
       const cc = cards?.choice;
+      choiceBox.classList.toggle('arrival', !!cc?.arrival && document.body.hasAttribute('data-cues'));
       const about = cc?.about ? `<div class="about">${esc(cc.about)}</div>` : '';
       const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => `<button data-i="${i}"><b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
       // the way out of a choice: a button, so a phone can leave it too (Esc on a keyboard); a module names it (skip)

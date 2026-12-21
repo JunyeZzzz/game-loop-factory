@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#113e3d">
+<link rel="icon" href="data:,">
+<title>风铃原野 · 三段试玩</title>
+<style>
+* { box-sizing:border-box }
+body { margin:0; min-height:100vh; color:#123e3d; background:#f7f4e8; font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif }
+main { width:min(1192px,92%); margin:0 auto; padding:clamp(26px,6vh,76px) 0 28px }
+header,footer,.head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px }
+.head { border-bottom:1px solid #16464138; padding-bottom:15px }
+.brand { display:flex; gap:.55em; align-items:center; letter-spacing:.1em; font-weight:750 }
+svg { width:28px; height:28px }
+h1,h2 { margin:0; font-family:"Songti SC","STSong","Noto Serif CJK SC",serif; line-height:1.28 }
+h1 { font-size:clamp(38px,5vw,68px); letter-spacing:.05em }
+h2 { font-size:clamp(23px,2.1vw,31px) }
+header { margin:36px 0 25px; align-items:end }
+header p { margin:10px 0 0 }
+p,footer { color:#476359 }
+label { font-size:14px; font-weight:650 }
+select { font:inherit; border-radius:9px; border:1px solid #1b5a50; padding:9px 12px; margin-left:.6em; background:#fffdf3; color:inherit; cursor:pointer }
+section { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(14px,2vw,26px) }
+a { color:inherit; display:flex; flex-direction:column; text-decoration:none; border:1px solid #3153492b; background:#fffef7; border-radius:18px; overflow:hidden; box-shadow:0 7px 16px #1448390a; transition:transform .2s,box-shadow .2s }
+a:hover { transform:translateY(-3px); box-shadow:0 12px 24px #14483919 }
+a:focus-visible,select:focus-visible { outline:3px solid #b75519; outline-offset:4px }
+figure { margin:0; position:relative; aspect-ratio:1.59; overflow:hidden; background:#c5e3dc }
+img { width:100%; height:100%; object-fit:cover; display:block; transform:scale(1.42); transform-origin:59% 72% }
+a:first-child img { object-position:50% 76% }
+a:nth-child(2) img { transform:scale(1.82); transform-origin:8% 39% }
+a:nth-child(3) img { transform:scale(1.35); transform-origin:50% 46% }
+article { display:flex; flex-direction:column; flex:1; padding:21px clamp(18px,2vw,26px) 22px }
+small { display:flex; align-items:center; gap:.7em; margin-bottom:10px; color:#90521f; letter-spacing:.09em; font-weight:700 }
+small::before { content:""; width:21px; height:2px; background:#d7a35f }
+article p { margin:12px 0 22px; font-size:15px }
+.go { display:flex; align-items:center; justify-content:space-between; margin-top:auto; background:#124744; color:#fff8df; font-weight:650; padding:10px 17px; border-radius:10px }
+a:hover .go { background:#1e5e55 }
+.go b { color:#ffcd78; font-size:1.35em; line-height:1 }
+footer { margin-top:23px; font-size:14px }
+@media(max-width:850px){ main{max-width:550px} section{grid-template-columns:1fr} header{margin:20px 0} article{padding:18px} article p{margin:9px 0 15px} figure{aspect-ratio:1.95} header p{font-size:15px} }
+@media(prefers-reduced-motion:reduce){ a{transition:none} a:hover{transform:none} }
+</style>
+<main>
+  <div class="head">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#1b6458" d="M2 18Q6 2 22 4Q19 18 2 18M12 20Q19 10 31 13Q27 25 12 20"/><path d="M9 20q-4 7 6 7t7-4" fill="none" stroke="#ab591c" stroke-width="2.4" stroke-linecap="round"/></svg>
+      玩法工坊
+    </div>
+    <label>画面<select id="look">
+      <option value="">默认演出</option><option value="detail=low">减弱动效</option>
+      <option value="cues=off">关闭新增演出</option><option value="art=plain&amp;cues=off">白模对照</option>
+    </select></label>
+  </div>
+  <header><div><h1>风铃原野</h1><p>赤枫林试刀，湖岸遇见伙伴，雪地守住炉火。</p></div></header>
+  <section aria-label="三段独立试玩">
+    <a href="./play/?level=motion">
+      <figure><img alt="" src="motion.jpg"></figure>
+      <article><small>01　赤枫林</small><h2>迎风试刀</h2>
+        <p>跑起来，转弯起跳。落地后先挥一刀，再靠近焰尾兽，按 Q 或点「对准」再出刀。</p>
+        <span class="go">去试刀<b aria-hidden="true">→</b></span></article>
+    </a>
+    <a href="./play/?level=companion">
+      <figure><img alt="" src="companion.jpg"></figure>
+      <article><small>02　湖岸草坡</small><h2>初遇铃雪团</h2>
+        <p>先打晕，靠近再捉。错过了可以重试。入队后让它留在原地，走远再从「伙伴」里召回。</p>
+        <span class="go">去找伙伴<b aria-hidden="true">→</b></span></article>
+    </a>
+    <a href="./play/?level=defense">
+      <figure><img alt="" src="defense.jpg"></figure>
+      <article><small>03　雪夜驿站</small><h2>守住最后一波</h2>
+        <p>看清雪地上的来路，点上方两个金圈，各建一座弩台。点「开战」，看两座塔能否守过两波。</p>
+        <span class="go">去守炉火<b aria-hidden="true">→</b></span></article>
+    </a>
+  </section>
+  <footer><span>键盘用 WASD 移动，空格跳跃，J 攻击，F 互动。触屏拖动左侧移动。</span><span>每次从本页进入都从头开始，保留原存档。</span></footer>
+</main>
+<script>
+  const menu = document.querySelector('select');
+  const links = Array.from(document.links, link => [link, link.getAttribute('href')]);
+  function update() {
+    const options = new URLSearchParams(menu.value);
+    options.set('trial', '1');
+    options.set('session', Date.now().toString(36));
+    for (const [link, path] of links) link.href = path + '&' + options;
+  }
+  menu.addEventListener('change', update);
+  window.addEventListener('pageshow', update);
+  update();
+</script>
+</html>

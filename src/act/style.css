@@ -748,3 +748,55 @@ body[data-art=valley][data-screen=tall]:has(.modebar[data-mode=body]) .z.notice 
 body[data-art=valley][data-screen=tall] .z.status { margin-left: 6px; }
 body[data-art=valley][data-screen=tall] .z.task .goal { font-size: 12px; padding: 6px 9px; }
 body[data-art=valley][data-screen=tall] .z.task .far { flex-shrink: 0; }
+
+/* Reserve the view of the new teammate. Retain every original command and hotkey. */
+body[data-cues] .choice.arrival {
+  --ink: #163841;
+  inset: 50% max(16px, 3vw) auto auto;
+  transform: translateY(-50%);
+  width: min(425px, 43vw);
+  max-height: min(82vh, calc(100vh - 110px));
+  padding: 18px;
+  gap: 9px;
+  border: 1px solid #fff1b6;
+  border-radius: 21px;
+  background: linear-gradient(145deg,#214a50f7,#0b212bf7);
+  box-shadow: 0 12px 44px #091e2790, inset 0 0 0 4px #13323b, inset 0 0 0 5px #ffe19570;
+  scrollbar-width: thin;
+}
+body[data-cues] .choice.arrival .title {
+  font: bold 17px/1.5 system-ui,sans-serif;
+  color: #ffe49e;
+  text-wrap: balance;
+}
+body[data-cues] .choice.arrival .about { color: #c0f4e3; font-size: 13px; margin: 0 0 4px; }
+body[data-cues] .choice.arrival button:not(.skip) {
+  flex: 1 1 42%;
+  min-height: 68px;
+  min-width: 0;
+  gap: 5px;
+  border: 1px solid #ffdc91;
+  background: linear-gradient(#fff4d3,#f9e4b1);
+  color: var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 #a5753e;
+}
+body[data-cues] .arrival button b { color: #23373e; }
+body[data-cues] .arrival button span { color: #43555a; line-height: 1.46; }
+body[data-cues] .arrival button.skip { padding: 7px; background: #0f2a32; border-color: #538381; color: #d4f9e9; }
+body[data-cues] .arrival button:not(.skip):is(:hover,:focus-visible) { background: #d9fff0; border-color: #5dd8b7; }
+body[data-cues] .arrival button:active { transform: translateY(2px); box-shadow: none; }
+body[data-cues]:has(.arrival:not([hidden])) :is(.task,.notice,.toasts,.modebar,.minimap,.artbar,.fchip,.prompt,.chips,.touch-btn) { visibility: hidden; }
+body.dim[data-cues]:has(.arrival:not([hidden])) #view { filter: none; }
+body[data-cues] .choice.arrival .about { text-wrap: balance; }
+@media (max-width: 739px) and (orientation:portrait) {
+  body[data-cues] .choice.arrival {
+    inset: auto 3vw max(10px,env(safe-area-inset-bottom)) 3vw;
+    transform: none; width: 94vw; max-height: 54vh; gap: 7px; padding: 12px;
+  }
+  body[data-cues] .choice.arrival .title { font-size: 15px; }
+}
+@media (max-height: 520px) {
+  body[data-cues] .choice.arrival { max-height: 92vh; padding: 12px; }
+  body[data-cues] .choice.arrival button:not(.skip) { flex-basis: 100%; min-height: 48px; }
+}

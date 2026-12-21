@@ -255,7 +255,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   }
 
   return {
-    events, seen, shotDmg,
+    events, seen, shotDmg, placements: put,
     // The opening notice and the persistent control describe the same places
     // as targets() and ground(). An occupied post no longer has a ring.
     pointHint() {

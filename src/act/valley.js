@@ -110,6 +110,11 @@ const ground = common + `
     vec3 grass=mix(vec3(.13,.48,.36),vec3(.61,.834,.325),smoothstep(.16,.91,broad*.48+dab*.6));
     grass+=.015*step(.58,dab)+.043*(flakes-.5);
     vec3 sand=mix(vec3(.78,.52,.32),vec3(1.,.86,.62),dab*.9+broad*.23);
+    #ifdef SNOW
+    grass=mix(vec3(.57,.72,.86),vec3(.96,.99,1.),broad*.36+dab*.66);
+    grass+=step(.82,flakes)*.13;
+    sand=mix(vec3(.28,.44,.62),vec3(.64,.83,.92),dab*.91+broad*.19);
+    #endif
     float trail=smoothstep(.33,.68,paint.x+(dab-.5)*.96);
     vec3 c=mix(grass,sand+step(.8,flakes)*.07,trail);
     float steep=smoothstep(.19,.66,1.-normalize(norm).y);
@@ -171,11 +176,12 @@ const sky = common + `
 export function valley(entry, kit, level, pieces, grounds, sun, low) {
   entry.kit = kit;
   furnish(entry, kit, level, pieces);
-  if (!entry.sky.visible || level.theme?.weather === 'snow') return;
+  if (!entry.sky.visible) return;
+  const snow = level.theme?.weather === 'snow';
   const feet = { value: new T.Vector3(0, -1e4, 0) };
   const uniforms = { time: entry.time, feet };
   const shader = (fragmentShader, extra = {}) => new T.ShaderMaterial({ vertexShader: vertex, fragmentShader, uniforms, ...extra });
-  entry.sky.material = shader(sky, { side: T.BackSide, depthWrite: false });
+  if (!snow) entry.sky.material = shader(sky, { side: T.BackSide, depthWrite: false });
   entry.grounds = grounds.map(({ s, geo }) => {
     const t = s.terrain;
     const sheet = field(t, level);
@@ -183,14 +189,17 @@ export function valley(entry, kit, level, pieces, grounds, sun, low) {
     const trail = new Float32Array(t.h.length * 2);
     if (t.paint) t.h.forEach((_, i) => trail.set([t.paint.path[i], t.paint.stone[i]], i * 2));
     geo.setAttribute('trail', new T.BufferAttribute(trail, 2));
-    scatter(entry, t, sheet, low);
+    if (!snow) scatter(entry, t, sheet, low);
     if (grounds.length === 1) entry.lagoon = shader(water, { uniforms: local, transparent: true, depthWrite: false, side: T.FrontSide });
     if (!low) {
       local.sunlight = { value: sun.shadow.matrix };
       local.depth = { value: null };
       entry.shadows = true;
     }
-    const material = shader(ground, { defines: low ? { GROUND: 1 } : { GROUND: 1, SHADOWS: 1 }, uniforms: local });
+    const defines = { GROUND: 1 };
+    if (!low) defines.SHADOWS = 1;
+    if (snow) defines.SNOW = 1;
+    const material = shader(ground, { defines, uniforms: local });
     if (!low) material.onBeforeRender = () => { local.depth.value = sun.shadow.map.depthTexture; };
     return material;
   });
