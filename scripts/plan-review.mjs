@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inspectReceipt, verifyReceipt } from './review-receipt.mjs';
 import { checkFocus, factoryGaps } from './factory.mjs';
+import { sceneReport } from './scene-review.mjs';
 import { PLAYS, allExperiences, experiencesFor } from '../src/act/plays.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -106,6 +107,14 @@ export function qualification(plan) {
   if (plan.route && (!plan.routeEnd || list(order?.product).at(-1) !== plan.routeEnd
     || list(order?.product).length < 2)) errors.push('完整创作未接入工厂验收');
   const items = new Map(plan.items.map((it) => [it.id, it]));
+  const rehearsal = items.get(plan.factory?.scenes);
+  if (plan.factory?.scenes && !rehearsal) errors.push('连续操作未接入工作项');
+  if (rehearsal?.status === 'done') {
+    const file = rehearsal.factory?.proof;
+    const gaps = localProof(file) && file.endsWith('.json') ? sceneReport(path.join(root, file)) : ['缺连续操作记录'];
+    for (const gap of gaps) errors.push(rehearsal.id + '：' + gap);
+    if (gaps.length) blocked.add(rehearsal.id);
+  }
   const enrolled = new Set();
   const replayed = new Set();
   const solos = list(order?.solo).flatMap((id) => Object.values(items.get(id)?.acceptance || {}));
@@ -199,9 +208,14 @@ export function qualification(plan) {
 // Keep uncovered evidence visible while a qualification is still open.
 export function reviewSummary(plan) {
   const labels = { passed: '有记录', partial: '部分', failed: '未过' };
-  return qualification(plan).reviews.map(({ id, name, scope, record, gaps }) => {
+  const result = qualification(plan);
+  const rows = result.reviews.map(({ id, name, scope, record, gaps }) => {
     const rows = required(scope, record).map((k) => k + ' ' + (labels[evidenceFor(record, k)?.result] || '待验'));
     rows.push('本人' + (gaps.includes('本人未通过') ? '未通过' : gaps.includes('待本人确认这版') ? '待确认' : '已确认'));
     return id + ' ' + name + ' · ' + rows.join(' / ') + (gaps.length ? '\n  尚缺 ' + gaps.join('、') : '');
-  }).join('\n');
+  });
+  const scenes = plan.items.find(it => it.id === plan.factory?.scenes);
+  if (scenes) rows.push(scenes.id + ' 三段连续操作 · ' +
+    (scenes.status === 'done' && !result.blocked.has(scenes.id) ? '工程有记录' : '待验') + ' / 观感另记，独立于单玩与融合');
+  return rows.join('\n');
 }

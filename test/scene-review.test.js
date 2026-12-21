@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CUES, SCENES, shotResult } from '../src/act/cues.js';
+import { sceneGaps } from '../scripts/scene-review.mjs';
+import { readPlan } from '../scripts/plan.mjs';
+import { qualification } from '../scripts/plan-review.mjs';
+
+function example(scene, keys = SCENES[scene].sequence) {
+  const spec = { work: 'a'.repeat(64), runtime: 'b'.repeat(64), scene };
+  const events = keys.map((key, i) => ({ key, subject: 'one', frame: key === 'strike' ? i - 1 : i,
+    target: ['fire', 'strike'].includes(key) ? 'foe' : null }));
+  const rendered = events.map(({ key, ...e }, seq) => ({ ...e, seq, fx: CUES[key].fx, sound: false }));
+  return [spec, { ...spec, events, rendered, outcome: 'held', next: 'reopen', muted: true }];
+}
+for (const scene of Object.keys(SCENES)) test('one actor and version, actual response and a next step: ' + scene, () => {
+  const [spec, run] = example(scene);
+  assert.deepEqual(sceneGaps(spec, run), []);
+  const check = change => assert.ok(sceneGaps(spec, { ...run, ...change }).length);
+  check({ runtime: 'c'.repeat(64) });
+  check({ work: 'd'.repeat(64) });
+  check({ next: '' });
+  check({ rendered: run.rendered.slice(1) });
+  check({ rendered: run.rendered.concat(run.rendered[0]) });
+  for (const corruption of [{ sound: true }, { frame: 2 }, { target: 'else' }, { fx: 'fake' }]) {
+    check({ rendered: [{ ...run.rendered[0], ...corruption }, ...run.rendered.slice(1)] });
+  }
+  run.events[0].subject = run.rendered[0].subject = 'other';
+  check({});
+});
+test('deliberate simplification can be scoped only by an external request', () => {
+  const [spec, run] = example('companion', ['discover', 'join', 'wait', 'recall']);
+  const omit = [{ key: 'daze', by: 'user', request: '这只在睡觉，可以直接捉' }];
+  assert.ok(sceneGaps(spec, { ...run, omit }).length);
+  assert.deepEqual(sceneGaps({ ...spec, omit }, run), []);
+  omit[0].by = 'generator';
+  assert.ok(sceneGaps({ ...spec, omit }, run).length);
+});
+test('a paid build or a tracer alone cannot prove a damaging shot or a win', () => {
+  const [spec, run] = example('defense');
+  assert.ok(sceneGaps(spec, { ...run, outcome: 'lost' }).length);
+  run.rendered[1].target = run.events[1].target = 'someone else';
+  assert.ok(sceneGaps(spec, run).length);
+  const shot = { by: 'post', to: 'runner', type: 'shot', res: 'hit' };
+  const hit = { ...shot, type: 'hit', dmg: 3 };
+  assert.equal(shotResult(shot, [hit]), 'strike');
+  for (const change of [{ by: 'hero' }, { to: 'pet' }, { dmg: 0 }]) assert.equal(shotResult(shot, [{ ...hit, ...change }]), null);
+  assert.equal(shotResult({ ...shot, res: 'block' }, [hit]), 'deflect');
+  assert.equal(shotResult({ ...shot, res: 'dodge' }, [hit]), null);
+});
+test('presentation evidence never signs off gameplay or silently disappears from the plan', () => {
+  const p = readPlan();
+  assert.equal(p.factory.scenes, 'SU.41');
+  const item = p.items.find(i => i.id === p.factory.scenes);
+  const original = qualification(p).reviews.map(r => r.gaps);
+  item.status = 'done';
+  item.factory.proof = 'docs/data/art/valley/desktop.json';
+  const result = qualification(p);
+  assert.ok(result.blocked.has(item.id));
+  assert.deepEqual(result.reviews.map(r => r.gaps), original);
+});
