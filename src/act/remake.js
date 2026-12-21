@@ -31,7 +31,7 @@ import { readEdits, addEdit, lockEdits } from './edit.js';
 import { intentContext, inspectEdit, reviewWords } from './intent.js';
 import { resolveScene } from './trial.js';
 import { contextOf, setValue, checksOf, aiContext } from './config.js';
-import { setPart, checkParts, partsContext, withParts } from './parts.js';
+import { setPart, checkParts, partsContext, playSwitches, withParts } from './parts.js';
 import { PROPS, checkReactions, reactContext, reactionWords, propsOfFoe } from './react.js';
 import { BEHAVES, checkBehave, behaveContext } from './behave.js';
 import { PLAYS, playWords, checkPlaysOf, requestedExperiences } from './plays.js';
@@ -71,8 +71,9 @@ export function describe(name, game) {
   const kinds = { ...Object.fromEntries(Object.entries(FOES).filter(([k]) => k !== 'dummy' && (!SAMPLE_FOES.has(k) || used.has(k))).map(([k, v]) => [k, { name: v.name, hp: v.hp, speed: v.speed }])) };
   for (const [k, v] of Object.entries(game.camp.foeKinds || {})) kinds[k] = { name: v.name || kindName(game, v.base), base: v.base, ...(v.critter ? { critter: true } : {}), ...(v.props ? { props: v.props } : {}), ...(v.notProps ? { notProps: v.notProps } : {}), ...(v.behave ? { behave: v.behave } : {}) };
   return {
-    ...(game.camp.grow?.next ? { nights: campaignNights(name, game) } : {}),
-    levels: Object.entries(levels).map(([id, s]) => {
+    ...(withParts(game.camp).grow?.next ? { nights: campaignNights(name, game) } : {}),
+    levels: Object.entries(levels).map(([id, raw]) => {
+      const s = withParts(raw, { ...game.camp.parts, ...raw.parts });
       const foes = {};
       for (const p of s.pieces || []) if (p.kind === 'foe' && !p.pet) { const k = `${p.phase || '全天'}:${p.type}`; foes[k] = (foes[k] || 0) + 1; }
       // a place to hold: where, and what comes in each wave (the waves op replaces them)
@@ -80,8 +81,7 @@ export function describe(name, game) {
       for (const p of s.pieces || []) if (p.kind === 'foe' && p.wave) foes[`${p.phase || '全天'}:${p.type}`] -= 1; // counted in waves, not as standing there
       for (const k of Object.keys(foes)) if (!foes[k]) delete foes[k];
       // the gameplays it is (plays.js, SB.5): what it is won and lost by, in words
-      const active = withParts(s, game.camp.parts);
-      const plays = (active.plays || []).map((id) => PLAYS[id]).filter(Boolean).map((p) => playWords(p, active));
+      const plays = (s.plays || []).map((id) => PLAYS[id]).filter(Boolean).map((p) => playWords(p, s));
       const local = id !== name && s.foeKinds ? Object.fromEntries(Object.entries(s.foeKinds).map(([k, v]) => [k, v.name || v.base])) : null;
       const wild = (s.pieces || []).filter((p) => p.pet).map((p) => {
         const def = foeKind(p.type, s) || foeKind(p.type, game.camp);
@@ -104,12 +104,13 @@ export function describe(name, game) {
  * it has made fiercer, a gameplay it has not yet, the night held if it has a night and no waves, the weather.
  * camp: the game's first level; others: the levels behind its gates.
  */
-export function hintsOf(camp, others = []) {
-  const specs = [camp, ...others];
+export function hintsOf(raw, others = []) {
+  const specs = [raw, ...others].map((s) => withParts(s, { ...raw.parts, ...s.parts }));
+  const camp = specs[0];
   const pieces = specs.flatMap((s) => s.pieces || []);
   const kinds = { ...(camp.foeKinds || {}) };
   const foe = pieces.find((p) => p.kind === 'foe' && !kinds[p.type]?.critter && !p.catch && !p.pet && (kinds[p.type] || FOES[p.type]));
-  const out = [];
+  const out = playSwitches(raw).filter((p) => !camp.plays.includes(p.id)).map((p) => '恢复' + p.name);
   const move = Object.values(camp.pets?.kinds || {}).flatMap((d) => d.skills).find((s) => s?.splash);
   if (move) out.push(`让${move.name}打到更大一片`);
   if (foe) out.push(`${kinds[foe.type]?.name || FOES[foe.type].name}再凶一点`);
@@ -118,7 +119,7 @@ export function hintsOf(camp, others = []) {
   const sleeper = camp.pieces?.find((p) => p.pet && p.resting);
   if (sleeper && kinds[sleeper.type]?.name) out.push(`让野外的${kinds[sleeper.type].name}醒着游走`);
   else if (camp.pets) out.push(camp.pets.tracking === 'habitat' ? '把发现距离拉远一些' : '只给栖息地方向，靠近再显示位置');
-  if (!pieces.some((p) => p.catch || p.pet)) out.push('加个捉精灵');
+  if (!raw.pets && !pieces.some((p) => p.catch || p.pet)) out.push('加个捉精灵');
   out.push(specs.some((s) => s.weather === 'snow') ? '雪停了，改成晴天' : '改成下雪天');
   return out.slice(0, 3);
 }
@@ -148,6 +149,7 @@ export function apply(name, game, changes) {
     const matches = all.filter((p) => p.name === ref);
     return id || (matches.length === 1 ? matches[0] : null);
   };
+  const groups = playSwitches(game.camp);
   const uid = (spec, base) => { let i = 1; while ((spec.pieces || []).some((p) => p.id === `${base}-${i}`)) i++; return `${base}-${i}`; };
   for (const c of changes || []) {
     if (!c || typeof c.op !== 'string') return { why: '改动缺少 op' };
@@ -311,7 +313,10 @@ export function apply(name, game, changes) {
       const r = setPart(name, g, c.id, c.v);
       if (r.why) return { why: r.why };
       if (r.game.camp.parts) camp.parts = r.game.camp.parts; else delete camp.parts;
-      said.push(r.said);
+      const group = groups.find((p) => p.parts.includes(c.id) &&
+        p.parts.every((id) => changes.some((x) => x?.op === 'part' && x.id === id && x.v === c.v)));
+      if (!group) said.push(r.said);
+      else if (group.parts[0] === c.id) said.push(c.v ? '恢复' + group.name : '关掉' + group.name + '，原配置已保留');
     } else return { why: `不认识的改法 ${c.op}` };
   }
   if (!said.length) return { why: '什么也没改' };

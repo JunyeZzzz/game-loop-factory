@@ -10,7 +10,7 @@ import { parseWork } from '../platform/src/works.js';
 import { apply } from '../src/act/remake.js';
 import { firstMap } from '../src/act/first-layout.js';
 import { PLAYS, experiencesFor } from '../src/act/plays.js';
-import { withParts } from '../src/act/parts.js';
+import { playSwitches, withParts } from '../src/act/parts.js';
 import { reviewExperience } from '../src/act/experience.js';
 import { meet, retryEncounter, fieldVisit } from '../src/act/first-journey.js';
 import { proveNights } from '../src/act/hold.js';
@@ -75,15 +75,10 @@ const piecesOf = (s, k) => s.pieces.filter((p) => p.kind === k);
 // A counterfactual uses the same map and the existing component off switches.
 // No re-generation, new enemies, compensation money or edits to the source.
 export function withoutPlay(camp, drop) {
-  const cut = PLAYS[drop]?.detach;
-  if (!camp.plays?.includes(drop) || !cut) throw new Error('未声明移除方式 ' + drop);
-  const plays = camp.plays.filter((id) => id !== drop);
-  if (!plays.length) throw new Error('至少保留一种玩法');
-  const off = Object.fromEntries(cut.parts.filter((id) => !plays.some((p) => PLAYS[p].mods.includes(id))).map((id) => [id, false]));
-  const out = { ...withParts(camp, off), plays };
-  for (const key of cut.fields) delete out[key];
-  if (out.progression) out.progression = out.progression.filter((id) => !cut.progression.includes(id));
-  return out;
+  if (camp.plays?.length === 1 && camp.plays.includes(drop)) throw new Error('至少保留一种玩法');
+  const cut = playSwitches(camp).find((p) => p.id === drop);
+  if (!cut) throw new Error('未声明移除方式 ' + drop);
+  return withParts(camp, { ...camp.parts, ...Object.fromEntries(cut.parts.map((id) => [id, false])) });
 }
 
 // Retry the same purchase point in fresh worlds. Use the same first two

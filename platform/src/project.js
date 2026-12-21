@@ -18,7 +18,7 @@ import { MODS } from '../../src/act/mods/index.js';
 import { FOES } from '../../src/act/combat.js';
 import { playOf } from './entries.js';
 import { configOf } from '../../src/act/config.js';
-import { partsOf, withParts, STAGES } from '../../src/act/parts.js';
+import { partsOf, playSwitches, withParts, STAGES } from '../../src/act/parts.js';
 import { TRIES } from '../../src/act/tries.js';
 
 export const LOOP = { moment: '几秒', run: '一局', long: '长线' };
@@ -149,14 +149,16 @@ export async function projectOf(entry, game, { R, designs, load, added = null, s
     : Object.entries(levelsOf(entry.level, game)).map(([id, spec]) => ({ id, spec }));
   const views = Object.entries(game.camp.views || {}).map(([id, v]) => ({ id, name: v.name || id }));
   const checkup = d ? checkupOf(d, levels) : null;
+  const active = withParts(game.camp);
   return {
     id: entry.id, name: entry.name, kind: entry.kind, tag: entry.tag, level: entry.level,
     game: t ? `${entry.level}~${t.id}` : entry.level,
     play: playOf(entry),
     ...(entry.kind === 'game' && canStart(game.camp) ? { starter: true } : {}),
-    playNames: playsOf(withParts(game.camp)).map((p) => p.name),
-    experience: experience || reviewExperience(withParts(game.camp), {}, { expected: requestedExperiences(edits).map((e) => e.id) }),
-    ...(game.camp.plays?.includes('td') ? { nights: campaignNights(entry.level, game) } : {}),
+    playNames: playsOf(active).map((p) => p.name),
+    playSwitches: playSwitches(game.camp),
+    experience: experience || reviewExperience(active, {}, { expected: requestedExperiences(edits).map((e) => e.id) }),
+    ...(active.plays?.includes('td') ? { nights: campaignNights(entry.level, game) } : {}),
     img: null,
     wish: entry.wish || (t ? t.text : d?.fantasy || ''),
     said: t?.said || null,

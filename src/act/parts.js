@@ -33,7 +33,7 @@ import { modesPart } from './modes.js';
 import { PART as ui } from './hud.js';
 import { MODS } from './mods/index.js';
 import { buildLevel } from './level.js';
-import { selectedExperiences } from './plays.js';
+import { playsOf, selectedExperiences } from './plays.js';
 import { DIRECTION } from './direction.js';
 
 export const GROUPS = { hero: '主角', fight: '战斗', world: '世界和东西', play: '玩法', screen: '视角和界面' };
@@ -56,11 +56,46 @@ export const partOf = (id) => PARTS.find((p) => p.id === id) || null;
 const optionsOf = (p) => (typeof p.pick === 'object' ? p.pick.one : null);
 const defaultOf = (p) => (typeof p.pick === 'object' ? p.pick.default : true);
 
+// A whole-play switch is a batch of ordinary part edits. Only the parts
+// exclusive to that play are switched. The data stays in the work, including
+// the declaration that tells the studio how to turn the play back on.
+export function playSwitches(spec) {
+  if (!Array.isArray(spec?.plays) || spec.plays.length < 2) return [];
+  const plays = playsOf(spec);
+  return plays.flatMap((p) => {
+    const parts = p.detach?.parts.filter((id) => !plays.some((q) => q !== p && q.mods.includes(id)));
+    if (!parts?.length || !parts.every((id) => partOf(id)?.off)) return [];
+    return [{ id: p.id, name: p.name, parts }];
+  });
+}
+
+const inactive = (spec, set) => playSwitches(spec).filter((p) => p.parts.every((id) => set?.[id] === false));
+
+// Key progress by the choice of plays, never by a tuning value or a map.
+// The original combination and every pre-existing solo keep their save key.
+export function playSaveSlot(game, camp) {
+  const off = inactive(camp, camp?.parts).map((p) => p.id).sort();
+  return off.length ? game + ':off:' + off.join(',') : game;
+}
+
 /** The spec with the parts it turned off taken out (spec.parts, the game's: trip.js carries it to every level). */
 export function withParts(spec, parts = spec?.parts) {
   if (!spec || !parts) return spec;
   let out = spec;
   for (const p of PARTS) if (parts[p.id] === false && p.off) out = p.off(out);
+  // Removing a module alone can leave a win condition or upgrade tree
+  // referring to it. Resolve ownership against the original declarations.
+  const off = inactive(spec, parts);
+  if (!off.length) return out;
+  const removed = new Set(off.map((p) => p.id));
+  const plays = playsOf(spec);
+  const kept = plays.filter((p) => !removed.has(p.id));
+  out = { ...out, plays: spec.plays.filter((id) => !removed.has(id)) };
+  for (const { id, detach } of plays) if (removed.has(id)) {
+    const exclusive = (key, value) => detach[key].includes(value) && !kept.some((p) => p.detach?.[key]?.includes(value));
+    for (const k of detach.fields) if (exclusive('fields', k)) delete out[k];
+    if (Array.isArray(out.progression)) out.progression = out.progression.filter((k) => !exclusive('progression', k));
+  }
   return out;
 }
 
@@ -70,20 +105,31 @@ const levelList = (name, game) => [[name, game.camp], ...Object.entries(game.dun
  *  a module that some level, by day or by night, uses; a part with in(spec) where some level's data has it; any
  *  other part is in every game. */
 function hasOf(name, game) {
-  const levels = levelList(name, game);
   const camp = game.camp;
+  const levels = levelList(name, game).map(([id, raw]) => ({
+    id, raw, active: withParts(raw, { ...camp.parts, ...raw.parts }),
+  }));
   const used = new Set();
-  for (const [id, spec] of levels) for (const phase of [null, 'night']) {
-    let level;
-    try { level = buildLevel(id === name ? spec : { ...spec, foeKinds: { ...(camp.foeKinds || {}), ...(spec.foeKinds || {}) }, items: [...(camp.items || []), ...(spec.items || [])] }, { phase }); } catch { continue; }
-    for (const m of MODS) if (m.uses(level)) used.add(m.id);
+  for (const { id, active } of levels) {
+    const data = id === name ? active : { ...active, foeKinds: { ...camp.foeKinds, ...active.foeKinds },
+      items: [...(camp.items || []), ...(active.items || [])] };
+    for (const phase of [null, 'night']) {
+      let level;
+      try { level = buildLevel(data, { phase }); } catch { continue; }
+      for (const m of MODS) if (m.uses(level)) used.add(m.id);
+    }
   }
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   return (p) => {
     if (p.module && !p.off) return used.has(p.id);
-    // (a level made of rooms has no pieces list: an off that filters pieces makes an empty one, which is no change)
-    if (p.off) return levels.some(([, spec]) => { const s = { ...spec, pieces: spec.pieces || [] }; return !same(p.off(s), s); }) || (p.module && used.has(p.id));
-    if (p.in) return levels.some(([, spec]) => p.in(spec)); // a part that is there only when the data has it (bounties)
+    // A disabled switch can restore the original data. The other parts
+    // follow the active maps (no catching stage if no catchable actor remains).
+    if (p.off) return levels.some(({ raw, active }) => {
+      const spec = camp.parts?.[p.id] === false ? raw : active;
+      const s = { ...spec, pieces: spec.pieces || [] };
+      return !same(p.off(s), s);
+    }) || (p.module && used.has(p.id));
+    if (p.in) return levels.some(({ active }) => p.in(active)); // a part that is there only when the data has it (bounties)
     return true;
   };
 }
@@ -136,6 +182,12 @@ export function checkParts(name, game) {
     } else if (p.pick === 'always') out.push(`${p.name}不能关`);
     else if (v !== false && v !== true) out.push(`${p.name}只能开或关`);
   }
+  const switches = playSwitches(game.camp);
+  for (const play of switches) {
+    const count = play.parts.filter((id) => set[id] === false).length;
+    if (count && count < play.parts.length) out.push(`请用玩法组合一起切换${play.name}的${play.parts.map((id) => partOf(id).name).join('、')}`);
+  }
+  if (switches.length && inactive(game.camp, set).length === game.camp.plays.length) out.push('至少保留一种玩法');
   if (out.length) return out;
   const rows = partsOf(name, game);
   for (const r of rows.filter((x) => x.state === 'on')) {
@@ -175,5 +227,11 @@ export function partsContext(name, game) {
     const keep = r.experiences.length ? '，影响' + r.experiences.join('、') : '';
     return `- ${r.id} ${r.name}：${r.about}。现在：${r.stateText}；${how}${r.needs.length ? `；要有 ${r.needs.join('、')}` : ''}${hang}${keep}`;
   };
-  return `部件（这个游戏由哪些部分组成；要不要、选哪种用 {"op":"part","id":"部件","v":true|false|"选项"} 改，关掉的东西留着，打开就回来）：\n${rows.map(line).join('\n')}`;
+  const groups = playSwitches(game.camp).map((p) => {
+    const on = p.parts.every((id) => game.camp.parts?.[id] !== false);
+    const change = p.parts.map((id) => ({ op: 'part', id, v: !on }));
+    return `${on ? '关掉' : '恢复'}整套${p.name}（一次提交，保留其他玩法和原始配置）${JSON.stringify(change)}\n`;
+  }).join('');
+  const combinations = groups ? '玩法组合至少保留一种。同一玩法下列出的开关必须一起改。\n' + groups : '';
+  return combinations + `部件（这个游戏由哪些部分组成；要不要、选哪种用 {"op":"part","id":"部件","v":true|false|"选项"} 改，关掉的东西留着，打开就回来）：\n${rows.map(line).join('\n')}`;
 }

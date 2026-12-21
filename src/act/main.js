@@ -22,7 +22,7 @@ import { itemTable } from './items.js';
 import { readSave, createSaver } from './save.js';
 import { withGame, createTrip, BACK_TEXT, tripHash } from './trip.js';
 import { directionOf } from './direction.js';
-import { withParts } from './parts.js';
+import { playSaveSlot, withParts } from './parts.js';
 import { stageOf, createDirector } from './stage.js';
 import { createStageBar } from './stagebar.js';
 import { readEdits, editAndKeep, undoLast } from './edit.js';
@@ -105,10 +105,11 @@ const root = handed ? levelName : rootOf(game);
 const trial = !handed && trialRun(params, game, (() => { try { return sessionStorage; } catch { return null; } })());
 const progress = trial ? trial.store : store;
 const campSpec = levelName === root ? (raw.camp ? raw : null) : await fromGame(game, root);
+const saveSlot = trial ? game : playSaveSlot(game, campSpec || raw);
 // Reopening a game from its card has no trip hash. Follow the saved wins before cleaning the bag
 // against the active map's items. Switching a map is a new night, never a dungeon trip back on death.
-if (!handed && !params.has('stage') && !home && levelName === root && raw.grow?.next) {
-  const cycle = readSave(progress, game).meta?.stats?.cycle ?? (trial ? trial.night - 1 : 0);
+if (!handed && !params.has('stage') && !home && levelName === root && raw.grow?.next && withParts(raw).grow?.next) {
+  const cycle = readSave(progress, saveSlot).meta?.stats?.cycle ?? (trial ? trial.night - 1 : 0);
   const there = await runMap(root, cycle, (id) => id === root ? raw : fromGame(game, id));
   if (there !== root) {
     raw = await fromGame(game, there); levelName = there;
@@ -140,7 +141,7 @@ const lib = loadLibrary(animationData);
 // the save (save.js, W2.11): what is kept between runs, one per game (a level by its name, one handed over in the link
 // by its name; a camp and the dungeons entered from it share the camp's: trip.js). Read before the level is built:
 // what stands in it (a smithy paid for) and whether it is night (a raid under way) come from it (样板关 SP.4)
-const saved = readSave(staged ? null : progress, game, { items: itemTable(spec.items || []), quests: (spec.quests || []).map((q) => q.id) });
+const saved = readSave(staged ? null : progress, saveSlot, { items: itemTable(spec.items || []), quests: (spec.quests || []).map((q) => q.id) });
 const meta0 = staged ? startMeta(spec) : saved.meta || (trial ? trial.start(spec) : tried ? tryMeta(tried, startMeta(spec)) : spec.start ? startMeta(spec) : null);
 const level = buildLevel(spec, { meta: meta0, phase: meta0?.stats?.raid ? 'night' : null });
 const phys = createPhysics(RAPIER, level);
@@ -205,7 +206,7 @@ const levels = [
   { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' },
 ];
 const openLevel = (id) => leave(`level=${id}`);
-const saver = createSaver({ store: staged ? null : progress, game, world, canSave: () => plays.canSave });
+const saver = createSaver({ store: staged ? null : progress, game: saveSlot, world, canSave: () => plays.canSave });
 // where the hero goes next: a gate walked into, or (in a dungeon entered from the camp) the goal or a fall
 const trip = createTrip({ world, level: levelName, game, home });
 let leaving = false;

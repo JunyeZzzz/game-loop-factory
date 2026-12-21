@@ -589,6 +589,16 @@ details.fold > summary small { color: var(--muted); font-size: 12.5px; }
 .pphead b { font-size: 16px; }
 .pphead small { color: var(--muted); font-size: 12.5px; }
 .pplist { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 14px; }
+.play-switches { padding: 12px; margin: 4px 0 14px; border-radius: 12px; background: var(--soft); }
+.play-switches h4 { margin: 0 0 8px; font-size: 14px; }
+.play-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(116px,1fr)); gap: 6px; }
+.play-options button { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 44px; padding: 8px 10px; font-size: 13px; font-weight: 600; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+.play-options button[aria-checked=true] { color: var(--violet); border-color: #cec4fb; }
+.play-options i { flex: none; border-radius: 14px; width: 30px; padding: 3px; background: #999eac; }
+.play-options i::before { display: block; content: ''; width: 13px; height: 13px; border-radius: 50%; background: #fff; }
+.play-options [aria-checked=true] i { background: var(--violet); }
+.play-options [aria-checked=true] i::before { margin-left: auto; }
+.play-switches small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
 .ppgroup h4 { margin: 12px 4px 6px; font-size: 11.5px; font-weight: 650; color: var(--muted); letter-spacing: .5px; }
 .pcard { border: 1px solid var(--edge); border-radius: 11px; margin-bottom: 6px; background: #fff; }
 .pcard.open { border-color: #b9a9f3; box-shadow: 0 0 0 3px #7055dc14; }

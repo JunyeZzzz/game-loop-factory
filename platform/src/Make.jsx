@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, CircleAlert, Puzzle, RotateCcw } from 'lucide-react';
 import { IconBtn } from './ui.jsx';
-import { DraftBar, Differs, PartKnobs, PartPick } from './Data.jsx';
+import { draftKey, DraftBar, Differs, PartKnobs, PartPick } from './Data.jsx';
 import { editKey, writeEdits } from '../../src/act/edit.js';
 import { trialNights } from '../../src/act/trial.js';
 
@@ -29,10 +29,12 @@ export function canFinish(p) {
  */
 export function Viewport({ p, part, back, draftGame, rev, view, setView, onScene }) {
   const [n, again] = useState(0);
-  const [night, setNight] = useState('');
+  const [trialNight, setNight] = useState('');
   const [mark, setMark] = useState('');
   const [loss, setLoss] = useState(null);
   const hours = useMemo(() => trialNights(p.nights), [p.nights]);
+  const night = hours.includes(Number(trialNight)) ? trialNight : '';
+  useEffect(() => { if (!night && trialNight) setNight(''); }, [night, trialNight]);
   const frame = useRef(null);
   const stage = part && part.stage && part.state !== 'off' && part.state !== 'none' && p.level ? part : null;
   const [tab] = useState(() => Math.random().toString(36).slice(2, 9));
@@ -125,6 +127,33 @@ export function Viewport({ p, part, back, draftGame, rev, view, setView, onScene
 
 const STATE = { on: ['开着', 'info'], off: ['关着', 'warn'], picked: ['', 'info'], always: ['', ''], none: ['', ''] };
 
+// One click stages all exclusive parts in the existing draft. Switching
+// back before saving removes those edits and leaves other knobs untouched.
+function PlaySwitches({ p, d, chat, pick }) {
+  if (!p.playSwitches?.length || !p.chat) return null;
+  const options = p.playSwitches.map((play) => {
+    const rows = play.parts.map((id) => p.parts.find((r) => r.id === id));
+    const on = rows.every((r) => d.draft.get(draftKey('part', r.id, 'v'))?.ch.v ?? r.value);
+    return { ...play, rows, on };
+  });
+  const count = options.filter((o) => o.on).length;
+  return (
+    <section className="play-switches" aria-label="玩法组合">
+      <h4>玩法组合</h4>
+      <div className="play-options">
+        {options.map(({ id, name, rows, on }) => (
+          <button type="button" role="switch" key={id} aria-label={name} aria-checked={on}
+            disabled={chat.busy || !!chat.pending || (on && count === 1)}
+            onClick={() => { pick(''); for (const r of rows) d.setPart(r, !on); }}>
+            <span>{name}</span><i aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+      <small>{count === 1 ? '至少保留一种玩法。' : '关掉后仍可恢复。'}各组合分别存进度。</small>
+    </section>
+  );
+}
+
 /** The parts beside the game: a card each, grouped; the one picked opens. The ones the game has not got are folded. */
 export function PartsPanel({ p, d, chat, sel, pick, compare }) {
   const parts = p.parts || [];
@@ -139,6 +168,7 @@ export function PartsPanel({ p, d, chat, sel, pick, compare }) {
       <div className="pplist">
         {!parts.length && <p className="muted">「{p.name}」没有部件可看。</p>}
         {d.failed && <p className="muted">能调的东西没读到：{d.failed}</p>}
+        <PlaySwitches p={p} d={d} chat={chat} pick={pick} />
         {groups.map(([g, xs]) => (
           <div className="ppgroup" key={g}>
             <h4>{g}</h4>
@@ -159,6 +189,7 @@ export function PartsPanel({ p, d, chat, sel, pick, compare }) {
 
 function PartCard({ r, p, d, chat, open, pick }) {
   const n = d.mine(r);
+  const owner = p.playSwitches?.find((play) => play.parts.includes(r.id));
   const [pill, tone] = STATE[r.state] || ['', ''];
   const label = r.state === 'picked' ? r.stateText : pill;
   return (
@@ -171,7 +202,8 @@ function PartCard({ r, p, d, chat, open, pick }) {
       </button>
       {open && (
         <div className="pcbody">
-          <PartPick r={r} draft={d.draft} setPart={d.setPart} busy={chat.busy || !p.chat} />
+          {owner ? <small className="muted">随「玩法组合」中的{owner.name}一起开关。</small>
+            : <PartPick r={r} draft={d.draft} setPart={d.setPart} busy={chat.busy || !p.chat} />}
           {r.state !== 'off' && <PartKnobs r={r} full={d.full} shown={d.shown} draft={d.draft} set={d.set} busy={chat.busy} focus={d.focus} setFocus={d.setFocus} chat={!!p.chat} />}
           {d.full && <Differs full={d.full} draft={d.draft} set={d.set} busy={chat.busy} only={r.components} />}
         </div>
