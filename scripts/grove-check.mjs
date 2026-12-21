@@ -1,6 +1,7 @@
 // SB.6c. Import the saved field work into a fresh local browser. After loading,
 // only player controls change the game. No travel, console commands or seeded progress.
 // node scripts/grove-check.mjs http://127.0.0.1:4600/act/ [shots] [desktop|touch] [--orders|--retry]
+// SU.37: append ?art=meadow or ?art=snow to the URL with --retry for a separate comparison.
 import { createRequire } from 'node:module';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -13,6 +14,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const url = new URL(process.argv[2] || 'http://127.0.0.1:4600/act/');
 assert.ok(['127.0.0.1', 'localhost'].includes(url.hostname), '请用本地游戏页面');
 const retry = process.argv.includes('--retry');
+const style = url.searchParams.get('art');
 const orders = retry || process.argv.includes('--orders');
 const deviceArg = process.argv.slice(4).find((arg) => !arg.startsWith('--'));
 if (deviceArg) assert.ok(['desktop', 'touch'].includes(deviceArg));
@@ -21,6 +23,10 @@ if (out) await fs.mkdir(out, { recursive: true });
 const source = retry ? 'retry/again' : 'grove-field';
 const file = parseWork(await fs.readFile(new URL('../docs/data/acceptance/' + source + '.glf.json', import.meta.url), 'utf8'));
 assert.ifError(file.why);
+if (style) {
+  assert.ok(retry && ['meadow', 'snow'].includes(style));
+  file.game.camp.presentation = JSON.parse(await fs.readFile(new URL('../docs/data/art/shore.json', import.meta.url), 'utf8'));
+}
 if (orders && !retry) {
   const next = apply(file.base, file.game, [{ op: 'set', of: 'pets', id: file.base, k: 'orders', v: 'field' }]);
   assert.ifError(next.why);
@@ -29,7 +35,7 @@ if (orders && !retry) {
 
 // Approach the front of the chest where both drops land. Use the camera's
 // current heading, releasing the keys or joystick by distance on slow frames.
-async function walkTo(p, touch, x, z) {
+async function walkTo(p, touch, x, z, catchTarget = null) {
   const cdp = touch && await p.context().newCDPSession(p);
   const stick = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {
     type, touchPoints: type === 'touchEnd' ? [] : [{ id: 1, x, y }],
@@ -38,7 +44,7 @@ async function walkTo(p, touch, x, z) {
   if (touch) await stick('touchStart', 68, 550);
   try {
     for (let i = 0; i < 120; i++) {
-      const { right, forward, d } = await p.evaluate(async ([x, z]) => {
+      const { right, forward, d, reached } = await p.evaluate(async ([x, z, target]) => {
         await new Promise(requestAnimationFrame);
         const { ch, cam } = window.__act;
         const dx = x - ch.feet[0], dz = z - ch.feet[2];
@@ -46,9 +52,10 @@ async function walkTo(p, touch, x, z) {
           const v = cam.toWorld(axis);
           return v[0] * dx + v[1] * dz;
         };
-        return { right: dot([1, 0]), forward: dot([0, 1]), d: Math.hypot(dx, dz) };
-      }, [x, z]);
-      if (d < 0.56) return;
+        const reached = target && window.__act.mods.find((m) => m.id === 'catch').candidate() === target;
+        return { right: dot([1, 0]), forward: dot([0, 1]), d: Math.hypot(dx, dz), reached };
+      }, [x, z, catchTarget]);
+      if (reached || d < 0.56) return;
       if (touch) {
         const k = Math.min(34, 14 * d) / d;
         await stick('touchMove', 68 + right * k, 550 - forward * k);
@@ -84,6 +91,22 @@ try {
     const tap = el => touch ? el.tap() : el.click();
     const interact = () => touch ? tap(p.locator('.touch-btn.talk')) : p.keyboard.press('f');
     const ready = () => p.waitForFunction(() => window.__act?.steps > 5 && !document.querySelector('#curtain.on'));
+    const cue = async (id, state, label) => {
+      if (!style) return;
+      await p.waitForFunction(([id, state]) => window.__act.view.presentation.actors
+        .some((a) => a.id === id && a.state === state && a.label), [id, state]);
+      const frame = await p.evaluate(id => {
+        const { view } = window.__act;
+        return { style: view.presentation.id, ...view.presentation.actors.find((a) => a.id === id) };
+      }, id);
+      assert.match(frame.label, label);
+      (trace.appearance ??= []).push(frame);
+    };
+    const change = async (name) => {
+      const control = (id) => p.locator('.artbar [data-look="' + id + '"]');
+      if (await control('open').isVisible()) await tap(control('open'));
+      await tap(control(name));
+    };
     const snap = async tag => {
       if (out) await p.screenshot({ path: path.join(out, device + '-' + tag + '.jpg'), quality: 88 });
     };
@@ -122,6 +145,18 @@ try {
       assert.equal((await state()).team.length, 0);
       await snap('start');
       if (retry) {
+        if (style) {
+          await cue('bank', 'awake', /清醒/);
+          const before = await state();
+          await change('pin');
+          await change(style === 'snow' ? 'meadow' : 'snow');
+          assert.equal(await p.evaluate(() => window.__act.view.presentation.pin), style);
+          await change('plain');
+          assert.equal(await p.evaluate(() => window.__act.view.presentation.id), 'plain');
+          await change(style);
+          await cue('bank', 'awake', /清醒/);
+          assert.deepEqual(await state(), before);
+        }
         const wild = () => p.evaluate(() => {
           const { cb, ch, mods } = window.__act;
           const f = cb.foes.find((x) => x.id === 'bank');
@@ -152,12 +187,22 @@ try {
         await interact();
         assert.equal((await state()).team.length, 0);
         trace.firstHits = await fight();
+        await cue('bank', 'dazed', /(可捉|靠近再捉) [1-4]秒/);
         await snap('miss');
         await p.waitForFunction(() => !(window.__act.cb.foes.find((f) => f.id === 'bank').dazed > 0), null, { timeout: 60000 });
         trace.woke = await wild();
+        if (style) await p.waitForFunction(() => window.__act.view.presentation.actors
+          .some((a) => a.id === 'bank' && ['awake', 'alert'].includes(a.state)));
         assert.equal(trace.woke.hp, trace.spawn.hp);
         assert.equal((await state()).team.length, 0);
         trace.secondHits = await fight();
+        // A hit can land beyond interaction reach. Walk up during this same window, never teleport.
+        if ((await wild()).target !== 'bank') {
+          trace.approach = await wild();
+          const [x, , z] = await p.evaluate(() => window.__act.cb.foes.find(f => f.id === 'bank').ch.feet);
+          await walkTo(p, touch, x, z, 'bank');
+          assert.ok((await wild()).dazed);
+        }
         assert.equal((await wild()).target, 'bank');
       }
       await interact();
@@ -185,6 +230,12 @@ try {
         await choose('留在原地');
         await book.waitFor({ state: 'hidden' });
         trace.left = await p.evaluate(() => window.__act.mods.find((m) => m.id === 'pets').readout().roster[0].at);
+        if (style) {
+          await cue('ally:bank', 'wait', /等候/);
+          await change(style === 'snow' ? 'meadow' : 'snow');
+          await cue('ally:bank', 'wait', /等候/);
+          await snap('wait');
+        }
       }
       trace.before = await detail();
       if (orders) assert.match(trace.before, /原地等候/);
@@ -236,6 +287,7 @@ try {
         assert.equal(await detail(), trace.after);
         await choose('召回跟随');
         await book.waitFor({ state: 'hidden' });
+        await cue('ally:bank', 'follow', /跟随/);
         trace.recalled = await detail();
         assert.match(trace.recalled, /跟随.*生命 26\/26/);
         await tap(book.locator('button.skip'));

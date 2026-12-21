@@ -1,0 +1,184 @@
+{
+  "device": "desktop",
+  "work": "风铃原野·再遇",
+  "fingerprint": "1513fc084cb4fcf615952059035667d95bc4b7741b01ca810a863f96a390a340",
+  "appearance": [
+    {
+      "style": "meadow",
+      "id": "bank",
+      "state": "awake",
+      "label": "清醒"
+    },
+    {
+      "style": "meadow",
+      "id": "bank",
+      "state": "awake",
+      "label": "清醒"
+    },
+    {
+      "style": "meadow",
+      "id": "bank",
+      "state": "dazed",
+      "label": "可捉 4秒"
+    },
+    {
+      "style": "meadow",
+      "id": "ally:bank",
+      "state": "wait",
+      "label": "等候"
+    },
+    {
+      "style": "snow",
+      "id": "ally:bank",
+      "state": "wait",
+      "label": "等候"
+    },
+    {
+      "style": "snow",
+      "id": "ally:bank",
+      "state": "follow",
+      "label": "跟随"
+    }
+  ],
+  "spawn": {
+    "hp": 6,
+    "dazed": false,
+    "distance": 5.375404842690647
+  },
+  "firstHits": [
+    4,
+    1
+  ],
+  "woke": {
+    "hp": 6,
+    "dazed": false,
+    "target": "bank",
+    "distance": 1.6754269123573753
+  },
+  "secondHits": [
+    4,
+    1
+  ],
+  "approach": {
+    "hp": 1,
+    "dazed": true,
+    "distance": 1.906093050995553
+  },
+  "first": {
+    "pos": [
+      -0.26,
+      0,
+      -5.16
+    ],
+    "gold": 45,
+    "seen": [
+      "bell"
+    ],
+    "guide": {
+      "text": "往东北找 · 赤枫林",
+      "why": "habitat"
+    },
+    "team": [
+      {
+        "id": "bank",
+        "lv": 1,
+        "skill": "hail",
+        "hpMax": 22,
+        "dmg": 2,
+        "training": 0
+      }
+    ],
+    "equip": {
+      "weapon": "knife",
+      "body": null,
+      "charm": null
+    },
+    "tea": 0,
+    "run": 5.5,
+    "stamina": 100,
+    "opened": []
+  },
+  "orderDistance": 2.1421616812302724,
+  "left": [
+    -0.40979581199951554,
+    -5.738847903558053e-7,
+    -9.300814697814985
+  ],
+  "before": "原地等候 · 生命 22/22 · 经验 0/4\n冰珠 · 当前伤害 2 · 10 米 · 1.1 秒一次 · 克炎 · 减速 35%，持续 1.6 秒",
+  "after": "原地等候 · 生命 26/26 · 经验 0/4\n冰珠 · 当前伤害 2.4 · 10 米 · 1.1 秒一次 · 克炎 · 减速 35%，持续 1.6 秒",
+  "drift": 0,
+  "separation": 4.074400564663515,
+  "worn": {
+    "pos": [
+      -2.48,
+      0,
+      -5.19
+    ],
+    "gold": 20,
+    "seen": [
+      "bell"
+    ],
+    "guide": {
+      "text": "往东北找 · 赤枫林",
+      "why": "habitat"
+    },
+    "team": [
+      {
+        "id": "bank",
+        "lv": 2,
+        "skill": "hail",
+        "hpMax": 26,
+        "dmg": 2.4,
+        "training": 1
+      }
+    ],
+    "equip": {
+      "weapon": "knife",
+      "body": null,
+      "charm": "bell-charm"
+    },
+    "tea": 1,
+    "run": 6.5,
+    "stamina": 112,
+    "opened": [
+      "trail-kit"
+    ]
+  },
+  "recalled": "跟随 · 生命 26/26 · 经验 0/4\n冰珠 · 当前伤害 2.4 · 10 米 · 1.1 秒一次 · 克炎 · 减速 35%，持续 1.6 秒",
+  "reopened": {
+    "pos": [
+      0,
+      0,
+      -9.35
+    ],
+    "gold": 20,
+    "seen": [
+      "bell"
+    ],
+    "guide": {
+      "text": "往东北找 · 赤枫林",
+      "why": "habitat"
+    },
+    "team": [
+      {
+        "id": "bank",
+        "lv": 2,
+        "skill": "hail",
+        "hpMax": 26,
+        "dmg": 2.4,
+        "training": 1
+      }
+    ],
+    "equip": {
+      "weapon": "knife",
+      "body": null,
+      "charm": "bell-charm"
+    },
+    "tea": 1,
+    "run": 6.5,
+    "stamina": 112,
+    "opened": [
+      "trail-kit"
+    ]
+  }
+}

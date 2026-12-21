@@ -115,7 +115,7 @@ export function StartPage({ data, wide, open, created, first }) {
           </>
         ) : (
           <>
-            <p className="lead">从一个做好的游戏开始，进去以后右边是它的部件，点一个就单独试、说一句话就改。</p>
+            <p className="lead">从一个做好的游戏开始，点右边的部件单独试、说一句话就改。试玩时打开菜单里的「画风对照」，可以随时换回白模。</p>
             <div className="games">
               {games.map((g) => {
                 const plays = (g.parts || []).filter((x) => x.group === 'play' && x.state !== 'none' && x.state !== 'off').map((x) => x.name);

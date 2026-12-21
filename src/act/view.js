@@ -19,6 +19,9 @@ import { createMade } from './made.js';
 import { addMechMeshes } from './mechview.js';
 import { addModMeshes } from './modview.js';
 import { FN, assetFor, fitModel } from './props.js';
+import { landscape } from './artworld.js';
+import { traveller, companions } from './artactors.js';
+import { appearance } from './presentation.js';
 
 const TAG_COLORS = { ground: '#c9ced3', solid: '#e4e7ea', climb: '#d8c39a', mover: '#9dbbe0' };
 const NOHOOK = '#737c86';
@@ -26,11 +29,15 @@ const NOHOOK = '#737c86';
 const GROUND = { sand: '#e3d3a8', grass: '#a9c48a', rock: '#9a958c', low: '#8fa6a8', path: '#b89c70', stone: '#bdb5a5' };
 // (path: roads, worn dirt; stone: a paved flat, paint: 'stone' — terrain.js)
 function terrainGeometry(s, theme = null) {
-  const t = s.terrain; const C = Object.fromEntries(Object.entries({ ...GROUND, ...(t.colors || {}), ...(theme?.colors || {}) }).map(([k, v]) => [k, new THREE.Color(v)]));
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(s.vertices, 3));
   g.setIndex(new THREE.BufferAttribute(s.indices, 1));
   g.computeVertexNormals();
+  g.setAttribute('vcolor', new THREE.BufferAttribute(terrainColors(g, s, theme), 3));
+  return g;
+}
+function terrainColors(g, s, theme) {
+  const t = s.terrain; const C = Object.fromEntries(Object.entries({ ...GROUND, ...(t.colors || {}), ...(theme?.colors || {}) }).map(([k, v]) => [k, new THREE.Color(v)]));
   const n = g.getAttribute('normal'); const col = new Float32Array(s.vertices.length); const c = new THREE.Color();
   for (let i = 0; i < s.vertices.length / 3; i++) {
     const y = s.vertices[i * 3 + 1]; const up = n.getY(i);
@@ -39,8 +46,7 @@ function terrainGeometry(s, theme = null) {
     const pt = t.paint; if (pt) { if (pt.stone[i] > 0) c.lerp(C.stone, pt.stone[i]); if (pt.path[i] > 0) c.lerp(C.path, pt.path[i] * 0.9); }
     col.set([c.r, c.g, c.b], i * 3);
   }
-  g.setAttribute('vcolor', new THREE.BufferAttribute(col, 3));
-  return g;
+  return col;
 } // a surface the hook does not hold on (mods/hook.js): darker
 export const FOE_LOOK = {
   dummy: { color: '#d4b98c', weapon: null },
@@ -65,6 +71,7 @@ export const FOE_LOOK = {
 // 24 lamps (lanterns, fires) that light a pool around them at night (样板关 SP.6)
 export const LAMPS = 24;
 export const SKY = {
+  styled: { value: false },
   day: { value: 1 }, tint: { value: new THREE.Color('#ffffff') }, fogColor: { value: new THREE.Color('#b9c4cf') },
   fogNear: { value: 140 }, fogFar: { value: 520 },
   lamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4(0, -999, 0, 0)) }, lampColor: { value: new THREE.Color('#ffc370') },
@@ -89,6 +96,7 @@ const gridMaterial = (color, vcol = false, fade = false) => new THREE.ShaderMate
     }`,
   fragmentShader: `
     uniform vec3 color; uniform vec3 light; uniform float alpha;
+    uniform bool styled;
     uniform float day; uniform vec3 tint; uniform vec3 fogColor; uniform float fogNear; uniform float fogFar;
     uniform vec4 lamps[${LAMPS}]; uniform vec3 lampColor;
     varying vec3 vPos; varying vec3 vNormal;
@@ -108,8 +116,12 @@ const gridMaterial = (color, vcol = false, fade = false) => new THREE.ShaderMate
       #else
       vec3 c = color * shade;
       #endif
-      c = mix(c, c * 0.8, lines(uv, 1.0) * 0.55);
-      c = mix(c, c * 0.62, lines(uv, 5.0) * 0.75);
+      if (styled) {
+        c *= .97 + .04*sin(uv.x*1.82+uv.y*.72) + .045*cos(uv.y*2.51-uv.x*1.04);
+      } else {
+        c = mix(c, c * 0.8, lines(uv, 1.0) * 0.55);
+        c = mix(c, c * 0.62, lines(uv, 5.0) * 0.75);
+      }
       // the hour: night is dim and blue; a lamp's pool (xyz: where, w: its reach) is warm
       float pool = 0.0;
       for (int i = 0; i < ${LAMPS}; i++) { vec4 L = lamps[i]; if (L.w > 0.0) { float d = distance(vPos, L.xyz); pool += smoothstep(L.w, L.w * 0.25, d); } }
@@ -117,6 +129,7 @@ const gridMaterial = (color, vcol = false, fade = false) => new THREE.ShaderMate
       vec3 lit = c * tint * day + c * lampColor * pool * (1.0 - day) * 1.1;
       float f = smoothstep(fogNear, fogFar, distance(vPos, cameraPosition));
       gl_FragColor = vec4(mix(lit, fogColor, f), alpha);
+      if (styled) gl_FragColor = linearToOutputTexel(gl_FragColor);
     }`,
 });
 
@@ -216,12 +229,13 @@ function makePortrait(renderer, lib, states) {
   };
 }
 
-export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [], worn = null } = {}) {
+export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [], worn = null, presentation = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
   const scene = new THREE.Scene();
   // the hour (样板关 SP.6): night is dim and blue, lamps light warm pools; a level that is not night stays as it was
   const night = level.phase === 'night';
+  SKY.styled.value = false;
   // a stage (stage.js) at night is lit enough to see what is on it: the night's blue tint stays, the dark goes (SU.23)
   SKY.day.value = night ? (level.lit ? 0.62 : 0.24) : 1;
   SKY.tint.value.set(night ? '#9db3e6' : '#ffffff');
@@ -289,13 +303,20 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     return [wedgeGeometry(s.size), 0];
   };
   const place = (m, s, y) => { m.position.set(s.at[0], s.at[1] + y, s.at[2]); m.rotation.y = s.yaw || 0; scene.add(m); if (s.prop) { if (!propMeshes.has(s.prop)) propMeshes.set(s.prop, []); propMeshes.get(s.prop).push(m); } };
+  const grounds = [], bound = new Map();
   for (const s of level.solids) {
-    if (s.shape === 'mesh') { scene.add(new THREE.Mesh(terrainGeometry(s, theme), gridMaterial('#ffffff', true))); continue; }
+    if (s.shape === 'mesh') {
+      const geo = terrainGeometry(s, theme);
+      scene.add(new THREE.Mesh(geo, gridMaterial('#ffffff', true)));
+      grounds.push({ s, geo, base: null });
+      continue;
+    }
     const [geo, y] = shapeGeo(s);
     const color = colorOf(s);
     const fades = roomParts.has(s.id);
     const m = new THREE.Mesh(geo, fades ? gridMaterial(color, false, true) : mat(color));
     place(m, s, y);
+    if (presentation?.pieces?.[s.id]) bound.set(s, m);
     if (fades) roomParts.set(s.id, m);
   }
   // volumes walked through (a bush, a canopy of cloth): see-through, so what is behind and inside shows
@@ -340,7 +361,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // water: a unit box scaled to the volume each frame (a tide moves the surface: mods/tide.js)
   const waters = level.waters.map((w) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: night ? '#16304d' : '#3d86c6', transparent: true, opacity: night ? 0.6 : 0.35, depthWrite: false, side: THREE.DoubleSide }));
-    scene.add(m); return { w, m };
+    scene.add(m); return { w, m, original: m.material };
   });
   const updateWaters = () => {
     for (const { w, m } of waters) {
@@ -374,7 +395,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const updateMechs = mechs ? addMechMeshes(scene, mechs, mat) : null;
   // the body list as this game has it (bodies.js bodiesOf, SU.7): each figure plays its body's clips
   const bodies = bodiesOf(level.bodies);
-  const updateMods = addModMeshes(scene, mods, mat, { lib, states: bodies.man.states });
+  const updateMods = addModMeshes(scene, mods, mat, { lib, states: bodies.man.states, styled: () => SKY.styled.value });
   let clock = 0;
   const labels = new THREE.Group(); scene.add(labels);
   for (const l of level.labels) { const s = labelSprite(l.text); s.position.set(...l.at); labels.add(s); }
@@ -397,7 +418,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const shadow = new THREE.Mesh(new THREE.CircleGeometry((body.frame === 'quad' ? body.size.length * 0.5 : body.frame === 'made' ? body.collider.radius : 0.32) * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
     const bar = createHealthBar(f, (body.hover || 0) * (f.def.scale || 1)); scene.add(bar.mesh);
-    return { f, m, shadow, bar, hitT: 0 };
+    return { f, m, shadow, bar, body, hitT: 0 };
   });
   const lockMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#e8402f', depthTest: false }));
   lockMark.renderOrder = 22; lockMark.visible = false; scene.add(lockMark);
@@ -418,9 +439,59 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     }
   }
 
+  // Decorations are built lazily, at most once per declared style. This view owns the overrides.
+  const dressHero = traveller(hero.rig);
+  const seasons = new Map();
+  const original = { tint: SKY.tint.value.clone(), near: SKY.fogNear.value, far: SKY.fogFar.value, sun: sun.color.clone() };
+  let art = appearance('plain'), land = null, team = null;
   const v3 = new THREE.Vector3();
   return {
     camera, scene, labels, lines,
+    get presentation() { return { id: art.id, pin: art.pin, actors: team?.read() || [] }; },
+    setPresentation(style, keep, play = () => {}) {
+      const next = appearance(style, keep);
+      const s = next.world;
+      if (s && !seasons.has(s)) {
+        const entry = landscape(level, s, presentation?.pieces);
+        entry.colors = grounds.map(({ geo, s: solid }) => terrainColors(geo, solid, { colors: {
+          grass: s.grass, sand: s.grass, low: s.water, path: s.path, stone: s.stone, rock: s.stone,
+        } }));
+        seasons.set(s, entry);
+      }
+      if (assetsOn) this.setAssets(false);
+      if (land) {
+        scene.remove(land.root);
+        for (const solid of land.replacements) bound.get(solid).visible = true;
+        for (const id of land.treeIds) for (const m of propMeshes.get(id) || []) m.visible = true;
+      }
+      land = seasons.get(s) || null;
+      if (land) {
+        scene.add(land.root);
+        for (const solid of land.replacements) bound.get(solid).visible = false;
+        for (const id of land.treeIds) for (const m of propMeshes.get(id) || []) m.visible = false;
+      }
+      for (const { m, original } of waters) m.material = !night && !storm && land ? land.lake : original;
+      grounds.forEach((ground, i) => {
+        const { geo } = ground;
+        ground.base ??= geo.attributes.vcolor.array.slice();
+        geo.attributes.vcolor.array.set(land ? land.colors[i] : ground.base);
+        geo.attributes.vcolor.needsUpdate = true;
+      });
+      SKY.styled.value = !!s;
+      SKY.tint.value.copy(original.tint); SKY.fogColor.value.copy(baseFog); sun.color.copy(original.sun);
+      SKY.fogNear.value = original.near; SKY.fogFar.value = original.far; scene.fog = null;
+      if (s && !night && !storm) {
+        SKY.tint.value.set(s.light); sun.color.set(s.light);
+        SKY.fogColor.value.set(s.horizon);
+        SKY.fogNear.value = 12; SKY.fogFar.value = 67;
+        scene.fog = new THREE.Fog(s.horizon, 14, 67);
+      }
+      dressHero(s);
+      team ??= companions(foes, mods, scene, labelSprite, play);
+      team?.set(next.companion);
+      art = next;
+      return art;
+    },
     /** What the hero shows worn now ({ slot: look id }), or null without gear (SC.8). */
     shownGear: () => dress?.shown() ?? null,
     portrait: dress ? (out) => {
@@ -607,7 +678,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       camera.lookAt(...cam.look);
       if (roll) camera.rotateZ(roll); // a ship's deck rolling (mods/storm.js): the horizon tips with it
       camera.updateMatrixWorld();
+      land?.frame(camera, dt);
       for (const v of foes) v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio());
+      team?.frame(clock, dt, camera, fromAbove);
       renderer.render(scene, camera);
     },
     DEG,

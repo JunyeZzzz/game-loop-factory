@@ -48,6 +48,7 @@ import { usedOf } from './sources.js';
 import { actorsForMap, createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
+import { artBar } from './artbar.js';
 import { actionFor, available, holds, createPress, management } from './actions.js';
 import { createPlays, nextWords } from './plays.js';
 import { createModeState, createTopView, targetsOf, nearestTarget, groundTargetOf, modeWords } from './modes.js';
@@ -157,7 +158,8 @@ const firstPerson = spec.parts?.view === 'first';
 const cam = createFollowCamera(phys, { exclude: ch.collider, first: firstPerson });
 const canvas = document.getElementById('view');
 const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7)
-const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, worn: () => wornLooks(world.state.equip, world.items, cb.weapon, wearLooks) });
+const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, presentation: spec.presentation,
+  worn: () => wornLooks(world.state.equip, world.items, cb.weapon, wearLooks) });
 // B / I opens the bag where available, otherwise the active module's shortcut.
 const { hasBag, command } = management(world, mods);
 const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.reach), bag: hasBag });
@@ -276,11 +278,14 @@ const chat = (asName && !ownWork) || staged || trial ? null : campSpec && !hande
 // the whitebox's three looks (props.js): names and what things are for (B), colliders (G), the asset list's models (O)
 const assetList = fetch(published('assets/manifest.json')).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
 const wb = {
+  art: () => art.toggle(),
   tags: () => hud.setLegend(view.setWhitebox(!view.whitebox), FN),
   colliders: () => { flags.碰撞体 = !flags.碰撞体; view.setColliders(flags.碰撞体, phys); },
   assets: async () => {
     if (view.assets) { await view.setAssets(false); hud.notify('换回白模'); return; }
-    const n = await view.setAssets(true, await assetList);
+    const manifest = await assetList;
+    if (view.presentation.id !== 'plain') art.show('plain', view.presentation.pin);
+    const n = await view.setAssets(true, manifest);
     hud.notify(n ? `换上素材清单里的模型：${n} 个（碰撞、玩法不变）` : '素材清单里还没有这一关用到的模型');
   },
 };
@@ -463,6 +468,7 @@ if (mapView) { hud.adopt('minimap', mapView.mini); hud.adoptTask(mapView.goal); 
 let nextAt = 0; let next = null;
 // music and sound (样板关 SP.14): made by the page; the browser lets it start only after a press; N mutes
 const audio = createAudio({ store: (() => { try { return localStorage; } catch { return null; } })() });
+const art = artBar({ view, audio, pets: !!level.pets, notify: (s) => hud.notify(s) });
 for (const t of ['keydown', 'pointerdown', 'touchstart']) addEventListener(t, () => audio.unlock(), { passive: true });
 world.on('chest', () => audio.sfx('chest'));
 world.on('earned', () => audio.sfx('coin'));
@@ -762,6 +768,9 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+// A requested preview may decorate an already playable frame. Never await a model or a texture to start.
+const requestedArt = params.get('art') || spec.presentation?.style;
+if (requestedArt) requestAnimationFrame(() => art.show(requestedArt, spec.presentation?.companion));
 boot?.remove();
 
 // Only the embedding studio reads this, on an explicit press. Use a real hit, not a fallback in the sky.

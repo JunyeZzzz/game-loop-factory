@@ -1,0 +1,174 @@
+// Costumes attach to existing joints, including the wings of custom bodies. No replacement controller.
+import * as THREE from 'three';
+import { signalOf } from './presentation.js';
+
+const round = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 12);
+const wool = () => new THREE.SphereGeometry(1, 12, 8);
+function add(parent, geometry, color, x, y, z) {
+  const m = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ color, flatShading: true }));
+  m.position.set(x, y, z); parent.add(m); return m;
+}
+
+// Capture the bind pose before the player's first animation. This avoids an offset if the user
+// first enables the costume during an attack or after travelling across the map.
+export function traveller(rig) {
+  const bind = (name) => {
+    const bone = rig.B(name);
+    const matrix = bone.matrixWorld.clone().invert().multiply(new THREE.Matrix4().setPosition(rig.rest[name]));
+    const joint = new THREE.Group(); matrix.decompose(joint.position, joint.quaternion, joint.scale);
+    return () => { bone.add(joint); return joint; };
+  };
+  const head = bind('Head'), spine = bind('spine_03'), neck = bind('neck_01');
+  // Wearing an item can add/remove materials. Only ever restore the original body parts.
+  const base = rig.mats.map((m) => [m, m.color.clone()]);
+  let clothing;
+  function make() {
+    const face = head(), chest = spine(), collar = neck();
+    const hair = add(face, wool(), '#422e30', 0, 0.125, -0.038);
+    hair.scale.set(0.172, 0.16, 0.17);
+    for (const side of [-1, 1]) {
+      const braid = add(face, wool(), '#542e26', side * 0.108, 0.055, -0.084);
+      braid.scale.set(0.058, 0.108, 0.07);
+    }
+    const brim = add(face, round(0.28, 0.32, 0.045), '#493239', 0, 0.216, 0);
+    brim.rotation.z = -0.08;
+    const cap = add(face, round(0.132, 0.213, 0.155), '#ba6f35', 0, 0.298, 0);
+    add(face, round(0.204, 0.216, 0.034), '#4b3735', 0, 0.249, 0);
+    const pin = add(face, wool(), '#fbc861', -0.19, 0.267, -0.048);
+    pin.scale.set(0.035, 0.043, 0.032);
+    const feather = add(face, wool(), '#fff3ca', -0.19, 0.344, -0.09);
+    feather.scale.set(0.026, 0.122, 0.04); feather.rotation.x = -0.55; feather.rotation.z = 0.39;
+    const poncho = add(chest, round(0.176, 0.294, 0.37), '#257364', 0, 0, -0.019);
+    poncho.scale.z = 0.72;
+    add(chest, round(0.29, 0.302, 0.034), '#eeb458', 0, -0.186, -0.019).scale.z = 0.72;
+    const scarf = add(collar, round(0.185, 0.217, 0.106), '#dc4b2c', 0, 0, 0);
+    const tail = add(collar, new THREE.BoxGeometry(0.092, 0.32, 0.036), '#dc4b2c', -0.09, -0.122, -0.212);
+    tail.rotation.x = 0.16; tail.rotation.z = -0.27;
+    return (s) => {
+      face.visible = chest.visible = collar.visible = !!s;
+      if (s) {
+        cap.material.color.set(s.hat); poncho.material.color.set(s.coat);
+        for (const m of [scarf, tail]) m.material.color.set(s.scarf);
+      }
+    };
+  }
+  return (s) => {
+    if (s) clothing ??= make();
+    clothing?.(s);
+    base.forEach(([m, original]) => {
+      m.color.copy(original);
+      if (s && original.getHex() === 0xeeeeee) m.color.set(s.coat);
+      if (s && original.getHex() === 0xd9dde2) m.color.set('#5b4650');
+    });
+  };
+}
+
+// The authored face, attack motion and blink of damage stay visible. Wings keep their original
+// pivots and beat, even when the skin is locked and the rest of the world changes season.
+function plumage(actor) {
+  const { lift, wings } = actor.m.rig;
+  if (!lift || actor.body.move !== 'fly' || wings?.length !== 2) return null;
+  const r = actor.body.collider.radius;
+  const layer = new THREE.Group(); lift.add(layer);
+  const scarf = add(layer, round(r * 1.03, r * 0.92, r * 0.25), '#ee6938', 0, r * 0.59, 0);
+  const tail = add(layer, wool(), '#ee6938', r * 0.6, r * 0.43, r * 0.52);
+  tail.scale.set(r * 0.19, r * 0.5, r * 0.12); tail.rotation.z = 0.54;
+  const stars = new THREE.Group(); layer.add(stars);
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3;
+    add(stars, new THREE.OctahedronGeometry(r * 0.2), '#ffca39', Math.sin(a) * r, r * 2.94, Math.cos(a) * r)
+      .material.emissive.set('#995316');
+  }
+  const feathers = wings.map(({ joint, side }) => {
+    const plain = joint.children[0], fan = new THREE.Group(); joint.add(fan);
+    const width = plain.geometry.parameters.width || r * 1.45;
+    for (let i = 0; i < 3; i++) {
+      const m = add(fan, wool(), '#deffff', side * width * (0.53 - i * 0.095), -r * i * 0.09, r * (0.27 - i * 0.34));
+      m.scale.set(width * (0.59 - i * 0.055), r * 0.19, r * 0.282); m.rotation.z = side * (0.17 - 0.19 * i);
+    }
+    return { plain, fan };
+  });
+  return {
+    set(s) {
+      layer.visible = !!s;
+      lift.rotation.set(0, 0, 0);
+      for (const { plain, fan } of feathers) {
+        plain.visible = !s; fan.visible = !!s;
+        if (s) { fan.children[0].material.color.set(s.pet); fan.children[2].material.color.set(s.accent); }
+      }
+      if (s) { scarf.material.color.set(s.scarf); tail.material.color.set(s.scarf); }
+    },
+    pose(state, t, nod) {
+      const sleep = state === 'asleep', stun = state === 'dazed', wait = state === 'wait';
+      stars.visible = stun; stars.rotation.y = t * 3;
+      lift.rotation.z = stun ? 0.5 + Math.sin(t * 5) * 0.16 : sleep ? -0.29 : 0;
+      lift.rotation.x = sleep ? 0.26 : state === 'alert' ? -0.14 : nod * 0.32;
+      if (stun || sleep || wait) {
+        const speed = stun && actor.f.dazed < 1 ? 14 : 3;
+        lift.position.y *= (wait ? 0.44 : 0.21) + 0.065 * Math.sin(t * speed);
+        for (const { joint, side, base } of wings) joint.rotation.z = base - side * (0.63 - 0.09 * Math.sin(t * speed));
+      }
+    },
+  };
+}
+
+export function companions(actors, mods, scene, makeLabel, play) {
+  const pets = mods.find((m) => m.id === 'pets');
+  const catching = mods.find((m) => m.id === 'catch');
+  if (!pets) return null;
+  const list = actors.filter(({ f }) => f.pet || f.side === 'ally');
+  const textures = new Map();
+  let theme = null;
+  const views = list.map((actor) => ({ actor, state: null, nod: 0 }));
+  function badge(v, label) {
+    if (v.label === label) return;
+    v.label = label;
+    if (v.badge) v.badge.visible = false;
+    if (!label) return;
+    if (!textures.has(label)) textures.set(label, makeLabel(label));
+    const original = textures.get(label);
+    if (!v.badge) { v.badge = new THREE.Sprite(original.material); scene.add(v.badge); }
+    v.badge.material = original.material;
+    v.ratio = original.scale.x / original.scale.y;
+    v.badge.visible = true;
+  }
+  return {
+    set(s) {
+      theme = s;
+      for (const v of views) {
+        if (s && v.skin === undefined) v.skin = plumage(v.actor);
+        v.skin?.set(s);
+        if (!s) { badge(v, null); v.state = null; v.nod = 0; }
+      }
+    },
+    frame(t, dt, camera, above) {
+      if (!theme) return;
+      const candidate = catching?.candidate();
+      for (const v of views) {
+        const { f, m, bar } = v.actor;
+        const state = m.root.visible ? pets.presentation(f) : null;
+        const cue = signalOf(state, f.dazed, candidate === f.id);
+        if (state !== v.state) {
+          // Starting a preview, switching styles or unmasking a hidden actor isn't an order.
+          if (v.state && cue?.sound && (state !== 'follow' || v.state === 'wait')) {
+            v.nod = 0.46;
+            play(cue.sound, theme.pitch);
+          }
+          v.state = state;
+        }
+        v.nod = Math.max(0, v.nod - dt);
+        v.skin?.pose(state, t, Math.sin(Math.PI * v.nod / 0.46));
+        const dist = camera.position.distanceTo(m.root.position);
+        badge(v, !above && bar.mesh.visible && dist < 15 && cue ? cue.label : null);
+        if (v.badge?.visible) {
+          const size = THREE.MathUtils.clamp(dist * 0.036, 0.12, 0.48);
+          v.badge.position.copy(bar.mesh.position).applyMatrix4(camera.matrixWorldInverse);
+          v.badge.position.y += size * 0.73 + bar.mesh.scale.y / 2;
+          v.badge.position.applyMatrix4(camera.matrixWorld);
+          v.badge.scale.set(v.ratio * size, size, 1);
+        }
+      }
+    },
+    read() { return views.map((v) => ({ id: v.actor.f.id, state: v.state, label: v.label || null })); },
+  };
+}

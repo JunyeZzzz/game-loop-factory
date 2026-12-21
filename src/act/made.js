@@ -54,7 +54,7 @@ export function createMade(body, { color = '#c8ccd2', scale = 1 } = {}) {
   const st = { t: 0, state: 'idle', roll: 0, step: 0, back: 0, lunge: 0, fall: 0, hover: body.move === 'fly' ? body.hover : 0 };
   let tintK = 0;
   return {
-    root, rig: { root, mats, wings, legs }, made: true,
+    root, rig: { root, mats, wings, legs, lift }, made: true,
     state: () => st.state,
     tint(hex, k) {
       if (k === tintK) return; tintK = k;

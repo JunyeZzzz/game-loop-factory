@@ -160,6 +160,10 @@ export function createAudio({ store = null } = {}) {
     o.connect(g); g.connect(fx); o.start(t); o.stop(t + len + 0.02);
   }
   const SFX = {
+    companion: (t, { notes = [], pitch = 1 }) => notes.forEach((n, i) => {
+      tone(t + i * 0.09, { f: n * pitch, len: 0.29, vel: 0.14 });
+      tone(t + i * 0.09, { f: n * pitch * 2, len: 0.14, vel: 0.035 });
+    }),
     step: (t, o) => burst(t, { len: 0.07, type: 'lowpass', f: o.soft ? 380 : 700 + Math.random() * 300, vel: o.soft ? 0.12 : 0.28 }),
     chest: (t) => { tone(t, { f: 180, f1: 320, len: 0.35, type: 'sawtooth', vel: 0.08 }); burst(t + 0.32, { len: 0.12, type: 'lowpass', f: 300, vel: 0.5 }); },
     coin: (t) => { tone(t, { f: 1975, len: 0.12, type: 'square', vel: 0.08 }); tone(t + 0.07, { f: 2637, len: 0.25, type: 'square', vel: 0.08 }); },

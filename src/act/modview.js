@@ -31,7 +31,7 @@ const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f4
   gold: '#e0b840', consumable: '#e05a6a', gear: '#8fb3d9', material: '#b09a7a', quest: '#c78ae0', chest: '#8a5a2b', lid: '#6e4520',
   wood: '#9a7a4e', note: '#efe6cf', stone: '#7d7a74', gateOpen: '#5b8fd6', gateShut: '#3a3d42' };
 
-export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {}) {
+export function addModMeshes(scene, mods, mat, { lib = null, states = null, styled = () => false } = {}) {
   const list = mods.filter((m) => m.shapes);
   if (!list.length) return null;
   const meshes = new Map();
@@ -213,6 +213,23 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null } = {
         } else if (s.type === 'chest') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           const want = s.opened ? -1.9 : 0; const h = g.userData.hinge; h.rotation.x += (want - h.rotation.x) * Math.min(1, dt * 6);
+          // Bands follow the real hinge. Never maintain a second "open" state in the skin.
+          if (styled() && !g.userData.trim) {
+            const [w, high, d] = s.size; const trim = [];
+            const brass = flat('#e8ad52');
+            const band = (parent, x, y, width, height, depth) => {
+              const bar = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), brass);
+              bar.position.set(x, y, parent === h ? d / 2 : 0); parent.add(bar); trim.push(bar);
+            };
+            for (const side of [-1, 1]) {
+              band(g, side * w * 0.37, high * 0.35, w * 0.078, high * 0.7, d + 0.03);
+              band(h, side * w * 0.37, high * 0.15, w * 0.078, high * 0.31, d + 0.03);
+            }
+            band(g, 0, high * 0.58, w * 0.18, high * 0.22, d + 0.05);
+            band(h, 0, high * 0.02, w + 0.02, high * 0.05, d + 0.03);
+            g.userData.trim = trim;
+          }
+          for (const m of g.userData.trim || []) m.visible = styled();
         } else if (s.type === 'board' || s.type === 'boat' || s.type === 'bell') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
         } else if (s.type === 'plot') {

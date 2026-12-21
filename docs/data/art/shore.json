@@ -1,0 +1,8 @@
+{
+  "style": "meadow",
+  "pieces": {
+    "pine6-crown": "crown", "pine7-crown": "crown", "pine8-crown": "crown", "pine9-crown": "crown",
+    "quartz0": "crystal", "quartz1": "crystal", "quartz2": "crystal", "quartz3": "crystal", "quartz4": "crystal", "quartz5": "crystal",
+    "bellTop0": "chime", "bellTop1": "chime", "bellTop2": "chime", "bellTop3": "chime"
+  }
+}

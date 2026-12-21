@@ -42,7 +42,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     return inSight;
   }
   const rivals = combat.foes.filter((f) => Object.hasOwn(kinds, f.type));
-  const units = new Map(); const seen = new Set(crew.seen);
+  const units = new Map(); const byActor = new Map(); const seen = new Set(crew.seen);
   const team = () => [...units.values()].filter((u) => u.record);
   const book = () => new Set(crew.roster.map((r) => r.type));
   const events = []; const pending = []; const flashes = new Map();
@@ -63,7 +63,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     const f = combat.addAlly({ id: `ally:${id}`, type, hp: kind.hp, speed: kind.speed });
     const u = { id, type, kind, f, n: units.size, record: null, at: null, leave: null, target: null,
       rest: 0, cool: 0, hits: 0, damage: 0, assists: 0, kills: 0, faced: new Set(), helping: new Set() };
-    units.set(id, u); return u;
+    units.set(id, u); byActor.set(f, u); return u;
   }
   function enlist(record, at) {
     const u = reserve(record.id, record.type);
@@ -365,6 +365,17 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   const over = () => !!(line?.lost || (level.plays?.includes('td') && waves?.held));
   return {
     events, step, recruit, welcome, deployables, train, equip, recall, focus, readout, guide,
+    // Only expose a nearby observed wild animal or a live teammate. A skin has no say over eligibility.
+    presentation(f) {
+      if (!activeActor(f) || done) return null;
+      if (f.pet && wild.includes(f)) {
+        if (!near(combat.hero, f, cfg.sight) || !visible(f) || !combat.clearLine(combat.hero, f)) return null;
+        return f.asleep ? 'asleep' : f.dazed > 0 ? 'dazed' : f.aware ? 'alert' : 'awake';
+      }
+      const u = byActor.get(f);
+      if (!u?.record || u.rest) return null;
+      return u.at ? 'defend' : u.waiting ? 'wait' : u.target ? 'target' : 'follow';
+    },
     fallback: true,
     reach() { const u = nearby(); return u ? dist(hero.feet, u.f.ch.feet) : Infinity; },
     spot() { const u = nearby(); return u ? { at: u.f.ch.feet, name: u.f.name, h: u.f.ch.T.height } : null; },

@@ -100,6 +100,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   // one sentence changes the game (chat.js); sound; the key list; the debug numbers; a fresh start
   if (onChat) item('chat', '说一句改游戏', onChat);
   if (onMute) item('mute', '静音 / 开声音', onMute);
+  if (whitebox?.art) item('art', '画风对照', whitebox.art);
   item('keys', '按键说明', () => toggleHelp());
   // the whitebox's debug looks (props.js): names and what each thing is for, the colliders, the models from the asset list
   if (whitebox) {
