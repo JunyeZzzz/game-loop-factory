@@ -11,6 +11,8 @@ import { auditGraph, topology } from '../src/act/graph-review.js';
 import { firstGeneration } from '../src/act/first.js';
 import { apply, checkBuild } from '../src/act/remake.js';
 import { workFile, parseWork } from '../platform/src/works.js';
+import { meet } from '../src/act/first-journey.js';
+import { proveNights } from '../src/act/hold.js';
 import { makeScene, run } from '../src/act/sim.js';
 import { playSwitches, withParts } from '../src/act/parts.js';
 import { graphGrammar } from '../scripts/world-grammar.mjs';
@@ -119,7 +121,7 @@ test('local edits preserve independent edits, locks, other regions, and old snap
 });
 
 const read=id=>JSON.parse(fs.readFileSync(new URL('../docs/data/graphs/'+id+'.json',import.meta.url)));
-const cases=['dusk'];
+const cases=['dusk','mist'];
 for (const id of cases) test(id+' · raw model decisions, retries and shipped snapshot agree',async()=>{
   const trace=read(id+'.trace'), brief=read(id);
   assert.equal(trace.source,'local-inference');
@@ -138,7 +140,17 @@ for (const id of cases) test(id+' · raw model decisions, retries and shipped sn
   assert.equal(i,trace.calls);
   assert.deepEqual(result.game.camp.worldPlan.adjustments,trace.adjustments);
   assert.deepEqual(result.rejected,trace.rejected);
-  assert.equal(createHash('sha256').update(JSON.stringify(result.game.camp)).digest('hex'),trace.campDigest);
+  const shipped=JSON.parse(JSON.stringify(result.game.camp));
+  // The initially playable blind version put a solid hearth on the
+  // junction. Keep its exact bytes, verify the rejection and the only delta.
+  const original=id==='mist'?read('mist.frozen.glf').game.camp:shipped;
+  assert.equal(createHash('sha256').update(JSON.stringify(original)).digest('hex'),trace.campDigest);
+  if (id==='mist') {
+    assert.ok(auditGraph(original,brief.input).issues.some(i=>i.includes('路面受阻')));
+    const copy=structuredClone(original);
+    copy.pieces=copy.pieces.filter(p=>p.id!=='hearth');
+    assert.deepEqual(shipped,copy);
+  }
   const {game}=await fromWish(brief);
   assert.deepEqual(game,JSON.parse(JSON.stringify(result.game)));
   assert.deepEqual(auditGraph(game.camp,brief.input,{expect:brief.expect}).issues,[]);
@@ -220,4 +232,136 @@ test('relative placement reports clearance changes without rewriting any connect
   assert.deepEqual(auditGraph(s,input,{expect:{islands:3}}).issues,[]);
   assert.ok(auditGraph(s,input,{expect:{islands:4}}).issues.some(i=>i.includes('独立地块')));
   assert.deepEqual(build(request).pieces,s.pieces);
+});
+
+test('dusk · take the branch to the grass, stun before capture, let the companion fight in the grove',()=>{
+  const s=build(read('dusk').input);
+  const sc=makeScene(R,s,{combat:true});
+  try {
+    const partners=sc.mods.find(m=>m.id==='pets');
+    run(sc,.1);
+    const first=meet(sc,partners,{first:'wild-kind1'}).timeline[0];
+    assert.ok(first.hits>0 && !first.asleep && first.joinedAt>first.dazedAt);
+    const second=meet(sc,partners,{first:'wild-kind2',partnerOnly:true}).timeline[0];
+    assert.equal(second.partnerHit.by,'ally:'+first.id);
+    assert.ok(second.partnerHit.dmg>0 && second.joinedAt);
+  } finally {
+    sc.cb.nav.dispose();
+    sc.phys.world.free();
+  }
+});
+
+test('dusk · find a partner, claim supplies, train, return before the call, deploy and carry growth across nights',()=>{
+  const s=withParts(build(read('dusk').input));
+  const posts=s.pieces.filter(p=>p.kind==='post');
+  const chest=s.pieces.find(p=>p.id==='cache-1');
+  const mornings=[];
+  const rows=proveNights(R,s,{nights:2,tries:1,secs:95,strategy:{
+    fight:false,tree:s.grow.tree.map(n=>n.id),
+    prepare({night,sc,partners,line,waves,gold}) {
+      assert.ok(waves.waitingForCall());
+      assert.equal(waves.hour,'day');
+      mornings.push(waves);
+      if(night===1) {
+        assert.ok(meet(sc,partners,{first:'wild-kind1'}).timeline[0]?.joinedAt);
+        const before=gold();
+        walk(sc,[chest.at[0],chest.at[2]]);
+        const events=run(sc,.15,t=>({talk:t<.05})).flatMap(f=>f.mods||[]);
+        assert.ok(events.some(e=>e.type==='chest'));
+        assert.equal(gold(),before+chest.drops[0].gold);
+        walk(sc,[-25,0]);
+        walk(sc,[0,0]);
+        assert.ok(partners.train(partners.readout().roster[0].id));
+        assert.equal(gold(),before+chest.drops[0].gold-s.pets.cost);
+        const alert=run(sc,36).flatMap(f=>f.mods||[]).filter(e=>e.type==='dusk');
+        assert.equal(alert.length,1);
+        assert.ok(waves.waitingForCall() && waves.hour==='dusk');
+      }
+      const [pet]=partners.readout().roster;
+      assert.equal(pet.training,1);
+      assert.ok(line.station(pet.id,posts[0].id));
+    },
+    plan:()=>posts.slice(1).map(p=>({post:p.id,what:s.line.builds[0].id})),
+    spend({waves}) { assert.equal(waves.hour,'night'); },
+  }});
+  assert.equal(rows.length,2);
+  assert.ok(rows.every(r=>r.held && r.put>0 && !r.timedOut));
+  assert.ok(rows[1].enemy>rows[0].enemy && rows[1].tree.length);
+  assert.ok(rows.some(r=>r.pets.roster[0].hits>0));
+  assert.ok(mornings.every(w=>w.hour==='dawn'));
+});
+
+test('blind wish · actual dry areas, complete circuit, supplies, catch all and walk back to port',()=>{
+  const blind=read('blind'), brief=read('mist'), input=brief.input;
+  assert.equal(blind.wish,brief.wish);
+  assert.deepEqual(blind.expect,brief.expect);
+  assert.equal(read('mist.trace').system,read('dusk.trace').system);
+  const map=readGraph(input), s=build(input);
+  const check=auditGraph(s,input,{expect:blind.expect,source:build(read('dusk').input),requireNewLinks:true});
+  assert.deepEqual(check.issues,[]);
+  assert.equal(check.topology.dryAreas,4);
+  const route=blind.route.map(cover=>map.zones.find(z=>z.cover===cover));
+  const sc=makeScene(R,s,{combat:true});
+  const partners=sc.mods.find(m=>m.id==='pets');
+  try {
+    walk(sc,route[0].at);
+    for (let i=1;i<route.length;i++) {
+      const from=route[i-1], to=route[i];
+      assert.ok(map.edges.some(e=>e.bridge && [e.a,e.b].includes(from) && [e.a,e.b].includes(to)));
+      walk(sc,from.at.map((v,k)=>(v+to.at[k])/2));
+      if (to!==map.start) {
+        const index=map.habitats.findIndex(p=>p.home===to);
+        const target=s.pieces.filter(p=>p.pet)[index];
+        const step=meet(sc,partners,{first:target.id}).timeline[0];
+        assert.ok(!step.asleep && step.joinedAt && step.hits>0,JSON.stringify(step));
+      }
+      walk(sc,to.at);
+      if (to.cover===blind.cache) {
+        const chest=s.pieces.find(p=>p.id==='cache-'+map.zones.indexOf(to));
+        walk(sc,[chest.at[0],chest.at[2]]);
+        const events=run(sc,.15,t=>({talk:t<.05})).flatMap(f=>f.mods||[]);
+        assert.ok(events.some(e=>e.type==='chest'));
+        walk(sc,to.at);
+      }
+    }
+    assert.equal(partners.readout().caught.length,3);
+    assert.ok(partners.train(partners.readout().roster[0].id));
+    run(sc,.1);
+    assert.ok(partners.readout().complete);
+  } finally {
+    sc.cb.nav.dispose();
+    sc.phys.world.free();
+  }
+});
+
+test('mist · walk onto the ruins, miss the first window, re-stun and recruit on dry ground',()=>{
+  const sc=makeScene(R,build(read('mist').input),{combat:true});
+  try {
+    const pets=sc.mods.find(m=>m.id==='pets');
+    walk(sc,[0,20]);
+    const first=meet(sc,pets,{first:'wild-kind1',missFirst:true}).timeline[0];
+    assert.ok(first.missed && first.retry.hits>0 && first.joinedAt>first.wokeAt);
+    assert.ok(sc.ch.feet[1]>0);
+  } finally {
+    sc.cb.nav.dispose();
+    sc.phys.world.free();
+  }
+});
+
+test('controlled same wish allows multiple valid structures without changing rules or styles',async()=>{
+  const tree=structuredClone(plan);
+  tree.graph.paths=[['B','A','D']];
+  const wish='带伙伴回营防守，要有跨水的桥和多处可探索的地方。';
+  const variants=[];
+  for(const input of [tree,plan]) {
+    const result=await firstGeneration(R,wish,{graphOnly:true,rounds:0,answer:async()=>input});
+    assert.ifError(result.why);
+    variants.push(result.game.camp);
+  }
+  const [a,b]=variants;
+  assert.deepEqual(a.plays,b.plays);
+  assert.deepEqual(a.parts,b.parts);
+  assert.deepEqual(a.pets,b.pets);
+  assert.deepEqual(a.waves,b.waves);
+  assert.deepEqual(variants.map(v=>topology(readGraph(v.worldPlan.request)).cycles),[0,2]);
 });

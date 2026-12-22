@@ -58,7 +58,8 @@ export function inspectRoads(s,layout) {
     const h=level.groundAt(...z.at);
     if(h==null || Math.abs(h-z.h)>.5) issues.push(z.name+' 被其他路线或地区覆盖，请将区域分开');
   }
-  for(const {a,b,bridge} of layout.edges) {
+  const entry={a:{at:[s.spawn[0],s.spawn[2]],name:'出生点'},b:layout.start};
+  for(const {a,b,bridge} of [entry,...layout.edges]) {
     const label=a.name+' ↔ '+b.name;
     if (!roads.some(r=>sameRoad(a.at,b.at,r))) issues.push(label+' 道路没有建成');
     const length=distance(a.at,b.at), steps=Math.ceil(length*2);
@@ -66,7 +67,7 @@ export function inspectRoads(s,layout) {
     const normal=[(a.at[1]-b.at[1])/length,(b.at[0]-a.at[0])/length];
     for(let i=0;i<=steps;i++) {
       const p=point(a.at,b.at,i/steps), h=level.groundAt(...p);
-      if (h==null || Math.abs(h-last)>.43 || groundBlocked(level,...p)) {
+      if (h==null || Math.abs(h-last)>.43 || groundBlocked(level,...p,.1)) {
         issues.push(label+' 路面受阻或过陡，请分开交叉路线或改海拔');
         break;
       }

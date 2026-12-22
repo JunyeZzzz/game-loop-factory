@@ -191,6 +191,9 @@ function populate(s,layout,seed) {
       if(!clear(at,cabin?6:z.cover==='grove'?5:4)) continue;
       if (sea && distance(at,z.at)>z.radius-1.8) continue;
       if(cabin) put('house',id,at,{size:[5,4,4],floors:1,yaw:a*180/Math.PI+180,color:'#ae6844'});
+      // A hearth is a solid prop. Keep the spawn and all route junctions
+      // clear, even when the start is an ordinary solo campsite.
+      else if(hub && !guard && z.cover==='camp' && k===2) put('fire',id,at);
       else if(k<2 && hub) put('lantern',id,at);
       else if(z.cover==='ore') {
         put('box',id,at,{size:[1,1.8+rnd()*3.2,1],color:'#9064d9',yaw:45});
@@ -203,7 +206,6 @@ function populate(s,layout,seed) {
       k++;
     }
   }
-  if(!guard) put('fire','hearth',start.at);
   s.presentation={pieces:roles};
 }
 

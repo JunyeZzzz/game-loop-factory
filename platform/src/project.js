@@ -4,18 +4,6 @@
 // in the browser, after a sentence in the chat changed the game). No files, no fetch: the caller loads.
 import { readGraph } from '../../src/act/region-graph.js';
 import { GRAPH_VERSION } from '../../src/act/graph-brief.js';
-
-// A work can also be imported from a file. Invalid optional metadata must
-// not prevent opening an otherwise playable saved game.
-function editableRegions(plan) {
-  if (plan?.version!==GRAPH_VERSION || (plan.locked && !Array.isArray(plan.locked))) return {};
-  try {
-    readGraph(plan.request);
-    return {regions:plan};
-  } catch {
-    return {};
-  }
-}
 import { levelsOf, apply, check, hintsOf } from '../../src/act/remake.js';
 import { tryMeta } from '../../src/act/tries.js';
 import { solveGame } from '../../src/act/unlock.js';
@@ -35,6 +23,19 @@ import { configOf } from '../../src/act/config.js';
 import { partsOf, playSwitches, withParts, STAGES } from '../../src/act/parts.js';
 import { playOffers } from '../../src/act/add-play.js';
 import { TRIES } from '../../src/act/tries.js';
+
+// A work can also be imported from a file. Invalid optional metadata must
+// not prevent opening an otherwise playable saved game.
+function editableRegions(plan) {
+  if (plan?.version !== GRAPH_VERSION || !Array.isArray(plan.request?.graph?.zones)) return {};
+  if (plan.locked != null && !Array.isArray(plan.locked)) return {};
+  try {
+    readGraph(plan.request);
+    return {regions:plan};
+  } catch {
+    return {};
+  }
+}
 
 export const LOOP = { moment: '几秒', run: '一局', long: '长线' };
 

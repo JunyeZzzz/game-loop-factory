@@ -342,14 +342,16 @@ export function groundAt(level, x, z) {
 
 // Share the same clearance against actual building footprints and water
 // between an isolated placement and a whole incoming lane.
-export function groundBlocked(level, x, z) {
+// Placement checks tolerate low trim. A continuous walking route can
+// request stricter clearance for props that stop a ground-level stride.
+export function groundBlocked(level, x, z, minObstacleHeight = 0.4) {
   const gy = (x, z) => level.groundAt?.(x, z) ?? 0;
   for (const s of level.solids) {
     if (s.shape === 'box') {
       const c = Math.cos(-(s.yaw || 0)); const sn = Math.sin(-(s.yaw || 0));
       const dx = x - s.at[0]; const dz = z - s.at[2];
       const lx = dx * c + dz * sn; const lz = -dx * sn + dz * c;
-      if (Math.abs(lx) < s.half[0] + 0.8 && Math.abs(lz) < s.half[2] + 0.8 && s.at[1] + s.half[1] * 2 > gy(x, z) + 0.4) return true;
+      if (Math.abs(lx) < s.half[0] + 0.8 && Math.abs(lz) < s.half[2] + 0.8 && s.at[1] + s.half[1] * 2 > gy(x, z) + minObstacleHeight) return true;
     } else if (s.shape === 'cyl' && Math.hypot(x - s.at[0], z - s.at[2]) < s.r + 0.8) return true;
   }
   for (const w of level.waters) if (x > w.min[0] && x < w.max[0] && z > w.min[2] && z < w.max[2] && w.max[1] > gy(x, z)) return true;
