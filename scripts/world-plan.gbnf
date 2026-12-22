@@ -1,0 +1,26 @@
+# Constrain the encoding and supported vocabulary only. Names, land,
+# locations, topology, branch count and all encounter choices are generated.
+root ::= "{" (unsupported | design) "}"
+unsupported ::= "\"cannot\":" names
+design ::= "\"title\":" name ",\"plays\":" (hunts | guards | both) "}," unsupported
+hunts ::= "[\"pets\"],\"graph\":{" graph pets stock
+guards ::= "[\"td\"],\"graph\":{" graph ",\"pets\":[]" stock raids
+both ::= ("[\"pets\",\"td\"]" | "[\"td\",\"pets\"]") ",\"graph\":{" graph pets stock raids
+graph ::= "\"ground\":" ground ",\"origin\":[" name "," cover "," radius "," height "],\"branches\":[" (branch ("," branch)*)? "]" routes
+ground ::= "\"water\"" | "\"land\""
+branch ::= "[" name "," cover "," name "," ("\"path\"" | "\"bridge\"") "," coords "]"
+coords ::= heading "," metres "," radius "," height
+metres ::= "1" [5-9] | [2-5] [0-9] | "6" [0-5]
+radius ::= [5-9] | "1" [0-9] | "20"
+height ::= [0-9] | "1" [0-2]
+routes ::= ",\"paths\":[" (pair ("," pair)*)? "],\"bridges\":[" (pair ("," pair)*)? "]"
+pair ::= "[" name "," name "]"
+pets ::= ",\"pets\":[" pet ("," pet)* "]"
+pet ::= "[" name "," name "," element "]"
+stock ::= ",\"supplies\":[" (supply ("," supply)*)? "]"
+supply ::= "[" name "," [1-9] [0-9]{0,3} "]"
+raids ::= ",\"entrances\":[" gate ("," gate){0,3} "],\"cycle\":" cycle ",\"waves\":" [1-4]
+gate ::= "[" name "," cover "," name "," coords "]"
+cycle ::= "\"day\"" | "\"watch\""
+names ::= "[" (name ("," name)*)? "]"
+name ::= "\"" [^"\\\x00-\x1F]+ "\""

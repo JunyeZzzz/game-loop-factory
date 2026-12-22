@@ -11,7 +11,7 @@ import { parseWork, workFile } from '../platform/src/works.js';
 export async function fromWish({ wish, input }) {
   const result = await makeFirst(R, { text:wish, plan:input });
   if (result.why) throw new Error(result.why);
-  const snapshot = workFile({name:input.title,base:'original'},result.game,'SU.56');
+  const snapshot = workFile({name:input.title,base:'original'},result.game,input.graph?'SU.57':'SU.56');
   if (snapshot.why) throw new Error(snapshot.why);
   const copy = parseWork(snapshot.body);
   if (copy.why) throw new Error(copy.why);

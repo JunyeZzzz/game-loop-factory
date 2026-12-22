@@ -866,3 +866,20 @@ pre.aitext { white-space: pre-wrap; word-break: break-all; background: #fbfbfd; 
 .world-form select { display: block; width: 100%; margin-top: 6px; height: 41px; border: 1px solid var(--edge); font: inherit; color: var(--fg); border-radius: 10px; background: #fff; padding: 0 8px; }
 .world-form .world-source, .world-form p, .world-form .primary { grid-column: 1/-1; }
 @media(max-width: 480px) { .world-form { gap: 12px 6px; } .world-form label:nth-child(-n+2) { grid-column: 1/-1; } }
+.world-method {display:flex; gap:5px; flex-wrap:wrap; margin:12px 0;}
+.world-method button {border:1px solid var(--edge); border-radius:9px; background:#f6f7fb; padding:9px 11px; font-size:14px; color:var(--fg);}
+.world-method [aria-pressed=true] {color:white; background:#6249c8; border-color:#6249c8;}
+.region-map {margin:10px 0;}
+.region-map svg {border-radius:12px;width:100%;display:block;}
+.region-edit fieldset {display:flex;flex-wrap:wrap;gap:7px;min-width:0;border:0;margin:8px 0;padding:0;align-items:flex-end;}
+.region-edit select,.region-edit input,.wishbox form>select {padding:8px;border-radius:7px;border:1px solid var(--edge);color:var(--fg);background:white;font:inherit;max-width:100%;}
+.region-edit form {width:100%;}
+.region-edit label {display:grid;font-size:13px;min-width:0;gap:4px;flex:1;}
+.region-edit .btn {font-size:13px;min-height:36px;}
+.region-edit fieldset:disabled {opacity:.65;}
+.region-edit {margin:10px 0 14px;padding:12px;background:#f5f7fb;border:1px solid var(--edge);border-radius:12px;}
+.region-edit summary {font-size:14px;font-weight:600;cursor:pointer;color:#5140aa;}
+.region-edit small {color:#525866;line-height:1.6;}
+.region-edit .region-map {max-width:480px;margin-inline:auto;}
+.region-edit label {flex-basis:94px;}
+.region-edit input {width:100%;}

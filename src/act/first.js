@@ -2,6 +2,10 @@
 // the studio worker and the command line start with a playable draft.
 import { firstMap, TRIAL_NIGHTS, firstFieldWords, firstAnimalKeys, EAST_NORTH, switchFirstAxes, firstX } from './first-layout.js';
 import { FIRST_EXAMPLE, FIRST_LEVEL, FIRST_STARTERS } from './first-example.js';
+import { auditGraph, inspectRoads } from './graph-review.js';
+import { readGraph } from './region-graph.js';
+import { graphInstructions } from './graph-brief.js';
+import { buildGraph } from './graph-build.js';
 import { reviewWorld } from './world-review.js';
 import { LAND } from './world-options.js';
 import { designWorld, WORLD_PROMPT } from './world-design.js';
@@ -110,7 +114,16 @@ export function firstSummary(s) {
   const wild = s.pieces.filter((p) => p.pet);
   const field = s.pieces.find((p) => p.kind === 'terrain');
   const lines = [`场地东西宽 ${field.size[0]} 米，南北长 ${field.size[1]} 米。`];
-  if (s.worldPlan) {
+  if (s.worldPlan?.version===2) {
+    const g=s.worldPlan.request.graph;
+    lines.push('从'+g.start+'出发 · '+g.zones.map(z=>z[0]).join('、'));
+    if (s.worldPlan.adjustments?.length) lines.push('为避开重叠自动调整 · '+s.worldPlan.adjustments.map(
+      a=>a.name+' 偏转 '+a.turn+'°，路程 '+a.metres+' 米').join('，'));
+    if(g.paths?.length) lines.push('可走的路 · '+g.paths.map(p=>p.join(' → ')).join('，'));
+    if(g.bridges?.length) lines.push('桥 · '+g.bridges.map(p=>p.join(' ↔ ')).join('，'));
+    if(g.supplies?.length) lines.push('补给 · '+g.supplies.map(([id,gold])=>id+' '+gold+' 金').join('，'));
+    if(g.cycle==='watch') lines.push('黄昏会提醒你回防。点开战才入夜。');
+  } else if (s.worldPlan) {
     const w=s.worldPlan.request.world;
     lines.push(LAND[w.landform] + ' · ' + (w.pace==='short'?'紧凑':'远行') + ' · 地图种子 ' + w.seed +
       (w.cycle==='watch'?'。白天探索，黄昏预警，点开战入夜。':'。'));
@@ -140,7 +153,7 @@ const gaps = (out) => Array.isArray(out?.cannot) ? out.cannot.filter((s) => type
 
 // Only provider-reported counts enter the trial record. There is no inferred
 // dollar price, and a local example never opens a network connection.
-export async function makeFirst(R, { text, key, sample = false, plan, diagnose = false, onStep, expected = [], fetchImpl = globalThis.fetch }) {
+export async function makeFirst(R, { text, key, sample = false, plan, graphOnly = false, diagnose = false, onStep, expected = [], fetchImpl = globalThis.fetch }) {
   if (sample && plan) return { why: '已有点子和新世界只能选一个起点。', calls:0, cannot:[] };
   if (!sample && !plan && !key) return { why: '先填调用密钥，或直接试玩现成点子。', cannot: [], calls: 0 };
   if (!sample && !text?.trim()) return { why: '请先说说你想玩的游戏。', cannot: [], calls: 0 };
@@ -157,10 +170,10 @@ export async function makeFirst(R, { text, key, sample = false, plan, diagnose =
   const preset = sample === true ? FIRST_STARTERS[0] : FIRST_STARTERS.find((p) => p.data.title === sample);
   if (sample && !preset) return { why: '没有这个点子，请刷新后再试。', calls: 0, cannot: [] };
   const local = plan || preset?.data;
-  const r = await firstGeneration(R, preset?.text || text, { onStep, expected, diagnose, rounds: local ? 0 : 2,
+  const r = await firstGeneration(R, preset?.text || text, { onStep, expected, diagnose, graphOnly, rounds: local ? 0 : 2,
     answer: local ? async () => structuredClone(local) : (msgs) => ask(key, msgs, { fetchImpl: metered }) });
   const report = { checks: r.checks, issue: r.issue, nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: local ? 0 : r.calls, ms: r.ms, usage, cost: local ? 0 : null,
-    ...(r.game?.camp.worldPlan ? { origin:plan?'planned':'online-plan', world:r.game.camp.worldPlan.request } : {}) };
+    ...(r.game?.camp.worldPlan ? { origin:r.game.camp.worldPlan.version===2?(plan?'authored-graph':'online-graph'):(plan?'planned':'online-plan'), world:r.game.camp.worldPlan.request } : {}) };
   return { ...r, calls: report.calls, report };
 }
 
@@ -222,12 +235,12 @@ function diagnoseDraft(R, game, added, out, onStep, expected, partial) {
   }
 }
 
-export async function firstGeneration(R, text, { answer, diagnose = false, rounds = 2, onStep = () => {}, expected = [],
+export async function firstGeneration(R, text, { answer, graphOnly = false, diagnose = false, rounds = 2, onStep = () => {}, expected = [],
   presentationDefaults = { worldStyle: 'valley', feedback: 'on' } } = {}) {
   const goals = allExperiences().filter((m) => expected.includes(m.id));
   if (goals.length !== new Set(expected).size) throw new Error('选定的经历中有无法识别的项目');
   const focus = goals.length ? '\n创作者特别希望保留' + goals.map((m) => m.name).join('、') + '。做不到的部分写明原因。' : '';
-  const messages = [{ role: 'system', content: firstInstructions() + focus }, { role: 'user', content: text }];
+  const messages = [{ role: 'system', content: (graphOnly ? graphInstructions() : firstInstructions()) + focus }, { role: 'user', content: text }];
   const started = Date.now(); const rejected = [];
   let calls = 0; let before;
   const report = () => ({ calls, rejected, ms: Date.now() - started });
@@ -245,26 +258,34 @@ export async function firstGeneration(R, text, { answer, diagnose = false, round
     if (cannot.length && Object.keys(out).length === 1) return { why: '这次的想法还做不出来', cannot, ...report() };
     try {
       if (!out) throw new Error(truncated ? '输出达到长度上限，请精简后返回完整 JSON' : '没有收到完整 JSON');
-      const intent = out.world ? out : null;
-      const design = intent ? designWorld(intent) : null;
+      if (graphOnly && !out.graph) throw new Error('自由设计需要 graph 区域和路线，请直接规划，不使用地形预设');
+      const intent = out.world || out.graph ? out : null;
+      const design = out.graph ? buildGraph(out) : out.world ? designWorld(out) : null;
       const game = { camp: design?.camp || firstMap(out), dungeons: {} };
-      if (design) out = design.data;
+      if (intent?.graph) game.camp.worldPlan.wish = text;
+      // Keep out in the planner’s language for corrective turns.
+      const data = design?.data ?? out;
       // Explicit wishes win. Historical generation replays use their own defaults.
       if (presentationDefaults) game.camp.parts = { ...presentationDefaults, ...game.camp.parts };
       candidate = game.camp;
       const added = { foes: [], waves: game.camp.line ? [FIRST_LEVEL] : [], critters: game.camp.pieces.filter((p) => p.pet).map((p) => ({ lv: FIRST_LEVEL, id: p.id })) };
+      if (intent?.graph) {
+        stage = '地图';
+        const roads = inspectRoads(game.camp,readGraph(intent));
+        if (roads.length) throw new Error(roads.slice(0,3).join('，'));
+      }
       stage = '启动'; onStep('正在检查场景和操作…');
       const bad = checkDraft(R, FIRST_LEVEL, game);
       if (bad.length) throw new Error(bad.slice(0, 3).join('，'));
       const { camp } = game;
-      const partial = [...(out.partial || [])];
+      const partial = [...(data.partial || [])];
       // Hills may deliberately straddle the edge. Report only those whose
       // entire footprint misses the ground. Keep the author's layout intact.
-      const outside = out.terrain.hills.flatMap(({ at, size }, k) =>
-        at.some((v, i) => 2 * Math.abs(v) >= out.terrain.size[i] + size[i]) ? [k + 1] : []);
+      const outside = data.terrain.hills.flatMap(({ at, size }, k) =>
+        at.some((v, i) => 2 * Math.abs(v) >= data.terrain.size[i] + size[i]) ? [k + 1] : []);
       if (outside.length) partial.push(`第 ${outside.join('、')} 处高地完全在地图外，场上看不到。可以扩大地面或重新安排地形。`);
-      if (diagnose && intent) partial.push(...reviewWorld(camp, intent).issues);
-      const evidence = diagnose ? diagnoseDraft(R, game, added, out, onStep, expected, partial) : { nights: [], journey: null };
+      if (diagnose && intent) partial.push(...(intent.graph ? auditGraph : reviewWorld)(camp, intent).issues);
+      const evidence = diagnose ? diagnoseDraft(R, game, added, data, onStep, expected, partial) : { nights: [], journey: null };
       const experience = reviewExperience(camp, evidence, { expected, before });
       return { game, added, said: firstSummary(camp), partial, cannot, checks: diagnose ? 'diagnostic' : 'basic',
         nights: evidence.nights, journey: evidence.journey, solved: evidence.solved, issue: evidence.issue, experience, ...report() };

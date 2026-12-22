@@ -102,7 +102,7 @@ function regions(w,rnd) {
   return {hub,spawn,size,reach,bridge,roads,posts,trails,habitats,supplies};
 }
 
-const fauna = [
+export const fauna = [
   ['绒灯狐','火','roll','ball','#e87a34','#ffde79','星火','灼尾','fighter'],
   ['林风鸮','风','fly','cone','#21876e','#c9ee78','叶刃','风暴','wanderer'],
   ['晶背螯','岩','scuttle','box','#8360bc','#69e6ef','石针','棱光','fighter'],
@@ -119,7 +119,7 @@ const shoreFauna = [
   ['浮冰鲛','冰','fly','cone','#538dd3','#dedfff','寒潮','冰棱','critter'],
   ['电光鳗','雷','roll','cyl','#a07541','#fbe565','雷珠','闪电','fighter'],
 ];
-function species({home,at},i,pool) {
+export function species({home,at},i,pool) {
   const [name,element,move,shape,color,accent,basic,skill,behave] = pool[i];
   const beats = i%2?'火':'风';
   return {name,element,move,shape,color,accent,at,home,behave,resting:false,
@@ -129,7 +129,7 @@ function species({home,at},i,pool) {
       {name:skill,dmg:4,every:1,r:12,color:accent,beats,cost:24+i*2,splash:4,
         ...(i%2 ? {slow:40,seconds:2} : {pierce:true})}]};
 }
-function defenceData(w,r) {
+export function defenceData(w,r) {
   const sea = w.landform==='coast', beacon = w.landmark==='beacon';
   const a = sea?'潮壳蟹':'青铜甲兽', b=sea?'逐浪鸥':'夜巡翼';
   const ways = r.roads.map(p=>p.name);

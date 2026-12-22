@@ -34,6 +34,7 @@ import { contextOf, setValue, checksOf, aiContext } from './config.js';
 import { partOf, setPart, checkParts, partsContext, playSwitches, withParts } from './parts.js';
 import { drawingOf } from './direction.js';
 import { appendPlay, playOffers } from './add-play.js';
+import { changeRegion } from './graph-edit.js';
 import { PROPS, checkReactions, reactContext, reactionWords, propsOfFoe } from './react.js';
 import { BEHAVES, checkBehave, behaveContext } from './behave.js';
 import { PLAYS, playWords, checkPlaysOf, requestedExperiences } from './plays.js';
@@ -166,7 +167,12 @@ export function apply(name, game, changes) {
     const lv = c.level != null && c.level !== 'all' ? lvOf(c.level) : null;
     if (c.level != null && c.level !== 'all' && !lv) return { why: `没有叫「${c.level}」的地方` };
     const kindOk = (k) => !!(FOES[k] || camp.foeKinds[k] || lv?.spec.foeKinds?.[k]);
-    if (c.op === 'addPlay') {
+    if (c.op === 'region') {
+      try { said.push(changeRegion(camp,c)); }
+      catch (e) { return { why:e.message }; }
+      if (camp.waves) added.waves.push(name);
+      for (const p of camp.pieces.filter(p=>p.pet)) added.critters.push({lv:name,id:p.id});
+    } else if (c.op === 'addPlay') {
       const result = appendPlay(levels, c, added);
       if (result.why) return result;
       said.push(result.said);
@@ -450,7 +456,10 @@ export const SYSTEM = `你在改一个动作冒险游戏。玩家说一句话，
 
 const additions = game => playOffers([game.camp, ...Object.values(game.dungeons || {})])
   .map(o => '可追加' + o.name + '。' + o.about + JSON.stringify({ op: 'addPlay', id: o.id }) + '\n').join('');
-export const firstPrompt = (name, game, text, { edits, scene } = {}) => `游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${additions(game)}${partsContext(name, game)}\n\n${reactContext(game.camp)}\n\n${behaveContext()}\n\n${aiContext(name, game)}\n\n${intentContext(edits, scene)}只改本次要求涉及的内容，别顺手改名、重写整张地图。无法做到的愿望逐条放进 cannot。\n玩家说：「${text}」`;
+const regionContext = s => s.worldPlan?.version===2 ?
+  '自由区域 '+JSON.stringify(s.worldPlan.request.graph)+'，锁定 '+JSON.stringify(s.worldPlan.locked || [])+
+  '。单独调整一个未锁定区域可用 {"op":"region","id":"地名","height":3,"cover":"grove","gold":20}。只写改动字段，height 为 0 至 12 整数，cover 可选 camp,grove,grass,ore,snow,rock,harbor,ruins,beacon。gold 只能改已有箱子。不要自动解锁。\\n' : '';
+export const firstPrompt = (name, game, text, { edits, scene } = {}) => `${regionContext(game.camp)}游戏现在有：\n${JSON.stringify(describe(name, game))}\n\n${additions(game)}${partsContext(name, game)}\n\n${reactContext(game.camp)}\n\n${behaveContext()}\n\n${aiContext(name, game)}\n\n${intentContext(edits, scene)}只改本次要求涉及的内容，别顺手改名、重写整张地图。无法做到的愿望逐条放进 cannot。\n玩家说：「${text}」`;
 export const againPrompt = (problems) => `这样改不行，游戏检查出来：\n- ${problems.join('\n- ')}\n换个改法，再回一个完整的 JSON。`;
 
 export const API = 'https://api.deepseek.com/chat/completions';

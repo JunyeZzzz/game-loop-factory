@@ -2,6 +2,7 @@
 import { published } from '../../src/act/release.js';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, Play } from 'lucide-react';
+import { GraphInput, RegionMap } from './RegionMap.jsx';
 import { WorldForm, blankWorld, planOf } from './WorldForm.jsx';
 import { worldBrief } from '../../src/act/world-options.js';
 import { IDEAS } from './ideas.js';
@@ -16,7 +17,9 @@ export function FirstGame({ games, open, first }) {
   const maps = games.filter((g) => g.starter);
   const [place, choose] = useState(maps[0]?.id);
   const [original, fromScratch] = useState(!!first);
-  const [local, setLocal] = useState(false);
+  const [method, setMethod] = useState('free');
+  const [blueprint, writePlan] = useState('');
+  const local = method==='preset';
   const [world, changeWorld] = useState(blankWorld);
   const base = original ? ORIGINAL.id : place;
   const [text, write] = useState('');
@@ -39,8 +42,16 @@ export function FirstGame({ games, open, first }) {
   };
   const start = async (idea) => {
     if (step) return;
-    const plan = original && local && !idea ? planOf(world) : null;
-    const wish = plan ? (world.from ? '从《'+world.from+'》的首版选择重规划，保持画风。' : '') + worldBrief(plan) : idea?.text || text.trim();
+    let plan = original && local && !idea ? planOf(world) : null;
+    const useGraph = original && !idea && (method==='free' || method==='graph');
+    if (useGraph && method==='graph') {
+      try {
+        const json=JSON.parse(blueprint);
+        plan=json?.input ?? json;
+        if(!plan?.graph) throw new Error();
+      } catch { warn('需要含 graph 的完整区域蓝图。'); return; }
+    }
+    const wish = plan?.graph ? '按区域蓝图另建作品' : plan ? (world.from ? '从《'+world.from+'》的首版选择重规划，保持画风。' : '') + worldBrief(plan) : idea?.text || text.trim();
     if (!wish) return;
     if (!idea && !plan && (key.trim() || !keyStore.get())) {
       if (!key.trim()) { warn('请先填调用密钥，也可以直接试旁边的点子。'); return; }
@@ -54,7 +65,7 @@ export function FirstGame({ games, open, first }) {
     const job = project === ORIGINAL.id ? new AbortController() : null;
     pending.current = job;
     const focus = original && !idea && !plan ? expected : [];
-    const [r, build] = await Promise.all([firstGame(project, wish, idea?.name, say, job?.signal, focus, plan), buildId()]);
+    const [r, build] = await Promise.all([firstGame(project, wish, idea?.name, say, job?.signal, focus, plan, useGraph), buildId()]);
     if (!here.current) return;
     pending.current = null;
     say('');
@@ -63,7 +74,7 @@ export function FirstGame({ games, open, first }) {
       return;
     }
     if (r.why) { warn([r.why, ...(r.cannot || [])].join('，')); return; }
-    if (plan && world.from) r.report.replan = { from:world.from, keep:['artStyle'] };
+    if (plan && local && world.from) r.report.replan = { from:world.from, keep:['artStyle'] };
     if (idea) { save(idea.name, wish, r, build); return; }
     rename(r.report ? r.game.camp.title : wish.slice(0, 18)); show({ wish, r, build });
   };
@@ -80,6 +91,7 @@ export function FirstGame({ games, open, first }) {
           {draft.r.report && <p className="wishbrief">你想做的游戏 · {draft.wish}</p>}
           {draft.r.said.map((s, i) => <p key={i}>{s}</p>)}
           {draft.r.report && <small>已检查场景和移动，玩法等你来试 · 生成用时 {(draft.r.report.ms / 1000).toFixed(1)} 秒 · 调用 {draft.r.report.calls} 次</small>}
+          {draft.r.report?.world?.graph && <RegionMap graph={draft.r.report.world.graph}/>}
           <Experience review={draft.r.report?.experience || draft.r.project?.experience} />
           {draft.r.partial?.map((s, i) => <p className="gap" key={i}>做了一部分 · {s}</p>)}
           {draft.r.cannot.map((s, i) => <p className="gap" key={i}>还做不出来 · {s}</p>)}
@@ -103,10 +115,12 @@ export function FirstGame({ games, open, first }) {
               {g.img && <img alt="" src={published(g.img)} />}<b>{g.name}</b><small>{g.tag}</small>
             </button>
           ))}</div>}
-          {original && <button type="button" disabled={!!step} className="btn world-toggle" aria-pressed={local} onClick={()=>{ setLocal(!local); warn(''); }}>
-            {local ? '切回一句话在线创作' : '按玩法生成世界 · 无需密钥'}
-          </button>}
-          {original && local ? <WorldForm value={world} change={changeWorld} busy={!!step}/> : <>
+          {original && <div className="world-method">
+            {Object.entries({free:'AI 自由规划',preset:'地形预设',graph:'导入蓝图',detail:'详细参数'}).map(([id,label])=>
+              <button key={id} type="button" disabled={!!step} aria-pressed={method===id} onClick={()=>{setMethod(id);warn('');}}>{label}</button>)}
+          </div>}
+          {original && method==='free' && <p>描述你要去的地方、路怎么连、会遇见谁。AI 会独立规划地图。地形预设和导入蓝图可免密钥使用。</p>}
+          {original && method==='graph' ? <GraphInput value={blueprint} write={writePlan} busy={!!step}/> : original && local ? <WorldForm value={world} change={changeWorld} busy={!!step}/> : <>
           <textarea aria-label="我的游戏想法" rows="3" value={text} maxLength={800} disabled={!!step} onChange={(e) => write(e.target.value)}
             placeholder={ideas.find((idea) => idea.base === base)?.text} />
           {original && <Focus selected={expected} select={select} disabled={!!step} />}

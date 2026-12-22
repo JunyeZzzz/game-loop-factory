@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { parseWork } from '../platform/src/works.js';
 import { designWorld } from '../src/act/world-design.js';
 import { LAND } from '../src/act/world-options.js';
+import { auditGraph } from '../src/act/graph-review.js';
 import { reviewWorld } from '../src/act/world-review.js';
 
 function read(file) {
@@ -33,7 +34,7 @@ function matrix() {
 
 const {values,positionals} = parseArgs({allowPositionals:true, options:{
   matrix:{type:'boolean'}, source:{type:'string'}, mode:{type:'string',default:'new'},
-  reason:{type:'string'}, keep:{type:'string',multiple:true},
+  'new-links':{type:'boolean'}, reason:{type:'string'}, keep:{type:'string',multiple:true},
 }});
 if (values.matrix) {
   const report = matrix();
@@ -44,8 +45,9 @@ if (values.matrix) {
   if (!wish || !work || !values.source) throw new Error('用法 node scripts/world-audit.mjs 愿望.json 作品.glf.json --source 对照.glf.json，或单独运行 --matrix');
   if (!['new','replan','reuse','append','edit','style'].includes(values.mode)) throw new Error('未知的创作方式');
   const {input,expect} = JSON.parse(fs.readFileSync(wish,'utf8'));
-  const options = {expect, source:read(values.source), mode:values.mode, reason:values.reason, locks:values.keep};
-  const report = reviewWorld(read(work),input,options);
+  const options = {expect, source:read(values.source), requireNewLinks:values['new-links'], mode:values.mode, reason:values.reason, locks:values.keep};
+  const audit=input.graph?auditGraph:reviewWorld;
+  const report = audit(read(work),input,options);
   console.log(JSON.stringify(report,null,2));
   if (report.issues.length) process.exitCode = 1;
 }

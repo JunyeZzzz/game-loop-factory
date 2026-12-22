@@ -2,6 +2,20 @@
 // the game itself by the same checks the tests and the chat run (design.js, sources.js, MODS, remake.js,
 // unlock.js). Shared by the build (scripts/studio-data.mjs, in node) and the studio's worker (remake.worker.js,
 // in the browser, after a sentence in the chat changed the game). No files, no fetch: the caller loads.
+import { readGraph } from '../../src/act/region-graph.js';
+import { GRAPH_VERSION } from '../../src/act/graph-brief.js';
+
+// A work can also be imported from a file. Invalid optional metadata must
+// not prevent opening an otherwise playable saved game.
+function editableRegions(plan) {
+  if (plan?.version!==GRAPH_VERSION || (plan.locked && !Array.isArray(plan.locked))) return {};
+  try {
+    readGraph(plan.request);
+    return {regions:plan};
+  } catch {
+    return {};
+  }
+}
 import { levelsOf, apply, check, hintsOf } from '../../src/act/remake.js';
 import { tryMeta } from '../../src/act/tries.js';
 import { solveGame } from '../../src/act/unlock.js';
@@ -156,6 +170,7 @@ export async function projectOf(entry, game, { R, designs, load, added = null, s
     game: t ? `${entry.level}~${t.id}` : entry.level,
     play: playOf(entry),
     ...(entry.kind === 'game' && canStart(game.camp) ? { starter: true } : {}),
+    ...editableRegions(game.camp.worldPlan),
     playNames: playsOf(active).map((p) => p.name),
     playSwitches: playSwitches(game.camp),
     playOffers: playOffers(Object.values(levelsOf(entry.level, game))),

@@ -5,6 +5,7 @@
 // on a click to its switch, its few knobs for people and what this game changed of it. A part has no page and no
 // link of its own: picking it is trying it. What the program and the AI need (the flow, the skeleton, the checkup,
 // the base's lists, what the AI reads) is under 给开发者, not here. docs/27 says why, task by task.
+import { RegionEditor } from './RegionMap.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, CircleAlert, Plus, Puzzle, RotateCcw } from 'lucide-react';
 import { IconBtn } from './ui.jsx';
@@ -188,6 +189,7 @@ export function PartsPanel({ p, d, chat, sel, pick, compare }) {
         {!parts.length && <p className="muted">「{p.name}」没有部件可看。</p>}
         {d.failed && <p className="muted">能调的东西没读到：{d.failed}</p>}
         <PlaySwitches p={p} d={d} chat={chat} pick={pick} />
+        {p.regions && <RegionEditor key={p.id} plan={p.regions} chat={chat}/>}
         {groups.map(([g, xs]) => (
           <div className="ppgroup" key={g}>
             <h4>{g}</h4>
