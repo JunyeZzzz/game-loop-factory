@@ -1,0 +1,33 @@
+{
+  "freeze": "6957d9a28bdcc5a73dbf672b6e1d00b7d676ca2b",
+  "wish": "雪原警钟。只玩塔防，我从雪地出发，独自守住雪原上的营火。没有伙伴，也不要宝箱。白天准备，黄昏提醒，等我点开战才入夜。敌人有两条来路，第一波从一路来重甲，第二波从另一路来快兵，第三波两路一起攻。守住三波后可以带着成长迎战下一夜。",
+  "expect": {
+    "plays": [
+      "td"
+    ],
+    "habitats": 0,
+    "approaches": 2,
+    "waves": 3,
+    "cycle": "watch",
+    "crossfire": true,
+    "covers": [
+      "snow"
+    ],
+    "supplies": 0,
+    "assaults": [
+      "重甲",
+      "快袭"
+    ],
+    "repeat": true,
+    "experiences": [
+      "defence",
+      "nextNight"
+    ]
+  },
+  "checks": [
+    "雪地起步，单人守卫，没有伙伴或宝箱",
+    "黄昏仅提醒，手动开战入夜",
+    "先重甲再快袭，换路后夹击",
+    "三波结算，来敌成长"
+  ]
+}
