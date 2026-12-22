@@ -1,5 +1,6 @@
 // Geometry is checked against a separate input. Embedded metadata is useful
 // for editing but is never accepted as evidence that a road works.
+import { reviewTactics } from './gameplay-review.js';
 import { buildLevel, groundBlocked } from './level.js';
 import { withParts } from './parts.js';
 import { distance, point, readGraph } from './region-graph.js';
@@ -87,6 +88,8 @@ export function auditGraph(raw,input,{expect={},...options}={}) {
     habitats:map.habitats.length,approaches:map.raids.length,cycle:input.graph.cycle,
   }},{...options,expect});
   const issues=[...general.issues,...inspectRoads(s,map)];
+  const tactics=reviewTactics(s,input,{expected:expect.experiences});
+  if(tactics) issues.push(...tactics.issues);
   const t=topology(map);
   if(map.sea || expect.islands) {
     t.dryAreas=landMasses(s,map);
@@ -120,5 +123,5 @@ export function auditGraph(raw,input,{expect={},...options}={}) {
   for (const {home,gold} of map.supplies) {
     if (!s.pieces.some(p=>p.kind==='chest' && distance(xz(p),home.at)<5 && p.drops?.some(d=>d.gold===gold))) issues.push(home.name+' 缺少补给');
   }
-  return {...general,topology:t,issues:[...new Set(issues)]};
+  return {...general,...(tactics?{tactics}:{}),topology:t,issues:[...new Set(issues)]};
 }

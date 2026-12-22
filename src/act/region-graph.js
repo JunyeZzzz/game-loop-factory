@@ -29,7 +29,7 @@ const linkKey = (a,b) => JSON.stringify([a,b].sort());
 
 export function readGraph(design) {
   const {plan}=placeGraph(design);
-  keys(plan,['title','plays','graph','parts','partial','cannot'],'设计');
+  keys(plan,['tactics','title','plays','graph','parts','partial','cannot'],'设计');
   const {plays,graph:g}=plan;
   list(plays,1,2,'plays');
   requirePlan(plays.every(p=>['pets','td'].includes(p)) && new Set(plays).size===plays.length,'请选择捉宠 pets 或塔防 td 或两者');

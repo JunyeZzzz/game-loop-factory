@@ -17,6 +17,7 @@
 // The next wave may be called early (SB.5b, T8 of docs/29 §2.5): before the first or between two, for early gold a
 // second saved (level.waves.early, else WAVES.early); call() does it (mods/grow.js offers it at the kept thing).
 import { SPAWN, waveWords, dirWord } from '../spawns.js';
+import { threats } from '../tactics-rules.js';
 import { activeFoe } from '../react.js';
 
 export const WAVES = { r: 12, gap: 4, prep: 0, early: 1, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
@@ -49,6 +50,12 @@ export function createWaves({ level, hero, combat, world }) {
   const fromOf = (f) => { const e = level.foes.find((x) => x.id === f.id); const sp = e?.from && level.spots.find((x) => x.kind === 'spawner' && x.id === e.from); return sp?.name || null; };
   const whatOf = (k) => {
     const b = bossOf(ns[k]);
+    const group=inWave(ns[k]).map(id=>combat.foes.find(f=>f.id===id));
+    if (group.length && group.every(f=>threats[f?.def.assault])) {
+      const routes=[...new Set(group.map(f=>fromOf(f)||dirWord(where,f.home)))];
+      const kinds=[...new Set(group.map(f=>f.def.element+'系'+threats[f.def.assault].hint))];
+      return routes.join('、')+' '+group.length+'只 · '+kinds.join(' / ');
+    }
     const words = waveWords(inWave(ns[k]).map((id) => combat.foes.find((x) => x.id === id)).filter((f) => f && f !== b).map((f) => ({ name: f.def.name || f.type, at: f.home, from: fromOf(f) })), where);
     return b ? `${words ? `${words}；` : ''}还有首领：${b.def.name || b.type}` : words;
   };

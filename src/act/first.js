@@ -3,6 +3,8 @@
 import { firstMap, TRIAL_NIGHTS, firstFieldWords, firstAnimalKeys, EAST_NORTH, switchFirstAxes, firstX } from './first-layout.js';
 import { FIRST_EXAMPLE, FIRST_LEVEL, FIRST_STARTERS } from './first-example.js';
 import { auditGraph, inspectRoads } from './graph-review.js';
+import { reviewTactics } from './gameplay-review.js';
+import { formationPrompt, orderRaids, intentPrompt, guardIntent, guardPrompt, playsOfIntent, planPrompt, matchOptions, matchPlan, linkPrompt } from './gameplay-brief.js';
 import { readGraph } from './region-graph.js';
 import { graphInstructions } from './graph-brief.js';
 import { buildGraph } from './graph-build.js';
@@ -135,7 +137,7 @@ export function firstSummary(s) {
   }
   if (s.pets) {
     const first = wild[0]; const kind = s.pets.kinds[first.type]; const skill = kind.skills[1];
-    if (!s.line) lines.push(`收集 ${s.pets.goal || 1} 种伙伴，再培养或学招。`);
+    if (!s.line) lines.push(s.pets.collectOnly ? `集齐 ${s.pets.goal} 种伙伴，培养和学招自选。` : `收集 ${s.pets.goal || 1} 种伙伴，再培养或学招。`);
     lines.push(s.pets.tracking === 'habitat' ? '从伙伴图鉴看栖息地方向，靠近观察。' : '打开图鉴可以给伙伴指路。',
       ...wild.map((p) => {
         const k = s.foeKinds[p.type];
@@ -153,7 +155,7 @@ const gaps = (out) => Array.isArray(out?.cannot) ? out.cannot.filter((s) => type
 
 // Only provider-reported counts enter the trial record. There is no inferred
 // dollar price, and a local example never opens a network connection.
-export async function makeFirst(R, { text, key, sample = false, plan, graphOnly = false, diagnose = false, onStep, expected = [], fetchImpl = globalThis.fetch }) {
+export async function makeFirst(R, { text, key, sample = false, plan, graphOnly = false, directed = false, diagnose = false, onStep, expected = [], fetchImpl = globalThis.fetch }) {
   if (sample && plan) return { why: '已有点子和新世界只能选一个起点。', calls:0, cannot:[] };
   if (!sample && !plan && !key) return { why: '先填调用密钥，或直接试玩现成点子。', cannot: [], calls: 0 };
   if (!sample && !text?.trim()) return { why: '请先说说你想玩的游戏。', cannot: [], calls: 0 };
@@ -170,9 +172,9 @@ export async function makeFirst(R, { text, key, sample = false, plan, graphOnly 
   const preset = sample === true ? FIRST_STARTERS[0] : FIRST_STARTERS.find((p) => p.data.title === sample);
   if (sample && !preset) return { why: '没有这个点子，请刷新后再试。', calls: 0, cannot: [] };
   const local = plan || preset?.data;
-  const r = await firstGeneration(R, preset?.text || text, { onStep, expected, diagnose, graphOnly, rounds: local ? 0 : 2,
+  const r = await firstGeneration(R, preset?.text || text, { onStep, expected, diagnose, graphOnly, directed, rounds: local ? 0 : 2,
     answer: local ? async () => structuredClone(local) : (msgs) => ask(key, msgs, { fetchImpl: metered }) });
-  const report = { checks: r.checks, issue: r.issue, nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: local ? 0 : r.calls, ms: r.ms, usage, cost: local ? 0 : null,
+  const report = { ...(r.tactics?{tactics:r.tactics}:{}), checks: r.checks, issue: r.issue, nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: local ? 0 : r.calls, ms: r.ms, usage, cost: local ? 0 : null,
     ...(r.game?.camp.worldPlan ? { origin:r.game.camp.worldPlan.version===2?(plan?'authored-graph':'online-graph'):(plan?'planned':'online-plan'), world:r.game.camp.worldPlan.request } : {}) };
   return { ...r, calls: report.calls, report };
 }
@@ -235,21 +237,41 @@ function diagnoseDraft(R, game, added, out, onStep, expected, partial) {
   }
 }
 
-export async function firstGeneration(R, text, { answer, graphOnly = false, diagnose = false, rounds = 2, onStep = () => {}, expected = [],
+export async function firstGeneration(R, text, { answer, directed = false, graphOnly = false, diagnose = false, rounds = 2, onStep = () => {}, expected = [],
   presentationDefaults = { worldStyle: 'valley', feedback: 'on' } } = {}) {
   const goals = allExperiences().filter((m) => expected.includes(m.id));
   if (goals.length !== new Set(expected).size) throw new Error('选定的经历中有无法识别的项目');
   const focus = goals.length ? '\n创作者特别希望保留' + goals.map((m) => m.name).join('、') + '。做不到的部分写明原因。' : '';
-  const messages = [{ role: 'system', content: (graphOnly ? graphInstructions() : firstInstructions()) + focus }, { role: 'user', content: text }];
+
   const started = Date.now(); const rejected = [];
   let calls = 0; let before;
   const report = () => ({ calls, rejected, ms: Date.now() - started });
+  let intent;
+  const askFor=(system,content)=>[{role:'system',content:system},{role:'user',content}];
+  if(directed) {
+    onStep('正在核对目标与出发地…');
+    try {
+      calls++;
+      intent=await answer(askFor(intentPrompt+focus,text),{step:'intent'});
+      if(!['是','否'].includes(intent?.收服)||!['是','否'].includes(intent?.守卫)) throw new Error('玩法策划 tactics 需要先核对收服与守卫');
+      if(!['群岛','陆地'].includes(intent.地貌)) throw new Error('未选择地貌');
+      intent={...intent,ground:intent.地貌==='群岛'?'water':'land'};
+      if(intent.守卫==='是') {
+        onStep('正在分别安排来路和波次…');
+        calls++;
+        const defence=guardIntent(await answer(askFor(guardPrompt,text),{step:'defence'}));
+        intent={...intent,defence};
+      }
+      if(!playsOfIntent(intent).length) return {why:'当前自由规划支持捉宠和守城。',cannot:['未选到支持的玩法'],...report()};
+    } catch(e) {return {why:e.message,cannot:[],...report()};}
+  }
+  const messages=askFor((directed?planPrompt(intent):graphOnly?graphInstructions():firstInstructions())+focus,text);
   for (let i = 0; i <= rounds; i++) {
     let out; let candidate; let stage = '格式'; let truncated = false;
     onStep(i ? '正在修正没通过的地方…' : '正在设计地图与玩法…');
     try {
       calls++;
-      out = await answer(messages);
+      out = await answer(messages,{step:'plan',intent});
     } catch (e) {
       if (!(e instanceof SyntaxError)) return { why: e.message, ...report(), cannot: [] };
       truncated = e.code === 'OUTPUT_LIMIT';
@@ -258,20 +280,46 @@ export async function firstGeneration(R, text, { answer, graphOnly = false, diag
     if (cannot.length && Object.keys(out).length === 1) return { why: '这次的想法还做不出来', cannot, ...report() };
     try {
       if (!out) throw new Error(truncated ? '输出达到长度上限，请精简后返回完整 JSON' : '没有收到完整 JSON');
-      if (graphOnly && !out.graph) throw new Error('自由设计需要 graph 区域和路线，请直接规划，不使用地形预设');
-      const intent = out.world || out.graph ? out : null;
+      if (directed && !out.tactics) throw new Error('请先填写 tactics 玩法策划');
+      if ((graphOnly || directed) && !out.graph) throw new Error('自由设计需要 graph 区域和路线，请直接规划，不使用地形预设');
+      if(directed) {
+        const cards=playsOfIntent(intent);
+        if(!Array.isArray(out.plays)||out.plays.length!==cards.length||!cards.every(id=>out.plays.includes(id))) throw new Error('缺少选定玩法 '+cards.join('、'));
+        if(out.graph.ground!==intent.ground||out.graph.origin?.[1]!==intent.cover) throw new Error('请保留起点环境与地表');
+        const defence=intent.defence;
+        if(defence && (out.graph.entrances?.length!==defence.lanes||out.tactics.sorties?.length!==defence.waves||
+            out.graph.cycle!==defence.cycle||out.tactics.funds!==defence.funds)) throw new Error('入口数、波数、时序和开局金应为 '+JSON.stringify(defence));
+        if(defence && (defence.lanes>1 || new Set(out.tactics.army?.map(a=>a[0])).size!==2)) {
+          stage='波次安排';
+          const deployment={entrances:out.graph.entrances.map(r=>r[0]),army:out.tactics.army.map(([,element,role])=>({属性:element,战法:role})),waves:defence.waves};
+          onStep('正在安排每一波来路…');
+          calls++;
+          const request=askFor(formationPrompt,text+'\n'+JSON.stringify(deployment));
+          out=orderRaids(out,await answer(request,{step:'formation',lanes:defence.lanes,waves:defence.waves}));
+        }
+        readGraph(out);
+        const options=matchOptions(out);
+        if(options.length) {
+          stage='伙伴配合';
+          onStep('正在核对伙伴能帮上哪一场…');
+          calls++;
+          const choice=await answer(askFor(linkPrompt,text+'\n'+JSON.stringify(options)),{step:'match',options});
+          out=matchPlan(out,options,choice);
+        }
+      }
+      const source = out.world || out.graph ? out : null;
       const design = out.graph ? buildGraph(out) : out.world ? designWorld(out) : null;
       const game = { camp: design?.camp || firstMap(out), dungeons: {} };
-      if (intent?.graph) game.camp.worldPlan.wish = text;
+      if (source?.graph) game.camp.worldPlan.wish = text;
       // Keep out in the planner’s language for corrective turns.
       const data = design?.data ?? out;
       // Explicit wishes win. Historical generation replays use their own defaults.
       if (presentationDefaults) game.camp.parts = { ...presentationDefaults, ...game.camp.parts };
       candidate = game.camp;
       const added = { foes: [], waves: game.camp.line ? [FIRST_LEVEL] : [], critters: game.camp.pieces.filter((p) => p.pet).map((p) => ({ lv: FIRST_LEVEL, id: p.id })) };
-      if (intent?.graph) {
+      if (source?.graph) {
         stage = '地图';
-        const roads = inspectRoads(game.camp,readGraph(intent));
+        const roads = inspectRoads(game.camp,readGraph(source));
         if (roads.length) throw new Error(roads.slice(0,3).join('，'));
       }
       stage = '启动'; onStep('正在检查场景和操作…');
@@ -284,10 +332,12 @@ export async function firstGeneration(R, text, { answer, graphOnly = false, diag
       const outside = data.terrain.hills.flatMap(({ at, size }, k) =>
         at.some((v, i) => 2 * Math.abs(v) >= data.terrain.size[i] + size[i]) ? [k + 1] : []);
       if (outside.length) partial.push(`第 ${outside.join('、')} 处高地完全在地图外，场上看不到。可以扩大地面或重新安排地形。`);
-      if (diagnose && intent) partial.push(...(intent.graph ? auditGraph : reviewWorld)(camp, intent).issues);
+      if (diagnose && source) partial.push(...(source.graph ? auditGraph : reviewWorld)(camp, source).issues);
       const evidence = diagnose ? diagnoseDraft(R, game, added, data, onStep, expected, partial) : { nights: [], journey: null };
       const experience = reviewExperience(camp, evidence, { expected, before });
-      return { game, added, said: firstSummary(camp), partial, cannot, checks: diagnose ? 'diagnostic' : 'basic',
+      const tactics=out.tactics && reviewTactics(camp,out,{expected});
+      if(tactics?.issues.length) throw new Error(tactics.issues.join('，'));
+      return { game, ...(tactics?{tactics,design:source}:{}), added, said: firstSummary(camp), partial, cannot, checks: diagnose ? 'diagnostic' : 'basic',
         nights: evidence.nights, journey: evidence.journey, solved: evidence.solved, issue: evidence.issue, experience, ...report() };
     } catch (e) {
       const reason = e.message.slice(0, 460);
@@ -295,8 +345,8 @@ export async function firstGeneration(R, text, { answer, graphOnly = false, diag
       before ??= candidate;
       if (i >= rounds) return { why: `${stage}没通过，${reason}`, cannot, ...report() };
       onStep('需要再改一次，' + reason);
-      if (out) messages.push({ role: 'assistant', content: JSON.stringify(out).slice(0, 26000) });
-      messages.push({ role: 'user', content: `${stage}检查没通过，${reason}。保留原愿望和已实现的部分，只修相关字段，保持其余数据及数组格式，返回完整 JSON。` });
+      if (out && (!directed || !messages.some(m=>m.role==='assistant' && m.content===JSON.stringify(out)))) messages.push({ role: 'assistant', content: JSON.stringify(out).slice(0, 26000) });
+      messages.push({ role: 'user', content: (directed?`原始愿望「${text}」\n`:'')+`${stage}检查没通过，${reason}。保留原愿望和已实现的部分，只修相关字段，保持其余数据及数组格式，返回完整 JSON。` });
     }
   }
 }

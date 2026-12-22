@@ -44,7 +44,7 @@ function revisit(sc, partners, tryTraining) {
   return info;
 }
 
-export function meet(sc, partners, { count = 1, first, seek = false, missFirst = false, inspect = false, tryTraining = false, partnerOnly = false } = {}) {
+export function meet(sc, partners, { count = 1, first, seek = false, missFirst = false, inspect = false, tryTraining = false, command = true, partnerOnly = false } = {}) {
   const wild = sc.cb.foes.filter((f) => f.pet && !f.gone);
   const timeline = [];
   run(sc, 0.1);
@@ -72,7 +72,7 @@ export function meet(sc, partners, { count = 1, first, seek = false, missFirst =
       const now = round(sc.cb.time);
       const team = partners.readout();
       if (!f.obscured && team.seen.includes(f.type) && !discovered.has(f.id)) discovered.set(f.id, now);
-      if (!aimed && !f.asleep && !f.obscured && team.roster.length) {
+      if (command && !aimed && !f.asleep && !f.obscured && team.roster.length) {
         aimed = partners.focus(team.roster[0].id, f.id);
       }
       const nav = d(f) > CATCH.reach ? sc.cb.nav.for(sc.ch.T) : null;

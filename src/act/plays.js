@@ -294,12 +294,13 @@ export function playWords(p, spec = null) {
   return describePlay(p, spec) + (design ? design + '。' : '');
 }
 
+const winText=(p,s)=>p.id==='pets'&&s?.pets?.collectOnly?'集齐目标种类':p.goal.win;
 function describePlay(p, spec) {
   if (spec) {
     if (p.alongside && playsOf(spec).some((x) => !x.alongside)) return `${p.name}：${p.about}。${p.fuse.action}。`;
     const on = Object.values(PROGRESSION).filter(([, has]) => has(spec)).map(([label]) => label);
     const next = spec.grow?.next;
-    return `${p.name}：${p.about}。赢：${p.goal.win}；输：${p.goal.lose}。一趟：${p.loop.run}。`
+    return `${p.name}：${p.about}。赢：${winText(p,spec)}；输：${p.goal.lose}。一趟：${p.loop.run}。`
       + `赢了以后：${AFTER[p.after.won.go]}；输了：${p.after.lost.say || AFTER[p.after.lost.go]}。`
       + `本关配了：${on.join('、') || '没有额外成长'}。` + (next ? `第 ${next.at} 趟后去 ${next.to}（${next.name}）。` : '');
   }
@@ -372,7 +373,7 @@ export function createPlays(level, mods, modes) {
         const ph = m ? p.phase.of(m.readout()) : null;
         if (read(p.goal.won)) {
           s.phase = ph; s.end = 'won';
-          events.push({ type: 'play-won', play: p.id, after: p.after.won.go, run: run + 1, text: `${runName(p, run + 1)}赢了：${p.goal.win}` });
+          events.push({ type: 'play-won', play: p.id, after: p.after.won.go, run: run + 1, text: `${runName(p, run + 1)}赢了：${winText(p,level)}` });
           continue;
         }
         if (ph && ph !== s.phase) {

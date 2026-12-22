@@ -1,5 +1,6 @@
 // Translate a free region graph into an ordinary first map. Only gameplay
 // recipes and engine primitives are shared with the parameterised examples.
+import { planEncounters, planInvasion, linkTactics } from './gameplay-plan.js';
 import { placeGraph } from './graph-place.js';
 import { firstMap, TRIAL_NIGHTS } from './first-layout.js';
 import { fillTable } from './spawns.js';
@@ -57,6 +58,7 @@ function actors(plan,layout,spawn) {
     data.pets={tracking:'habitat',orders:'field',welcome:'choose',sight:12,cost:22,gift:9,xpStep:4,power:.25,advantage:2,rest:8,
       ...(!guard?{goal:habitats.length}:{})};
   }
+  if (plan.tactics && habitats.length) planEncounters(plan.tactics,data);
   if (!guard) return data;
   const roads=raids.map(line=>({name:line[0].name,path:line.slice(0,-1).map(z=>z.at)}));
   const posts=[];
@@ -83,6 +85,7 @@ function actors(plan,layout,spawn) {
     budget:[4,5,7,8][i],kinds:i?[b,a]:[a],
     from:i===count-1?roads.map(r=>r.name):[roads[i%roads.length].name],
   }));
+  if (plan.tactics) planInvasion(plan.tactics,defence);
   Object.assign(data,defence);
   return data;
 }
@@ -223,6 +226,7 @@ export function buildGraph(design) {
     const foes=Object.values(camp.foeKinds).filter(f=>data.enemies.some(e=>e.name===f.name));
     foes.forEach((f,i)=>{ f.element=habitats.length ? habitats[(i+1)%habitats.length].element : (i?'火':'风'); });
   }
+  if (plan.tactics) linkTactics(plan.tactics,camp,layout);
   terrain(camp,layout,g.seed??1);
   populate(camp,layout,g.seed??1);
   camp.worldPlan={version:GRAPH_VERSION,request:structuredClone(plan),...(adjustments?{adjustments}:{})};

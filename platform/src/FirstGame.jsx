@@ -92,6 +92,12 @@ export function FirstGame({ games, open, first }) {
           {draft.r.said.map((s, i) => <p key={i}>{s}</p>)}
           {draft.r.report && <small>已检查场景和移动，玩法等你来试 · 生成用时 {(draft.r.report.ms / 1000).toFixed(1)} 秒 · 调用 {draft.r.report.calls} 次</small>}
           {draft.r.report?.world?.graph && <RegionMap graph={draft.r.report.world.graph}/>}
+          {draft.r.report?.tactics && <details>
+            <summary>查看打法与花费</summary>
+            {draft.r.report.tactics.connections.map(c=><p key={c.name}>{c.home} · {c.name}带来{c.basic}，可学{c.learn}{c.targets.length?'，克制'+c.targets.join('、'):''}</p>)}
+            <p>开局 {draft.r.report.tactics.economy.initial} 金 · {draft.r.report.tactics.economy.fees.map(([n,x])=>n+' '+x+' 金').join(' · ')}</p>
+            {draft.r.report.tactics.gaps.map(g=><p className="gap" key={g}>{g}</p>)}
+          </details>}
           <Experience review={draft.r.report?.experience || draft.r.project?.experience} />
           {draft.r.partial?.map((s, i) => <p className="gap" key={i}>做了一部分 · {s}</p>)}
           {draft.r.cannot.map((s, i) => <p className="gap" key={i}>还做不出来 · {s}</p>)}
@@ -119,7 +125,7 @@ export function FirstGame({ games, open, first }) {
             {Object.entries({free:'AI 自由规划',preset:'地形预设',graph:'导入蓝图',detail:'详细参数'}).map(([id,label])=>
               <button key={id} type="button" disabled={!!step} aria-pressed={method===id} onClick={()=>{setMethod(id);warn('');}}>{label}</button>)}
           </div>}
-          {original && method==='free' && <p>描述你要去的地方、路怎么连、会遇见谁。AI 会独立规划地图。地形预设和导入蓝图可免密钥使用。</p>}
+          {original && method==='free' && <p>说说想怎么探索、变强或布防。AI 会安排遭遇、收支和路线。地形预设和导入蓝图可免密钥使用。</p>}
           {original && method==='graph' ? <GraphInput value={blueprint} write={writePlan} busy={!!step}/> : original && local ? <WorldForm value={world} change={changeWorld} busy={!!step}/> : <>
           <textarea aria-label="我的游戏想法" rows="3" value={text} maxLength={800} disabled={!!step} onChange={(e) => write(e.target.value)}
             placeholder={ideas.find((idea) => idea.base === base)?.text} />

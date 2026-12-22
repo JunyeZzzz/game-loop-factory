@@ -167,7 +167,7 @@ export function solveGame(R, levels, { start, goals = null, rounds = 40 } = {}) 
         const n = active.plays.includes('td') ? 1 : active.pets.goal || 1;
         if (distinct.size < n) {
           all.stuck.push(`${spec.title || k} 的野生伙伴只能走到 ${distinct.size} 种，需要 ${n} 种`); all.done = false;
-        } else if (!active.plays.includes('td')) {
+        } else if (!active.plays.includes('td') && !active.pets.collectOnly) {
           // The standalone goal needs training, a learned move or a combat level.
           // As for a reachable foe, we assume its battle can be won.
           const cfg = { ...PETS, ...active.pets };

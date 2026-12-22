@@ -2,6 +2,7 @@
 // reservation made by the placer. Attacks land through combat.strike on both sides.
 // A piece marked pet is recruitable. A fielded enemy of the same type has the same
 // element and moves but falls normally, so a wave can always finish.
+import { reactions } from '../tactics-rules.js';
 import { activeActor, activeFoe } from '../react.js';
 import { PETS, cleanCrew, petStats, skillWords } from '../crew.js';
 import { PET_COMPONENTS, TRAIL } from '../pet-config.js';
@@ -46,6 +47,9 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   const team = () => [...units.values()].filter((u) => u.record);
   const book = () => new Set(crew.roster.map((r) => r.type));
   const events = []; const pending = []; const flashes = new Map();
+  const directed=wild.some(f=>f.def.reaction);
+  const supplies=directed ? level.spots.filter(p=>p.kind==='chest' && p.drops?.some(d=>d.gold)) : [];
+  let things=null;
   let line = null; let waves = null; let page = null; let done = false; let tracking = null;
   const notice = (text) => pending.push({ type: 'command', text });
   const updateSeen = (type) => { if (!seen.has(type)) { seen.add(type); crew.seen.push(type); } };
@@ -138,6 +142,13 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       && sameHeight(combat.hero, f) && combat.clearLine(combat.hero, f))
       .sort((a, b) => dist(a.f.ch.feet, hero.feet) - dist(b.f.ch.feet, hero.feet))[0];
   }
+  function benefit(u) {
+    if (!directed) return '';
+    const {skill}=stats(u);
+    const target=wild.find(f=>!units.get(f.id)?.record && element(f)===skill.beats && !f.gone);
+    const next=target?kinds[target.type].home:combat.foes.find(f=>!f.pet && f.def.assault && f.def.element===skill.beats)?.name;
+    return next ? ' · 克制'+next+' · '+skill.beats+'系' : '';
+  }
   const deployable = u => u.record && activeActor(u.f) && !u.at;
   // Checking for empty posts happens every frame. Build menu labels only
   // when a post is actually selected.
@@ -204,6 +215,10 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       }
       events.push({ type: 'skill', by: a.id, to: f.id, skill: skill.id, strong, dmg: actual, res });
       if (!owner || !actual) continue;
+      if (directed && !owner.faced.has(f.id)) {
+        const effect=[strong?'克制 ×'+cfg.advantage:'',skill.slow?'减速':'',skill.pierce&&f.def.plate?'穿甲':'',hits.length>1?'波及 '+hits.length+' 只':''].filter(Boolean).join(' · ');
+        if(effect && target===f) events.push({type:'assist-effect',by:a.id,to:f.id,text:a.name+' · '+effect});
+      }
       owner.hits++; owner.damage += actual;
       if (!owner.faced.has(f.id)) { owner.faced.add(f.id); gain(owner); }
       if (f.hp <= 0) owner.kills++; else owner.helping.add(f);
@@ -288,11 +303,22 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   const money = () => world.state.wallet.gold;
   const knownDistance = (f) => dist(hero.feet, f.obscured ? f.home : f.ch.feet);
   const nearest = (choices) => choices.sort((a, b) => knownDistance(a) - knownDistance(b))[0];
+  // Prefer the authored encounter order until the player picks a trail
+  // or actually discovers a different quarry. Never lock the route.
+  function quarry() {
+    const have=book();
+    const choices=wild.filter(f=>activeFoe(f)&&(tracking?tracking===f.type:!have.has(f.type)));
+    return directed ? nearest(choices.filter(f=>!f.obscured))||choices[0] : nearest(choices);
+  }
   function guide() {
     if (done || (waves && !waves.waitingForCall()) || (!tracking && (line || (!search && !crew.roster.length)))) return null;
-    const have = book();
-    const f = nearest(wild.filter((f) => activeFoe(f) && (tracking ? tracking === f.type : !have.has(f.type))));
-    if (!f) return null;
+    const f = quarry();
+    if (!f) {
+      if(directed && !line && readout().complete && dist(hero.feet,level.spawn)>9) {
+        return {text:'可往'+dirWord(hero.feet,level.spawn)+'返回'+(level.views?.start?.name||'起点'),at:level.spawn,why:'return'};
+      }
+      return null;
+    }
     const place = kinds[f.type].home;
     if (f.obscured) return { text: `往${bearing(f)}找 · ${place}`, why: 'habitat' };
     const verb = f.asleep || f.dazed > 0 ? '靠近捉住' : '打晕再捉';
@@ -314,7 +340,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const r = u.record; const v = stats(u);
       const skill = skillWords(v.skill, v.dmg, { current: true });
       const about = `${status(u)} · 生命 ${Math.ceil(u.f.hp)}/${u.f.hpMax} · 经验 ${r.xp % cfg.xpStep}/${cfg.xpStep}\n${v.skill.name} · ${skill}`;
-      if (state.joined) add('跟随出战', `跟在身边，用${v.skill.name}迎敌`, () => notice(`${u.f.name}跟随你`));
+      if (state.joined) add('跟随出战', `跟在身边，用${v.skill.name}迎敌${benefit(u)}`, () => notice(`${u.f.name}跟随你`));
       if (activeActor(u.f)) {
         if (u.at || u.target || u.waiting) add('召回跟随', '回到身边，原来的位置可以再用', () => recall(u.id));
         if (mayWait && !u.at && !u.waiting) add('留在原地', '在这里等你，仍会对付射程内的敌人', () => stay(u));
@@ -327,7 +353,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         }
       }
       const next = petStats(u.kind, { ...r, training: r.training + 1 }, cfg);
-      add(`培养一级　${cfg.cost} 金`, `生命上限 ${v.hp} → ${next.hp} · 伤害 ${+v.dmg.toFixed(2)} → ${+next.dmg.toFixed(2)}`, () => train(u.id), 'train');
+      add(`培养一级　${cfg.cost} 金`, `生命上限 ${v.hp} → ${next.hp} · 伤害 ${+v.dmg.toFixed(2)} → ${+next.dmg.toFixed(2)}${directed?' · 现有 '+money()+' 金':''}`, () => train(u.id), 'train');
       for (const s of u.kind.skills) if (s.id !== r.skill) {
         const cost = r.learned.includes(s.id) ? 0 : s.cost;
         const power = petStats(u.kind, { ...r, skill: s.id }, cfg).dmg;
@@ -397,7 +423,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   function readout() {
     const owned = book();
     return { seen: [...seen], caught: [...owned], roster: roster(), goal: cfg.goal || 1,
-      complete: owned.size >= (cfg.goal || 1) && crew.roster.some((r) => r.training > 0 || r.learned.length || r.xp >= cfg.xpStep),
+      complete: owned.size >= (cfg.goal || 1) && (cfg.collectOnly || crew.roster.some((r) => r.training > 0 || r.learned.length || r.xp >= cfg.xpStep)),
       ...(page?.id ? { detail: page.id } : {}), open: !!page };
   }
   const over = () => !!(line?.lost || (level.plays?.includes('td') && waves?.held));
@@ -422,6 +448,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     spot() { const u = nearby(); return u ? { at: u.f.ch.feet, name: u.f.name, h: u.f.ch.T.height } : null; },
     act() { return '下令'; },
     join(mods) {
+      things=mods.find(m=>m.id==='things');
       line = mods.find((m) => m.id === 'line'); waves = mods.find((m) => m.id === 'waves');
       done = over();
       if (done) for (const result of crew.results || []) {
@@ -435,6 +462,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const f = wild.find((f) => activeFoe(f) && !f.obscured && f.asleep && near(combat.hero, f, CATCH.reach));
       if (f) return '睡着时能直接捉，醒着要先打晕';
       if (line && crew.roster.length) return '点「俯视」选空位，让伙伴驻守';
+      if (directed && !crew.roster.length && wild.some(f=>!f.asleep)) return '打开「伙伴」选目标 · 打晕后靠近收服';
       return '打开「伙伴」找栖息地';
     },
     useGallery(on) { gallery = on; },
@@ -464,6 +492,24 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     chips() {
       if (done) return [];
       const close = nearest(wild.filter((f) => activeFoe(f) && !f.obscured && near(combat.hero, f, cfg.sight)));
+      if (directed) {
+        const chips=[{id:'crew',text:'图鉴 '+book().size+'/'+Object.keys(kinds).length}];
+        const info=text=>chips.push({id:'wild',text});
+        if (close) {
+          const what=close.asleep?'走近捉住':close.dazed>0?'快捉 · '+Math.ceil(close.dazed)+' 秒':
+            (reactions[close.def.reaction]?.hint||'打晕再捉');
+          info(close.name+' · '+what);
+        } else if (!waves || waves.waitingForCall()) {
+          const cache=supplies.find(c=>dist(c.at,hero.feet)<14&&!things?.readout().opened.includes(c.id));
+          const prey=quarry();
+          if(cache) info('补给 · '+dirWord(hero.feet,cache.at)+' '+Math.round(dist(hero.feet,cache.at))+' 米');
+          else if(prey) info(kinds[prey.type].home+' · '+kinds[prey.type].element+'系 · '+(prey.def.reaction==='熟睡'?'靠近捉':'打晕再捉'));
+          else if(!line&&!readout().complete) info('伙伴 · 培养或学招');
+          else if(line) info('回营 · 驻守或跟随');
+          else info('已集齐 · 自由探索');
+        }
+        return chips;
+      }
       const hint = close ? `${close.name} · ${close.asleep ? '靠近捉住' : close.dazed > 0 ? '快捉 · ' + Math.ceil(close.dazed) + ' 秒' : '打晕再捉'}`
         : !crew.roster.length ? '打开伙伴找栖息地'
           : !line && !crew.roster.some((r) => r.training || r.learned.length || r.xp >= cfg.xpStep) ? '打开伙伴培养一次' : '';

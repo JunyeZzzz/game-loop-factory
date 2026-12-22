@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { HABITS, MOVES } from '../../src/act/gameplay-brief.js';
 import { readEdits } from '../../src/act/edit.js';
 import { workList } from './works.js';
 import { studioStore } from './useChat.js';
@@ -41,6 +42,8 @@ export function RegionEditor({plan,chat}) {
   const [why,warn]=useState('');
   const row=g.zones.find(z=>z[0]===selected)||g.zones[0];
   const id=row[0], locked=!!plan.locked?.includes(id);
+  const tactics=plan.request.tactics;
+  const hunt=tactics?.hunts?.find(h=>h[0]===id);
   const reward=g.supplies?.find(([name])=>name===id)?.[1];
   const apply=async change=>{
     warn('');
@@ -68,7 +71,24 @@ export function RegionEditor({plan,chat}) {
         </fieldset>
       </form>
     </fieldset>
-    <small>锁定会保护本区的环境、海拔与补给调整。其他区域可继续编辑。</small>
+    {hunt && <form key={JSON.stringify(hunt)} onSubmit={async e=>{
+      e.preventDefault();
+      const form=new FormData(e.currentTarget);
+      const result=await chat.keep([{op:'tactics',id,...Object.fromEntries(form)}],'调整伙伴 · '+hunt[1]);
+      warn(result?.why||'');
+    }}>
+      <strong>{hunt[1]} · {hunt[2]}系 · 克{hunt[7]}</strong>
+      <fieldset disabled={locked||chat.busy||!!chat.pending}>
+        {[['遭遇','habit',HABITS,3],['入队首招','basic',MOVES,5],['学招','learn',MOVES,6]].map(([title,key,choices,i])=>
+          <label key={key}>{title}<select name={key} defaultValue={hunt[i]}>{choices.map(x=><option key={x}>{x}</option>)}</select></label>)}
+        <button className="btn primary">保存伙伴调整</button>
+      </fieldset>
+    </form>}
+    {tactics?.sorties && id===g.start && <div>
+      <strong>守点 · 开局 {tactics.funds} 金 · 建塔 {tactics.fort[0]} 金</strong>
+      {tactics.sorties.map(([lane,enemy,count],i)=><p key={i}>第 {i+1} 波 · {lane?g.raids[lane-1][0]:'全线'} · {enemy?tactics.army[enemy-1][2]:'混编'} {count} 只</p>)}
+    </div>}
+    <small>锁定会保护本区的环境、海拔、补给和遭遇调整。其他区域可继续编辑。</small>
     {why && <p role="alert">{why}</p>}
   </details>;
 }

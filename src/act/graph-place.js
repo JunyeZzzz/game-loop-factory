@@ -1,5 +1,6 @@
 // Relative designs name the exact connections. Search only placement, never
 // how many regions there are, which ones connect or what the player finds.
+import { plannedGraph } from './gameplay-plan.js';
 import { HEADINGS } from './graph-brief.js';
 
 const requireValue=(ok,msg)=>{if(!ok) throw new Error(msg);};
@@ -25,6 +26,7 @@ function available(p,a,centres,edges) {
 }
 
 export function placeGraph(plan) {
+  if (plan?.graph) plan=plannedGraph(plan);
   if (!plan?.graph || !Object.hasOwn(plan.graph,'origin')) return {plan};
   const {origin,branches,entrances=[],paths=[],bridges=[],...options}=plan.graph;
   const defence=Array.isArray(plan.plays)&&plan.plays.includes('td');

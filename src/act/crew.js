@@ -34,6 +34,7 @@ export function checkPets(spec) {
   const wild = list(spec.pieces).filter((p) => p?.pet);
   if (!cfg) return spec.plays?.includes('pets') || wild.length ? ['缺少伙伴图鉴 pets'] : [];
   const bad = checkEncounters(cfg, wild);
+  if (cfg.collectOnly!=null && typeof cfg.collectOnly!=='boolean') bad.push('collectOnly 应为开关');
   const kinds = cfg.kinds || {};
   const data = { ...PETS, ...cfg };
   if (!Object.keys(kinds).length || Array.isArray(kinds)) bad.push('图鉴要写有哪些种类（pets.kinds）');

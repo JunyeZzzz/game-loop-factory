@@ -273,7 +273,17 @@ export function createBehave(kit) {
       if (hyp(f.roamTo[0] - ch.feet[0], f.roamTo[2] - ch.feet[2]) < 0.6) { f.roamT = Math.min(f.roamT, 0); return { move: [0, 0] }; }
       return goTo(f, f.roamTo, { speedCap: f.def.speed * 0.35 }, dt);
     },
-    flee: (f, s) => kit.go(f, [-s.toHero[0], -s.toHero[1]], { speedCap: f.def.speed }),
+    flee: (f, s) => {
+      let dir=[-s.toHero[0],-s.toHero[1]];
+      // A territorial animal doubles back at its habitat boundary instead
+      // of leading every chase into the water or out of the playable space.
+      if(f.def.rangeHome && f.homeD>=f.def.rangeHome) {
+        const x=f.home[0]-f.ch.feet[0], z=f.home[2]-f.ch.feet[2];
+        const sign=x*dir[1]-z*dir[0]>=0?1:-1;
+        dir=[x-z*sign*1.8,z+x*sign*1.8];
+      }
+      return kit.go(f,dir,{speedCap:f.def.speed});
+    },
     follow(f, s, dt) {
       if (s.dist > BEHAVE.followFar) return goTo(f, H.ch.feet, { speedCap: f.def.speed }, dt);
       if (s.dist > BEHAVE.followNear) return goTo(f, H.ch.feet, { speedCap: f.def.speed * 0.45 }, dt);

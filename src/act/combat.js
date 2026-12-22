@@ -1370,6 +1370,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     for (const f of foes) {
       const b = f.def.bolt;
       if (!b || !alive(f) || f.dormant || !f.aware || !alive(H)) continue;
+      if (b.interruptible && (f.gone || f.obscured || f.asleep || f.dazed>0)) continue;
       if (f.boltT == null) f.boltT = b.every[0] * 0.5;
       f.boltT -= dt;
       if (f.boltT <= 0) {
@@ -1380,6 +1381,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       }
     }
     for (const m of cb.marks) {
+      if (m.blow.interruptible && (m.by.dazed>0 || m.by.gone || !alive(m.by))) {
+        m.t=0; emit('boltCancelled',{by:m.by.id}); continue;
+      }
       m.t -= dt;
       if (m.t > 0) continue;
       const hits = [];
