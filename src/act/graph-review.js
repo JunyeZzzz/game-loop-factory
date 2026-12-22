@@ -120,6 +120,11 @@ export function auditGraph(raw,input,{expect={},...options}={}) {
   if (expect.bridges && map.edges.filter(e=>e.bridge).length<expect.bridges) issues.push('桥的数量不足');
   if (expect.ground && expect.ground!==input.graph.ground) issues.push('初始地面不符');
   if (map.sea && !s.pieces.some(p=>p.kind==='water' && p.id==='sea')) issues.push('缺少规划的海面');
+  if (expect.startCover && map.start.cover!==expect.startCover) issues.push('出发区域环境不符');
+  if (expect.startCover==='snow') {
+    const level=buildLevel(s), line=level.terrains[0]?.snowLine;
+    if(!Number.isFinite(line)||!(level.groundAt(s.spawn[0],s.spawn[2])>line)) issues.push('出生点没有高过雪线');
+  }
   if (expect.covers?.some(id=>!map.zones.some(z=>z.cover===id))) issues.push('缺少约定的区域环境');
   if (expect.habitats!=null && map.habitats.length!==expect.habitats) issues.push('没有生成约定的栖息地');
   if (expect.approaches!=null && map.raids.length!==expect.approaches) issues.push('没有生成约定的攻势');

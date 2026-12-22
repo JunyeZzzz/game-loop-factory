@@ -5,7 +5,7 @@ import { FIRST_EXAMPLE, FIRST_LEVEL, FIRST_STARTERS } from './first-example.js';
 import { auditGraph, inspectRoads } from './graph-review.js';
 import { applyOrders, orderOptions, ordersPrompt } from './guard-orders.js';
 import { reviewTactics } from './gameplay-review.js';
-import { formationPrompt, orderRaids, intentPrompt, guardIntent, guardPrompt, playsOfIntent, planPrompt, matchOptions, matchPlan, linkPrompt } from './gameplay-brief.js';
+import { nameLeaves, formationPrompt, orderRaids, intentPrompt, guardIntent, guardPrompt, playsOfIntent, planPrompt, matchOptions, matchPlan, linkPrompt } from './gameplay-brief.js';
 import { readGraph } from './region-graph.js';
 import { graphInstructions } from './graph-brief.js';
 import { buildGraph } from './graph-build.js';
@@ -268,6 +268,7 @@ export async function firstGeneration(R, text, { answer, directed = false, graph
   }
   const messages=askFor((directed?planPrompt(intent):graphOnly?graphInstructions():firstInstructions())+focus,text);
   for (let i = 0; i <= rounds; i++) {
+    const named=[];
     let out; let candidate; let stage = '格式'; let truncated = false;
     onStep(i ? '正在修正没通过的地方…' : '正在设计地图与玩法…');
     try {
@@ -307,6 +308,7 @@ export async function firstGeneration(R, text, { answer, directed = false, graph
           out=applyOrders(out,await answer(request,{step:'orders',...rules}),text);
         }
         stage='地图';
+        out=nameLeaves(out,named);
         readGraph(out);
         const options=matchOptions(out);
         if(options.length) {
@@ -347,7 +349,7 @@ export async function firstGeneration(R, text, { answer, directed = false, graph
       const experience = reviewExperience(camp, evidence, { expected, before });
       const tactics=out.tactics && reviewTactics(camp,out,{expected});
       if(tactics?.issues.length) throw new Error(tactics.issues.join('，'));
-      return { game, ...(tactics?{tactics,design:source}:{}), added, said: firstSummary(camp), partial, cannot, checks: diagnose ? 'diagnostic' : 'basic',
+      return { game, ...(tactics?{tactics,design:source}:{}), added, said: [...named,...firstSummary(camp)], partial, cannot, checks: diagnose ? 'diagnostic' : 'basic',
         nights: evidence.nights, journey: evidence.journey, solved: evidence.solved, issue: evidence.issue, experience, ...report() };
     } catch (e) {
       const reason = e.message.slice(0, 460);

@@ -78,3 +78,25 @@ export function orderRaids(input,choice) {
   lanes.forEach((lane,i)=>{out.tactics.sorties[i][0]=lane;});
   return out;
 }
+
+// Names are local references. A generated leaf can be distinguished by
+// its authored direction only if no relationship refers to the old label.
+// Never run this on a saved work, import or edit.
+export function nameLeaves(plan,notes=[]) {
+  const out=structuredClone(plan);
+  const {origin,branches,entrances=[],paths=[],bridges=[],supplies=[]}=out.graph;
+  const leaves=[...branches,...entrances];
+  const used=new Set([origin[0],...leaves.map(a=>a[0])]);
+  const referenced=new Set([origin[0],...leaves.map(a=>a[2]),...paths.flat(),...bridges.flat(),
+    ...supplies.map(a=>a[0]),...(out.tactics.hunts||[]).map(a=>a[0])]);
+  for(const name of used) {
+    if(referenced.has(name)) continue;
+    const rows=leaves.filter(a=>a[0]===name);
+    if(rows.length<2) continue;
+    const labels=rows.map(a=>name+'·'+a.at(-4));
+    if(new Set(labels).size!==rows.length||labels.some(s=>used.has(s)||s.length>19)) continue;
+    rows.forEach((row,i)=>{row[0]=labels[i];used.add(labels[i]);});
+    notes.push('按原方位区分同名地点 · '+labels.join('、'));
+  }
+  return out;
+}

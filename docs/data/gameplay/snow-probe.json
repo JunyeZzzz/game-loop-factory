@@ -1,0 +1,126 @@
+{
+  "wish": "雪原警钟。只玩塔防，我从雪地出发，独自守住雪原上的营火。没有伙伴，也不要宝箱。白天准备，黄昏提醒，等我点开战才入夜。敌人有两条来路，第一波从一路来重甲，第二波从另一路来快兵，第三波两路一起攻。守住三波后可以带着成长迎战下一夜。",
+  "input": {
+    "title": "雪原警钟",
+    "plays": [
+      "td"
+    ],
+    "tactics": {
+      "funds": 30,
+      "fort": [
+        15,
+        10,
+        5
+      ],
+      "army": [
+        [
+          "寒铁卫",
+          "岩",
+          "重甲"
+        ],
+        [
+          "风影骑",
+          "风",
+          "快袭"
+        ]
+      ],
+      "sorties": [
+        [
+          1,
+          1,
+          3
+        ],
+        [
+          2,
+          2,
+          4
+        ],
+        [
+          0,
+          2,
+          6
+        ]
+      ]
+    },
+    "graph": {
+      "ground": "land",
+      "origin": [
+        "雪地",
+        "camp",
+        10,
+        0
+      ],
+      "branches": [
+        [
+          "雪原·北",
+          "snow",
+          "雪地",
+          "path",
+          "北",
+          25,
+          12,
+          3
+        ],
+        [
+          "雪原·东",
+          "snow",
+          "雪地",
+          "path",
+          "东",
+          30,
+          10,
+          4
+        ]
+      ],
+      "paths": [],
+      "bridges": [],
+      "supplies": [],
+      "entrances": [
+        [
+          "一路·北",
+          "snow",
+          "雪地",
+          "北",
+          25,
+          12,
+          3
+        ],
+        [
+          "一路·东",
+          "snow",
+          "雪地",
+          "东",
+          30,
+          10,
+          4
+        ]
+      ],
+      "cycle": "watch"
+    },
+    "cannot": []
+  },
+  "expect": {
+    "plays": [
+      "td"
+    ],
+    "habitats": 0,
+    "approaches": 2,
+    "waves": 3,
+    "cycle": "watch",
+    "crossfire": true,
+    "covers": [
+      "snow"
+    ],
+    "supplies": 0,
+    "assaults": [
+      "重甲",
+      "快袭"
+    ],
+    "repeat": true,
+    "experiences": [
+      "defence",
+      "nextNight"
+    ],
+    "startCover": "snow"
+  }
+}

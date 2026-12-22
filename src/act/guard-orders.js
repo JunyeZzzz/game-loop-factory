@@ -39,8 +39,12 @@ export function applyOrders(plan,orders,text) {
   const cost=t.fort[0];
   need(!opening||Math.floor(t.funds/cost)===opening,'单价和起始资金无法满足开局塔数');
   if(site==='自由') need(!amount&&cover==='自由'&&!build&&!upgrade,'请先规划补给所在的独立区域');
-  else {
-    if(cover!=='自由') g.branches.find(b=>b[0]===site)[1]=cover;
+  // A place alone is not a reward. Do not invent a one-gold chest
+  // when neither the design nor a stated purchase calls for a deposit.
+  else if(amount||build||upgrade||g.supplies.some(r=>r[0]===site)) {
+    const targets=g.branches.filter(b=>b[0]===site);
+    need(targets.length===1,'补给地点需要唯一的名字 '+site);
+    if(cover!=='自由') targets[0][1]=cover;
     const supply=g.supplies.find(r=>r[0]===site);
     const spent=(opening||1)*cost;
     const next=Math.max(build?cost:0,upgrade?PIERCE_COST:0);

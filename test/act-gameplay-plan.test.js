@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import R from '@dimforge/rapier3d-compat';
-import { gameplayInstructions, HABITS, MOVES, RAIDS } from '../src/act/gameplay-brief.js';
+import { nameLeaves, gameplayInstructions, HABITS, MOVES, RAIDS } from '../src/act/gameplay-brief.js';
 import { applyOrders, orderOptions } from '../src/act/guard-orders.js';
 import { abilities, reactions, threats } from '../src/act/tactics-rules.js';
 import { reviewTactics } from '../src/act/gameplay-review.js';
@@ -166,7 +166,7 @@ test('a missing card triggers a retry before delivery. An invalid link must use 
   assert.equal(r.design.tactics.hunts[1][7],raw.tactics.hunts[1][7]);
 });
 
-const wishCases=['mist','dusk','ember-plus'];
+const wishCases=['mist','dusk','ember-plus','snow-probe'];
 for(const id of wishCases) test(id+' · raw wish, every reply, compiled work and external requirements',async()=>{
   const log=briefOf(id+'.trace'),brief=briefOf(id);
   assert.equal(log.source,'local-inference');
@@ -199,7 +199,19 @@ for(const id of wishCases) test(id+' · raw wish, every reply, compiled work and
   const {game}=await fromWish(brief);
   assert.deepEqual(game,JSON.parse(JSON.stringify(result.game)));
   const report=auditGraph(game.camp,brief.input,{expect:brief.expect});
-  assert.deepEqual(report.issues,[]);
+  if(id==='snow-probe') {
+    const independent=briefOf('second-holdout');
+    assert.equal(brief.wish,independent.wish);
+    assert.deepEqual(brief.expect,{...independent.expect,startCover:'snow'});
+    const frozen=briefOf('snow.frozen');
+    assert.equal(frozen.wish,independent.wish);
+    assert.equal(frozen.rejected.length,3);
+    assert.match(frozen.why,/第 3 波缺少/);
+    assert.equal(log.resumed,5);
+    assert.deepEqual(log.attempts,frozen.attempts.slice(0,5));
+    assert.ok(result.said.some(s=>s.includes('同名地点')));
+    assert.deepEqual(report.issues,['出发区域环境不符','出生点没有高过雪线']);
+  } else assert.deepEqual(report.issues,[]);
   assert.ok(!report.tactics.gaps.some(g=>g.includes('无其他目标')));
   const {request}=game.camp.worldPlan;
   const place=request.graph.zones[0][0];
@@ -522,6 +534,68 @@ test('standalone defence · the hero can fight through consecutive runs and the 
   const s=withParts(real('ember-plus')), posts=s.pieces.filter(p=>p.kind==='post');
   const rows=proveNights(R,s,{nights:2,tries:1,secs:120,strategy:{
     fight:true,tree:s.grow.tree.map(k=>k.id),plan:()=>posts.map(p=>({post:p.id,what:'turret'})),
+  }});
+  assert.equal(rows.length,2);
+  assert.ok(rows.every(x=>x.held&&!x.timedOut));
+  assert.ok(rows[1].enemy>rows[0].enemy&&rows[1].tree.length);
+});
+
+test('the requested starting environment is checked at the spawn, independently of remote snow and of the zone label',()=>{
+  const plan=structuredClone(testPlan);
+  plan.graph.branches[0][1]='snow';
+  const expected={expect:{covers:['snow'],startCover:'snow'}};
+  const first=auditGraph(build(plan).camp,plan,expected);
+  assert.ok(first.issues.some(x=>x.includes('出发区域')));
+  assert.ok(!first.issues.some(x=>x.includes('缺少约定的区域')));
+  plan.graph.origin[1]='snow';
+  const ground=build(plan).camp;
+  assert.deepEqual(auditGraph(ground,plan,expected).issues,[]);
+  delete ground.pieces.find(p=>p.kind==='terrain').snowLine;
+  assert.ok(auditGraph(ground,plan,expected).issues.some(x=>x.includes('雪线')));
+});
+
+test('distinguish unreferenced leaves only. A duplicate used as a destination stays invalid and an empty supply list stays empty',()=>{
+  const raw=JSON.parse(briefOf('snow-probe.trace').attempts[2].raw);
+  assert.throws(()=>readGraph(raw),/地名重复/);
+  const duplicate=raw.graph.branches[0][0];
+  const labelled=nameLeaves(raw);
+  assert.ok(readGraph(labelled));
+  assert.equal(raw.graph.branches[1][0],duplicate);
+  raw.graph.supplies=[[duplicate,2]];
+  assert.throws(()=>readGraph(nameLeaves(raw)),/地名重复/);
+  const bare=structuredClone(testPlan);
+  bare.graph.supplies=[];
+  const out=applyOrders(bare,{...spending,build:false,upgrade:false},'不加金币箱');
+  assert.deepEqual(out.graph.supplies,[]);
+});
+
+test('second holdout · a replayed regional edit restores snow at the start, preserves manual waves and two consecutive defences',async()=>{
+  const source=briefOf('snow-probe'), fixed=briefOf('snow');
+  assert.equal(fixed.wish,source.wish);
+  assert.deepEqual(fixed.revision.source,source.input);
+  assert.deepEqual(fixed.expect,source.expect);
+  const before=(await fromWish(source)).game;
+  const {game,report}=await fromWish(fixed);
+  assert.equal(report.origin,'edited-graph');
+  assert.deepEqual(game,advance(before,...fixed.revision.changes));
+  for(const k of ['waves','line','foeKinds','start','grow']) assert.deepEqual(game.camp[k],before.camp[k]);
+  assert.deepEqual(auditGraph(game.camp,fixed.input,{expect:fixed.expect}).issues,[]);
+  const mismatch=structuredClone(fixed);
+  mismatch.revision.changes[0].height=2;
+  await assert.rejects(fromWish(mismatch),/追改结果与登记/);
+  const s=withParts(game.camp);
+  assert.ok(!s.pets&&!s.pieces.some(p=>p.pet||p.kind==='chest'));
+  const posts=s.pieces.filter(p=>p.kind==='post');
+  const rows=proveNights(R,s,{nights:2,tries:1,secs:120,strategy:{
+    fight:true,tree:s.grow.tree.map(k=>k.id),
+    prepare({waves,sc}) {
+      const events=run(sc,36).flatMap(f=>f.mods??[]);
+      assert.equal(events.filter(e=>e.type==='dusk').length,1);
+      assert.ok(waves.hour==='dusk'&&waves.waitingForCall());
+      assert.match(waves.readout().next,/重甲/);
+      assert.ok(!waves.chips().some(c=>c.id==='waves-supply'));
+    },
+    plan:()=>posts.map(p=>({post:p.id,what:'turret'})),
   }});
   assert.equal(rows.length,2);
   assert.ok(rows.every(x=>x.held&&!x.timedOut));

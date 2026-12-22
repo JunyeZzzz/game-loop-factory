@@ -5,12 +5,28 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import R from '@dimforge/rapier3d-compat';
 import { build } from 'esbuild';
+import { isDeepStrictEqual } from 'node:util';
+import { apply, checkBuild } from '../src/act/remake.js';
 import { makeFirst } from '../src/act/first.js';
 import { parseWork, workFile } from '../platform/src/works.js';
 
-export async function fromWish({ wish, input }) {
-  const result = await makeFirst(R, { text:wish, plan:input });
+export async function fromWish({ wish, input, revision }) {
+  const start=Date.now();
+  const result = await makeFirst(R, { text:wish, plan:revision?.source??input });
   if (result.why) throw new Error(result.why);
+  // A corrected draft is replayed through the normal editor, never rebuilt
+  // from the desired result. Keep the original and its changes auditable.
+  if(revision) {
+    if(!revision.source||!Array.isArray(revision.changes)||!revision.changes.length)
+      throw new Error('追改需要原始蓝图和具体改动');
+    const edited=apply(result.game.camp.name,result.game,revision.changes);
+    if(edited.why) throw new Error(edited.why);
+    const issues=checkBuild(edited.game.camp.name,edited.game);
+    if(issues.length) throw new Error(issues.join('，'));
+    if(!isDeepStrictEqual(edited.game.camp.worldPlan?.request,input)) throw new Error('追改结果与登记的蓝图不符');
+    result.game=edited.game;
+    result.report={origin:'edited-graph',world:input,calls:result.calls,ms:Date.now()-start};
+  }
   const snapshot = workFile({name:input.title,base:'original'},result.game,input.tactics?'SU.58':input.graph?'SU.57':'SU.56');
   if (snapshot.why) throw new Error(snapshot.why);
   const copy = parseWork(snapshot.body);

@@ -9,6 +9,7 @@ const colors={camp:'#e19649',grove:'#5da479',grass:'#b2cc77',ore:'#a697d8',snow:
 
 // A design view, independent of the in-game minimap and unexplored markers.
 export function RegionMap({graph:g, active, select}) {
+  const start=g.zones.find(z=>z[0]===g.start);
   const min=(n)=>Math.min(...g.zones.map(z=>z[n]));
   const max=(n)=>Math.max(...g.zones.map(z=>z[n]));
   const scale=Math.min(350/(max(1)-min(1)||1),195/(max(2)-min(2)||1));
@@ -32,6 +33,7 @@ export function RegionMap({graph:g, active, select}) {
         </g>;
       })}
     </svg>
+    {start && <p>出发地 · {start[0]}　环境 · {terrain[start[5]]}　海拔 {start[4]} 米</p>}
     <small>北向上 · {g.zones.length} 区 · 白线为路{g.bridges?.length?' · 蓝线为桥':''}{g.raids?.length?' · 橙线为进攻路线':''}</small>
   </div>;
 }
