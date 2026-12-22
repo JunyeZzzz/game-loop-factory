@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
-import { advanceTrail } from '../src/act/mapview.js';
+import { coveredRoads } from '../src/act/defense.js';
+import { addModMeshes } from '../src/act/modview.js';
+import { advanceTrail, homeTrail } from '../src/act/mapview.js';
 import { itemIcon } from '../src/act/loadout.js';
 import { PerspectiveCamera, Vector3, Group, Matrix4, InstancedMesh, MeshLambertMaterial, PlaneGeometry, SphereGeometry } from 'three';
 import { workshop } from '../scripts/daybreak.mjs';
@@ -355,6 +357,7 @@ test('野外与领养同种岩兽在背包可辨认，图鉴仍按一种记录�
     pets.open();
     const names=pets.choice().collection.entries.map(e=>e.name).sort();
     assert.deepEqual(names,['岩兽 · 领养','岩兽 · 野生'].sort());
+    assert.deepEqual(pets.deployables().map(u=>u.name).sort(), names);
     pets.browse('book');
     const book=pets.choice().collection;
     assert.equal(book.owned,1);
@@ -381,4 +384,153 @@ test('两名跟随伙伴有不同的站位，能下令，切成驻守时不被�
     assert.equal(a.followSlot,null);
     assert.ok(Math.hypot(a.ch.feet[0]-post.at[0],a.ch.feet[2]-post.at[2])<.8);
   }finally{close(sc)}
+});
+
+test('布防只标记预告的道路，截去灯塔内侧，拐点、相切和零长路段都能处理',()=>{
+  const lanes=[{id:'bend',path:[[-10,4],[0,4],[0,4],[0,0]]},{id:'touch',path:[[-10,5],[0,5]]}];
+  const r=coveredRoads(lanes.slice(0,1),[0,0,0],2,[0,10,0],5);
+  assert.deepEqual(r,[{name:'bend',segments:[[[-3,4],[0,4]],[[0,4],[0,2]]]}]);
+  assert.deepEqual(coveredRoads(lanes.slice(1),[0,0,0],2,[-5,0,0],5),[]);
+  assert.deepEqual(coveredRoads(lanes,[0,0,0],2,[0,0,0],1),[]);
+});
+
+test('北哨预览不动存粮，雇佣令和材料不足可换付法，升级同一座弩后只按花过的金退',()=>{
+  const sc=makeScene(R,spec,{combat:true});
+  try {
+    run(sc,.18);
+    const l=mod(sc,'line'),w=mod(sc,'waves'),{bag,state}=sc.world;
+    l.point('post1');
+    const plan=l.choice().deployment;
+    assert.equal(l.choice().deployment,plan);
+    assert.equal(plan.rows.length,6);
+    assert.equal(plan.rows[0].r,12);
+    assert.equal(plan.rows[2].r,19);
+    assert.deepEqual(plan.rows[0].roads.map(r=>r.name),['北关']);
+    for(const r of plan.rows) for (const road of r.roads)
+      assert.ok(sc.level.line.lanes.some(l=>l.name===road.name && w.incoming.has(l.id)));
+    const hire=plan.rows.find(r=>r.mark==='bow').pay[0];
+    assert.match(hire.reason,/缺林卫雇佣令.*北关哨所/);
+    l.choose(hire.i);
+    assert.equal(l.choice().deployment,plan);
+    assert.equal(l.placements().length,0);
+    assert.equal(state.wallet.gold,74);
+    l.choose(0);
+    assert.equal(state.wallet.gold,44);
+    l.point('post1');
+    const fork=l.choice().deployment;
+    assert.deepEqual(fork.rows.map(r=>[r.name,...r.pay.map(p=>p.i)]),[['速射轮弩',0,1],['破阵弩',2,3]]);
+    assert.match(fork.material.reason,/缺琥珀晶.*晶矿/);
+    l.choose(3);
+    assert.equal(l.choice().deployment,fork);
+    assert.equal(l.placements()[0].lv,0);
+    l.cancel();
+    for(let i=0;i<3;i++)bag.give('amber');
+    l.point('post1');
+    l.choose(3);
+    const bow=l.placements()[0];
+    assert.ok(bow.def.shoots.pierce);
+    assert.equal(bow.def.parts,fork.rows[1].parts);
+    assert.equal(bag.count('amber'),0);
+    assert.equal(state.wallet.gold,44);
+    l.point('post1');
+    const refund=l.choice().deployment.remove;
+    assert.equal(refund.back,15);
+    l.choose(refund.i);
+    assert.ok(l.choice().deployment.confirm);
+    l.cancel();
+    assert.equal(l.placements()[0],bow);
+    l.point('post1');l.choose(refund.i);l.choose(refund.i);
+    assert.equal(l.placements().length,0);
+    assert.equal(state.wallet.gold,59);
+  } finally {close(sc)}
+});
+
+test('先摆空地再摆哨位也算间距，同一个落点容得下弩但容不下拒马',()=>{
+  const sc=makeScene(R,spec,{combat:true});
+  try {
+    run(sc,.18);
+    const l=mod(sc,'line'), {wallet}=sc.world.state;
+    const at=sc.level.spots.find(p=>p.id==='post1').at;
+    const offset=x=>[at[0]+x,at[1],at[2]];
+    const first=l.buildAt(offset(1),'turret');
+    assert.ok(first);
+    l.point('post1');
+    assert.match(l.choice().deployment.rows[0].pay[0].reason,/太近/);
+    l.choose(0);
+    assert.equal(wallet.gold,44);
+    l.cancel();
+    assert.ok(!l.build('post1','turret'));
+    assert.ok(l.remove(first.id));
+    assert.ok(l.build('post1','turret'));
+    assert.equal(l.ground(offset(1)).ok,false);
+    const a=[0,sc.level.groundAt(0,7),7];
+    wallet.gold=100;
+    const tower=l.buildAt(a,'turret');
+    assert.ok(tower);
+    const next=[1.5,a[1],7];
+    assert.ok(l.ground(next).ok);
+    l.pointGround(next);
+    const rows=l.choice().deployment.rows;
+    assert.match(rows[1].pay[0].reason,/太近/);
+    assert.equal(rows[0].pay[0].reason,'');
+    l.choose(1);l.choose(0);
+    assert.equal(wallet.gold,40);
+  } finally {close(sc)}
+});
+
+test('野外不误开战，回营沿原路过桥，取消、引路、原地开战三者分开',()=>{
+  const sc=makeScene(R,spec,{combat:true});
+  try {
+    run(sc,.18);
+    const w=mod(sc,'waves'),{places,focus}=sc.level.waves.watch;
+    const pos=[-56,6,0];
+    assert.deepEqual(homeTrail(places,pos,focus),[[-50,-6],[-34,-22],[-28,-28],focus]);
+    assert.deepEqual(homeTrail(places,[-38,2,-18],focus),[[-34,-22],[-28,-28],focus]);
+    sc.ch.teleport(pos,0);
+    w.extra().press();
+    assert.match(w.choice().title,/56 米/);
+    w.cancel();
+    assert.equal(w.readout().wave,0);
+    w.extra().press();
+    assert.deepEqual(w.choose(0),{guideHome:true});
+    assert.equal(w.hour,'day');
+    assert.deepEqual(sc.ch.feet,pos);
+    w.visit(true);
+    assert.equal(w.extra(),null);
+    w.visit(false);
+    w.requestCall();w.choose(1);
+    assert.equal(w.readout().wave,1);
+    assert.deepEqual(sc.ch.feet,pos);
+    assert.equal(w.choice(),null);
+  } finally {close(sc)}
+});
+
+test('改造换实物，一根轴转动，拆掉时释放旧模型和飞矢，原位重建不继承旧外观',()=>{
+  const buildings=spec.line.builds;
+  const scene=new Group();
+  let shapes=[];
+  const tick=addModMeshes(scene,[{id:'line',shapes:()=>shapes}],null,{trails:true});
+  for(const d of buildings){
+    for(const u of d.upgrades[0].pick || [d.upgrades[0]]) {
+      const s={id:'tower',type:'parts',parts:d.parts,rank:0,at:[0,0,0],ranged:!!d.shoots,aim:.55};
+      shapes=[s];tick([0,0,0]);
+      const old=scene.children[0];
+      let freed=false;
+      old.userData.thing.mats[0].addEventListener('dispose',()=>{freed=true;});
+      s.rank=1;s.parts=u.parts;
+      if(d.shoots){s.shot=[8,0,6];s.flash=.6;}
+      tick([0,0,0]);
+      const group=scene.children[0];
+      assert.ok(freed);
+      assert.equal(group.userData.fort,u.parts);
+      assert.ok(u.parts.length>d.parts.length);
+      assert.equal(group.userData.thing.aims.length,d.shoots?1:0);
+      if(d.shoots){
+        assert.ok(group.userData.tip.z>0);
+        assert.ok(Number.isFinite(group.userData.bolt.position.x));
+      }
+      shapes=[];tick([0,0,0]);
+      assert.equal(scene.children.length,0);
+    }
+  }
 });

@@ -46,6 +46,7 @@ import { createPanel, bagPanel, shopPanel, questPanel, restartPanel, runPanel } 
 import { whyNotNode, buyNode, nextMapOf } from './mods/grow.js';
 import { createWheel, createWheelView, wheelOf, applyChoice } from './wheel.js';
 import { usedOf } from './sources.js';
+import { CAMP_RADIUS } from './mods/waves.js';
 import { actorsForMap, createMapView } from './mapview.js';
 import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
@@ -321,7 +322,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params
 const hud = createHud(level, { reduced,
   onBrowse: i => pets?.browse(i), preview: view.preview,
   onCollect: ok => { if (ok) audio.accent([523, 659, 784]); },
-  whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: (i) => chooser()?.choose(i), onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
+  whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: chooseOption, onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
 // a bounty taken, done, turned in: said on screen
 let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
 const back = justSaid || BACK_TEXT[tripQ.get('back')];
@@ -460,7 +461,7 @@ function enterMode() {
     // (between the two when it is a little way off: both are seen)
     const near = nearestTarget(targetsOf(mods), ch.feet, Infinity); const d = near ? Math.hypot(near.at[0] - ch.feet[0], near.at[2] - ch.feet[2]) : 0;
     const focus=level.waves?.watch?.focus;
-    const base=focus && Math.hypot(ch.feet[0]-focus[0],ch.feet[2]-focus[1])<22
+    const base=focus && Math.hypot(ch.feet[0]-focus[0],ch.feet[2]-focus[1])<CAMP_RADIUS
       ? [focus[0],level.groundAt(...focus) ?? 0,focus[1]] : null;
     topView.start(base || (d > 30 ? near.at : d > 8 ? ch.feet.map((v, i) => (v + near.at[i]) / 2) : ch.feet), base ? 0 : cam.yaw);
     topView.height = base ? Math.min(45,Math.max(29,37*innerHeight/innerWidth))
@@ -523,11 +524,18 @@ let turning = false; let roomWas = null;
 // picks, Escape walks away. A module with a choice says so with choice() (the cards with readout().choice)
 const choiceOf = (m) => (m.choice ? m.choice() : m === cardsMod ? m.readout().choice : null);
 const chooser = () => mods.find((m) => choiceOf(m)) || null;
+function chooseOption(index) {
+  const result = chooser()?.choose(index);
+  if (result?.guideHome && mapView?.guideHome()) {
+    if (modes.now.id === 'top' && modes.set('body')) enterMode();
+    hud.notify('已标出回营路线 · 准备好再开战');
+  }
+}
 const choosing = () => !!chooser();
 // the game waits while a choice or a panel is open (one rule for both): nothing pressed meanwhile carries over
 const dialog = () => choosing() || panel.isOpen() || !!chat?.isOpen();
 const waiting = () => dialog() || !!(level.waves?.watch?.places && mapView?.open);
-let galleryBackdrop = null;
+let pausedBackdrop = null;
 
 function frame(now) {
   // Two embedded games can share a frame timestamp older than this game's
@@ -556,7 +564,15 @@ function frame(now) {
     if ((k === 'Escape' && !choosing() && !mapView?.open) || k === 'Pad9') hud.toggleMenu();
     if (k === 'Backquote') { if (con) con.toggle(); else feel.toggle(); }
     const m = /^Digit(\d)$/.exec(k);
-    if (m) { if (choosing()) chooser().choose(Number(m[1]) - 1); else goTo(hud.ids[(Number(m[1]) + 9) % 10]); }
+    if (m) {
+      const index = Number(m[1]) - 1, owner = chooser();
+      if (owner) {
+        // No digit shortcut on dismantle: the same slot used to be an
+        // upgrade on the preceding menu. A repeated key must be harmless.
+        const plan = choiceOf(owner).deployment;
+        if (!plan || (!plan.confirm && index !== plan.remove?.i)) chooseOption(index);
+      } else goTo(hud.ids[(index + 10) % 10]);
+    }
     if (k === 'Escape' && choosing()) chooser().cancel();
   }
 
@@ -815,14 +831,16 @@ function frame(now) {
   const welcome = cues && pets?.arrival && ch0 === pets ? pets.arrival : null;
   const arrival = performanceCues?.welcome(welcome);
   if (cues && pets && (arrival || (!fromAbove && pets.guide()?.why === 'wild'))) hud.dismiss('pet-search');
-  // The book pauses the world. Keep its existing canvas behind the overlay,
-  // refreshing on entry or resize. The model has its own offscreen target.
-  const backdrop = cardsOut?.choice?.collection ? innerWidth + 'x' + innerHeight + '/' + view.drawing.active + '/' + view.presentation.id : null;
-  if (!backdrop || backdrop !== galleryBackdrop) {
+  // Both menus pause the world. Their previews draw separately over the
+  // frozen field. Clear the old hovering footprint before freezing it.
+  const still = cardsOut?.choice?.deployment ? 'site' : cardsOut?.choice?.collection ? 'book' : '';
+  const backdrop = still && still + innerWidth + 'x' + innerHeight + '/' + view.drawing.active + '/' + view.presentation.id;
+  if (!backdrop || backdrop !== pausedBackdrop) {
+    if (still === 'site') view.setPick(null);
     view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
-      room, roofTime: hud.ui.fade.roof, performanceCues, arrival });
+      room, roofTime: hud.ui.fade.roof, performanceCues, arrival, site: cardsOut?.choice?.deployment?.at });
   }
-  galleryBackdrop = backdrop;
+  pausedBackdrop = backdrop;
   const fr = cb.readout();
   const talk = peopleMod?.readout();
   shownFocus = talk?.open?.kind === 'person' || fromAbove ? null : talk?.focus;
@@ -853,7 +871,7 @@ function frame(now) {
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
     chips: [...plays.chips().filter(p=>!(level.waves?.watch?.chapters && p.id==='play-td')), ...mods.flatMap((m) => m.chips?.() || [])], // which run it is (第 2 夜), and any module's own line on the status bar
   };
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson || (swordAim && !lk) ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson || (swordAim && !lk) ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     // The quest route may be cached. A live marker must disappear as soon
     // as its target is lost or recruited, including when a choice pauses play.

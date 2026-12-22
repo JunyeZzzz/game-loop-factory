@@ -30,6 +30,7 @@
 //                 free?: things go anywhere too (snapped), lose?: text }
 //   { kind: 'post', id, at, name? }   a place to put a thing on: F there picks what (the game waits)
 //   foe kind: { flies?, seeks?: 'fire', fears?: 'fire', grows?: per m, growMax?, bursts?: dmg, gnaw?: per s, worth? }
+import { inspectPost, fortMark } from '../defense.js';
 import { test as holds } from '../rules.js';
 import { createReact, activeFoe as up } from '../react.js';
 import { createPlacer, checkPlaceable, footOf, PLACE } from '../place.js';
@@ -126,6 +127,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const choices = [...builds.values()];
   const offer = () => choices.filter(unlocked);
   const canFill = () => choices.some(unlocked) || sources.some(m => m.canDeploy?.() ?? m.deployables().length);
+  const campaign = !!level.waves?.watch?.chapters;
   const action = builds.size ? '布防' : '派驻伙伴';
 
   // the foes with a way: they walk it (combat.js foeThink asks f.steer first)
@@ -336,6 +338,17 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     Object.assign(t, { cool: 0, hitT: 0, aim: 0, shot: null, shotT: 0 });
     lightUp(t);
   }
+  // While the menu is open the world waits. Check actual footprints and
+  // paths once here. put/upgrade/station recheck before any money changes hands.
+  function inspect(actions, builds, units) {
+    if (!campaign) return {};
+    const incoming = waves?.incoming;
+    const ids = incoming || new Set(walkers.filter(up).map(f => f.lane.id));
+    const lanesShown = [...lanes.values()].filter(l => ids.has(l.id));
+    return { deployment: inspectPost({ site: picking, actions, builds, units, placer, gold: wallet(),
+      bag: world.bag, stock, lanes: lanesShown, guard, stop: (guard.r || N.guardR) + 0.5,
+      incoming: !!incoming, posts, places: level.waves.watch.places }) };
+  }
   let recorded = false;
   return {
     events, seen, shotDmg, placements: put,
@@ -415,8 +428,14 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       ground(at) {
         if (finished() || !canFill()) return null;
         const place = placer.whereFor(at, 0);
-        const c = placer.can({ name: '', cost: 0 }, place, { pay: false });
-        return { at: place?.at || at, ok: c.ok, word: c.ok ? (builds.size ? '在这里摆' : action) : c.why[0], r: PLACE.foot + PLACE.gap };
+        let foot = PLACE.foot;
+        if (campaign) {
+          foot = Infinity;
+          for (const b of choices) if (unlocked(b)) foot = Math.min(foot, footOf(b));
+          for (const m of sources) foot = Math.min(foot, m.deploymentFoot?.() ?? PLACE.foot);
+        }
+        const c = placer.can({ name: '', cost: 0, foot }, place, { pay: false });
+        return { at: place?.at || at, ok: c.ok, word: c.ok ? (builds.size ? '在这里摆' : action) : c.why[0], r: foot + PLACE.gap };
       },
       /** That ground pointed at: what to put there opens. */
       pointGround(at) { if (!lost && !picking) { const place = placer.whereFor(at, 0); if (place) open(place); } },
@@ -424,28 +443,47 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     /** A choice open (the game waits): { title, options: [{ name, text }] } or null (main.js, hud.js). */
     choice() {
       if (!picking) return null;
+      if (picking.menu) return picking.menu;
       if (picking.thing) {
         const t = picking.thing;
         if (t.unit) return { title: `${t.unit.name}正在驻守`, options: [{ name: '召回', text: '回到身边战斗，这里可以重新布防' }], skip: '继续驻守' };
-        const improve=!!level.waves?.watch?.chapters;
+        const improve = campaign;
         const actions=menu(t);
         const about=actions.some(o=>o.fork) ? '金币或材料任选其一 · 分岔路线选定后不可更换' : '';
-        return { ...(improve ? {fort:true,about} : {}), title: `${t.def.name}（${t.lv + 1} 级，血 ${Math.ceil(t.hp)}/${t.hpMax}）：做什么（有 ${wallet()} 金）`,
+        const card = { ...inspect(actions), ...(improve ? {fort:true,about} : {}), title: `${t.def.name}（${t.lv + 1} 级，血 ${Math.ceil(t.hp)}/${t.hpMax}）：做什么（有 ${wallet()} 金）`,
           options: actions.map((o) => ({
             ...(improve ? {mark:o.material?'ore':o.do==='upgrade'?'coin':'sell',
               short:o.material ? world.bag.count(stock.item)<stock.n : o.cost>wallet()} : {}),
             name: o.material ? o.name : o.cost ? `${o.name}　${o.cost} 金` : `${o.name}　退 ${o.back} 金`, text: o.do === 'upgrade' ? `${o.fork && !improve ? '选了就定了，另一条路不能再走。' : ''}${o.about}` : '' })), skip: '先不动' };
+        if (campaign) picking.menu = card;
+        return card;
       }
       if (!builds.size) return { title: picking.place.name + ' · 派谁驻守', options:
         available().map(u => ({ name: u.name, text: u.about })), skip: '暂不派驻' };
-      return { fort: true, title: `${picking.place.name} · 摆什么（有 ${wallet()} 金）`, options: [
-        ...offer().map((b) => ({ mark: b.contract ? 'bow' : b.shoots ? b.shoots.pierce ? 'pierce' : 'bolt' : b.slows ? 'frost' : b.fire ? 'fire' : 'wall',
+      const bs = offer(), us = available();
+      const card = { ...inspect(null, bs, us), fort: true, title: `${picking.place.name} · 摆什么（有 ${wallet()} 金）`, options: [
+        ...bs.map((b) => ({ mark: fortMark(b),
           short: wallet() < b.cost || !!(b.contract && !world.bag.count(b.contract)), name: `${b.name}　${b.cost} 金`, text: b.contract ? world.bag.def(b.contract).name + ' ×' + world.bag.count(b.contract) + ' · ' + b.about : b.about || '' })),
-        ...available().map((u) => ({ mark:'paw', name: `派${u.name}驻守`, text: u.about })),
+        ...us.map((u) => ({ mark:'paw', name: `派${u.name}驻守`, text: u.about })),
       ], skip: '先不摆' };
+      if (campaign) picking.menu = card;
+      return card;
     },
     choose(i) {
-      const pk = picking; picking = null; if (!pk || finished()) return;
+      const pk = picking; if (!pk || finished()) return;
+      // Invalid keyboard actions keep the location, including the cheaper alternatives.
+      if (campaign && !pk.direct) {
+        if (!Number.isInteger(i) || i < 0 || i >= this.choice().options.length) return;
+        const plan = pk.menu?.deployment;
+        if (pk.confirm && plan?.remove?.i !== i) return;
+        if (plan?.remove?.i === i && !pk.confirm) {
+          pk.confirm = true; pk.menu = null; return;
+        }
+        if (plan?.rows.some(r => r.pay.some(p => p.i === i && p.reason))) {
+          return;
+        }
+      }
+      picking = null;
       if (pk.thing) {
         const t = pk.thing; const o = menu(t)[i]; if (!o) return;
         if (t.unit) { t.unit.recall(); events.push({ type: 'recall', id: t.unit.id, text: `${t.unit.name}回到身边` }); return; }
@@ -465,8 +503,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     /** Put a thing on a piece of ground at once (free lines): the thing, or null (what was wrong is in events). */
     buildAt(at, buildId) { const b = builds.get(buildId); const place = placer.whereFor(at, 0); return b && place ? putAt(place, b) : null; },
     /** Make a thing better, take it away (the tests, the headless player). */
-    upgrade(id, way = 0) { const t = placer.things.get(id); if (!t) return false; const i = menu(t).findIndex((o) => o.do === 'upgrade' && !o.material && (o.way || 0) === way); if (i < 0) return false; const lv = t.lv; picking = { thing: t }; this.choose(i); return t.lv > lv; },
-    remove(id) { const t = placer.things.get(id); if (!t || t.unit || finished()) return false; picking = { thing: t }; this.choose(menu(t).findIndex((o) => o.do === 'remove')); return true; },
+    upgrade(id, way = 0) { const t = placer.things.get(id); if (!t) return false; const i = menu(t).findIndex((o) => o.do === 'upgrade' && !o.material && (o.way || 0) === way); if (i < 0) return false; const lv = t.lv; picking = { thing: t, direct: true }; this.choose(i); return t.lv > lv; },
+    remove(id) { const t = placer.things.get(id); if (!t || t.unit || finished()) return false; picking = { thing: t, direct: true }; this.choose(menu(t).findIndex((o) => o.do === 'remove')); return true; },
     placer,
     reach() { const p = !finished() && nearPost(); return p ? hyp(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]) : Infinity; },
     act() { const p = nearPost(); return p && !placer.onSpot(p.id) ? action : '看看'; },
@@ -478,7 +516,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       if (canFill()) for (const p of posts) if (!placer.onSpot(p.id)) out.push({ id: `post:${p.id}`, type: 'post', at: p.at });
       for (const t of put()) out.push({ id: t.id, type: 'parts', at: t.at, parts: t.def.parts || DEFAULT_PUT[PROPS.find((k) => t.def[k])], hp: t.hp, hpMax: t.hpMax, hit: t.hitT > 0, aim: t.aim, lit: !!t.def.fire,
         ranged: !!t.def.shoots, hire: !!t.def.contract,
-        reach: t.def.slows?.r || t.def.fire?.r || (t === picking?.thing ? t.def.shoots?.r : 0),
+        reach: t.def.slows?.r || t.def.fire?.r || (!campaign && t === picking?.thing ? t.def.shoots?.r : 0),
         frost: !!t.def.slows, flash: t.shotT / .15, pierced: !!t.def.shoots?.pierce,
         rank: t.lv, shot: t.shotT > 0 ? t.shot : null });
       return out;

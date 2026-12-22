@@ -6,6 +6,7 @@
 // behind the menu button.
 import { reading } from './loadout.js';
 import { uiOf, screenKind, zones, flowBelow, chip, keyify, promptHtml, createNotices, statusChips, kindOf, KEYS, markOf, noiseStep } from './ui.js';
+import { createDefenseView } from './defense-view.js';
 import { createCollection } from './collection.js';
 
 const fortIcons = {
@@ -166,6 +167,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const campaign=!!level.waves?.watch?.chapters;
   if(campaign)status.classList.add('campaign');
   document.body.classList.toggle('watch-story',campaign);
+  const deployment = createDefenseView(choiceBox, { esc, icon:fortIcon, preview, coarse, ground:level.groundAt });
   const catalogue = createCollection(choiceBox, { esc, preview, onBrowse, onCollect, reduced });
   choiceBox.addEventListener('click', (e) => {
     if (e.target.closest('[data-skip]')) { onSkip?.(); return; }
@@ -289,7 +291,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       curtain.style.transitionDuration = '0s'; curtain.classList.add('on');
       setTimeout(() => { curtain.style.transitionDuration = `${ui.fade.in}s`; curtain.classList.remove('on'); }, (title ? ui.fade.card : 0.15) * 1000);
     },
-    update(r, { fps, flags, dt, fight = null, mechs = null, mods = [], aim = null, talk = null, cards = null, status: st = {}, tasks = [], act = null, spot = null, project = null, minds = null, loud = 0 }) {
+    update(r, { fps, flags, dt, fight = null, mechs = null, mods = [], aim = null, talk = null, cards = null, status: st = {}, tasks = [], act = null, spot = null, project = null, fromAbove = false, minds = null, loud = 0 }) {
       const d = device();
       // over the guards' heads: "?" filling, a red "!", what they say; the noise meter while they are about
       const seen = new Set();
@@ -377,13 +379,14 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       const pz = !sp && ph ? ph : '';
       if (prompt.dataset.h !== pz) { prompt.dataset.h = pz; prompt.innerHTML = pz; prompt.hidden = !pz; }
       // A choice may also describe what the player already has.
-      const cc = catalogue(cards?.choice) ? null : cards?.choice;
+      const placing = deployment(cards?.choice, project, fromAbove);
+      const cc = catalogue(cards?.choice) || placing ? null : cards?.choice;
       choiceBox.classList.toggle('arrival', !!cc?.arrival && document.body.hasAttribute('data-cues'));
       const about = cc?.about ? `<div class="about">${esc(cc.about)}</div>` : '';
       choiceBox.classList.toggle('fort', !!cc?.fort);
       const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => `<button data-i="${i}" class="${op.short ? 'short' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
       // the way out of a choice: a button, so a phone can leave it too (Esc on a keyboard); a module names it (skip)
-      if (cards?.choice?.collection) choiceShown = '';
+      if (placing || cards?.choice?.collection) choiceShown = null;
       else if (cHtml !== choiceShown) {
         choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; choiceBox.scrollTop = 0;
         if(preview) cc?.options.forEach((option,i)=>{

@@ -7,7 +7,7 @@
 // body that is hit flashes red, one that is stunned yellow). The mechanisms
 // (doors, keys, crates...) are drawn by mechview.js.
 // Plain mode skips the optional kit, terrain textures and shadow pass.
-import { arrowWard, campArt, districtGround } from './camp-art.js';
+import { arrowWard, campArt, districtGround, watchTower } from './camp-art.js';
 import { marketArt } from './market-art.js';
 import * as THREE from 'three';
 import { drawingOf } from './direction.js';
@@ -492,6 +492,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // what the hero wears shows on the body (SC.8, looks.js): worn() says what is on now, each frame
   const dress = combat && worn ? dressFigure(hero.rig) : null;
   let portrait = null, preview = null;
+  const fortIcons = new WeakMap();
   // the foes: a mannequin, a shadow and a health bar each
   // Keep personal colour on the individual, never on the species, shared
   // wardrobe or combat material. The portrait shares these live materials.
@@ -725,6 +726,26 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     shownGear: () => dress?.shown() ?? null,
     preview(canvas, id, pose) {
       preview ??= modelPreview(renderer, low);
+      if (pose.parts) {
+        // Cache just the thumbnail by definition, never a live tower or
+        // purchased state. A second visit does not read back from WebGL.
+        const drawing = land?.kit?.drawing;
+        let icon = fortIcons.get(pose.parts);
+        if (!icon || icon.drawing !== drawing) {
+          const m = watchTower(pose.parts);
+          icon = { canvas: document.createElement('canvas'), drawing };
+          try {
+            preview(icon.canvas, { m, fort:true }, { ...pose, drawing });
+            fortIcons.set(pose.parts, icon);
+          } finally {
+            m.root.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
+            for (const mat of m.mats) mat.dispose();
+          }
+        }
+        canvas.width = canvas.height = icon.canvas.width;
+        canvas.getContext('2d').drawImage(icon.canvas, 0, 0);
+        return;
+      }
       const actor = foes.find(v => v.f.id === id);
       if (actor) dyeCoat(actor);
       preview(canvas, actor, { ...pose, drawing: land?.kit?.drawing });
@@ -739,9 +760,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       portrait(out, worn(), land?.kit);
     } : null,
     /** Where a point in the world is on the screen (css px), or null: behind the camera or off it (the F chip, SQ.1). */
-    project(p) {
+    project(p, outside = false) {
       v3.set(p[0], p[1], p[2]).project(camera);
-      if (v3.z > 1 || v3.z < -1 || Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.1) return null;
+      if (v3.z > 1 || v3.z < -1 || (!outside && (Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.1))) return null;
       const r = canvas.getBoundingClientRect();
       return [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height];
     },
@@ -799,7 +820,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
     },
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
-    render(ch, cam, dt, { feet = ch.feet, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival } = {}) {
+    render(ch, cam, dt, { feet = ch.feet, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival, site } = {}) {
       resize();
       clock += dt;
       updateWaves(clock);
@@ -956,7 +977,19 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       if (roll) camera.rotateZ(roll); // a ship's deck rolling (mods/storm.js): the horizon tips with it
       performanceCues?.draw(dt, camera, hero.rig, roaming, arrival, fromAbove);
+      if (camera.view?.enabled) camera.clearViewOffset();
       camera.updateMatrixWorld();
+      if (fromAbove && site) {
+        // Reframe the paused image only. A bottom post in portrait can have
+        // its entire northern arc hidden behind the sheet otherwise. Do not
+        // change pan, yaw, player position or the next pick on the field.
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        const at = v3.set(...site).project(camera);
+        const tall = w <= 700 && h >= w;
+        const cx = tall ? 0 : (at.x > 0 ? 1 : -1) * Math.min(.51, Math.max(320 / w, .35));
+        const cy = tall ? (at.y < 0 ? -.47 : .47) : 0;
+        camera.setViewOffset(w, h, (at.x - cx) * w / 2, (cy - at.y) * h / 2, w, h);
+      }
       // Lift the scenery fog by the same amount as the ground shader in
       // the planning view. Reset it on leaving, including after a zoom.
       if(trails && scene.fog) {

@@ -26,7 +26,7 @@ export function modelPreview(renderer, low) {
     if (box.isEmpty()) return;
     const size = box.getSize(new T.Vector3());
     model.position.sub(box.getCenter(new T.Vector3()));
-    pivot.scale.setScalar(1.77 / Math.max(0.1, size.x, size.y, size.z));
+    pivot.scale.setScalar((actor.fort ? 1.54 : 1.77) / Math.max(0.1, size.x, size.y, size.z));
     const children = [], copy = [];
     actor.m.root.traverse(m => children.push(m)); model.traverse(m => copy.push(m));
     wings = (actor.m.rig?.wings || []).map(w => ({ ...w, joint: copy[children.indexOf(w.joint)] }));
@@ -39,7 +39,7 @@ export function modelPreview(renderer, low) {
       select(actor); surface = canvas; lastDrawing = drawing;
     }
     pivot.rotation.y = yaw;
-    pivot.rotation.x = pulse * 0.18;
+    pivot.rotation.x = actor.fort ? .38 : pulse * 0.18;
     pivot.position.y = Math.sin(t * 2.5) * 0.045 + pulse * 0.13;
     for (const w of wings || []) if (w.joint) w.joint.rotation.z = w.base + w.side * (Math.sin(5 * t) * 0.23 + pulse * 0.48);
     const n = drawing === 'retro' ? (icon ? 64 : 128) : icon ? 96 : pixel ? 128 : low ? 288 : 448;

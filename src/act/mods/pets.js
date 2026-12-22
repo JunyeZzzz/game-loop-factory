@@ -211,10 +211,20 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     if (!done) for (const u of units.values()) if (deployable(u)) return true;
     return false;
   }
+  function deploymentFoot() {
+    let r = Infinity;
+    if (!done) for (const u of units.values()) if (deployable(u)) r = Math.min(r, u.f.ch.T.radius);
+    return r;
+  }
+  function companionName(u, companions) {
+    const shared = cfg.fieldNotes && companions.some(o => o.type === u.type && offers.has(o.id) !== offers.has(u.id));
+    return u.f.name + (shared ? (offers.has(u.id) ? ' · 领养' : ' · 野生') : '');
+  }
   function deployables() {
     if (done) return [];
+    const companions = team();
     return [...units.values()].filter(deployable).map((u) => ({
-      id: u.id, name: u.f.name, foot: u.f.ch.T.radius,
+      id: u.id, name: companionName(u, companions), model:u.f.id, foot: u.f.ch.T.radius, range: stats(u).skill.r,
       about: `${stats(u).lv} 级 · ${u.kind.element} · ${stats(u).skill.name} · 召回可腾出位置`,
       station(t, leave) {
         u.waiting = false; u.target = null; u.at = t; u.leave = leave;
@@ -434,7 +444,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       return { title: `${state.joined ? '新伙伴 · ' : ''}${u.f.name} · ${u.kind.element}系 · ${v.lv} 级　${money()} 金`,
         about, options, skip: '继续游戏', ...(state.joined ? { arrival: u.id } : {}) };
     }
-    if (waves?.waitingForCall?.()) add('开始守夜', '伙伴跟你下场，或在俯视时点空位派它驻守', () => waves.call(), 'battle');
+    if (waves?.waitingForCall?.()) add('开始守夜', '伙伴跟你下场，或在俯视时点空位派它驻守', () => waves.requestCall(), 'battle');
     for (const a of team()) {
       const v = stats(a);
       add(`${a.f.name} · ${a.kind.element} · ${v.lv} 级`, `${status(a)} · ${v.skill.name} · 培养或下令`, () => { page = { id: a.id }; });
@@ -463,8 +473,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const v = stats(u);
       // The book groups by species. In the bag, two identical portraits
       // still need to be distinguishable before the player changes a dye.
-      const shared=cfg.fieldNotes && companions.some(o=>o.type===u.type && offers.has(o.id)!==offers.has(u.id));
-      const name=u.f.name+(shared?(offers.has(u.id)?' · 领养':' · 野生'):'');
+      const name=companionName(u, companions);
       return { id: u.id, type: u.type, dye: u.record.dye, model: u.f.id, name, element: u.kind.element, home: u.kind.home,
         level: v.lv, status: status(u), hp: Math.ceil(u.f.hp), max: u.f.hpMax, xp: u.record.xp % cfg.xpStep,
         step: cfg.xpStep, skill: v.skill.name, description: skillWords(v.skill, v.dmg, { current: true }) };
@@ -515,7 +524,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   }
   const over = () => !!(line?.lost || (level.plays?.includes('td') && waves?.held));
   return {
-    events, step, recruit, adopt, welcome, canDeploy, deployables, train, equip, recall, focus, readout, guide,
+    events, step, recruit, adopt, welcome, canDeploy, deployables, deploymentFoot, train, equip, recall, focus, readout, guide,
     actor(id) { const u = units.get(id); return u?.record ? u.f : null; },
     companions() { return team().map(u => [u.id, u.f]); },
     get arrival() { return page?.joined ? this.actor(page.id) : null; },

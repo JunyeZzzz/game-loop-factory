@@ -114,7 +114,8 @@ function forestGuard(){
 
 
 function fortifications(s) {
-  s.line.builds.find(p=>p.id==='longbow').parts=forestGuard();
+  const guard=s.line.builds.find(p=>p.id==='longbow');
+  guard.parts=forestGuard();
   s.line.guard.parts=[drum(0,.115,0,3.57,.23,scale),drum(0,.285,0,3.15,.13,bone),
     drum(0,.562,0,2.527,.458,pine),drum(0,.796,0,2.81,.12,amber),drum(0,.914,0,2.66,.133,seam),
     drum(0,1,0,2.28,.145,'#f8561c'),horn(0,1.96,0,1.379,2.35,'#ffbc3f',-7,13,'flame')];
@@ -153,6 +154,49 @@ function fortifications(s) {
     }
     trap.parts.push(ball(0,.289,0,.412,cold?'#8affee':'#ffcf36'));
   }
+  // Upgrades change the silhouette, even seen from above. Parts that share
+  // an axle are merged into one rotating mesh by watchTower at runtime.
+  const [wheel,lance]=bow.upgrades[0].pick;
+  const steel='#9cd6df', red='#cc4430', teal='#179aaa';
+  const swivel=p=>({...p,role:'aim'});
+  const cable=(x,y,z,span,slant)=>part('box',[x,y,z],[span,.029,.029],bone,[0,slant,0],'aim');
+  for(const s of sides) bow.parts.push(cable(.44*s,1.46,-.185,1.27,-46*s));
+  wheel.parts=[...bow.parts,drum(0,.994,0,1.132,.23,red),drum(0,1.13,0,1.174,.058,amber),
+    swivel(drum(0,1.66,-.391,.812,.28,red)),swivel(drum(0,1.836,-.391,.871,.09,amber)),
+    swivel(drum(0,1.91,-.391,.254,.108,seam))];
+  for(let i=-2;i<=2;i++) wheel.parts.push(
+    block(i*.142,1.759,.322,.058,.072,1.083,bone,0,0,'aim'),
+    horn(i*.142,1.759,.922,.13,.244,red,90,0,'aim'));
+  lance.parts=[...bow.parts.filter(p=>!p.role),drum(0,.951,0,1.156,.376,teal),
+    block(0,1.523,0,.442,.307,1.684,scale,0,0,'aim'),
+    block(0,1.736,.143,.157,.147,1.913,bone,0,0,'aim'),
+    horn(0,1.736,1.251,.424,.699,steel,90,0,'aim')];
+  heavy.upgrades[0].parts=[...heavy.parts,drum(0,1.355,0,1.493,.152,seam),
+    block(0,2.16,.118,.141,.129,2.168,amber,0,0,'aim'),
+    horn(0,2.16,1.34,.36,.579,steel,90,0,'aim')];
+  for(const s of sides) {
+    lance.parts.push(block(s*.548,1.553,.284,1.121,.263,.225,teal,0,s*11,'aim'),
+      horn(s*.982,1.653,.436,.297,.739,steel,90,0,'aim'),cable(s*.512,1.608,-.209,1.358,-45*s));
+    heavy.upgrades[0].parts.push(block(s*.385,1.926,0,.2,.241,2.093,red,0,0,'aim'),
+      block(s*.573,2.092,.394,1.22,.136,.21,steel,0,0,'aim'),
+      cable(s*.599,2.1,-.216,1.717,-46*s));
+  }
+  wall.upgrades[0].parts=[...wall.parts];
+  for(let i=-2;i<=2;i++) wall.upgrades[0].parts.push(
+    block(i*.42,.727,0,.192,.976,.701,scale),
+    horn(i*.42,1.404,0,.394,.737,steel),ball(i*.42,.831,.359,.117,amber));
+  ice.upgrades[0].parts=[...ice.parts,horn(0,.591,0,.55,1.04,'#65edff')];
+  oil.upgrades[0].parts=[...oil.parts,drum(0,.344,0,.719,.272,seam),
+    drum(0,.509,0,.826,.108,amber),horn(0,.938,0,.758,1.262,'#ff7826',-9,11,'flame')];
+  for(let i=0;i<6;i++) {
+    const a=i*Math.PI/3, x=Math.cos(a), z=Math.sin(a);
+    ice.upgrades[0].parts.push(horn(x*.504,.425,z*.504,.287,.832,i%2?steel:'#c7fdff',z*38,-x*38));
+    oil.upgrades[0].parts.push(horn(x*.486,.572,z*.486,.191,.702,red,z*24,-x*24));
+  }
+  guard.upgrades[0].parts=[...guard.parts.map(p=>p.color==='#166466'?{...p,color:'#74316c'}:p),
+    ...sides.flatMap(s=>[ball(s*.286,1.321,0,.365,amber,'aim'),
+      horn(s*.234,1.889,-.073,.188,.641,bone,-31,-s*21,'aim')]),
+    horn(0,2.121,-.269,.299,.699,red,-49,0,'aim')];
 }
 
 

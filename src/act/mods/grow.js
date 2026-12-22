@@ -246,7 +246,7 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
     reset() {},
     /** Buy a boon at once, call the next wave (the tests, the headless player): true when it was done. */
     buy(id) { const b = (g.boons || []).find((x) => x.id === id); return !!(b && !(b.max && (bought.get(id) || 0) >= b.max) && boon(b)); },
-    call() { const W = waves(); const r = W?.call?.(); if (r) events.push({ type: 'called', gold: r.gold, text: `提前叫来下一波，多给 ${r.gold} 金` }); return r || null; },
+    call() { const W = waves(); const r = W?.requestCall?.(); if (r && !r.manual) events.push({ type: 'called', gold: r.gold, text: `提前叫来下一波，多给 ${r.gold} 金` }); return r || null; },
     reach() { return open ? 0 : !finished() && near() ? hyp(spot[0] - hero.feet[0], spot[2] - hero.feet[2]) : Infinity; },
     act() { return '强化'; },
     spot() { return spot ? { at: spot, h: 2.6 } : null; },

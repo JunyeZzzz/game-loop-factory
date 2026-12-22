@@ -28,7 +28,13 @@ try{
   p.on('pageerror',e=>checks.errors.push(e.message));
   p.setDefaultTimeout(75000);
   const tap=el=>touch?el.tap():el.click();
-  const pick=(where,text)=>tap(p.locator(where+' button').filter({hasText:text}).first());
+  const pick=(where,text)=>{
+    // A tap on ground may open the sheet on a later frame. Wait for the
+    // action itself, never fall back to a same-named preview button.
+    const action=p.locator(where+' button:not([data-peek])').filter({hasText:text});
+    const checkout=p.locator(where+' [data-i][aria-label^="'+text+' "]');
+    return tap((where==='.choice' ? action.or(checkout) : action).first());
+  };
   const talk=()=>touch?tap(p.locator('.touch-btn.talk')):p.keyboard.press('f',{delay:180});
   const steps=async(n=10)=>p.waitForFunction(k=>window.__act.steps>=k,await p.evaluate(()=>__act.steps)+n);
   const shot=async name=>{
@@ -53,7 +59,7 @@ try{
       return a.view.project(t.at);
     },id);
     if(touch)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);
-    await p.locator('.choice.fort').waitFor({state:'visible'});
+    await p.locator('.choice.deploy, .choice.fort').waitFor({state:'visible'});
   };
   await p.goto(url.href);
   await opened();
@@ -128,6 +134,43 @@ try{
       });
     });
     assert.equal(overlap,false);
+    // Compare radius, scarcity and payments before buying anything on the
+    // second post. The field should stay visible even after a phone resize.
+    await choosePost('post1');
+    const deck=p.locator('.choice.deploy');
+    const peek=async name=>tap(deck.getByRole('button',{name:'预览'+name,exact:true}));
+    await peek('霜冻阵');
+    assert.match(await deck.locator('.fort-scope').innerText(),/4\.3 米/);
+    const old=await p.locator('.fort-projection').innerHTML();
+    await peek('远射重弩');
+    assert.notEqual(await p.locator('.fort-projection').innerHTML(),old);
+    assert.ok(await deck.getByRole('button',{name:/^长弓林卫 /}).isDisabled());
+    await p.keyboard.press('6');
+    const remaining=await shot('range');
+    assert.equal(remaining.gold,start.gold-39);
+    assert.deepEqual(remaining.towers,['ballista']);
+    await pick('.choice','松木连弩');
+    await steps(8);
+    await choosePost('post1');
+    assert.equal(await deck.locator('[data-row]').count(),2);
+    assert.equal(await deck.locator('.fort-pay button:disabled').count(),4);
+    assert.match(await deck.innerText(),/缺琥珀晶/);
+    for(const size of [{width:390,height:844},{width:844,height:390}]){
+      await p.setViewportSize(size);
+      await p.waitForFunction(()=>{
+        const box=document.querySelector('.choice.deploy');
+        if(!box || box.scrollWidth>box.clientWidth) return false;
+        const a=__act,post=a.mods.find(m=>m.id==='line').targets().find(t=>t.id==='post1');
+        const [x,y]=a.view.project(post.at) || [];
+        const b=box.getBoundingClientRect();
+        return x<b.left || y<b.top || x>b.right || y>b.bottom;
+      });
+      await shot('upgrade-'+size.width);
+    }
+    await pick('.choice','拆除');
+    await tap(deck.getByRole('button',{name:'保留',exact:true}));
+    await steps();
+    assert.deepEqual((await shot('retained')).towers,['ballista','turret']);
   } else if (device==='retry') {
     await pick('.modebar','开战');
     await p.waitForFunction(()=>__act.mods.find(m=>m.id==='line').lost,null,{timeout:225000});

@@ -163,3 +163,14 @@ test('at the top a thing forks (SB.5b, T2): two ways to go, one chosen, the othe
   assert.deepEqual(P.menu(t.id).map((o) => o.do), ['remove'], 'the top: the other way is gone');
   assert.equal(purse.g, 200 - 30 - 20 - 40); assert.equal(t.paid, 90);
 });
+
+test('旧档先空地后哨位的两笔购买都加载，新建按实际占地拒绝重叠', () => {
+  let gold = 50;
+  const placer = createPlacer({ free: true, purse: { gold: () => gold, spend: n => { gold -= n; } } });
+  const plot = { at: [1,0,0], spot: null }, post = { at: [0,0,0], spot: 'p' };
+  assert.ok(placer.put(fence, plot, { restoring: true }).ok);
+  assert.equal(placer.put(bow, post).ok, false);
+  assert.ok(placer.put(bow, post, { restoring: true }).ok);
+  assert.equal(placer.things.size, 2);
+  assert.equal(gold, 50);
+});

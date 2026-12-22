@@ -20,6 +20,7 @@ import { SPAWN, waveWords, dirWord } from '../spawns.js';
 import { threats } from '../tactics-rules.js';
 import { activeFoe } from '../react.js';
 
+export const CAMP_RADIUS = 22; // shared with overhead framing in a watch campaign
 export const WAVES = { r: 12, gap: 4, prep: 0, early: 1, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 
@@ -27,7 +28,8 @@ export function createWaves({ level, hero, combat, world }) {
   if (!combat) throw new Error('holding a place needs the fight');
   const w = level.waves;
   const chapters=w.watch?.chapters, chapter=chapters?.[level.cycle];
-  let away = false;
+  let away = false, departure = null;
+  const focus = chapters && w.watch.focus;
   // The companion guide already points out nearby caches in combined play.
   // A lone defender still needs a way to find the optional supply trip.
   const supplies=!level.pets && combat.foes.some(f=>f.def?.assault)
@@ -114,14 +116,38 @@ export function createWaves({ level, hero, combat, world }) {
     events,
     canCall,
     join(mods) { things=mods.find(m=>m.id==='things'); },
-    visit(value) { away = value; },
+    visit(value) { away = value; if (away) departure = null; },
     get held() { return done; },
     get incoming() { return next && !away && !done ? approaching : null; },
     get hour() { return hour(); },
     waitingForCall() { return !!w.manual && i < 0 && !done && !away; },
-    extra() { return this.waitingForCall() ? { name: '开战', press: () => this.call() } : null; },
+    extra() { return this.waitingForCall() ? { name: '开战', press: () => this.requestCall() } : null; },
+    // The mode bar, companions and beacon all ask the same question. A
+    // scripted call() is already a decision, as is '原地开战' below.
+    requestCall() {
+      const metres = focus && hyp(hero.feet[0] - focus[0], hero.feet[2] - focus[1]);
+      if (!focus || !this.waitingForCall() || metres < CAMP_RADIUS) return this.call();
+      departure = {
+        title: '离营地还有 ' + Math.round(metres) + ' 米',
+        about: '开战后敌人立即进攻，主角会留在原地。' + (next ? '\n首波 · ' + next : ''),
+        options: [{ name: '引路回营', text: '地图标出回程，到营地再手动开战' },
+          { name: '原地开战', text: '现在入夜，让营地的守军先接敌' }],
+        skip: '继续探索',
+      };
+      return null;
+    },
+    choice() { return departure; },
+    choose(k) {
+      if (!departure || (k !== 0 && k !== 1)) return;
+      departure = null;
+      if (!this.waitingForCall()) return;
+      if (k === 0) return { guideHome: true };
+      this.call();
+    },
+    cancel() { departure = null; },
     call() {
       const c = canCall(); if (!c) return null;
+      departure = null;
       if (world && c.gold) { world.state.wallet.gold += c.gold; world.emit('earned', { gold: c.gold, by: 'early' }); }
       if (i < 0) { ready = 0; start(0); } else { gap = 0; if (!next) tell(i + 1); start(i + 1); }
       return c;

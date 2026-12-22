@@ -1403,3 +1403,77 @@ body.watch-story[data-screen=tall]:has(.modebar) .z.notice {
 body.watch-story[data-screen=tall]:has(.modebar) .z.notice span { font-size:12px; padding:6px 10px; }
 body.watch-story[data-screen=desk] .z.notice:not(.alert) {top:17% !important;}
 .watch-story .choice.fort .about { grid-column:1/-1; font-size:14px; }
+
+/* Three nights. Leave the selected site and the announced roads on screen. */
+body[data-deploy] :is(.z, .touch-btn, .stick, .crosshair, .mark, .minimap, .fchip, .pchip) { visibility:hidden; }
+.fort-projection { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:5; fill:none; stroke-linecap:round; }
+.hud.choice.deploy:not([hidden]) {
+  position:fixed; top:50%; left:auto; right:max(12px,env(safe-area-inset-right)); transform:translateY(-50%);
+  display:flex; flex-flow:column nowrap; justify-content:flex-start; gap:0; width:clamp(320px,35vw,384px);
+  z-index:7; max-height:calc(100dvh - 24px); max-width:none; overflow:hidden; padding:0;
+  color:#fff3d5; background:linear-gradient(145deg,#16373d,#0d2630 75%); border:1px solid #eac885ac;
+  border-radius:16px; box-shadow:0 10px 28px #07192055; text-align:left; animation:none; font:14px/1.4 system-ui,sans-serif;
+}
+.hud.choice.deploy[data-side=left] { right:auto; left:max(12px,env(safe-area-inset-left)); }
+.hud.choice.deploy :is(header, footer, .fort-row, button, .fort-pay) { display:flex; flex-direction:row; align-items:center; gap:6px; }
+.hud.choice.deploy button {
+  color:inherit; font:inherit; box-sizing:border-box; margin:0; justify-content:center; min-height:40px; padding:6px 10px; width:auto;
+  border:1px solid #adc9c552; border-radius:9px; background:#c0f8fa0a; text-align:left; cursor:pointer;
+}
+.hud.choice.deploy :is(header, footer) { padding:10px 13px; flex:none; gap:12px; }
+.hud.choice.deploy header strong { font-size:17px; }
+.hud.choice.deploy small { display:block; font-size:12px; color:#c4dcdb; }
+.hud.choice.deploy .fort-wallet { margin-left:auto; color:#ffdb83; font-size:16px; font-weight:bold; text-align:right; white-space:nowrap; }
+.hud.choice.deploy .fort-wallet small { color:#8ce9ef; }
+.hud.choice.deploy .fort-scope { background:#23554f; padding:9px 13px; color:#bbffdf; font-weight:650; border-block:1px solid #75bfb559; }
+.hud.choice.deploy .fort-scope.off-road { background:#593b32; color:#ffcf98; }
+.hud.choice.deploy .fort-hint { padding:8px 13px 6px; font-size:12px; color:#ccded9; }
+.hud.choice.deploy section { overflow-y:auto; overscroll-behavior:contain; min-height:0; padding:0 9px 9px; scrollbar-width:thin; scrollbar-color:#74ada8 #0000; }
+.hud.choice.deploy .fort-row { flex-wrap:wrap; gap:0 4px; border:1px solid transparent; border-radius:10px; padding:4px 6px; background:#89c7bd0a; }
+.hud.choice.deploy .fort-row + .fort-row { margin-top:4px; }
+.hud.choice.deploy .fort-row.chosen { border-color:#e9c476aa; background:linear-gradient(90deg,#32605b,#23474b); }
+.hud.choice.deploy button[data-peek] { flex:1 0 58%; justify-content:flex-start; padding:2px; min-height:44px; background:none; border:none; gap:9px; }
+.hud.choice.deploy [data-peek] strong { font-size:15px; }
+.hud.choice.deploy svg { width:26px; height:26px; color:#ffc87c; flex-shrink:0; }
+.hud.choice.deploy .fort-pay { margin-left:auto; }
+.hud.choice.deploy .fort-pay:has(small) { margin:5px 0 3px; width:100%; }
+.hud.choice.deploy .fort-pay button { flex:auto; min-width:84px; background:#ffda89; color:#392b1b; font-weight:650; border:1px solid #ffdfab; white-space:nowrap; }
+.hud.choice.deploy .fort-pay button:nth-of-type(2) { background:#92e0df; border-color:#b0f3e9; color:#123639; }
+.hud.choice.deploy kbd { padding:0 4px; font:12px/1.5 system-ui; color:inherit; border:1px solid currentColor; border-radius:4px; opacity:.74; }
+.hud.choice.deploy .fort-pay button:disabled { color:#bfd0d2; background:#061c2440; border-color:#acbabb57; cursor:default; }
+.hud.choice.deploy .fort-pay button:has(small) { padding-block:2px; text-align:center; line-height:1.2; }
+.hud.choice.deploy .fort-pay button small { color:#ffbf9c; }
+.hud.choice.deploy .fort-short { padding:2px; width:100%; text-align:right; color:#ffbf9c; font-size:12px; }
+.hud.choice.deploy footer { border-top:1px solid #96bebb44; }
+.hud.choice.deploy footer button[data-i] { margin-left:auto; color:#ffc1ae; }
+.hud.choice.deploy footer svg { width:17px; color:inherit; }
+.hud.choice.deploy button:is(:hover,:focus-visible):enabled:not([data-peek]) { filter:brightness(1.12); border-color:#ffeab5; }
+@media (min-width:701px) and (max-height:540px) {
+  .hud.choice.deploy:not([hidden]) { max-height:calc(100dvh - 12px); }
+  .hud.choice.deploy :is(header,footer) { padding:5px 10px; }
+  .hud.choice.deploy .fort-scope { padding:5px 10px; }
+  .hud.choice.deploy .fort-hint { padding:4px 10px; }
+}
+@media (max-width:700px) and (orientation:portrait) {
+  .hud.choice.deploy:not([hidden]) {
+    inset:auto 6px max(6px,env(safe-area-inset-bottom)); transform:none; width:auto; max-height:47dvh;
+  }
+  .hud.choice.deploy[data-edge=top]:not([hidden]) { top:max(6px,env(safe-area-inset-top)); bottom:auto; }
+  .hud.choice.deploy :is(header,footer) { padding:6px 10px; }
+  .hud.choice.deploy .fort-scope { padding:6px 10px; }
+  .hud.choice.deploy .fort-hint { padding:4px 10px; }
+}
+@media (max-height:480px) and (orientation:landscape) {
+  .hud.choice.deploy:not([hidden]) { width:min(320px,51vw); }
+  .hud.choice.deploy kbd { display:none; }
+}
+.hud.choice.deploy .fort-model { width:52px; height:52px; margin:-4px; flex:none; filter:drop-shadow(0 3px 2px #071c2f6b); }
+.hud.choice.deploy header .fort-model { width:46px; height:46px; }
+@media (max-width:900px) {
+  .hud.choice.deploy .fort-model { width:44px; height:44px; }
+  .hud.choice.deploy header { gap:7px; }
+  .hud.choice.deploy [data-peek] strong { font-size:14px; }
+}
+@media (max-width:360px),(max-height:460px) {
+  .hud.choice.deploy header .fort-model { display:none; }
+}

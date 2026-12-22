@@ -100,17 +100,24 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
   }
 
   /** Can def go at a place (from whereFor)? { ok, why: [words for a person] }. pay: false leaves the gold out. */
-  function can(def, place, { pay = true } = {}) {
+  function can(def, place, { pay = true, restoring = false } = {}) {
     const why = [];
     if (!place) return { ok: false, why: [free ? '这里站不住东西' : '只能摆在布防位上'] };
     if (pay && purse.gold() < def.cost) why.push(`${def.name}要 ${def.cost} 金，还差 ${def.cost - purse.gold()} 金`);
     if (place.spot) { const t = onSpot(place.spot); if (t) why.push(`这里已经有${nameOf(t)}了`); }
     const at = place.at; const foot = footOf(def);
+    // A hand-placed object can overlap a post in either order. Authored
+    // posts keep their original spacing relative to each other.
+    for (const t of things.values()) {
+      // Legacy saves could buy a fixed post after a nearby free build.
+      // Do not silently discard the second purchase when the next day loads.
+      if (place.spot && (t.spot || restoring)) continue;
+      if (hyp(t.at[0] - at[0], t.at[2] - at[2]) < footOf(t.def) + foot + P.gap) { why.push(`离${nameOf(t)}太近`); break; }
+    }
     if (!place.spot) {
       // its own ground: a body could stand there (the map), nothing else on it, no wall, no body in it
       const node = map?.nodeAt(at);
       if (map && (!node || Math.abs(node.y - at[1]) > 0.5 || hyp(node.x - at[0], node.z - at[2]) > 0.5)) why.push('这里站不住东西（不平、是水、或太靠墙）');
-      for (const t of things.values()) if (hyp(t.at[0] - at[0], t.at[2] - at[2]) < footOf(t.def) + foot + P.gap) { why.push(`离${nameOf(t)}太近`); break; }
       for (const k of keep) if (hyp(k.at[0] - at[0], k.at[2] - at[2]) < (k.r || 0) + foot + P.gap) { why.push(`离${k.name}太近`); break; }
       const hit = phys?.overlaps([at[0], at[1] + 0.1, at[2]], [foot * 0.8, P.tall / 2, foot * 0.8]) || [];
       if (hit.some((o) => o.body)) why.push('有人站在这里');
@@ -128,7 +135,7 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
   }
 
   function put(def, place, { restoring = false } = {}) {
-    const c = can(def, place, { pay: !restoring });
+    const c = can(def, place, { pay: !restoring, restoring });
     if (!c.ok) return c;
     if (!restoring) purse.spend(def.cost, def.id, 'build');
     const id = place.spot ? `${place.spot}-${def.id}` : `put-${def.id}-${++n}`; // (on a post: the post's and the thing's, as before)

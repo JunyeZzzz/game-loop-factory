@@ -27,6 +27,27 @@ export function advanceTrail(stops,feet,shop=false) {
   }
 }
 
+// A route out to a ridge can bend around a river. On the way back, join
+// the nearest leg and reverse just the part between the player and camp.
+export function homeTrail(places, [x, , z], home) {
+  let best = Infinity, stops = [home];
+  for (const [, px, pz, , , via = []] of places) {
+    const path = [home, ...via, [px, pz]];
+    for (let i = 1; i < path.length; i++) {
+      const [a, b] = path[i - 1], dx = path[i][0] - a, dz = path[i][1] - b;
+      const len2 = dx * dx + dz * dz;
+      if (!len2) continue;
+      const t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / len2));
+      const distance = Math.hypot(x - a - dx * t, z - b - dz * t);
+      if (distance < best) {
+        best = distance;
+        stops = path.slice(0, i).reverse();
+      }
+    }
+  }
+  return stops;
+}
+
 export function createMapView(level, { coarse = false } = {}) {
   const pic = mapPicture(level, { size: 512 });
   const base = document.createElement('canvas'); base.width = pic.w; base.height = pic.h;
@@ -71,7 +92,9 @@ export function createMapView(level, { coarse = false } = {}) {
       const distance = ([a,b]) => Math.hypot(last.feet[0]-a,last.feet[2]-b);
       const path = [...via,[x,z]];
       const closest = path.reduce((best,p,i)=>distance(p)<distance(path[best]) ? i : best,0);
-      stops = path.slice(closest);
+      const home = watch.focus;
+      stops = region === places && watch.chapters && home && x === home[0] && z === home[1]
+        ? homeTrail(region, last.feet, home) : path.slice(closest);
       cacheTarget=last.spots.find(p=>p.id===route[4] && !p.opened && p.kind==='chest');
     }
     toggle(false);
@@ -256,6 +279,13 @@ export function createMapView(level, { coarse = false } = {}) {
   return {
     mini, goal, // the minimap and the next-thing line, placed by the hud's zones (ui.js)
     get open() { return !panel.hidden; },
+    guideHome() {
+      if (!last || !watch?.focus || region !== places) return false;
+      const index = places.findIndex(([,x,z]) => x === watch.focus[0] && z === watch.focus[1]);
+      if (index < 0) return false;
+      choose(index);
+      return true;
+    },
     toggle,
     /** Each frame: feet, yaw (the hero's), camYaw, next (guide.js nextThing), spots and foes as they are now. */
     update({ feet, yaw, camYaw, next, spots = [], foes = [], defending = false }) {

@@ -92,6 +92,15 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
     return hat;
   }
 
+  // The camp's batched structures and their projectile own their geometry
+  // and materials. Sell, destroy or rebuild without retaining invisible towers.
+  function releaseFort(id, g) {
+    for (const root of [g, g.userData.bolt]) {
+      root.removeFromParent();
+      root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
+    }
+    meshes.delete(id);
+  }
   function make(s) {
     const g = new THREE.Group(); scene.add(g);
     if (s.type === 'ring') {
@@ -200,6 +209,20 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
     } else if (s.type === 'parts') {
       const t = trails ? watchTower(s.parts) : createThing(s.parts); g.add(t.root); g.userData.thing = t;
       g.userData.bounds = new THREE.Box3().setFromObject(t.root);
+      if (trails && s.rank != null) {
+        g.userData.fort = s.parts;
+        if (s.ranged && t.aims.length) {
+          // The forward end of the rotating weapon, in its axle coordinates.
+          // Average a row of equal-length bolts on a repeating crossbow.
+          const pos = t.aims[0].geometry.getAttribute('position');
+          const tip = new THREE.Box3();
+          let front = -Infinity;
+          for (let i = 0; i < pos.count; i++) front = Math.max(front, pos.getZ(i));
+          for (let i = 0; i < pos.count; i++) if (pos.getZ(i) > front - .02)
+            tip.expandByPoint(new THREE.Vector3().fromBufferAttribute(pos, i));
+          g.userData.tip = tip.getCenter(new THREE.Vector3());
+        }
+      }
       if (s.lit) { const l = new THREE.PointLight('#ffb060', 2.2, 9, 1.6); l.position.y = 1.4; g.add(l); g.userData.light = l; }
       const back = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 0.02), new THREE.MeshBasicMaterial({ color: '#222', depthTest: false }));
       const fill = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 0.03), new THREE.MeshBasicMaterial({ color: '#e8a33a', depthTest: false }));
@@ -246,6 +269,8 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
     for (const m of list) {
       for (const s of m.shapes()) {
         const id = `${m.id}:${s.id}`; seen.add(id);
+        const old = meshes.get(id);
+        if (old?.userData.fort && old.userData.fort !== s.parts) releaseFort(id, old);
         if (!meshes.has(id)) meshes.set(id, make(s));
         const g = meshes.get(id); g.visible = true;
         if (s.type === 'ring') {
@@ -387,20 +412,17 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
               m.transparent = opacity < 1; m.opacity = opacity; m.depthWrite = opacity === 1; m.needsUpdate = true;
             }
           }
-          for (const a of u.thing.aims) a.rotation.y = (s.aim || 0) - (s.yaw || 0);
+          for (const a of u.thing.aims) {
+            a.rotation.y = (s.aim || 0) - (s.yaw || 0);
+            if (u.tip && !s.hire) {
+              const recoil = -.12 * Math.sin(Math.PI * (s.flash || 0));
+              a.position.set(Math.sin(a.rotation.y) * recoil, 0, Math.cos(a.rotation.y) * recoil);
+            }
+          }
           for (const f of u.thing.flames) { const k = 0.85 + 0.25 * Math.sin(clock * 17 + f.id) * Math.sin(clock * 7.3); f.scale.set(1, k, 1); }
           if (u.light) u.light.intensity = 2 + 0.5 * Math.sin(clock * 11);
           for (const m of u.thing.mats) m.emissive?.setRGB(s.hit ? 0.8 : 0, 0, 0);
           u.bar.visible = s.hp != null && s.hp < s.hpMax; if (u.bar.visible) { u.fill.scale.x = Math.max(0.001, s.hp / s.hpMax); if (eye) u.bar.lookAt(eye); }
-          if(trails && s.rank>0 && u.rank!==s.rank){
-            u.rank=s.rank;
-            const color=s.pierced?'#86faff':'#ffe893';
-            const h=u.bounds.max.y;
-            const crown = new THREE.Mesh(new THREE.TorusGeometry(.42,.033,6,24), new THREE.MeshBasicMaterial({color}));
-            crown.rotation.x=Math.PI/2;
-            crown.position.y=h+.154;
-            g.add(crown);
-          }
           if (u.band) {
             u.band.visible = !!s.reach;
             if (s.reach) {
@@ -411,6 +433,10 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
           u.bolt.visible = !!s.shot;
           if (s.shot) {
             const a = new THREE.Vector3(s.at[0], s.at[1] + 1.5, s.at[2]); const b = new THREE.Vector3(s.shot[0], s.shot[1] + 0.6, s.shot[2]);
+            if (u.tip) {
+              const axis = u.thing.aims[0];
+              a.copy(u.tip).applyQuaternion(axis.quaternion).add(axis.position).applyQuaternion(g.quaternion).add(g.position);
+            }
             const d = b.clone().sub(a), len = Math.max(.1,d.length());
             const k = s.flash ?? 1, weight = s.pierced ? 1.6 : 1;
             u.bolt.position.copy(a).addScaledVector(d, .5);
@@ -441,6 +467,9 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
         }
       }
     }
-    for (const [id, g] of meshes) if (!seen.has(id)) { g.visible = false; if (g.userData.bolt) g.userData.bolt.visible = false; }
+    for (const [id, g] of meshes) if (!seen.has(id)) {
+      if (g.userData.fort) { releaseFort(id, g); continue; }
+      g.visible = false; if (g.userData.bolt) g.userData.bolt.visible = false;
+    }
   };
 }
