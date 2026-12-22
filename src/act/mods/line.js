@@ -253,7 +253,9 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
           b.shot = [...t.ch.feet]; b.shotT = 0.15;
           const dmg = shotDmg(D.shoots, t);
           t.touchedAt = clock; // touched by a thing put (mods/grow.js: the hero finishing it pays more)
-          if (dmg <= 0) {
+          if (t.arrowWard) {
+            events.push({ type:'bounced', by:b.id, to:t.id, ward:t.arrowWard, text:'' });
+          } else if (dmg <= 0) {
             events.push({ type: 'bounced', by: b.id, to: t.id, text: t.armorNotice ? '' : t.name + '弹开弩箭 · 改用穿甲或近战' });
             t.armorNotice = true;
           } // the plate held (T6)
@@ -425,8 +427,14 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       if (picking.thing) {
         const t = picking.thing;
         if (t.unit) return { title: `${t.unit.name}正在驻守`, options: [{ name: '召回', text: '回到身边战斗，这里可以重新布防' }], skip: '继续驻守' };
-        return { title: `${t.def.name}（${t.lv + 1} 级，血 ${Math.ceil(t.hp)}/${t.hpMax}）：做什么（有 ${wallet()} 金）`,
-          options: menu(t).map((o) => ({ name: o.material ? o.name : o.cost ? `${o.name}　${o.cost} 金` : `${o.name}　退 ${o.back} 金`, text: o.do === 'upgrade' ? `${o.fork ? '选了就定了，另一条路不能再走。' : ''}${o.about}` : '' })), skip: '先不动' };
+        const improve=!!level.waves?.watch?.chapters;
+        const actions=menu(t);
+        const about=actions.some(o=>o.fork) ? '金币或材料任选其一 · 分岔路线选定后不可更换' : '';
+        return { ...(improve ? {fort:true,about} : {}), title: `${t.def.name}（${t.lv + 1} 级，血 ${Math.ceil(t.hp)}/${t.hpMax}）：做什么（有 ${wallet()} 金）`,
+          options: actions.map((o) => ({
+            ...(improve ? {mark:o.material?'ore':o.do==='upgrade'?'coin':'sell',
+              short:o.material ? world.bag.count(stock.item)<stock.n : o.cost>wallet()} : {}),
+            name: o.material ? o.name : o.cost ? `${o.name}　${o.cost} 金` : `${o.name}　退 ${o.back} 金`, text: o.do === 'upgrade' ? `${o.fork && !improve ? '选了就定了，另一条路不能再走。' : ''}${o.about}` : '' })), skip: '先不动' };
       }
       if (!builds.size) return { title: picking.place.name + ' · 派谁驻守', options:
         available().map(u => ({ name: u.name, text: u.about })), skip: '暂不派驻' };

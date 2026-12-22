@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const quad = new THREE.PlaneGeometry(1, 1);
 const back = new THREE.Color('#1e2228');
 
-export function createHealthBar(f, hover = 0) {
+export function createHealthBar(f, hover = 0, cap = Infinity) {
   const color = new THREE.Color(f.side === 'ally' ? '#38e2a8' : f.pet ? '#ffd873' : '#d94b3d');
   const ink = new THREE.Vector3(); // left, bottom and right of the filled area, in UVs
   const mesh = new THREE.Mesh(quad, new THREE.ShaderMaterial({
@@ -47,9 +47,11 @@ export function createHealthBar(f, hover = 0) {
     if (-p.z < camera.near || -p.z > camera.far || !canvas.height) { mesh.visible = false; return; }
     const pixel = -2 * p.z / (camera.projectionMatrix.elements[5] * canvas.height);
     const dpr = Math.max(1, pixelRatio);
-    const w = Math.round(Math.max(0.94 / pixel, 14 * dpr));
-    const h = Math.round(Math.max(0.13 / pixel, 4 * dpr));
-    const edge = Math.round(Math.max(0.02 / pixel, dpr));
+    // A companion crossing the camera must not fill the player's view.
+    const pitch = Math.max(pixel, .94/(cap*dpr));
+    const w = Math.round(Math.max(0.94 / pitch, 14 * dpr));
+    const h = Math.round(Math.max(0.13 / pitch, 4 * dpr));
+    const edge = Math.round(Math.max(0.02 / pitch, dpr));
     const ratio = f.hpMax > 0 ? THREE.MathUtils.clamp(f.hp / f.hpMax, 0, 1) : 0;
     const inside = w - 2 * edge;
     // A living, wounded foe keeps at least one lit and one empty pixel.

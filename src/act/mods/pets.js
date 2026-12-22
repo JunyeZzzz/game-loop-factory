@@ -53,7 +53,20 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   let line = null; let waves = null; let page = null; let done = false; let tracking = null;
   const notice = (text) => pending.push({ type: 'command', text });
   const updateSeen = (type) => { if (!seen.has(type)) { seen.add(type); crew.seen.push(type); } };
-  const here = (i) => [hero.feet[0] + Math.cos(i * 2.4) * 1.1, hero.feet[1], hero.feet[2] + Math.sin(i * 2.4) * 1.1];
+  const here = (i) => {
+    const around=(a,r)=>[hero.feet[0]+Math.cos(a)*r,hero.feet[1],hero.feet[2]+Math.sin(a)*r];
+    const initial=around(i*2.4,1.1);
+    // Do not put the returning companion in the coach driver's silhouette.
+    const driver=level.spots.find(p=>p.ride?.returnFocus && dist(p.at,hero.feet)<3);
+    if(driver) {
+      const [x,z]=driver.ride.returnFocus;
+      const a=Math.atan2(z-hero.feet[2],x-hero.feet[0]);
+      const slot=team().findIndex(u=>u.n===i);
+      // Right of the returning player's line of sight, clear of the kiosk.
+      return around(a+1.32-(Math.max(0,slot)%3)*.49,1.82+Math.floor(Math.max(0,slot)/3)*.72);
+    }
+    return initial;
+  };
   const stats = (u) => petStats(u.kind, u.record, cfg);
   function refresh(u, full = false) {
     const { hp } = stats(u);
@@ -246,7 +259,9 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     for (const f of hits) {
       const strong = !!skill.beats && skill.beats === element(f);
       const power = dmg * (strong ? cfg.advantage : 1);
-      const raw = line ? line.shotDmg({ ...skill, dmg: power }, f)
+      // A companion's first skill strikes the ward itself. The regular
+      // plate calculation applies to every later hit on the body.
+      const raw = owner && f.arrowWard ? power : line ? line.shotDmg({ ...skill, dmg: power }, f)
         : skill.pierce ? power : Math.max(0, power - (f.def.plate || 0));
       const old = f.hp;
       const res = raw > 0 ? combat.strike(f.id, { dmg: raw, poise: 1 }, a.ch.feet, a.id) : 'armor';
@@ -514,6 +529,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const f = wild.find((f) => activeFoe(f) && !f.obscured && f.asleep && near(combat.hero, f, CATCH.reach));
       if (f) return '睡着时能直接捉，醒着要先打晕';
       if (line && crew.roster.length) return '点「俯视」选空位，让伙伴驻守';
+      if (waves?.waitingForCall() && level.waves?.watch?.chapters) return '点地图引路 · 探索、补给，准备好再开战';
       if (waves?.waitingForCall() && level.spots.some(p=>p.ride)) return '驿站乘车 · 采星莓养伙伴，挖晶石升塔';
       if (directed && !crew.roster.length && wild.some(f=>!f.asleep)) return '在伙伴图鉴选目标 · 打晕后靠近收服';
       return '在伙伴图鉴找栖息地';
@@ -558,6 +574,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
           const cache=supplies.find(c=>dist(c.at,hero.feet)<14&&!things?.readout().opened.includes(c.id));
           const prey=quarry();
           if(cache) info('补给 · '+dirWord(hero.feet,cache.at)+' '+Math.round(dist(hero.feet,cache.at))+' 米');
+          else if(prey && level.waves?.watch?.chapters && knownDistance(prey)>20) return chips;
           else if(prey) info(kinds[prey.type].home+' · '+kinds[prey.type].element+'系 · '+(prey.def.reaction==='熟睡'?'靠近捉':'打晕再捉'));
           else if(!line&&!readout().complete) info('伙伴 · 培养或学招');
           else if(line) info('回营 · 驻守或跟随');

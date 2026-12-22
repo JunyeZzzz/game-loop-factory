@@ -1323,3 +1323,67 @@ body:is([data-drawn=pixel],[data-drawn=retro]) {
   }
   body[data-counter] .modebar[data-mode="body"] button { padding:7px 8px; font-size:12px; }
 }
+
+/* An illustrated map with an indexed, touch-sized destination list. */
+.hud.mappanel.atlas { padding:8px; box-sizing:border-box; background:#041821e8; }
+.atlas section { display:flex; align-items:center; gap:14px; padding:12px; background:linear-gradient(140deg,#214550,#102b39); border:1px solid #bf9a59; border-radius:16px; }
+.atlas aside { display:flex; flex-direction:column; width:270px; height:min(77vh,620px); }
+.atlas header,.atlas .destinations button { display:flex; gap:10px; align-items:center; justify-content:space-between; }
+.atlas header { color:#ffda89; font-size:16px; padding:0 0 10px; }
+.atlas button { font:inherit; cursor:pointer; color:#fff8d9; border:1px solid #6ca59b69; border-radius:12px; background:#143b47; padding:7px 12px; }
+.atlas .destinations { overflow:auto; flex:1; display:grid; grid-template-columns:1fr; align-content:start; gap:5px; padding-right:5px; }
+.atlas .destinations button { text-align:left; justify-content:flex-start; font-size:14px; }
+.atlas button:hover,.atlas button:focus-visible { background:#2a6364; border-color:#ffcb78; }
+.atlas .destinations b { color:#ffce7e; font-family:monospace; font-size:15px; }
+.atlas small { display:block; color:#a8dcd4; font-size:12px; }
+.atlas .clear-route { margin-top:8px; align-self:flex-end; }
+body:has(.atlas:not([hidden])) :is(.touch-btn,.z,.artbar,.modebar,.views) { visibility:hidden }
+.hud.panel.dawn { width:min(865px,96vw); background:linear-gradient(150deg,#3b5660,#153849 37%,#291c35); border:1px solid #eab977; }
+.hud.panel.dawn .detail { flex:1 0 46%; max-height:63vh; overflow:auto; }
+.dawn .detail>div:first-of-type { padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid #c9a55c78; color:#ffe2af; font-size:16px; }
+.dawn .acts button { width:100%; }
+@media(max-width:709px) {
+  .atlas section{flex-direction:column;gap:8px;padding:8px;}
+  .atlas header{padding:0 0 4px;}
+  .atlas aside{width:87vw;height:42vh;}
+  .atlas .destinations{grid-template-columns:1fr 1fr;gap:4px;}
+  .atlas .destinations button { font-size:13px; padding:6px; gap:5px; }
+  .atlas .destinations b { font-size:12px; }
+  .atlas .clear-route { padding:4px 12px; }
+  .hud.panel.dawn .detail { flex:auto; max-height:43vh; position:static; }
+  .hud.panel.dawn .cells { max-height:29vh; overflow-y:auto; }
+}
+
+.hud.choice .pet-sample {
+  display:block; margin:0 auto 8px; width:clamp(64px,16vh,108px); height:auto;
+  border-radius:50%; background:radial-gradient(#fcdb8a80,#499f8a55 55%,transparent 72%);
+}
+.hud.choice button:has(.pet-sample) { background:linear-gradient(155deg,#275062,#1e2a37); text-align:center; border-color:#d7b47099; }
+.hud.choice button:has(.pet-sample):hover { background:linear-gradient(155deg,#397878,#273746); }
+
+.z.status.campaign .chips .c[data-chip=waves] { color:#ffe393; font-weight:bold; background:#123b43ed; border-color:#ffc96e99; }
+.z.status.campaign .chips .c[data-chip=waves-next] { border-radius:6px; border-left:3px solid #ffd663; background:#12343ee8; }
+.z.status.campaign .chips .c[data-chip=waves-route] { color:#e2ffdc; background:#225849ef; }
+.dawn .milestones { display:flex; gap:16%; justify-content:center; height:42px; align-items:center;
+  background:linear-gradient(transparent 48%,#eac0846e 48% 52%,transparent 52%) center / 73% 100% no-repeat; }
+.dawn .milestones i { width:14px; height:20px; transform:rotate(45deg) skew(-6deg,-6deg); background:#143040; border-radius:13px 3px; outline:2px solid #d6c18a; }
+.dawn .milestones i.lit { background:#ffe897; box-shadow:inset 0 0 5px #ff7e22,0 0 14px #ff9d4b; outline-color:#ffaa4e; }
+@media(max-height:480px){.dawn .milestones{height:26px}.dawn .milestones i{width:10px;height:14px}}
+
+.watch-story .choice.fort [data-mark=ore] svg { color:#82efff; }
+.watch-story .choice.fort [data-mark=sell] svg { color:#ff9784; }
+.watch-story .z.notice.phase, .watch-story .z.notice.mode { top:22% !important; }
+.watch-story .z.notice.phase span, .watch-story .z.notice.mode span { font-size:14px; padding:5px 12px; }
+
+body.watch-story[data-art][data-drawing][data-screen=tall]:has(.modebar[data-mode=body] [data-icon=pets]) .z.task {
+  top:253px !important; width:calc(100vw - 142px) !important; left:135px !important; padding:0; translate:none;
+}
+body.watch-story[data-screen=tall] .z.status .chips { gap:3px; }
+body.watch-story[data-screen=tall] .z.status.campaign .chips .c { font-size:11px; padding:3px 6px; }
+body.watch-story[data-screen=tall] .z.status.campaign .chips .c[data-chip=waves-next] { max-width:156px; white-space:normal; }
+body.watch-story[data-screen=tall]:has(.modebar) .z.notice {
+  top:301px !important; left:12px !important; width:calc(100vw - 24px) !important; margin:0; padding:0; translate:none;
+}
+body.watch-story[data-screen=tall]:has(.modebar) .z.notice span { font-size:12px; padding:6px 10px; }
+body.watch-story[data-screen=desk] .z.notice:not(.alert) {top:17% !important;}
+.watch-story .choice.fort .about { grid-column:1/-1; font-size:14px; }

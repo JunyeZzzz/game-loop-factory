@@ -8,8 +8,8 @@ export function createServices({ people, hero, world, level }) {
     if (!Array.isArray(to) || to.length !== 3 || !to.every(Number.isFinite) ||
         !Number.isSafeInteger(cost) || cost < 0) throw new Error(p.name + '的目的地或往返车费有误');
   }
-  function travel(at, text) {
-    hero.teleport([...at], 0);
+  function travel(at, text, focus) {
+    hero.teleport([...at], focus ? Math.atan2(focus[0]-at[0],focus[1]-at[2]) : 0);
     waves?.visit(!!ticket);
     pending.push({ type: 'ride', text });
   }
@@ -17,7 +17,7 @@ export function createServices({ people, hero, world, level }) {
     if (!ticket) return;
     const to = ticket;
     active = ticket = null;
-    travel(to, '回到营地 · 返程无需再付费');
+    travel(to.at, '回到营地 · 返程无需再付费', to.focus);
   }
   const canLeave = () => !waves || waves.waitingForCall();
   const options = p => {
@@ -30,7 +30,7 @@ export function createServices({ people, hero, world, level }) {
           if (world.state.wallet.gold < r.cost) return '还差 ' + (r.cost - world.state.wallet.gold) + ' 金';
           world.state.wallet.gold -= r.cost;
           world.emit('spent', { gold: r.cost, on: p.id, use: 'travel' });
-          ticket = [...hero.feet];
+          ticket = {at:[...hero.feet],focus:r.returnFocus};
           travel(r.to, r.name + ' · 点「回营」可随时返回');
         } });
     }
@@ -40,7 +40,7 @@ export function createServices({ people, hero, world, level }) {
       const owned = pets.actor(a.id);
       out.push({ name: level.foeKinds[a.type].name + (owned ? ' · 已入队' : '　' + a.cost + ' 金'),
         text: kind.element + '系 · ' + kind.skills[0].name + ' · ' + (a.about || kind.home),
-        run: () => pets.adopt(a.id) });
+        ...(p.displayCompanions ? {model:'ally:'+a.id} : {}), run: () => pets.adopt(a.id) });
     }
     return out;
   };
@@ -52,7 +52,7 @@ export function createServices({ people, hero, world, level }) {
     choice() {
       if (!active) return null;
       return { title: active.name + '　' + world.state.wallet.gold + ' 金', about: note || active.say[0],
-        options: options(active).map(({ name, text }) => ({ name, text })), skip: '离开' };
+        options: options(active).map(({ run, ...option }) => option), skip: '离开' };
     },
     choose(i) {
       if (!active) return;

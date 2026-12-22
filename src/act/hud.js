@@ -9,6 +9,9 @@ import { uiOf, screenKind, zones, flowBelow, chip, keyify, promptHtml, createNot
 import { createCollection } from './collection.js';
 
 const fortIcons = {
+  ore:'M5 10L11 4h11l5 6-11 18ZM5 10h22M11 4l5 24 6-24',
+  coin:'M16 3a13 13 0 1 1-.01 0M16 10l5 6-5 6-5-6Z',
+  sell:'M6 10h20M13 6h6M8 10l2 17h12l2-17M14 15v7m4-7v7',
   wall:'M4 27V9l4-5 4 5v18M12 27V9l4-5 4 5v18M20 27V9l4-5 4 5v18M2 14h28M2 23h28',
   frost:'M16 3v26M5 9l22 14M5 23L27 9M11 6l5 5 5-5M11 26l5-5 5 5M4 15l6-3-2-6M24 26l-2-6 6-3',
   bolt:'M5 27l21-21m-9 2 10-3-3 10M4 19L13 28M4 7q18 0 21 21M4 7L11 21l14 7',
@@ -160,6 +163,9 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   // ---- a choice (an altar's cards): one button each, also 1/2/3 on a keyboard (main.js)
   const choiceBox = el('div', 'hud choice'); choiceBox.hidden = true;
   let choiceShown = '';
+  const campaign=!!level.waves?.watch?.chapters;
+  if(campaign)status.classList.add('campaign');
+  document.body.classList.toggle('watch-story',campaign);
   const catalogue = createCollection(choiceBox, { esc, preview, onBrowse, onCollect, reduced });
   choiceBox.addEventListener('click', (e) => {
     if (e.target.closest('[data-skip]')) { onSkip?.(); return; }
@@ -239,8 +245,17 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     pointing(p, project) {
       const sp = p && project ? project([p.at[0], p.at[1] + (p.h ?? 1.2), p.at[2]]) : null;
       pchip.hidden = !sp; if (!sp) return;
-      pchip.style.left = `${sp[0]}px`; pchip.style.top = `${sp[1]}px`;
-      const h = `<b>${esc(p.word)}</b><span>${esc(p.name)}</span>`; if (pchip.dataset.h !== h) { pchip.dataset.h = h; pchip.innerHTML = h; }
+      // The northern posts project into the upper row. Keep the hover
+      // label below the post there, away from the status and dawn banner.
+      const topRow = campaign && kind !== 'tall';
+      const reserved = topRow ? Math.max(statusH + 18, innerHeight * (kind === 'desk' ? .17 : .22) + 42) : 0;
+      const below = topRow && sp[1] < reserved + 32;
+      const left = campaign ? Math.max(78, Math.min(innerWidth - 78, sp[0])) : sp[0];
+      pchip.style.left = `${left}px`;
+      pchip.style.top = `${below ? Math.max(sp[1] + 36, reserved) : sp[1]}px`;
+      pchip.style.transform = below ? 'translateX(-50%)' : '';
+      const h = `<b>${esc(p.word)}</b>` + (p.name && p.name !== p.word ? `<span>${esc(p.name)}</span>` : '');
+      if (pchip.dataset.h !== h) { pchip.dataset.h = h; pchip.innerHTML = h; }
     },
     toggleMenu() { fold(list.hidden); },
     // Controls are specific to the view. Never replay their old instructions
@@ -313,11 +328,14 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         lastHp = fight.hp; lastHpMax = fight.hpMax;
       }
       let shown = statusChips(st);
+      if(campaign && kind==='tall'){
+        shown=shown.filter(c=>!['crew','waves-route','grow'].includes(c.id));
+      }
       if (document.body.dataset.art === 'valley' && !task.hidden) {
         const active = task.querySelector('.goal:not([hidden]) .text')?.textContent;
         if (active) shown = shown.filter(c => c.text !== active);
       }
-      const chips = shown.map((c) => `<span class="c ${c.tone || ''}">${esc(c.text)}</span>`).join('');
+      const chips = shown.map((c) => `<span class="c ${c.tone || ''}"${campaign ? ' data-chip="'+esc(c.id || '')+'"' : ''}>${esc(c.text)}</span>`).join('');
       if (chipsEl.innerHTML !== chips) chipsEl.innerHTML = chips;
       // the bounties under way
       const tl = tasks.map((t) => `<div>${keyify(t, d)}</div>`).join('');
@@ -366,7 +384,16 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => `<button data-i="${i}" class="${op.short ? 'short' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
       // the way out of a choice: a button, so a phone can leave it too (Esc on a keyboard); a module names it (skip)
       if (cards?.choice?.collection) choiceShown = '';
-      else if (cHtml !== choiceShown) { choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; choiceBox.scrollTop = 0; }
+      else if (cHtml !== choiceShown) {
+        choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; choiceBox.scrollTop = 0;
+        if(preview) cc?.options.forEach((option,i)=>{
+          if(!option.model)return;
+          const canvas=document.createElement('canvas');
+          canvas.className='pet-sample';
+          choiceBox.querySelector('[data-i="'+i+'"]').prepend(canvas);
+          preview(canvas, option.model, {icon:true,t:0,yaw:.35,pulse:0});
+        });
+      }
       cross.hidden = !aim; if (aim) cross.classList.toggle('ok', !!aim.ok);
       if (stats.hidden) return;
       const fp = r.fight ? FIGHT_NAMES[r.fight] : null;

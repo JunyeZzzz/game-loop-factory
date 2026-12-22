@@ -238,7 +238,9 @@ function openNextRun(e) {
   const carry = Math.floor((m.wallet.gold || 0) * (g.harder?.carry ?? HARDER.carry));
   const map = nextMapOf(g.grow, run); // the next run on another map (SB.5b T1)
   const there = map && campGame?.dungeons[map.to];
-  const ahead = nextWords(there || g, run - 1, { unit });
+  const chapters=e.play==='td' && g.waves?.watch?.chapters;
+  const chapter=chapters?.[run-1], finale=chapter && run===chapters.length;
+  const ahead = chapter ? [chapters[run]?.brief || '自由守夜开放 · 已有伙伴、装备和留守设施保留'] : nextWords(there || g, run - 1, { unit });
   const lines = [`现在有 ${m.wallet.gold} 金${carry ? `，带 ${carry} 金进下一${unit}，加在开局的钱上` : ''}`, ...(map ? [`下一${unit}换个地方守：${map.name}（新的地形、新的口子、新的敌人；强化点数和强化树带过去）`] : []), ...ahead];
   lines.push(...mods.flatMap((m) => m.summary?.() || []));
   if (g.line?.keepSupplies) {
@@ -253,8 +255,12 @@ function openNextRun(e) {
   const st = world.state.stats;
   const tree = g.grow?.tree?.length ? { nodes: () => g.grow.tree, points: () => st.points || 0, has: (id) => (st.tree || []).includes(id), why: (id) => whyNotNode(g.grow, st, id), buy: (id) => { const no = buyNode(g.grow, st, id); return no || `点了${g.grow.tree.find((n) => n.id === id).name}`; } } : null;
   const rest = e.play === 'td';
-  if (rest) lines.unshift('天亮了。关闭结算后可以探索、补给、布防，点「开战」才入夜。');
-  const result = runPanel({ rest, title: `第 ${run} ${unit}赢了`, info: `最好：第 ${Math.max(m.stats?.best || 0, run)} ${unit}`, next: `第 ${run + 1} ${unit}${map ? `（${map.name}）` : ''}`, lines, tree, go: async () => {
+  if (chapter) {
+    lines.unshift(chapter.end);
+    lines.push('回营自动存档 · 本夜等级重置，强化树保留');
+  }
+  else if (rest) lines.unshift('天亮了。关闭结算后可以探索、补给、布防，点「开战」才入夜。');
+  const result = runPanel({ rest, chapter, finale, progress:chapter && [run,chapters.length], title: finale && chapter.closing ? chapter.closing : chapter ? `第 ${run} 夜 · ${chapter.name}　已守住` : `第 ${run} ${unit}赢了`, info: `最好：第 ${Math.max(m.stats?.best || 0, run)} ${unit}`, next: finale ? chapter.returnTo || '自由守夜' : chapters?.[run] ? `下一夜 · ${chapters[run].name}` : `第 ${run + 1} ${unit}${map ? `（${map.name}）` : ''}`, lines, tree, go: async () => {
     if (leaving || advancing) return;
     advancing = true;
     let to;
@@ -452,8 +458,12 @@ function enterMode() {
     // over the hero, or, with nothing to point at near him, over the nearest place (it is the places it is for)
     // (between the two when it is a little way off: both are seen)
     const near = nearestTarget(targetsOf(mods), ch.feet, Infinity); const d = near ? Math.hypot(near.at[0] - ch.feet[0], near.at[2] - ch.feet[2]) : 0;
-    topView.start(d > 30 ? near.at : d > 8 ? ch.feet.map((v, i) => (v + near.at[i]) / 2) : ch.feet, cam.yaw);
-    topView.height = modes.now.view.height * (innerHeight > innerWidth ? 1.5 : 1); // a tall screen sees less across: higher
+    const focus=level.waves?.watch?.focus;
+    const base=focus && Math.hypot(ch.feet[0]-focus[0],ch.feet[2]-focus[1])<22
+      ? [focus[0],level.groundAt(...focus) ?? 0,focus[1]] : null;
+    topView.start(base || (d > 30 ? near.at : d > 8 ? ch.feet.map((v, i) => (v + near.at[i]) / 2) : ch.feet), base ? 0 : cam.yaw);
+    topView.height = base ? Math.min(45,Math.max(29,37*innerHeight/innerWidth))
+      : modes.now.view.height * (innerHeight > innerWidth ? 1.5 : 1); // a tall screen sees less across: higher
     if (document.pointerLockElement) document.exitPointerLock();
   }
   else cam.reset({ target: ch.feet, yaw: cam.yaw, pitch: cam.first ? cam.pitch / 0.3 : cam.pitch, dist: cam.dist });
@@ -514,7 +524,8 @@ const choiceOf = (m) => (m.choice ? m.choice() : m === cardsMod ? m.readout().ch
 const chooser = () => mods.find((m) => choiceOf(m)) || null;
 const choosing = () => !!chooser();
 // the game waits while a choice or a panel is open (one rule for both): nothing pressed meanwhile carries over
-const waiting = () => choosing() || panel.isOpen() || !!chat?.isOpen();
+const dialog = () => choosing() || panel.isOpen() || !!chat?.isOpen();
+const waiting = () => dialog() || !!(level.waves?.watch?.places && mapView?.open);
 let galleryBackdrop = null;
 
 function frame(now) {
@@ -530,7 +541,8 @@ function frame(now) {
     // a panel open takes every key; I (Back on a gamepad) opens the bag
     if (panel.isOpen()) { panel.key(k); continue; }
     if (mapView?.open && (k === 'KeyM' || k === 'Escape')) { mapView.toggle(false); continue; }
-    if (k === 'KeyM' && mapView) { mapView.toggle(); continue; }
+    if (mapView?.open && level.waves?.watch?.places) continue;
+    if (k === 'KeyM' && mapView && !dialog()) { mapView.toggle(); continue; }
     if (k === 'KeyN' && !flags.暂停) { hud.notify(audio.toggleMute() ? '静音' : '声音开了'); continue; }
     if (k === 'KeyR') goHome();
     if (k === 'KeyT') flags.慢放 = !flags.慢放;
@@ -654,7 +666,14 @@ function frame(now) {
     for (const m of mods) mechEvents.push(...m.events);
     performanceCues?.step();
     plays.step(); mechEvents.push(...plays.events);
-    if (plays.wantMode && plays.wantMode !== modes.now.id && !auto && modes.set(plays.wantMode)) enterMode();
+    if (plays.wantMode && plays.wantMode !== modes.now.id && !auto && modes.set(plays.wantMode)) {
+      const aim=level.waves?.watch?.focus;
+      if (aim && plays.wantMode==='body') {
+        const dx=aim[0]-ch.feet[0],dz=aim[1]-ch.feet[2];
+        if(Math.hypot(dx,dz)>3) cam.yaw=Math.atan2(dx,dz);
+      }
+      enterMode();
+    }
     world.step();
     saver.tick();
     const to = staged ? null : trip.step(DT);
@@ -704,10 +723,17 @@ function frame(now) {
     audio.setMood(moodOf({ phase: level.waves?.watch && mods.find(m => m.id === 'waves')?.hour === 'night' ? 'night' : level.phase, alarm: cb.alarm, boss, storm: level.weather === 'storm' }));
   }
   // what happened, said on screen by its weight (ui.js kinds: a banner, an alert that jumps the queue, a toast)
-  const FIGHT_SAY = { parry: (e) => e.by === 'hero' && '弹开！', rage: (e) => e.text, down: (e) => e.to === 'hero' && '倒下了…', guardBreak: (e) => e.to === 'hero' && '防被破了', drown: (e) => e.to === 'hero' && '淹没了…', takedown: () => '从背后放倒了', spotted: () => '被发现了！', bark: () => '狗叫了！', phase: (e) => e.text };
-  for (const e of events) { const t = FIGHT_SAY[e.type]?.(e); if (t) hud.notify(t, kindOf(hud.ui, e.type)); }
+  const FIGHT_SAY = { parry: (e) => e.by === 'hero' && '弹开！', rage: (e) => e.text, wardBreak: (e) => e.text, down: (e) => e.to === 'hero' && '倒下了…', guardBreak: (e) => e.to === 'hero' && '防被破了', drown: (e) => e.to === 'hero' && '淹没了…', takedown: () => '从背后放倒了', spotted: () => '被发现了！', bark: () => '狗叫了！', phase: (e) => e.text };
+  for (const e of events) { const t = FIGHT_SAY[e.type]?.(e); if (!t) continue;
+    const warning = (e.type==='rage' || e.type==='wardBreak') && level.waves?.watch?.chapters;
+    if (warning && (finished || e.type==='wardBreak')) hud.dismiss('invasion');
+    if (!finished || !warning) hud.notify(t, kindOf(hud.ui,e.type), warning ? 'invasion' : undefined); }
   // A coach crosses empty space in one frame. Do not treat that jump as
   // a very long strafe, or interpolate back through the sea and town walls.
+  if (level.waves?.watch?.focus && events.some(e=>e.type==='respawn' && e.to==='hero')) {
+    prevFeet=[...ch.feet];
+    cam.reset({target:ch.feet,yaw:ch.yaw});
+  }
   if (mechEvents.some(e => e.type === 'ride')) {
     hud.dismiss('mode'); hud.dismiss('pet-search');
     prevFeet = [...ch.feet];
@@ -741,6 +767,7 @@ function frame(now) {
   const wonEv = mechEvents.find((e) => e.type === 'play-won' && e.after === 'next');
   if (wonEv && !staged) {
     finished = wonEv;
+    if(level.waves?.watch?.chapters)hud.dismiss('invasion');
     setTimeout(() => { if (!resultOpened) openNextRun(wonEv); }, 1800); // the banner first
   }
   for (const e of mechEvents) {
@@ -806,9 +833,9 @@ function frame(now) {
   const act = panel.isOpen() || chat?.isOpen() || fromAbove ? null : fAction(mods);
   hud.pointing(fromAbove && hoverT ? { ...hoverT, h: 1.4 } : null, view.project); showMode();
   view.setPick(fromAbove && hoverT?.at && !waiting() ? { at: hoverT.at, ok: hoverT.ok !== false, r: hoverT.r } : null); // green or red under the pointer
-  // Map navigation does not pause the world. If an interaction takes over,
+  // The destination picker pauses play. If an interaction takes over,
   // close the map so one dismissal goes straight back to the scene.
-  const paused = waiting();
+  const paused = dialog();
   if (mapView?.open && (paused || wheel.isOpen)) mapView.toggle(false);
   document.body.classList.toggle('dim', paused || !!mapView?.open);
   const spot = act ? fSpot(mods) : null;
@@ -823,7 +850,7 @@ function frame(now) {
     weapon: wName && (fr.reload > 0 ? `${wName}　装弹 ${fr.reload.toFixed(1)} 秒` : wName),
     night: rd?.night ? { left: rd.left } : null, alarm: !!cb.alarm, seen: !!w.seen, sus: w.sus || 0, wanted: rd?.wanted || 0,
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
-    chips: [...plays.chips(), ...mods.flatMap((m) => m.chips?.() || [])], // which run it is (第 2 夜), and any module's own line on the status bar
+    chips: [...plays.chips().filter(p=>!(level.waves?.watch?.chapters && p.id==='play-td')), ...mods.flatMap((m) => m.chips?.() || [])], // which run it is (第 2 夜), and any module's own line on the status bar
   };
   hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson || (swordAim && !lk) ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
@@ -836,9 +863,10 @@ function frame(now) {
       next = live || nextThing({ level, world, quests: spec.quests || [] });
     }
     const tr = thingsMod?.readout?.() || {}; const opened = new Set(tr.opened || []); const gates = tr.gates || {};
-    const spots = level.spots.map((s) => ({ kind: s.kind, at: s.at, opened: opened.has(s.id), open: s.kind === 'gate' ? gates[s.id] === 'open' : undefined }));
+    const spots = level.spots.map((s) => ({ id:s.id, kind: s.kind, at: s.at, opened: opened.has(s.id), open: s.kind === 'gate' ? gates[s.id] === 'open' : undefined }));
     const foes = actorsForMap(cb, ch.feet);
-    mapView.update({ feet, yaw: ch.yaw, camYaw: cam.viewYaw, next, spots, foes });
+    mapView.update({ feet, yaw: ch.yaw, camYaw: fromAbove ? topView.yaw : cam.viewYaw, next, spots, foes,
+      defending: level.waves?.watch && mods.some(m => m.id==='waves' && m.hour==='night') });
   }
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   con?.frame(dt);

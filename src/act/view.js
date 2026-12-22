@@ -7,6 +7,7 @@
 // body that is hit flashes red, one that is stunned yellow). The mechanisms
 // (doors, keys, crates...) are drawn by mechview.js.
 // Plain mode skips the optional kit, terrain textures and shadow pass.
+import { arrowWard, campArt } from './camp-art.js';
 import { marketArt } from './market-art.js';
 import * as THREE from 'three';
 import { drawingOf } from './direction.js';
@@ -379,6 +380,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const place = (m, s, y) => { m.position.set(s.at[0], s.at[1] + y, s.at[2]); m.rotation.y = s.yaw || 0; scene.add(m); if (s.prop) { if (!propMeshes.has(s.prop)) propMeshes.set(s.prop, []); propMeshes.get(s.prop).push(m); } };
   const grounds = [], bound = new Map();
   const displays = new Set(Array.isArray(presentation?.stalls) ? presentation.stalls.flatMap(s => s?.covers || []) : []);
+  const trails=presentation?.trails;
+  if(trails)for(const id of [trails.freight,trails.reunion,...(trails.crystals||[])]) if(id)displays.add(id);
   for (const s of level.solids) {
     if (s.shape === 'mesh') {
       const geo = terrainGeometry(s, theme);
@@ -477,7 +480,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const updateMechs = mechs ? addMechMeshes(scene, mechs, mat) : null;
   // the body list as this game has it (bodies.js bodiesOf, SU.7): each figure plays its body's clips
   const bodies = bodiesOf(level.bodies);
-  const updateMods = addModMeshes(scene, mods, mat, { lib, states: bodies.man.states, styled: () => SKY.styled.value, kit: () => land?.kit });
+  const updateMods = addModMeshes(scene, mods, mat, { lib, trails, states: bodies.man.states, styled: () => SKY.styled.value, kit: () => land?.kit });
   let clock = 0;
   const worldText = new THREE.Group(); scene.add(worldText);
   const labels = new THREE.Group(); worldText.add(labels);
@@ -502,6 +505,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         m.color.lerp(ink,.78);
     });
   }
+  const nearLens=new THREE.Vector3();
   const foes = [...(combat?.foes || []), ...(combat?.allies || [])].map((f) => {
     const own = level.foeKinds?.[f.type]; // a level's own kind looks like its base unless it says
     const look = { ...(FOE_LOOK[own?.base || f.type] || {}), ...(own?.look || {}) };
@@ -514,8 +518,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     scene.add(m.root);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry((body.frame === 'quad' ? body.size.length * 0.5 : body.frame === 'made' ? body.collider.radius : 0.32) * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
-    const bar = createHealthBar(f, (body.hover || 0) * (f.def.scale || 1)); scene.add(bar.mesh);
-    return { f, m, shadow, bar, body, hitT: 0 };
+    const bar = createHealthBar(f, (body.hover || 0) * (f.def.scale || 1), trails ? 88 : Infinity); scene.add(bar.mesh);
+    const ward = f.def.rage?.arrowWard ? arrowWard(scene, f.ch.T.height) : null;
+    return { f, m, shadow, bar, body, ward, hitT: 0 };
   });
   const lockMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#e8402f', depthTest: false }));
   lockMark.renderOrder = 22; lockMark.visible = false; scene.add(lockMark);
@@ -635,6 +640,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         const entry = landscape(level, s, presentation?.pieces, kit);
         if (kit) {
           valley(entry, kit, level, presentation?.pieces, grounds, sun, low, s.edition);
+          if (trails) entry.camp=campArt(entry, level, trails);
           if (Array.isArray(presentation?.stalls)) entry.market = marketArt(entry, level, kit, presentation, mods.find(m => m.id === 'people'));
           if (entry.flowerBeds?.length) entry.field = flowerField(entry, low, path => loadModel(published(path)));
           entry.hiddenRoofs = new Set([...entry.replacements].filter(o => o.fn === 'roof').map(o => o.id));
@@ -887,6 +893,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           v.m.update(f.ch.anim, dt, { pos: p, yaw: f.ch.yaw, ground: ground2(f.ch) });
           // A distant silhouette can be spotted in person. Panning the tactical view must not scout it.
           if (f.obscured && fromAbove) v.m.root.visible = false;
+          v.ward?.(v.m.root, !!f.arrowWard && f.hp > 0, dt, performanceCues?.reduced);
           v.hitT = Math.max(0, v.hitT - dt);
           dyeCoat(v);
           v.m.tint(...cue(f, v.hitT));
@@ -945,16 +952,37 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (roll) camera.rotateZ(roll); // a ship's deck rolling (mods/storm.js): the horizon tips with it
       performanceCues?.draw(dt, camera, hero.rig, roaming, arrival, fromAbove);
       camera.updateMatrixWorld();
+      // Lift the scenery fog by the same amount as the ground shader in
+      // the planning view. Reset it on leaving, including after a zoom.
+      if(trails && scene.fog) {
+        const lift=fromAbove ? Math.max(0,camera.position.y-feet[1]-6) : 0;
+        scene.fog.near=14+lift;scene.fog.far=67+lift;
+        SKY.fogNear.value=12+lift;SKY.fogFar.value=67+lift;
+        if(land?.raisedView)land.raisedView.value=lift;
+      }
       land?.frame(camera, dt);
       land?.spin?.(performanceCues?.reduced ? 0 : dt);
       land?.feet?.value.copy(blob.position);
       land?.market?.(camera.position);
+      land?.camp?.(camera.position,dt,feet,fromAbove,performanceCues?.reduced,room?.id);
       land?.field?.frame(camera);
       if (sun.castShadow) {
         sun.target.position.set(Math.round(feet[0] * 32) / 32, Math.round(feet[1]), Math.round(feet[2] * 32) / 32);
         sun.position.set(18, 24, 14).add(sun.target.position);
       }
-      for (const v of foes) v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio());
+      for (const v of foes) {
+        v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio());
+        // A follower can enter the short indoor camera boom. Cull the near
+        // body and its badge together, never the enemy being aimed at. The
+        // animated model sets visibility afresh on its next update.
+        if(trails && !fromAbove && v.f.side==='ally' && v.m.made && v.f!==arrival){
+          nearLens.copy(v.m.root.position);
+          nearLens.y+=v.f.ch.T.height*.62;
+          nearLens.applyMatrix4(camera.matrixWorldInverse);
+          if(Math.abs(nearLens.z)<1.28 && Math.abs(nearLens.x)<1.33 && Math.abs(nearLens.y)<1.7)
+            v.bar.mesh.visible=v.m.root.visible=v.shadow.visible=false;
+        }
+      }
       team?.frame(clock, dt, camera, fromAbove);
       if (drawing) {
         display ??= drawingPass(renderer, scene, low, foes, worldText);

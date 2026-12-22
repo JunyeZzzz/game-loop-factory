@@ -156,6 +156,8 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
   out.terrains = (spec.pieces || []).filter((p) => p.kind === 'terrain').map(makeTerrain);
   out.groundAt = (x, z) => groundAt(out, x, z);
   out.phase = phase || spec.phase || 'day';
+  const chapter=out.waves?.watch?.chapters?.[out.cycle];
+  if (chapter?.table?.length) out.waves={...out.waves, table:chapter.table};
   if (out.waves?.phase && out.waves.phase !== out.phase) out.waves = null; // waves held only at their hour
   out.lamps = []; out.rooms = []; out.props = []; out.ghosts = []; // props: the things standing there (props.js); ghosts: volumes drawn, walked through
   const here = (p) => (!p.phase || p.phase === out.phase) && (!p.show || holds(p.show, { state: meta || { flags: {}, wallet: { gold: 0 }, bag: [], quests: {}, stats: {} } }));

@@ -1,6 +1,7 @@
 // Rebuild the independent SU.59 playtest from the previous wish.
 // No branches on the name of this work exist in the runtime.
 import fs from 'node:fs';
+import { twilight } from './twilight.mjs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildGraph } from '../src/act/graph-build.js';
@@ -179,5 +180,6 @@ function writeSample(target, s, version) {
 export function writeDaybreak(target) {
   writeSample(target, daybreak(), 'SU.59');
   writeSample(target, workshop(), 'SU.60');
+  writeSample(target, twilight(workshop()), 'SU.61');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) writeDaybreak(process.argv[2]);

@@ -1,0 +1,224 @@
+// Local, disposable browser profile. Drive the actual view with taps or
+// keyboard and clicks. Use the open browser's runtime for observations only.
+// CHROMIUM_PATH=/usr/bin/chromium node scripts/twilight-check.mjs http://127.0.0.1:3000/camp61/act/ /tmp/visit touch
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { walkTo } from './walk-to.mjs';
+import { twilight } from './twilight.mjs';
+import { workshop } from './daybreak.mjs';
+import { digest } from './review-receipt.mjs';
+
+const {chromium}=createRequire(import.meta.url)('playwright');
+const [base,out,device='desktop']=process.argv.slice(2);
+const url=new URL(base);
+assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out && ['desktop','touch','story','forest','retry','hover'].includes(device));
+url.searchParams.set('level','twilight');
+const spec=twilight(workshop());
+const level=await (await fetch(new URL('levels/twilight.json',url))).json();
+assert.equal(digest(level),digest(spec));
+const touch=device==='touch', compact=['story','forest','retry','hover'].includes(device);
+const viewport=touch?{width:390,height:844}:compact?{width:920,height:560}:{width:1080,height:668};
+const checks={device,viewport,level:digest(level),shots:[],errors:[]};
+await fs.mkdir(out,{recursive:true});
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+try{
+  const p=await browser.newPage({viewport,deviceScaleFactor:compact ? .7 : 1,hasTouch:touch,isMobile:touch});
+  p.on('pageerror',e=>checks.errors.push(e.message));
+  p.setDefaultTimeout(75000);
+  const tap=el=>touch?el.tap():el.click();
+  const pick=(where,text)=>tap(p.locator(where+' button').filter({hasText:text}).first());
+  const talk=()=>touch?tap(p.locator('.touch-btn.talk')):p.keyboard.press('f',{delay:180});
+  const steps=async(n=10)=>p.waitForFunction(k=>window.__act.steps>=k,await p.evaluate(()=>__act.steps)+n);
+  const shot=async name=>{
+    await p.evaluate(async()=>{for(let i=0;i<3;i++)await new Promise(requestAnimationFrame);});
+    await p.waitForTimeout(280);
+    const file=device+'-'+name+'.jpg';
+    await p.screenshot({path:path.join(out,file),quality:92});
+    const data=await p.evaluate(()=>{
+      const a=__act, {crew,wallet,bag}=a.world.state;
+      const line=a.mods.find(m=>m.id==='line');
+      const w=a.mods.find(m=>m.id==='waves').readout();
+      return {feet:a.ch.feet,cycle:a.level.cycle,hour:w.hour,wave:w.wave,gold:wallet.gold,roster:crew.roster,bag,towers:line.readout().put.map(t=>t.kind)};
+    });
+    console.log(file,data.gold);
+    checks.shots.push({file,...data});
+    return data;
+  };
+  const opened=()=>p.waitForFunction(()=>window.__act?.steps>15 && !document.querySelector('#curtain.on'));
+  const choosePost=async id=>{
+    const [x,y]=await p.evaluate(id=>{
+      const a=__act, t=a.mods.find(m=>m.id==='line').targets().find(o=>o.id===id);
+      return a.view.project(t.at);
+    },id);
+    if(touch)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);
+    await p.locator('.choice.fort').waitFor({state:'visible'});
+  };
+  await p.goto(url.href);
+  await opened();
+  const start=await shot('camp');
+  assert.deepEqual(start.roster,[]);
+  if(device==='hover') {
+    await pick('.modebar','俯视');
+    await steps(10);
+    await choosePost('watch-3');
+    await pick('.choice','远射重弩');
+    await steps(6);
+    const [x,y]=await p.evaluate(()=>{
+      const a=__act;
+      const post=a.mods.find(m=>m.id==='line').targets().find(o=>o.id==='watch-3');
+      return a.view.project(post.at);
+    });
+    await p.mouse.move(x,y);
+    await p.locator('.pchip').filter({hasText:'远射重弩'}).waitFor({state:'visible'});
+    await shot('north');
+    const overlap=await p.evaluate(()=>{
+      const chip=document.querySelector('.pchip').getBoundingClientRect();
+      return [...document.querySelectorAll('.z.notice:not([hidden]) span,.z.status .c')].some(el=>{
+        const rect=el.getBoundingClientRect();
+        return rect.right>chip.left && rect.left<chip.right && rect.top<chip.bottom && rect.bottom>chip.top;
+      });
+    });
+    assert.equal(overlap,false);
+  } else if (device==='retry') {
+    await pick('.modebar','开战');
+    await p.waitForFunction(()=>__act.mods.find(m=>m.id==='line').lost,null,{timeout:225000});
+    await p.waitForFunction(()=>window.__act?.mods.find(m=>m.id==='waves').waitingForCall(),null,{timeout:90000});
+    await opened();
+    const retry=await shot('morning');
+    assert.equal(retry.cycle,0);
+    assert.equal(retry.hour,'day');
+    assert.equal(retry.wave,0);
+    assert.equal(retry.gold,start.gold);
+    await pick('.modebar','俯视');
+    await steps(10);
+    await choosePost('post1');
+    await pick('.choice','松木连弩');
+    await steps();
+    assert.deepEqual((await shot('rebuild')).towers,['turret']);
+  } else if (device==='forest') {
+    // Start at the actual spawn. Picking a destination must not move the
+    // hero, and the low tree crown should no longer block this approach.
+    await tap(p.locator('canvas.minimap'));
+    await pick('.atlas','林地');
+    await steps();
+    const route=await shot('route');
+    assert.ok(Math.hypot(route.feet[0]-start.feet[0],route.feet[2]-start.feet[2])<.1);
+    const [,x,z]=spec.waves.watch.places.find(([place])=>place==='林地');
+    await walkTo(p,false,x,z);
+    const end=await shot('arrive');
+    assert.ok(Math.hypot(end.feet[0]-x,end.feet[2]-z)<2.3);
+  } else if (device==='story') {
+    // A separate playthrough with no side trips. Build only via projected
+    // sites, let the towers fight and use both exits from the dawn report.
+    const nights=[
+      [['post1','松木连弩'],['post6','远射重弩']],
+      [['post3','远射重弩'],['post2','远射重弩'],['watch-0','松木连弩']],
+      [['watch-2','远射重弩'],['watch-3','远射重弩']]
+    ];
+    for (const [i,builds] of nights.entries()) {
+      await pick('.modebar','俯视');
+      await steps(12);
+      for(const [place,name] of builds) {
+        await choosePost(place);
+        await pick('.choice',name);
+        await steps(8);
+      }
+      const ready=await shot('ready-'+(i+1));
+      assert.equal(ready.cycle,i);
+      assert.equal(ready.wave,0);
+      assert.equal(ready.hour,'day');
+      await pick('.modebar','开战');
+      await p.waitForFunction(()=>__act.mods.find(m=>m.id==='waves').readout().wave===3,null,{timeout:300000});
+      await shot('last-wave-'+(i+1));
+      if(i===2) {
+        // Start with the same seven bows as the failed run. Once the ward
+        // actually appears the player can still add a trap in front of camp.
+        await p.waitForFunction(()=>__act.cb.foes.some(f=>f.arrowWard),null,{timeout:240000});
+        await shot('ward');
+        if (await p.locator('.modebar button').filter({hasText:'俯视'}).first().isVisible()) await pick('.modebar','俯视');
+        await steps(8);
+        const [x,y]=await p.evaluate(()=>__act.view.project([-1.4,__act.level.groundAt(-1.4,4.05),4.05]));
+        await p.mouse.click(x,y);
+        await pick('.choice','火油阵');
+        await p.waitForFunction(()=>__act.cb.foes.some(f=>f.type==='monarch' && f.raged && !f.arrowWard));
+        const oil=await shot('oil');
+        assert.ok(oil.towers.includes('oil'));
+      }
+      await p.locator('.hud.panel [data-x]').waitFor({state:'visible',timeout:300000});
+      const dawn=await shot('dawn-'+(i+1));
+      assert.equal(dawn.hour,'dawn');
+      assert.equal(dawn.wave,3);
+      await pick('.hud.panel',i===0?'关闭并整备':'回营整备');
+      await p.waitForFunction(n=>window.__act?.level?.cycle===n,i+1);
+      await opened();
+    }
+    const end=await shot('home');
+    assert.equal(end.cycle,3);
+    assert.equal(end.hour,'day');
+    assert.ok(end.towers.length);
+    await p.reload();
+    await opened();
+    const saved=await shot('reload');
+    assert.deepEqual(saved.towers,end.towers);
+    assert.equal(saved.cycle,end.cycle);
+    assert.equal(saved.gold,end.gold);
+    await tap(p.locator('canvas.minimap'));
+    await p.locator('.atlas button').filter({hasText:'商队谢礼'}).first().waitFor({state:'visible'});
+    await shot('gift');
+  } else {
+    await tap(p.locator('canvas.minimap'));
+    await p.locator('.atlas').waitFor({state:'visible'});
+    await shot('atlas');
+    await pick('.atlas','晶矿');
+    await steps();
+    await shot('route');
+    await talk();
+    await pick('.choice','往返');
+    await steps(18);
+    await shot('town');
+    await walkTo(p,touch,106,1.62);
+    await steps();
+    await talk();
+    await p.locator('canvas.pet-sample').first().waitFor({state:'visible'});
+    const samples=await p.locator('canvas.pet-sample').evaluateAll(list=>list.map(c=>
+      c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3 && v>0)));
+    assert.deepEqual(samples,[true,true]);
+    await shot('adopt');
+    await pick('.choice','草灵');
+    await steps();
+    await pick('.modebar','回营');
+    await steps(20);
+    const home=await shot('return');
+    assert.equal(home.gold,start.gold-26);
+    assert.equal(home.roster[0].id,'sprig');
+    await pick('.modebar','俯视');
+    await steps(8);
+    await shot('overhead');
+    await choosePost('post5');
+    await shot('build');
+    await pick('.choice','拒马');
+    await steps();
+    const fort=await shot('wall');
+    assert.deepEqual(fort.towers,['barricade']);
+    await choosePost('post5');
+    await shot('upgrade');
+    await tap(p.locator('.choice [data-skip]'));
+    await steps();
+    const [x,y]=await p.evaluate(()=>__act.view.project([-3.47,__act.level.groundAt(-3.47,-6.25),-6.25]));
+    if(touch)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);
+    await pick('.choice','霜冻阵');
+    await steps();
+    assert.deepEqual((await shot('adjacent')).towers,['barricade','tar']);
+  }
+  assert.deepEqual(checks.errors,[]);
+  checks.passed=true;
+}catch(e){
+  const p=browser.contexts()[0]?.pages()[0];
+  if(p && !p.isClosed()) await p.screenshot({path:path.join(out,device+'-error.jpg')}).catch(()=>{});
+  throw e;
+}finally{
+  await fs.writeFile(path.join(out,device+'.json'),JSON.stringify(checks,null,2));
+  await browser.close();
+}

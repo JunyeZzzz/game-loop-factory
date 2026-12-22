@@ -260,7 +260,7 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
     cancel() { open = false; },
     readout() { return { lv, xp, need: g.hero ? levelOf(xp, g.hero.xp).need : null, boons: Object.fromEntries(bought), chain, open, points: world?.state.stats.points || 0 }; },
     text() { return g.hero ? `${lv} 级` : ''; },
-    chips() { return g.hero ? [{ id: 'grow', text: `人物 ${lv} 级${levelOf(xp, g.hero.xp).need ? `（${Math.floor(xp)}/${levelOf(xp, g.hero.xp).need}）` : ''}` }] : []; },
+    chips() { return g.hero ? [{ id: 'grow', text: `${level.waves?.watch?.chapters ? '本夜' : '人物'} ${lv} 级${levelOf(xp, g.hero.xp).need ? `（${Math.floor(xp)}/${levelOf(xp, g.hero.xp).need}）` : ''}` }] : []; },
   };
 }
 

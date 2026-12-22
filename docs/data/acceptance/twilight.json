@@ -1,0 +1,1727 @@
+{
+  "title": "暮光营地 · 三夜守灯",
+  "scope": "独立手工作品。第一趟用浏览器边走边修。traces 中的每一次都从独立新档开始。各次操作保留当时的地图和运行时指纹。",
+  "limits": [
+    "竖屏为触控仿真，未测手机真机的帧率、内存或长时间运行。",
+    "未穷举支路，未记录创作者体验结论。此处没有验证拆分、自动重建或组合。"
+  ],
+  "script": "scripts/twilight-check.mjs",
+  "runtime": "2efbb00f1884945ba956dd96ff7acd30e069b79eef9b6dfbf657f16f17941852",
+  "editions": {
+    "release": "9376f7ae213432d0ace99300b54161316773cdcca22c134934666e32d5e4a3dd",
+    "beforeWard": "4a8f73a1e61872ec13fec3b010edc4a5176bc55448012f5f9770e397da44af2a",
+    "forest": "9708144f81edc106a265c2c9016d3ab2373d16f27b56e3ad5c294fa4a31071ca",
+    "earlier": "4fdc4d475a3a4ce8a21705fd4da2bfd06967b7148ae94220a1f84709dcec7c28",
+    "difference": "依次移开林道路树、改失守提示、调整林哨浮签，再给铁棘王加棘盾。story-before 是七弩通关的原始记录。story 在同一套七弩之后，看到棘盾再补火油。此后的运行时只调整了低伤害伙伴击盾时的判定。"
+  },
+  "regionalArt": {
+    "scope": "只计新增地标与室内陈列的网格，按可见标志统计。驻留包含隐藏物。释放次数累计。每步用模拟时间。未测 GPU 帧率和总内存。",
+    "data": [
+      {
+        "place": "营火",
+        "active": 27,
+        "resident": 27,
+        "disposed": 0,
+        "triangles": 20142
+      },
+      {
+        "place": "到镇",
+        "active": 0,
+        "resident": 27,
+        "disposed": 0,
+        "triangles": 0
+      },
+      {
+        "place": "留镇十六秒",
+        "active": 0,
+        "resident": 0,
+        "disposed": 27,
+        "triangles": 0
+      },
+      {
+        "place": "回营",
+        "active": 27,
+        "resident": 27,
+        "disposed": 27,
+        "triangles": 20142
+      },
+      {
+        "place": "到远峰",
+        "active": 14,
+        "resident": 27,
+        "disposed": 27,
+        "triangles": 10862
+      },
+      {
+        "place": "留在远峰十六秒",
+        "active": 14,
+        "resident": 16,
+        "disposed": 38,
+        "triangles": 10862
+      },
+      {
+        "place": "再回营",
+        "active": 27,
+        "resident": 27,
+        "disposed": 38,
+        "triangles": 20142
+      }
+    ]
+  },
+  "visits": [
+    {
+      "stage": "新档与第一夜",
+      "action": "空宠物背包出发，去晶矿采集，开箱遇袭。回营布置松木连弩和远射重弩。",
+      "observed": "天亮时留有两处防御。我点关闭并整备，次日仍能加建。",
+      "files": [
+        "A-mine.jpg",
+        "A-dawn1.jpg",
+        "A-growth.jpg"
+      ]
+    },
+    {
+      "stage": "第二夜",
+      "action": "付往返车费，领养草灵，用星莓强体和磨牙，改成珊瑚红，试过原地等候。随队去林哨迎敌。",
+      "observed": "草灵四级，六处防御留存。点亮精钢弦。",
+      "files": [
+        "A-town.jpg",
+        "A-trained.jpg",
+        "A-wing.jpg",
+        "A-dawn2.jpg"
+      ]
+    },
+    {
+      "stage": "第三夜",
+      "action": "试穿并装备弯刀与软甲，升级连弩，在拒马旁放置伙伴。切回主角去北关锁定铁棘王并出剑。",
+      "observed": "三盏守灯点亮，草灵五级，九处防御。",
+      "files": [
+        "A-vest.jpg",
+        "A-ring.jpg",
+        "A-station.jpg",
+        "A-front.jpg",
+        "A-dawn3.jpg"
+      ]
+    },
+    {
+      "stage": "结算回营并刷新",
+      "action": "与上一日的结算记录核对，重新打开游戏。",
+      "observed": {
+        "cycle": 3,
+        "hour": "day",
+        "wave": 0,
+        "gold": 168,
+        "defences": 9,
+        "equip": {
+          "weapon": "axe",
+          "body": "vest"
+        },
+        "companion": {
+          "id": "sprig",
+          "xp": 9,
+          "vigor": 1,
+          "fang": 1,
+          "dye": "#f45745"
+        }
+      },
+      "files": [
+        "A-resume.jpg",
+        "B-home.jpg"
+      ]
+    },
+    {
+      "stage": "尾声与重访",
+      "action": "走到补给所后墙后改路，从正门开箱，再到青篷车拿谢礼，穿上坠饰后出营。",
+      "observed": "在晶矿打晕并收服岩兽，让它留在原地。图鉴 2/4，队伍同时拥有草灵和岩兽。",
+      "files": [
+        "A-door.jpg",
+        "B-newdoor.jpg",
+        "B-hut.jpg",
+        "B-coach.jpg",
+        "B-worn.jpg",
+        "B-catch.jpg",
+        "B-friend.jpg"
+      ]
+    }
+  ],
+  "traces": [
+    {
+      "device": "desktop",
+      "viewport": {
+        "width": 1080,
+        "height": 668
+      },
+      "level": "4fdc4d475a3a4ce8a21705fd4da2bfd06967b7148ae94220a1f84709dcec7c28",
+      "shots": [
+        {
+          "file": "desktop-camp.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "gold": 74,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "desktop-atlas.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "gold": 74,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "desktop-route.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "gold": 74,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "desktop-town.jpg",
+          "feet": [
+            106,
+            0.0699999348190613,
+            -6.999999999963329
+          ],
+          "gold": 66,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "desktop-adopt.jpg",
+          "feet": [
+            105.99938552696838,
+            0.18499936326733685,
+            1.7499000067258024
+          ],
+          "gold": 66,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "desktop-return.jpg",
+          "feet": [
+            8.310000005375926,
+            2.076544999438047,
+            3.440000734785374
+          ],
+          "gold": 48,
+          "roster": [
+            {
+              "id": "sprig",
+              "type": "kind1",
+              "xp": 0,
+              "training": 0,
+              "learned": [],
+              "skill": "move1"
+            }
+          ],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "desktop-overhead.jpg",
+          "feet": [
+            8.310000005375926,
+            2.076544999438047,
+            3.440000734785374
+          ],
+          "gold": 48,
+          "roster": [
+            {
+              "id": "sprig",
+              "type": "kind1",
+              "xp": 0,
+              "training": 0,
+              "learned": [],
+              "skill": "move1"
+            }
+          ],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "desktop-build.jpg",
+          "feet": [
+            8.310000005375926,
+            2.076544999438047,
+            3.440000734785374
+          ],
+          "gold": 48,
+          "roster": [
+            {
+              "id": "sprig",
+              "type": "kind1",
+              "xp": 0,
+              "training": 0,
+              "learned": [],
+              "skill": "move1"
+            }
+          ],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "desktop-wall.jpg",
+          "feet": [
+            8.310000005375926,
+            2.076544999438047,
+            3.440000734785374
+          ],
+          "gold": 30,
+          "roster": [
+            {
+              "id": "sprig",
+              "type": "kind1",
+              "xp": 0,
+              "training": 0,
+              "learned": [],
+              "skill": "move1"
+            }
+          ],
+          "bag": [],
+          "towers": [
+            "barricade"
+          ]
+        },
+        {
+          "file": "desktop-upgrade.jpg",
+          "feet": [
+            8.310000005375926,
+            2.076544999438047,
+            3.440000734785374
+          ],
+          "gold": 30,
+          "roster": [
+            {
+              "id": "sprig",
+              "type": "kind1",
+              "xp": 0,
+              "training": 0,
+              "learned": [],
+              "skill": "move1"
+            }
+          ],
+          "bag": [],
+          "towers": [
+            "barricade"
+          ]
+        },
+        {
+          "file": "desktop-adjacent.jpg",
+          "feet": [
+            8.310000005375926,
+            2.076544999438047,
+            3.440000734785374
+          ],
+          "gold": 15,
+          "roster": [
+            {
+              "id": "sprig",
+              "type": "kind1",
+              "xp": 0,
+              "training": 0,
+              "learned": [],
+              "skill": "move1"
+            }
+          ],
+          "bag": [],
+          "towers": [
+            "barricade",
+            "tar"
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true,
+      "runtime": "62fe95aea0eb3addab9fcf4ac9934ca9ca0c26ec5109ec54ec1f3eb68ce629dc"
+    },
+    {
+      "device": "touch",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "level": "4fdc4d475a3a4ce8a21705fd4da2bfd06967b7148ae94220a1f84709dcec7c28",
+      "shots": [
+        {
+          "file": "touch-camp.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 74,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "touch-atlas.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 74,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "touch-route.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 74,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "touch-town.jpg",
+          "feet": [
+            106,
+            0.0699999348190613,
+            -6.999999999963329
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 66,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "touch-adopt.jpg",
+          "feet": [
+            106.00001640771922,
+            0.18499927858340015,
+            1.6463549766779764
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 66,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "touch-return.jpg",
+          "feet": [
+            8.310000005375926,
+            2.076544999438047,
+            3.440000734785374
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 48,
+          "roster": [
+            {
+              "id": "sprig",
+              "type": "kind1",
+              "xp": 0,
+              "training": 0,
+              "learned": [],
+              "skill": "move1"
+            }
+          ],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "touch-overhead.jpg",
+          "feet": [
+            8.310000005375926,
+            2.076544999438047,
+            3.440000734785374
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 48,
+          "roster": [
+            {
+              "id": "sprig",
+              "type": "kind1",
+              "xp": 0,
+              "training": 0,
+              "learned": [],
+              "skill": "move1"
+            }
+          ],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "touch-build.jpg",
+          "feet": [
+            8.310000005375926,
+            2.076544999438047,
+            3.440000734785374
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 48,
+          "roster": [
+            {
+              "id": "sprig",
+              "type": "kind1",
+              "xp": 0,
+              "training": 0,
+              "learned": [],
+              "skill": "move1"
+            }
+          ],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "touch-wall.jpg",
+          "feet": [
+            8.310000005375926,
+            2.076544999438047,
+            3.440000734785374
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 30,
+          "roster": [
+            {
+              "id": "sprig",
+              "type": "kind1",
+              "xp": 0,
+              "training": 0,
+              "learned": [],
+              "skill": "move1"
+            }
+          ],
+          "bag": [],
+          "towers": [
+            "barricade"
+          ]
+        },
+        {
+          "file": "touch-upgrade.jpg",
+          "feet": [
+            8.310000005375926,
+            2.076544999438047,
+            3.440000734785374
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 30,
+          "roster": [
+            {
+              "id": "sprig",
+              "type": "kind1",
+              "xp": 0,
+              "training": 0,
+              "learned": [],
+              "skill": "move1"
+            }
+          ],
+          "bag": [],
+          "towers": [
+            "barricade"
+          ]
+        },
+        {
+          "file": "touch-adjacent.jpg",
+          "feet": [
+            8.310000005375926,
+            2.076544999438047,
+            3.440000734785374
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 15,
+          "roster": [
+            {
+              "id": "sprig",
+              "type": "kind1",
+              "xp": 0,
+              "training": 0,
+              "learned": [],
+              "skill": "move1"
+            }
+          ],
+          "bag": [],
+          "towers": [
+            "barricade",
+            "tar"
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true,
+      "runtime": "62fe95aea0eb3addab9fcf4ac9934ca9ca0c26ec5109ec54ec1f3eb68ce629dc"
+    },
+    {
+      "device": "story-before",
+      "viewport": {
+        "width": 920,
+        "height": 560
+      },
+      "level": "4fdc4d475a3a4ce8a21705fd4da2bfd06967b7148ae94220a1f84709dcec7c28",
+      "shots": [
+        {
+          "file": "control-camp.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 74,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "control-ready-1.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 5,
+          "roster": [],
+          "bag": [],
+          "towers": [
+            "turret",
+            "ballista"
+          ]
+        },
+        {
+          "file": "control-last-wave-1.jpg",
+          "feet": [
+            7.863447301986966,
+            2.0834511609696076,
+            3.618810854153113
+          ],
+          "cycle": 0,
+          "hour": "night",
+          "wave": 3,
+          "gold": 50,
+          "roster": [],
+          "bag": [],
+          "towers": [
+            "turret",
+            "ballista"
+          ]
+        },
+        {
+          "file": "control-dawn-1.jpg",
+          "feet": [
+            6.972678806380358,
+            2.090500189553259,
+            3.6599910514408713
+          ],
+          "cycle": 0,
+          "hour": "dawn",
+          "wave": 3,
+          "gold": 90,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 6
+            },
+            {
+              "item": "berry",
+              "n": 10
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista"
+          ]
+        },
+        {
+          "file": "control-ready-2.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 1,
+          "hour": "day",
+          "wave": 0,
+          "gold": 11,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 6
+            },
+            {
+              "item": "berry",
+              "n": 10
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret"
+          ]
+        },
+        {
+          "file": "control-last-wave-2.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 1,
+          "hour": "night",
+          "wave": 3,
+          "gold": 86,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 6
+            },
+            {
+              "item": "berry",
+              "n": 10
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret"
+          ]
+        },
+        {
+          "file": "control-dawn-2.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 1,
+          "hour": "dawn",
+          "wave": 3,
+          "gold": 163,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 19
+            },
+            {
+              "item": "berry",
+              "n": 16
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret"
+          ]
+        },
+        {
+          "file": "control-ready-3.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 2,
+          "hour": "day",
+          "wave": 0,
+          "gold": 77,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 19
+            },
+            {
+              "item": "berry",
+              "n": 16
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret",
+            "ballista",
+            "ballista"
+          ]
+        },
+        {
+          "file": "control-last-wave-3.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 2,
+          "hour": "night",
+          "wave": 3,
+          "gold": 175,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 19
+            },
+            {
+              "item": "berry",
+              "n": 16
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret",
+            "ballista",
+            "ballista"
+          ]
+        },
+        {
+          "file": "control-dawn-3.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 2,
+          "hour": "dawn",
+          "wave": 3,
+          "gold": 268,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 34
+            },
+            {
+              "item": "berry",
+              "n": 28
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret",
+            "ballista",
+            "ballista"
+          ]
+        },
+        {
+          "file": "control-home.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 3,
+          "hour": "day",
+          "wave": 0,
+          "gold": 208,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 34
+            },
+            {
+              "item": "berry",
+              "n": 28
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret",
+            "ballista",
+            "ballista"
+          ]
+        },
+        {
+          "file": "control-reload.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 3,
+          "hour": "day",
+          "wave": 0,
+          "gold": 208,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 34
+            },
+            {
+              "item": "berry",
+              "n": 28
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret",
+            "ballista",
+            "ballista"
+          ]
+        },
+        {
+          "file": "control-gift.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 3,
+          "hour": "day",
+          "wave": 0,
+          "gold": 208,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 34
+            },
+            {
+              "item": "berry",
+              "n": 28
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret",
+            "ballista",
+            "ballista"
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true,
+      "runtime": "62fe95aea0eb3addab9fcf4ac9934ca9ca0c26ec5109ec54ec1f3eb68ce629dc"
+    },
+    {
+      "device": "forest",
+      "viewport": {
+        "width": 920,
+        "height": 560
+      },
+      "level": "9708144f81edc106a265c2c9016d3ab2373d16f27b56e3ad5c294fa4a31071ca",
+      "shots": [
+        {
+          "file": "forest-camp.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 74,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "forest-route.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 74,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "forest-arrive.jpg",
+          "feet": [
+            -30.171822985242684,
+            3.07248738368274,
+            30.35067968130474
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 74,
+          "roster": [],
+          "bag": [
+            {
+              "item": "berry",
+              "n": 2
+            }
+          ],
+          "towers": []
+        }
+      ],
+      "errors": [],
+      "passed": true,
+      "runtime": "62fe95aea0eb3addab9fcf4ac9934ca9ca0c26ec5109ec54ec1f3eb68ce629dc"
+    },
+    {
+      "device": "retry",
+      "viewport": {
+        "width": 920,
+        "height": 560
+      },
+      "level": "4a8f73a1e61872ec13fec3b010edc4a5176bc55448012f5f9770e397da44af2a",
+      "shots": [
+        {
+          "file": "retry-camp.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 74,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "retry-morning.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 74,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "retry-rebuild.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 44,
+          "roster": [],
+          "bag": [],
+          "towers": [
+            "turret"
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true,
+      "runtime": "62fe95aea0eb3addab9fcf4ac9934ca9ca0c26ec5109ec54ec1f3eb68ce629dc"
+    },
+    {
+      "device": "hover",
+      "viewport": {
+        "width": 920,
+        "height": 560
+      },
+      "level": "4a8f73a1e61872ec13fec3b010edc4a5176bc55448012f5f9770e397da44af2a",
+      "shots": [
+        {
+          "file": "hover-camp.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 74,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "hover-north.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 35,
+          "roster": [],
+          "bag": [],
+          "towers": [
+            "ballista"
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true,
+      "runtime": "8a351d046b699a4b64f4344c1e6ff559f48c20e58c39588f3d94795d8c849bc9"
+    },
+    {
+      "device": "story",
+      "viewport": {
+        "width": 920,
+        "height": 560
+      },
+      "level": "9376f7ae213432d0ace99300b54161316773cdcca22c134934666e32d5e4a3dd",
+      "shots": [
+        {
+          "file": "story-camp.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 74,
+          "roster": [],
+          "bag": [],
+          "towers": []
+        },
+        {
+          "file": "story-ready-1.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 0,
+          "hour": "day",
+          "wave": 0,
+          "gold": 5,
+          "roster": [],
+          "bag": [],
+          "towers": [
+            "turret",
+            "ballista"
+          ]
+        },
+        {
+          "file": "story-last-wave-1.jpg",
+          "feet": [
+            7.863447301986966,
+            2.0834511609696076,
+            3.618810854153113
+          ],
+          "cycle": 0,
+          "hour": "night",
+          "wave": 3,
+          "gold": 50,
+          "roster": [],
+          "bag": [],
+          "towers": [
+            "turret",
+            "ballista"
+          ]
+        },
+        {
+          "file": "story-dawn-1.jpg",
+          "feet": [
+            6.972678806380358,
+            2.090500189553259,
+            3.6599910514408713
+          ],
+          "cycle": 0,
+          "hour": "dawn",
+          "wave": 3,
+          "gold": 90,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 6
+            },
+            {
+              "item": "berry",
+              "n": 10
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista"
+          ]
+        },
+        {
+          "file": "story-ready-2.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 1,
+          "hour": "day",
+          "wave": 0,
+          "gold": 11,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 6
+            },
+            {
+              "item": "berry",
+              "n": 10
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret"
+          ]
+        },
+        {
+          "file": "story-last-wave-2.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 1,
+          "hour": "night",
+          "wave": 3,
+          "gold": 86,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 6
+            },
+            {
+              "item": "berry",
+              "n": 10
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret"
+          ]
+        },
+        {
+          "file": "story-dawn-2.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 1,
+          "hour": "dawn",
+          "wave": 3,
+          "gold": 163,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 19
+            },
+            {
+              "item": "berry",
+              "n": 16
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret"
+          ]
+        },
+        {
+          "file": "story-ready-3.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 2,
+          "hour": "day",
+          "wave": 0,
+          "gold": 77,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 19
+            },
+            {
+              "item": "berry",
+              "n": 16
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret",
+            "ballista",
+            "ballista"
+          ]
+        },
+        {
+          "file": "story-last-wave-3.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 2,
+          "hour": "night",
+          "wave": 3,
+          "gold": 175,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 19
+            },
+            {
+              "item": "berry",
+              "n": 16
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret",
+            "ballista",
+            "ballista"
+          ]
+        },
+        {
+          "file": "story-ward.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 2,
+          "hour": "night",
+          "wave": 3,
+          "gold": 223,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 19
+            },
+            {
+              "item": "berry",
+              "n": 16
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret",
+            "ballista",
+            "ballista"
+          ]
+        },
+        {
+          "file": "story-oil.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 2,
+          "hour": "night",
+          "wave": 3,
+          "gold": 203,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 19
+            },
+            {
+              "item": "berry",
+              "n": 16
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret",
+            "ballista",
+            "ballista",
+            "oil"
+          ]
+        },
+        {
+          "file": "story-dawn-3.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 2,
+          "hour": "dawn",
+          "wave": 3,
+          "gold": 248,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 34
+            },
+            {
+              "item": "berry",
+              "n": 28
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret",
+            "ballista",
+            "ballista",
+            "oil"
+          ]
+        },
+        {
+          "file": "story-home.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 3,
+          "hour": "day",
+          "wave": 0,
+          "gold": 198,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 34
+            },
+            {
+              "item": "berry",
+              "n": 28
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret",
+            "ballista",
+            "ballista",
+            "oil"
+          ]
+        },
+        {
+          "file": "story-reload.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 3,
+          "hour": "day",
+          "wave": 0,
+          "gold": 198,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 34
+            },
+            {
+              "item": "berry",
+              "n": 28
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret",
+            "ballista",
+            "ballista",
+            "oil"
+          ]
+        },
+        {
+          "file": "story-gift.jpg",
+          "feet": [
+            8.310000001826197,
+            2.07634500005428,
+            3.440000244899553
+          ],
+          "cycle": 3,
+          "hour": "day",
+          "wave": 0,
+          "gold": 198,
+          "roster": [],
+          "bag": [
+            {
+              "item": "amber",
+              "n": 34
+            },
+            {
+              "item": "berry",
+              "n": 28
+            }
+          ],
+          "towers": [
+            "turret",
+            "ballista",
+            "ballista",
+            "ballista",
+            "turret",
+            "ballista",
+            "ballista",
+            "oil"
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true,
+      "runtime": "5cd6c11bd72785851b81bf2a25d20b174e9cef571ee0fef7f941f62b1a7e4d86"
+    }
+  ],
+  "checkpoints": [
+    "战斗对照来自 test/act-twilight.test.js。保留相同的第二夜存档和七处弩塔，分别试不干预、主角挥剑、草灵技能、火油阵。",
+    "工程路径从驿站和营火沿十条路线跑过地形，固定障碍外的动态阻挡另验。模型记录仅按可见和释放状态统计。"
+  ],
+  "focusedVisit": {
+    "start": "在独立浏览器中载入用同一关卡按正常规则跑完第一、二夜后保存的清晨进度。第三天开始用键鼠。",
+    "runtime": "2efbb00f1884945ba956dd96ff7acd30e069b79eef9b6dfbf657f16f17941852",
+    "level": "9376f7ae213432d0ace99300b54161316773cdcca22c134934666e32d5e4a3dd",
+    "shots": [
+      {
+        "file": "king-setup.jpg",
+        "steps": 132,
+        "cycle": 2,
+        "wave": 1,
+        "feet": [
+          8.310000001826197,
+          2.07634500005428,
+          3.440000244899553
+        ],
+        "king": [
+          3.6,
+          3,
+          46
+        ],
+        "bossHP": 89,
+        "hp": 10,
+        "held": false
+      },
+      {
+        "file": "king-alert.jpg",
+        "steps": 2777,
+        "cycle": 2,
+        "wave": 3,
+        "feet": [
+          8.310000001826197,
+          2.07634500005428,
+          3.440000244899553
+        ],
+        "king": [
+          3.2584448060952576,
+          3.001403858172125,
+          46.088195126231504
+        ],
+        "bossHP": 89,
+        "hp": 16,
+        "held": false
+      },
+      {
+        "file": "king-approach.jpg",
+        "steps": 3450,
+        "cycle": 2,
+        "wave": 3,
+        "feet": [
+          -0.16985049784626938,
+          2.2255963767845213,
+          10.078562988015024
+        ],
+        "king": [
+          0.3823052999214718,
+          2.433761653560623,
+          19.11293301773977
+        ],
+        "bossHP": 81,
+        "hp": 16,
+        "lock": "w3-boss-monarch",
+        "held": false
+      },
+      {
+        "file": "king-shield.jpg",
+        "steps": 3685,
+        "cycle": 2,
+        "wave": 3,
+        "feet": [
+          -0.29810338809831194,
+          2.204042532677901,
+          9.085754492570546
+        ],
+        "king": [
+          0.0803143300582172,
+          2.2793776811965927,
+          12.015094535851595
+        ],
+        "shield": "棘盾",
+        "bossHP": 41,
+        "hp": 12.4,
+        "lock": "w3-boss-monarch",
+        "held": false
+      },
+      {
+        "file": "king-contact.jpg",
+        "steps": 3789,
+        "cycle": 2,
+        "wave": 3,
+        "feet": [
+          -0.42422583261715374,
+          2.182818272347701,
+          8.109437832859244
+        ],
+        "king": [
+          -0.046871421858623474,
+          2.2580520135225015,
+          11.030546769460408
+        ],
+        "shield": null,
+        "bossHP": 30.338,
+        "hp": 8.8,
+        "lock": "w3-boss-monarch",
+        "held": false
+      },
+      {
+        "file": "king-after.jpg",
+        "steps": 3889,
+        "cycle": 2,
+        "wave": 3,
+        "feet": [
+          -0.4263562792816771,
+          2.1823278750627804,
+          8.092945997126067
+        ],
+        "king": [
+          -0.07818898570253685,
+          2.2527889233888345,
+          10.788116787986574
+        ],
+        "shield": null,
+        "bossHP": 0,
+        "hp": 9.9,
+        "held": true
+      },
+      {
+        "file": "king-dawn.jpg",
+        "steps": 3889,
+        "cycle": 2,
+        "wave": 3,
+        "feet": [
+          -0.4263562792816771,
+          2.1823278750627804,
+          8.092945997126067
+        ],
+        "king": [
+          -0.07818898570253685,
+          2.2527889233888345,
+          10.788116787986574
+        ],
+        "shield": null,
+        "bossHP": 0,
+        "hp": 9.9,
+        "held": true
+      }
+    ]
+  }
+}

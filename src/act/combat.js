@@ -604,6 +604,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function rage(f, on) {
     if (f.raged === on) return;
     f.raged = on; f.def = on ? { ...f.base, ...f.base.rage } : f.base;
+    // The ranged ward comes up once. Towers bounce before land(), so
+    // only a damaging action that reaches the body can strip it.
+    if (f.base.rage?.arrowWard) f.arrowWard = on ? f.base.rage.arrowWard : null;
     if (on) { f.cool = Math.min(f.cool, 0.5); emit('rage', { by: f.id, text: f.base.rage.text }); }
   }
   const slow = (spec) => (C.foeWindup === 1 ? spec : { ...spec, windup: spec.windup * C.foeWindup });
@@ -714,6 +717,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
     // struck, a foe knows (and so do those that see it fall: it shouts)
     if (def.side === 'foe' && def.watch && !sneak) { def.aware = true; def.sus = 1; }
+    if (def.arrowWard && dmg > 0) {
+      emit('wardBreak', { by: att.id, to: def.id, text: def.arrowWard + '已破 · 弩塔恢复射击' });
+      def.arrowWard = null;
+    }
     if (def.base.rage && !def.raged && def.hp > 0 && def.hp <= def.hpMax * def.base.rage.at) rage(def, true);
     // a boss's phases (its `phases`, in order): each laid over its kind as its health drops; one may wake helpers
     const ph = def.base.phases;

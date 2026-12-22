@@ -74,7 +74,7 @@ const vertex = `
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }`;
 const common = `
-  uniform float time, watch, snowLine;
+  uniform float time, watch, snowLine, raisedView;
   vec3 atHour(vec3 c) {
     vec3 sunset = mix(c, c * vec3(1.07,.68,.54)+vec3(.07,.018,.05), min(1.,watch));
     return mix(sunset,c * vec3(.36,.45,.72) + vec3(.01,.016,.073),max(0.,watch-1.));
@@ -127,7 +127,8 @@ const ground = common + `
     #elif defined(PIXEL_FIELD)
       x=floor(x*10.)*.1;
     #endif
-    float dist=distance(cameraPosition,p);
+    // The height used to see the board is not distance into the mist.
+    float dist=max(0.,distance(cameraPosition,p)-raisedView);
     float broad=noise2(x*.28);
     float dab=noise2(x*.86)*.5+noise2(x*2.7)*.32+noise2(x*7.)*.18;
     float flakes=noise2(x*vec2(11.,17.));
@@ -261,7 +262,7 @@ const water = common + `
       #endif
       c=mix(c,vec3(.914,1.,1.),min(1.,rim+sparkle));
     #endif
-    gl_FragColor=vec4(atHour(haze(c,distance(cameraPosition,p))),.95);
+    gl_FragColor=vec4(atHour(haze(c,max(0.,distance(cameraPosition,p)-raisedView))),.95);
   }`;
 const sky = common + `
   void main(){
@@ -327,7 +328,8 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
   const snow = level.theme?.weather === 'snow';
   const feet = { value: new T.Vector3(0, -1e4, 0) };
   entry.watch = { value: 0 };
-  const uniforms = { time: entry.time, feet, watch: entry.watch, snowLine: { value: 1e4 } };
+  entry.raisedView={value:0};
+  const uniforms = { time: entry.time, feet, watch: entry.watch, raisedView: entry.raisedView, snowLine: { value: 1e4 } };
   // The authored ramp is already in display space. The drawing target expects linear inputs.
   const shader = (source, extra = {}) => {
     const fragmentShader = kit.drawing ? source.replace('void main()', 'void fieldColor()') + `

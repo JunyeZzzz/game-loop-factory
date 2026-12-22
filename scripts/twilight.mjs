@@ -1,0 +1,213 @@
+// The authored campaign. Its map, night order, route names and cast belong
+// to this work. The old morning-market and fitting studies stay playable.
+const amber='#ffb843', bone='#fff0c6', seam='#392946', pine='#12695a', scale='#3b5661';
+const sides=[-1,1];
+const part=(shape,at,size,color,turn,role,off)=>({shape,at,size,color,
+  ...(turn?{turn}:{}),...(role?{role}:{}),...(off?{off}:{})});
+const ball=(x,y,z,d,c,role)=>part('ball',[x,y,z],[d],c,null,role);
+const horn=(x,y,z,w,h,c,pitch=0,roll=0,role)=>part('cone',[x,y,z],[w,h],c,[pitch,0,roll],role);
+const block=(x,y,z,w,h,d,c,pitch=0,roll=0,role)=>part('box',[x,y,z],[w,h,d],c,[pitch,0,roll],role);
+const drum=(x,y,z,w,h,c)=>part('cyl',[x,y,z],[w,h],c);
+
+function companions(b) {
+  // The four companions retain their movement, reach and the first colour
+  // that the dye action changes. Legs and wings still articulate at rest.
+  for (const [key,colour] of [['kind1','#239773'],['kind2','#50378a'],['kind3','#c66b37'],['kind4','#75bdec']]) {
+    const leaf=key==='kind1', stag=key==='kind2', rock=key==='kind3', fox=key==='kind4';
+    const pale=stag?'#d8d4ff':fox?'#f2f9ff':bone;
+    const p=[ball(0,.53,-.12,rock?.81:.684,colour),ball(0,.649,.239,.606,pale),
+      ball(0,.54,.469,.267,rock?'#fee8c1':pale),ball(0,.568,.608,.088,seam)];
+    for(const s of sides){
+      p.push(ball(s*.155,.685,.484,.109,seam),ball(s*.141,.704,.528,.048,bone),
+        ball(s*.195,.585,.459,.075,rock?amber:'#ff9f94'));
+      if(fox||stag){
+        p.push(horn(.187*s,.97,.193,.214,.41,colour,0,-s*18),
+          horn(.195*s,.968,.254,.127,.3,fox?'#ef96ac':amber,0,-s*18));
+      }
+      if(stag){
+        p.push(block(s*.28,1.101,.103,.071,.604,.072,amber,2,-s*22),
+          block(s*.4,1.18,.109,.063,.237,.072,amber,0,-s*52),ball(s*.385,1.39,.124,.097,amber));
+
+      }
+      if(rock||fox) for(const z of [-.25,.244])
+        p.push(part('cyl',[s*.209,.392,z],[.158,.34],rock?seam:colour,[0,0,s*7],'leg',[0,-.16,0]));
+      else for(let i=0;i<3;i++)
+        p.push(part('box',[s*.252,.553,-.058-i*.145],[.756-i*.121,.092,.206],
+          i===0?amber:i===1?(leaf?'#70db88':'#9676ee'):pale,[0,0,s*(29-i*9)],'wing',[s*(.371-i*.055),0,0]));
+      if(leaf){
+        p.push(horn(s*.12,1.028,.194,.228,.475,'#89d360',-27,-s*38),
+          ball(s*.15,.355,.088,.192,amber),ball(s*.183,.74,-.35,.14,'#55c997'));
+      }
+      if(rock) for(let i=0;i<3;i++) p.push(horn(s*.239,.903-i*.048,.033-i*.21,.248,.336, i===0?amber:'#854035',-37,-s*27));
+      if(fox){
+        p.push(horn(s*.16,.616,-.582,.313,.746,colour,-132,s*17),
+          horn(s*.214,.851,-.794,.267,.32,pale,-47,-s*20));
+      }
+    }
+    if(leaf) p.push(ball(0,.981,.21,.196,'#e64449'));
+    if(stag) p.push(horn(0,.453,-.518,.345,.565,'#b995fd',-108),ball(0,.844,.455,.098,amber));
+    if(rock) p.push(drum(0,.796,-.154,.696,.134,'#823d38'),ball(0,.908,-.158,.244,amber));
+    p.push(drum(0,.396,.203,.436,.058,leaf?'#c64941':pine),ball(0,.394,.436,.106,amber));
+    b[key].parts=p;
+  }
+}
+
+function invaders(b) {
+  // A furnace on wheels, a ray with beating fins, and a beetle with digging
+  // claws. Plates leave the existing animated parts and feet clear.
+  const fire='#ff5c28', dark='#27223e', glow='#7effeb';
+  const wheel=[ball(0,.427,0,.861,'#953937'),drum(0,.43,0,.899,.162,amber)];
+  const ray=[ball(0,.524,-.04,.73,'#41418b'),horn(0,.533,-.59,.39,.85,dark,-90),
+    horn(0,.45,.46,.236,.337,amber,103)];
+  const crab=[ball(0,.467,0,.885,scale),drum(0,.571,-.012,.98,.111,amber),ball(0,.68,-.071,.656,'#135760')];
+  for(const s of sides){
+    wheel.push(horn(s*.321,.854,.052,.236,.593,amber,0,-s*31,'keep'),
+      block(s*.162,.603,.392,.368,.181,.152,dark,0,s*23,'keep'),
+      ball(s*.162,.586,.473,.116,'#ffda4e','keep'),
+      horn(s*.164,.303,.442,.148,.312,bone,170,0,'keep'));
+    for(let i=0;i<3;i++) wheel.push(horn(s*.16,.774-i*.115,-.249-i*.146,.241,.57,fire,-38-i*17,-s*13,'keep'));
+    ray.push(ball(s*.147,.574,.269,.118,glow),
+      horn(s*.25,.763,.055,.219,.673,glow,-35,-s*23),
+      block(s*.18,.689,.267,.36,.071,.108,dark,0,s*23));
+    for(let i=0;i<4;i++) ray.push(part('box',[s*.22,.54,.093-i*.157],
+      [1.037-i*.129,.091,.202],[glow,'#4554a6','#8273ec',dark][i],[0,s*11,s*(28-i*11)],'wing',[s*(.505-i*.061),0,0]));
+    crab.push(ball(s*.481,.412,.394,.406,'#b74634'),horn(s*.55,.423,.7,.229,.597,bone,79,s*13),
+      horn(s*.39,.385,.647,.142,.298,amber,116),ball(s*.164,.561,.397,.148,dark),
+      ball(s*.164,.561,.447,.098,fire),horn(s*.312,.805,-.056,.231,.496,amber,-27,-s*23));
+    for(let i=0;i<3;i++) crab.push(part('cyl',[s*.355,.434,.26-i*.246],[.179,.559],dark,[0,0,s*42],'leg',[0,-.212,0]));
+  }
+  wheel.push(ball(0,.412,.489,.154,fire,'keep'));
+  b.kind5.parts=wheel; b.kind6.parts=ray; b.carapace.parts=crab;
+  const king=structuredClone(crab);
+  for(const s of sides) for(let i=0;i<3;i++) king.push(horn(s*(.116+i*.135),.988-i*.055,-.14,.168,.534,fire,-17,-s*(13+i*7)));
+  king.push(ball(0,.985,.123,.235,amber),horn(0,.831,-.51,.281,.981,dark,-36),
+    horn(0,1.29,-.536,.242,.59,fire,38),ball(0,.689,.388,.192,amber));
+  b.crown={...b.carapace,name:'铁棘王',parts:king};
+}
+
+function fortifications(s) {
+  s.line.guard.parts=[drum(0,.115,0,3.57,.23,scale),drum(0,.285,0,3.15,.13,bone),
+    drum(0,.562,0,2.527,.458,pine),drum(0,.796,0,2.81,.12,amber),drum(0,.914,0,2.66,.133,seam),
+    drum(0,1,0,2.28,.145,'#f8561c'),horn(0,1.96,0,1.379,2.35,'#ffbc3f',-7,13,'flame')];
+  for(let i=0;i<8;i++){
+    const x=Math.cos(i*Math.PI/4),z=Math.sin(i*Math.PI/4);
+    s.line.guard.parts.push(drum(x*1.277,.626,z*1.277,.337,.69,scale),
+      horn(x*1.277,1.133,z*1.277,.457,.424,amber),
+      horn(x*.605,1.433+(i%3)*.12,z*.605,.772,1.3+(i%3)*.414,
+        ['#ff5734','#fff5ac','#ff841f'][i%3],-z*15,16*x,'flame'));
+  }
+  const [bow,wall,heavy,ice,oil]=s.line.builds;
+  const timber='#964934';
+  bow.parts=[drum(0,.092,0,1.536,.18,seam),drum(0,.207,0,1.379,.074,amber),
+    drum(0,.75,0,.87,1.121,timber),drum(0,1.27,0,1.256,.19,pine),
+    block(0,1.476,0,.232,.214,1.527,seam,0,0,'aim'),
+    block(0,1.58,.21,.093,.085,1.58,amber,0,0,'aim')];
+  for(const s of sides) {
+    bow.parts.push(block(s*.454,1.454,.257,.925,.137,.119,timber,0,0,'aim'),
+      block(s*.264,1.074,.428,.112,.298,.087,amber),
+      ball(s*.886,1.441,.273,.156,amber,'aim'));
+    heavy.parts.push(block(s*.278,1.784,-.094,.127,.19,1.706,'#af4734',0,0,'aim'),
+      drum(s*.583,.728,0,.214,1.186,amber));
+  }
+  for(let i=0;i<8;i++) bow.parts.push(drum(.447*Math.cos(i*.785),.723,.447*Math.sin(i*.785),.103,.96,i%2?pine:timber));
+  wall.parts=[];
+  for(let x=-2;x<=2;x++) wall.parts.push(block(x*.42,.549,0,.369,1.098,.566,timber),
+    horn(x*.42,1.253,0,.463,.382,seam),ball(x*.42,.638,.336,.106,amber));
+  for(const y of [.347,.86])wall.parts.push(block(0,y,0,2.187,.154,.626,seam));
+  for (const trap of [ice,oil]) {
+    const cold=trap===ice;
+    trap.parts=[drum(0,.066,0,1.873,.134,seam),drum(0,.146,0,1.684,.046,amber),
+      drum(0,.188,0,1.519,.059,cold?'#326ba1':'#bf3c2a')];
+    for(let i=0;i<6;i++) {
+      const x=.658*Math.cos(i*Math.PI/3), z=.658*Math.sin(i*Math.PI/3);
+      trap.parts.push(horn(x,.352,z,.227,.477,cold?'#9cffff':'#ffa92e',0,0,cold?undefined:'flame'));
+    }
+    trap.parts.push(ball(0,.289,0,.412,cold?'#8affee':'#ffcf36'));
+  }
+}
+
+
+export function twilight(s) {
+  Object.assign(s,{name:'twilight',title:'暮光营地 · 三夜守灯',
+    about:'守住三夜，等山口的商队归来。白天随时外出，整备好再点开战。'});
+  const field=s.pieces.find(p=>p.kind==='terrain');
+  // Keep the berry trails and the mine walkable even when the player runs
+  // between deposits. The former shoulder dropped directly into a boulder.
+  for(const f of field.features.filter(f=>f.type==='road')) {
+    if(f.w===3.6) { f.w=6.8; f.edge=4.2; }
+    if(f.w===5.5) f.edge=3.2;
+  }
+  // Doorways face their approaches. Put the porch and threshold on the
+  // same shelf and leave an unobstructed way back out with a follower.
+  for (const [i,x,z,yaw,from] of [[0,-18,-1.8,270,[-5,-1.8]],[1,18,8,90,[8.5,4.4]]]){
+    const id='area-0-'+i;
+    const room=s.pieces.find(p=>p.id===id);
+    const cache=s.pieces.find(p=>p.id===id+'-provisions');
+    Object.assign(room,{at:[x,0,z],yaw});
+    Object.assign(cache,{at:[x,.16,z],yaw:yaw+180});
+    field.features.push({type:'flat',at:[x,z],h:2,size:[10,7.5],edge:3});
+    field.features.push({type:'road',from,to:[x,z],w:3.25,edge:1.25});
+  }
+  s.pieces.find(p=>p.id==='area-0-5').at=[-13,0,-6.1];
+  // The direct line from the coach to the forest crosses this low crown.
+  s.pieces.find(p=>p.id==='area-0-7').at=[-5.4,0,16.8];
+  s.pieces.find(p=>p.id==='area-0-8').at=[-20,0,-6.2];
+  s.pieces.find(p=>p.id==='area-7-1').at=[8.1,0,-20];
+  s.pieces.find(p=>p.id==='rock-3').at=[-1.15,0,-20.8];
+  // The first supplies now trace the routes rather than the steep shoulder.
+  for (const [i,[x,z]] of [[1.22,-11],[-.62,-13],[1.31,-15]].entries())
+    s.pieces.find(p=>p.id==='rock-'+i).at=[x,0,z];
+  for(const [i,[x,z]] of [[-5.6,-6.7],[-7,-7.9],[-11.1,-11.6],[-17.5,-18.4],[-22.5,-23.1]].entries())
+    s.pieces.find(p=>p.id==='fruit-'+i).at=[x,0,z];
+  for (const p of s.pieces) if (p.kind==='chest') p.collectOnOpen=true;
+  companions(s.bodies);
+  invaders(s.bodies);
+  s.foeKinds.monarch.body='crown';
+  Object.assign(s.foeKinds.monarch.rage,{
+    preview:'北关铁棘王 · 火油、伙伴或挥剑破盾',wardHint:'挥剑、伙伴或火油破盾',
+    arrowWard:'棘盾', fears:'fire', text:'铁棘王张开棘盾 · 挥剑、伙伴或火油破盾'
+  });
+  s.line.builds.find(b=>b.id==='oil').about='灼烧岩甲兽和风刃 · 可破棘盾 · 半径 4 米';
+  fortifications(s);
+  s.line.lose='营火熄灭了 · 回到清晨，重新布防';
+  // Keep the original three-way mix for free watches after the story.
+  const [north,west,bridge,wood]=s.pieces.filter(p=>p.kind==='spawner').map(p=>p.id);
+  const rush=(from,kinds,budget,boss)=>({from,kinds,budget,...(boss?{boss}:{})});
+  const fire=['kind5'], wing=['kind6'], shell=['shell'];
+  Object.assign(s.waves.watch,{focus:s.line.guard.at, chart:[0,0,158],reunion:'caravan-gift', street:[106,2,39]});
+  s.waves.watch.chapters=[
+    {name:'初燃',brief:'北关与西峡 · 连弩守路口',end:'信火照亮山道，商队已经过了北关。明晚，敌人将从断桥和林中逼近。',
+      table:[rush([north],fire,4),rush([west],fire,5),rush([west,north],fire,7)]},
+    {name:'断桥来信',brief:'断桥与林哨 · 重弩破甲',end:'斥候带回消息，铁棘王率领最后一支兽群逼近。它的棘盾会弹开重弩。北关铺火油，或带伙伴上前破盾。',
+      table:[rush([bridge],shell,5),rush([wood],wing,5),rush([bridge,wood],['shell','kind6'],8)]},
+    {name:'长夜尽头',closing:'三夜守灯 · 山道重开',returnTo:'尾声 · 重回暮光营地',brief:'四路夜袭 · 北关布火油破棘盾',end:'铁棘王倒下了。杉木镇的商队循着三盏灯回来，山道再次通行。东边的青篷车带回了谢礼。天亮后可以去开箱，随时再守夜。',
+      table:structuredClone(s.waves.table)}
+  ];
+  s.waves.watch.places=[
+    ['暮光营地',0,0,'防御与整备'],['杉木镇驿站',6.68,4.28,'乘车进镇 · 返程已含'],
+    ['河谷草坡',-28,-28,'星莓 · 草灵','cache-1'],['林地',-30,30,'星莓 · 影鹿','cache-2'],
+    ['晶矿',0,-39,'琥珀晶 · 岩兽','cache-3'],['雪岭',-56,0,'雪狐 · 过木桥','cache-4',[[-28,-28],[-34,-22],[-50,-6]]],
+    ['远峰遗迹',0,-69,'岩甲兽 · 弯刀','cache-5',[[0,-23],[0,-39]]],['白果林',-48,61,'岩甲兽 · 软甲','cache-6',[[-30,30]]],
+    ['前线补给所',-18,-1.8,'晶石与药剂','area-0-0-provisions', [[2,-2.8],[-10,-1.8],[-14,-1.8]]],
+    ['猎人小屋',18,8,'星莓与药剂','area-0-1-provisions',[[11,6],[14,8]]]
+  ];
+  s.waves.watch.town=[['猎人行会',95,1.5,'招募与补给'],['灵兽屋',106,1.5,'领养伙伴'],['赤铜工坊',117,1.5,'挑选与试穿装备']];
+  const coach=s.pieces.find(p=>p.ride);
+  coach.ride.returnFocus=s.line.guard.at;
+  for (const p of s.pieces) if (p.adopt) p.displayCompanions=true;
+  s.pieces.push({kind:'box',id:'supply-cart',at:[-9.6,0,1.65],size:[1.96,2.42,3.1],ground:true,color:'#a24336'});
+  // The wagon and thank-you chest arrive in the playable epilogue.
+  // Use the same kept cycle as the three lamps, including on reload.
+  const show={stat:'cycle',n:s.waves.watch.chapters.length};
+  s.pieces.push({id:'return-coach',kind:'box',at:[-10.3,0,5.3],size:[1.96,2.42,3.1],yaw:30,ground:true,color:pine,show},
+    {id:'caravan-gift',kind:'chest',name:'商队谢礼',at:[-8.43,0,4.35],ground:true,yaw:66,
+      drops:[{item:'seal'},{item:'tonic',n:2}],collectOnOpen:true,show});
+  s.presentation.trails={
+    cabins:s.pieces.filter(p=>p.kind==='house'&&p.id.startsWith('area-')).map(p=>p.id),
+    passages:s.pieces.filter(p=>p.kind==='spawner').map(p=>p.id),
+    crystals:s.pieces.filter(p=>p.id?.startsWith('area-3-')).map(p=>p.id),
+    signals:[[3.5,13.5,0],[-3.5,13.5,0],[16,5.1,1.57],[13.4,-3.5,1.57],[3.8,-10,3.14],[-3.8,-10,3.14]],
+    freight:'supply-cart', reunion:'return-coach',
+  };
+  return s;
+}

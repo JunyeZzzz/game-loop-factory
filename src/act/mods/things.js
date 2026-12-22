@@ -132,10 +132,12 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     } else if (full !== p.id) { full = p.id; events.push({ type: 'full', id: p.id, item: p.item, text: '背包满了，捡不起来' }); }
   }
   // what falls out: in a row across `at` (facing yaw), `ahead` m in front
-  const fall = (id, drops, at, yaw, ahead) => drops.forEach((d, i) => {
+  const fall = (id, drops, at, yaw, ahead, collect = false) => drops.forEach((d, i) => {
     const x = (i - (drops.length - 1) / 2) * 0.6;
     const p = { ...d, spoil: lootOf.has(id), kind: 'pickup', id: `${id}-d${i}${K ? `-${now}` : ''}`, at: local({ at, yaw }, x, ahead), taken: false, placed: false };
     pickups.push(p); lie(p);
+    // Keep overflow on the ground, including across a save and reload.
+    if (collect) take(p);
   });
   function open(c) {
     c.opened = true;
@@ -145,7 +147,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     // the lid creaks: guards near enough hear it (sense.js)
     combat?.noise?.(c.at, combat.sense?.loud.chest ?? 0, { hero: true });
     combat?.clue?.({ id: `chest:${c.id}`, at: c.at, kind: 'chest' }); // a chest left open: a guard that sees it grows sure
-    fall(c.id, drops, c.at, c.yaw, T.spread);
+    fall(c.id, drops, c.at, c.yaw, T.spread, c.collectOnOpen);
   }
   // foes with loot: what their table rolls lies where they fell
   const lootOf = new Map(level.foes.filter((f) => f.loot !== undefined).map((f) => [f.id, f.loot]));

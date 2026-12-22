@@ -72,9 +72,11 @@ export function createPanel({ coarse = false } = {}) {
     const tabs = tabsOf();
     const tabBar = tabs ? `<div class="tabs">${coarse ? '' : '<kbd>Q</kbd>'}${tabs.map((t, i) => `<button class="tab${t.id === tabId() ? ' on' : ''}" data-t="${i}">${esc(t.name)}${t.n ? `<i>${t.n}</i>` : ''}</button>`).join('')}${coarse ? '' : '<kbd>R</kbd>'}</div>` : '';
     const aside = spec.aside?.(tabId(), cells[at]) || '';
-    box.className = `hud panel${spec.full ? ' full' : ''}${spec.loadout ? ' loadout' : ''}${spec.fitting ? ' fitting' : ''}`;
+    const trail=spec.progress ? '<div class="milestones">'+Array.from({length:spec.progress[1]},(_,i)=>
+      '<i class="'+(i<spec.progress[0]?'lit':'')+'"></i>').join('')+'</div>' : '';
+    box.className = `hud panel${spec.full ? ' full' : ''}${spec.loadout ? ' loadout' : ''}${spec.fitting ? ' fitting' : ''}${spec.dawn ? ' dawn' : ''}`;
     box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span><button class="x" data-x="1">${coarse ? '' : '<kbd>B</kbd>'}${esc(spec.closeText || '关闭')}</button></div>${tabBar}
-      <div class="body">${aside ? `<div class="aside">${aside}</div>` : ''}<div class="cells">${parts.join('')}</div><div class="detail">${detail}${note ? `<div class="note">${esc(note)}</div>` : ''}</div></div>`;
+      <div class="body">${aside ? `<div class="aside">${aside}</div>` : ''}<div class="cells">${parts.join('')}</div><div class="detail">${trail}${detail}${note ? `<div class="note">${esc(note)}</div>` : ''}</div></div>`;
     if (spec.portrait) spec.portrait(box.querySelector('.pack-portrait'), cells[at]);
     const stack = box.querySelector?.('.cells');
     if (stack && stack.scrollHeight > stack.clientHeight) stack.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
@@ -437,12 +439,13 @@ export function restartPanel(world, { keep = 3, go }) {
  * press away. title: '守住了第 1 夜'; info: a line under it (the best so far); next: the next run's name ('第 2 夜');
  * lines: what the next one brings (plays.js nextWords) after what is carried; go(): play it.
  */
-export function runPanel({ title, info = '', next, lines = [], go, tree = null, rest = false }) {
+export function runPanel({ title, info = '', next, lines = [], go, tree = null, rest = false, chapter = null, finale = false, progress = null }) {
   // tree (SB.5b T4, mods/grow.js): the points a run held gave, spent here on nodes that stay from run to run
-  const cell = { name: next, sub: lines[0] || '', go: true };
+  const cell = { name: next, sub: chapter ? (finale ? '山道的信灯全部点亮' : '返回白昼 · 自由整备') : lines[0] || '', go: true };
   const nodeCell = (n) => { const why = tree.why(n.id); return { name: n.name, sub: tree.has(n.id) ? '已点' : `${n.cost} 点${why && !/还差/.test(why) ? ` · ${why}` : ''}`, node: n.id }; };
   return {
     title,
+    dawn: !!chapter, progress,
     closeText: rest ? '关闭并整备' : '关闭',
     info: () => (tree ? `${info}　强化点数 ${tree.points()}` : info),
     sections: () => [{ title: rest ? '白昼整备' : '接着打', kind: 'list', cells: [cell] }, ...(tree?.nodes().length ? [{ title: '强化树（点数一直留着）', kind: 'list', cells: tree.nodes().map(nodeCell) }] : [])],
