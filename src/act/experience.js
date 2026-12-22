@@ -162,22 +162,34 @@ function training(s, { baseline, trained, journey, retry, practice, visit }) {
 }
 
 function together(s, { towers, baseline }) {
+  if (s.parts?.defences === false) {
+    const first = baseline?.[0];
+    if (!first?.pet?.post || !first.pet.hits) return missing('已关防御设施，待核对伙伴驻守和实际命中。');
+    return result('observed', first.pet.name + '首夜驻守，命中 ' + first.pet.hits + ' 次。', run);
+  }
   if (!towers?.length || !baseline?.length || !baseline[0].pet) return missing('还没对照只建塔和带伙伴驻守。');
   return result(survival(towers) === survival(baseline) ? 'risk' : 'observed', '主角不出手。只用塔守住 ' + survival(towers)
     + ' 夜，换一个位置给伙伴守住 ' + survival(baseline) + ' 夜。两种安排的收入和花费会不同。', comparison);
 }
 
-function defence(s, { towers }) {
+function defence(s, { towers, baseline }) {
   const lanes = s.line?.lanes?.length || 0;
   if (!s.line?.guard || !lanes) return result('gap', '缺守点或进攻路线。');
+  if (s.parts?.defences === false) {
+    if (s.line.builds?.length || baseline?.some(r => r.put || r.spent?.build || r.spent?.upgrade))
+      return result('gap', '已关防御设施，仍有可建造的设施或花费。');
+    const fact = lanes + ' 条来路，已关防御设施。';
+    return baseline?.length ? result('observed', fact + '首夜守点剩 ' + baseline[0].guard + '/' + s.line.guard.hp + ' 血。', run)
+      : missing(fact + '待实际守夜。');
+  }
   if (!towers?.length) return missing(lanes + ' 条来路。还要试主角不出手，单靠建塔能守多久。');
   const r = towers[0];
   return result(r.held && r.guard === s.line.guard.hp ? 'risk' : 'observed',
     '主角原地不打，只建塔和升塔。首夜' + (r.held ? '守住' : '未守住') + '，守点剩 ' + r.guard + '/' + s.line.guard.hp + ' 血。', run);
 }
 
-function nextNight(s, { towers, nights }) {
-  const rows = towers || nights;
+function nextNight(s, { towers, nights, baseline }) {
+  const rows = s.parts?.defences === false ? baseline : towers || nights;
   if (!s.line?.guard) return result('gap', '缺少守点。');
   const next = nextWords(s, 0, { unit: '夜' });
   const same = !s.grow?.next && !next.some((x) => /^(新敌人|能用上新的)/.test(x));
@@ -186,7 +198,7 @@ function nextNight(s, { towers, nights }) {
   const n = full(rows, s.line.guard.hp);
   const count = n < 0 ? rows.length : n;
   const last = rows.at(-1);
-  const where = towers ? '只用塔和结算强化' : '工坊试守路线';
+  const where = s.parts?.defences === false ? '关闭设施后' : towers ? '只用塔和结算强化' : '工坊试守路线';
   return result(count > 0 && same ? 'risk' : 'observed', setup + where + '，'
     + (count ? '开头连续 ' + count + ' 夜守点满血' : '首夜守点受损')
     + (last.held ? '。' : '，第 ' + last.night + ' 夜未守住。'), run);

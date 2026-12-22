@@ -29,7 +29,9 @@ export const MODES = [
       { do: 'zoom', name: '拉远拉近', key: '滚轮', touch: '双指' },
     ],
     // there is something to point at from above (places, or ground where things go anywhere)
-    uses: (mods) => mods.some((m) => (m.targets && m.targets().length) || m.ground),
+    // A post can become usable after the first recruit. Modes are set up
+    // once, while the actual list of targets changes throughout the run.
+    uses: (mods) => mods.some((m) => m.canPointLater || m.targets?.().length || m.ground),
   },
 ];
 export const modeOf = (id) => MODES.find((m) => m.id === id) || null;

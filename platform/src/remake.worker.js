@@ -100,7 +100,7 @@ async function run(m, step) {
     const project = await projectOf(entry, k.game, { R, designs, load, experience: k.experience, added: k.added, said: await saidOf(entry, kept.history), solve: false });
     return { said: k.said, cannot: [], save: store.put(), project, config: configOf(entry.level, k.game) };
   }
-  const answer = m.shortcut ? () => ({ changes: [{ op: 'addPlay', id: m.shortcut }] }) : (msgs) => ask(m.key, msgs);
+  const answer = m.shortcut ? () => ({ changes: [m.shortcut] }) : (msgs) => ask(m.key, msgs);
   const r = await remakeAndKeep(R, store, entry.level, base, history, m.text, { answer, rounds: m.shortcut ? 0 : 2, onStep: step, as, scene: m.scene });
   if (r.why) return { why: r.why, cannot: r.cannot || [] };
   step('改好了，重新算画布…');

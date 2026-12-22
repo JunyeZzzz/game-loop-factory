@@ -38,6 +38,40 @@ export const LINE = { reach: 2.2, turn: 3.5, gnaw: 1, tick: 0.5, guardR: 2.5, gr
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 const PROPS = ['shoots', 'fire', 'blocks', 'slows'];
 
+// Building is one way to hold a line. Keep the line itself, its posts and
+// deployable units. Project the authored data at run time so the switch is
+// reversible even after an unrelated edit, export or map change.
+export const DEFENCES = {
+  id: 'defences', name: '防御设施', group: 'play', pick: 'switch', stage: null,
+  about: '建塔、摆路障和升级设施。关掉后仍要守住据点，可以亲自战斗，有伙伴也能派驻',
+  phrases: { off: ['去掉防御设施', '去掉塔', '关掉防御设施'], on: ['恢复防御设施', '恢复塔', '恢复建塔'] },
+  instruction: '只撤掉建造、保留守夜或驻守，单独设置 {"op":"part","id":"defences","v":false}。恢复设施用 true。不要关闭守线和波次。',
+  explain: (on, s) => on ? '恢复原来的防御设施和强化，保留其他修改，继续有设施时的进度'
+    : '收起包括塔和路障在内的全部设施及设施强化，保留守夜和人物战斗' + (s.pets ? '，伙伴仍可驻守' : '') + '。两版分开存进度',
+  in: (s) => !!s.line,
+  off(s) {
+    if (!s.line?.builds?.length) return s;
+    const out = { ...s, line: { ...s.line, builds: [] } };
+    if (s.grow?.tree?.length) {
+      // Keep the nearest surviving prerequisite of each hero upgrade.
+      const nodes = new Map(s.grow.tree.map(n => [n.id, n]));
+      const tree = s.grow.tree.filter(n => n.hero).map(({ builds, ...n }) => {
+        const seen = new Set();
+        while (nodes.has(n.need) && !nodes.get(n.need).hero && !seen.has(n.need)) {
+          seen.add(n.need);
+          n.need = nodes.get(n.need).need;
+        }
+        if (!n.need) delete n.need;
+        return n;
+      });
+      out.grow = { ...s.grow, tree };
+    }
+    if (Array.isArray(s.progression)) out.progression = s.progression.filter(k =>
+      k !== 'upgrades' && (k !== 'tree' || out.grow?.tree?.length));
+    return out;
+  },
+};
+
 /** What is wrong with a level's line: [] when nothing (level.js build, the studio's check). */
 export function checkLine(line, posts = []) {
   const bad = [];
@@ -88,6 +122,11 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   let sources = []; let waves;
   const finished = () => !!lost || !!(level.plays?.includes('td') && waves?.held);
   const available = () => sources.flatMap((m) => m.deployables());
+  const unlocked = b => !b.when || holds(b.when, { state: world?.state });
+  const choices = [...builds.values()];
+  const offer = () => choices.filter(unlocked);
+  const canFill = () => choices.some(unlocked) || sources.some(m => m.canDeploy?.() ?? m.deployables().length);
+  const action = builds.size ? '布防' : '派驻伙伴';
 
   // the foes with a way: they walk it (combat.js foeThink asks f.steer first)
   const walkers = [];
@@ -223,7 +262,12 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
 
   const nearPost = () => {
     let best = null; let d0 = N.reach;
-    for (const p of posts) { const d = hyp(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]); if (d < d0) { d0 = d; best = p; } }
+    const empty = canFill();
+    for (const p of posts) {
+      if (!empty && !placer.onSpot(p.id)) continue;
+      const d = hyp(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]);
+      if (d < d0) { d0 = d; best = p; }
+    }
     return best;
   };
   const wallet = () => purse.gold();
@@ -233,9 +277,9 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const open = (place) => {
     if (!place || finished()) return;
     const t = place.spot ? placer.onSpot(place.spot) : null;
+    if (!t && !canFill()) return;
     picking = t ? { thing: t } : { place };
   };
-  const offer = () => [...builds.values()].filter((b) => !b.when || holds(b.when, { state: world?.state }));  // when: a rule (rules.js), e.g. from a later round on (when: { stat: 'cycle', n })
   function send(place, unit) {
     if (finished() || !place || !unit) return false;
     const r = placer.station(unit, place);
@@ -257,18 +301,27 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
 
   return {
     events, seen, shotDmg, placements: put,
+    get canPointLater() { return posts.length > 0 && sources.length > 0; },
     // The opening notice and the persistent control describe the same places
     // as targets() and ground(). An occupied post no longer has a ring.
     pointHint() {
       if (finished()) return '';
-      if (L.free && (offer().length || available().length)) return '点空地布防';
-      if (posts.some(p => !placer.onSpot(p.id)) && (offer().length || available().length)) return '点金圈布防';
+      if (canFill()) {
+        if (L.free) return '点空地' + action;
+        if (posts.some(p => !placer.onSpot(p.id))) return '点金圈' + action;
+      }
+      if (!builds.size) return placer.things.size ? '点驻守的伙伴可召回' : '';
       return placer.things.size ? '点已有防御查看' : '';
     },
     phaseHint(phase, mode) {
       if (phase !== 'prep') return '';
       const where = mode === 'top' ? this.pointHint()
-        : posts.length && (offer().length || available().length) ? '走近金圈布防' : '';
+        : posts.length && canFill() ? '走近金圈' + action : '';
+      if (!builds.size) {
+        const hint = !sources.length ? '亲自迎战' : canFill() ? '切到俯视派驻伙伴'
+          : placer.things.size ? '伙伴已驻守，可从伙伴菜单召回' : '收服伙伴后可以派驻';
+        return ['守住' + (guard.name || '据点'), where || hint].join('　');
+      }
       return [`塔防 · 守住${guard.name || '据点'}`, where].filter(Boolean).join('　');
     },
     get lost() { return !!lost; },
@@ -299,7 +352,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     /** The posts and the things put anywhere, to be pointed at from above (modes.js): each says what pointing does. */
     targets() {
       if (finished()) return [];
-      const out = posts.map((p) => { const t = placer.onSpot(p.id); return { id: p.id, at: p.at, name: p.name || '布防位', word: t ? t.def.name : '布防' }; });
+      const shown = canFill() ? posts : posts.filter(p => placer.onSpot(p.id));
+      const out = shown.map((p) => { const t = placer.onSpot(p.id); return { id: p.id, at: p.at, name: p.name || '布防位', word: t ? t.def.name : action }; });
       for (const t of placer.things.values()) if (!t.spot) out.push({ id: t.id, at: t.at, name: t.def.name, word: t.def.name });
       return out;
     },
@@ -313,10 +367,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     ...(L.free ? {
       /** A piece of ground under the pointer, from above: where a thing would stand, and can one (why not). */
       ground(at) {
-        if (finished()) return null;
+        if (finished() || !canFill()) return null;
         const place = placer.whereFor(at, 0);
         const c = placer.can({ name: '', cost: 0 }, place, { pay: false });
-        return { at: place?.at || at, ok: c.ok, word: c.ok ? '在这里摆' : c.why[0], r: PLACE.foot + PLACE.gap };
+        return { at: place?.at || at, ok: c.ok, word: c.ok ? (builds.size ? '在这里摆' : action) : c.why[0], r: PLACE.foot + PLACE.gap };
       },
       /** That ground pointed at: what to put there opens. */
       pointGround(at) { if (!lost && !picking) { const place = placer.whereFor(at, 0); if (place) open(place); } },
@@ -330,6 +384,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         return { title: `${t.def.name}（${t.lv + 1} 级，血 ${Math.ceil(t.hp)}/${t.hpMax}）：做什么（有 ${wallet()} 金）`,
           options: placer.menu(t.id).map((o) => ({ name: o.cost ? `${o.name}　${o.cost} 金` : `${o.name}　退 ${o.back} 金`, text: o.do === 'upgrade' ? `${o.fork ? '选了就定了，另一条路不能再走。' : ''}${o.about}` : '' })), skip: '先不动' };
       }
+      if (!builds.size) return { title: picking.place.name + ' · 派谁驻守', options:
+        available().map(u => ({ name: u.name, text: u.about })), skip: '暂不派驻' };
       return { title: `${picking.place.name}：摆什么（有 ${wallet()} 金）`, options: [
         ...offer().map((b) => ({ name: `${b.name}　${b.cost} 金`, text: b.about || '' })),
         ...available().map((u) => ({ name: `派${u.name}驻守`, text: u.about })),
@@ -360,13 +416,13 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     remove(id) { const t = placer.things.get(id); if (!t || t.unit || finished()) return false; picking = { thing: t }; this.choose(placer.menu(id).findIndex((o) => o.do === 'remove')); return true; },
     placer,
     reach() { const p = !finished() && nearPost(); return p ? hyp(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]) : Infinity; },
-    act() { const p = nearPost(); return p && !placer.onSpot(p.id) ? '布防' : '看看'; },
+    act() { const p = nearPost(); return p && !placer.onSpot(p.id) ? action : '看看'; },
     spot() { const p = nearPost(); return p ? { at: p.at, h: 1.2 } : null; },
     next() { return lost; },
     reset() {},
     shapes() {
       const out = [{ id: 'guard', type: 'parts', at: guard.at, parts: guard.parts || DEFAULT_GUARD, hp: guard.hp, hpMax: guard.hpMax, hit: guard.hitT > 0, lit: true }];
-      for (const p of posts) if (!placer.onSpot(p.id)) out.push({ id: `post:${p.id}`, type: 'post', at: p.at });
+      if (canFill()) for (const p of posts) if (!placer.onSpot(p.id)) out.push({ id: `post:${p.id}`, type: 'post', at: p.at });
       for (const t of put()) out.push({ id: t.id, type: 'parts', at: t.at, parts: t.def.parts || DEFAULT_PUT[PROPS.find((k) => t.def[k])], hp: t.hp, hpMax: t.hpMax, hit: t.hitT > 0, aim: t.aim, lit: !!t.def.fire, shot: t.shotT > 0 ? t.shot : null });
       return out;
     },
@@ -391,7 +447,7 @@ export const MOD = {
   hang: { loop: 'run', verbs: ['fight', 'build'], moves: ['gold', 'held'], choice: '钱花在哪个布防位、摆什么', cost: '摆了这个就买不了那个；摆的东西会被啃坏', answer: '各种敌人各有各的走法：会飞的越过栅栏、扑火的被火引走、带盾的正面挡箭' },
   // from above (modes.js): its posts are pointed at; what of the level they need to work on a stage
   point: { kinds: ['post'], level: ['line'] },
-  part: { group: 'play', stage: 'watch', needs: ['fight'], about: '守住一样东西：敌人沿路冲过来，在布防位上花钱摆东西挡、射、烧，自己也上去打',
+  part: { group: 'play', stage: 'watch', needs: ['fight'], about: '敌人沿路进攻据点，自己可以迎战。建塔和摆路障由「防御设施」单独控制',
     show: { all: true, live: true, onMap: (s) => !!s.line,
       layout: (s) => ({ hold: s.waves?.at || s.line.guard.at, points: [s.line.guard.at, ...s.line.lanes.flatMap((l) => l.path)] }),
       mine: (p) => p.kind === 'post' || p.kind === 'spawner' || (p.kind === 'foe' && (p.lane || p.wave)),

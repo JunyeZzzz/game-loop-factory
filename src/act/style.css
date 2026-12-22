@@ -465,6 +465,10 @@ body[data-screen='tall'] .z.talkbox:not(.sign) { max-width: calc(100vw - 28px); 
 body:has(.panel:not([hidden]), .choice:not([hidden])) .z.notice:not(.alert) { display: none; }
 .modebar .go { border: 0; border-radius: 15px; padding: 6px 14px; background: #f0b43c; color: #1d1a14; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap; }
 .modebar .line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A post may sit under the camera instructions. Let taps through the
+   caption and keep the actual controls clickable. */
+.modebar[data-mode="top"] { pointer-events: none; }
+.modebar[data-mode="top"] button { pointer-events: auto; }
 .modebar[data-mode="body"] .line { display: none; }
 .modebar[data-mode="body"] { padding-right: 5px; }
 .modebar .extra { border: 1px solid #6ed6bc; border-radius: 16px; background: #153b37; color: #ecfff8; padding: 7px 12px; font-size: 14px; font-weight: 700; white-space: nowrap; cursor: pointer; }

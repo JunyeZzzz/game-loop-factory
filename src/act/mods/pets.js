@@ -138,9 +138,16 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       && sameHeight(combat.hero, f) && combat.clearLine(combat.hero, f))
       .sort((a, b) => dist(a.f.ch.feet, hero.feet) - dist(b.f.ch.feet, hero.feet))[0];
   }
+  const deployable = u => u.record && activeActor(u.f) && !u.at;
+  // Checking for empty posts happens every frame. Build menu labels only
+  // when a post is actually selected.
+  function canDeploy() {
+    if (!done) for (const u of units.values()) if (deployable(u)) return true;
+    return false;
+  }
   function deployables() {
     if (done) return [];
-    return team().filter((u) => activeActor(u.f) && !u.at).map((u) => ({
+    return [...units.values()].filter(deployable).map((u) => ({
       id: u.id, name: u.f.name, foot: u.f.ch.T.radius,
       about: `${stats(u).lv} 级 · ${u.kind.element} · ${stats(u).skill.name} · 召回可腾出位置`,
       station(t, leave) {
@@ -395,7 +402,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   }
   const over = () => !!(line?.lost || (level.plays?.includes('td') && waves?.held));
   return {
-    events, step, recruit, welcome, deployables, train, equip, recall, focus, readout, guide,
+    events, step, recruit, welcome, canDeploy, deployables, train, equip, recall, focus, readout, guide,
     actor(id) { const u = units.get(id); return u?.record ? u.f : null; },
     companions() { return team().map(u => [u.id, u.f]); },
     get arrival() { return page?.joined ? this.actor(page.id) : null; },

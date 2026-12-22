@@ -8,6 +8,7 @@ import { readEdits, undoLast, commitEdits, lockEdits, conflict, editKey } from '
 import { createWork } from './works.js';
 import { checker, checkOnce } from './checker.js';
 import { FIRST_LEVEL } from '../../src/act/first-example.js';
+import { shortcutOf } from './shortcuts.js';
 
 let store = null; try { store = localStorage; } catch { /* no save on this device */ }
 const KEY = 'glf-deepseek-key'; // the game's own: one key for both chats, kept in this browser only
@@ -120,7 +121,7 @@ export function useChat(p) {
     const hand = !!changes;
     // Only an exact shortcut uses the built-in answer. Preserve every extra
     // clause of a free-form request for the normal editor and its review.
-    const shortcut = !hand && (live || p).playOffers?.find(o => o.label === text || o.aliases?.includes(text))?.id;
+    const shortcut = !hand && shortcutOf(live || p, text);
     const key = hand || shortcut ? null : keyStore.get();
     if (!hand && !again) say({ me: text });
     if (!hand && !shortcut && !key) {

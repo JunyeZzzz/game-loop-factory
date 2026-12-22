@@ -8,6 +8,9 @@ import { editableField, onLand } from './field-config.js';
 import { buildLevel, groundBlocked } from './level.js';
 import { slopeAt } from './terrain.js';
 import { fillTable } from './spawns.js';
+import { GROW } from './mods/grow.js';
+import { LINE } from './mods/line.js';
+import { CATCH } from './mods/catch.js';
 
 const recipes = {
   pets: {
@@ -63,6 +66,20 @@ function clearApproach(d, clear) {
     row.every(f => segment([f.at[0],f.at[2]], d.roads.find(r => r.name === f.from).path[0]));
 }
 
+// The interaction key belongs to the nearest primary action. A guard can
+// be physically clear yet its upgrade radius can mask orders after a catch.
+function clearInteractions(d, spec) {
+  const pets = d.roads ? spec.pieces.filter(p => p.pet).map(p => [p.at[0], p.at[2]]) : d.partners.map(p => p.at);
+  const guard = d.roads ? d.guard.at : spec.grow?.at || spec.line.guard.at;
+  const posts = d.roads ? d.posts.map(p => p.at) : spec.pieces.filter(p => p.kind === 'post').map(p => [p.at[0], p.at[2]]);
+  const radius = spec.grow?.r ?? spec.tune?.grow?.r ?? GROW.r;
+  const reach = spec.line?.reach ?? spec.tune?.line?.reach ?? LINE.reach;
+  const apart = ([x,z], [u,v], r) => Math.hypot(x-u, z-v) > r;
+  const catchRange = spec.tune?.catch?.reach ?? CATCH.reach;
+  const clear = (at, gap) => apart(guard, at, radius + gap) && posts.every(p => apart(p, at, reach + gap));
+  return (!d.roads || clear(d.spawn, 0)) && pets.every(p => clear(p, catchRange));
+}
+
 // Try the authored heading first, then turn the layout, never the player.
 // Keep the first habitat outside interaction range, and routes on usable land.
 function compile(spec, id) {
@@ -75,13 +92,14 @@ function compile(spec, id) {
   const d = structuredClone(PLAY_STARTERS[id]);
   d.terrain = { ...d.terrain, size: field.size, hills: [] };
   d.spawn = [spec.spawn[0], spec.spawn[2]];
-  const layouts = d.roads ? [[1,0], [1,-5], [.75,0], [.75,-5]] : [[1,0]];
+  const layouts = d.roads ? [[1,0], [1,-5], [.75,0], [.75,-5], [1,-9]]
+    : [[1,0], [1.25,0], [1,3], [1.5,0]];
   for (const [scale, shift] of layouts) for (const turn of [0, -45, 45, -90, 90, -135, 135, 180]) {
     const a = ((spec.spawnYaw || 0) + turn) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
     const at = (x, z) => [d.spawn[0] + x*scale*c + (z*scale+shift)*s,
       d.spawn[1] + (z*scale+shift)*c - x*scale*s].map(n => +n.toFixed(2));
     if (!recipes[id].place(d, at).every(p => clear(p) && space(p))) continue;
-    if (d.roads && !clearApproach(d, clear)) continue;
+    if (!clearInteractions(d, spec) || (d.roads && !clearApproach(d, clear))) continue;
     return firstMap(d, { prefix: 'add-' + id + '-' });
   }
   throw new Error('出发点周围没有足够的平地，请移动出发点或扩大地形后再加。');

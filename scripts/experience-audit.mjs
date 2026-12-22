@@ -44,18 +44,18 @@ function stationary(camp, mode, nights) {
   const posts = piecesOf(camp, 'post');
   const tower = camp.line.builds[0];
   const first = camp.pieces.find((p) => p.pet);
-  const bring = mode !== 'towers';
+  const bring = !!first && mode !== 'towers';
   const strategy = {
-    fight: false,
+    fight: !tower,
     tree: (camp.grow?.tree || []).map((n) => n.id),
     prepare({ sc, partners, line, night }) {
       if (!bring) return;
       if (night === 1) meet(sc, partners, { first: first.id });
       if (!line.station(first.id, posts[0].id)) throw new Error('这条路线没能让伙伴驻守，缺少对照。');
     },
-    plan: () => posts.slice(Number(bring)).map((p) => ({ post: p.id, what: tower.id })),
+    plan: () => tower ? posts.slice(Number(bring)).map((p) => ({ post: p.id, what: tower.id })) : [],
     spend({ line, gold, partners, planned, night }) {
-      const cost = tower.upgrades?.[0]?.cost;
+      const cost = tower?.upgrades?.[0]?.cost;
       for (const b of line.readout().put) if (!b.lv && gold() >= cost) line.upgrade(b.id);
       if (mode !== 'trained' || !planned) return;
       const pet = partners.readout().roster[0];
@@ -129,13 +129,17 @@ export function auditVersion(row, { nights = 0, expected = row.checks || [], iso
     } catch (e) { limits.push('野外试跑未完成，' + e.message); }
   }
   if (nights && camp.plays?.includes('td')) {
-    if (!piecesOf(camp, 'post').length || !camp.line?.builds?.length || camp.grow?.next)
+    const disabled = camp.parts?.defences === false;
+    if (!piecesOf(camp, 'post').length || (!disabled && !camp.line?.builds?.length) || camp.grow?.next)
       limits.push('固定阵位、单图对照不适用于这份作品。');
     else {
-      for (const mode of camp.plays.includes('pets') ? ['towers', 'baseline', 'trained'] : ['towers']) {
+      const modes = disabled ? ['baseline'] : ['towers'];
+      if (camp.plays.includes('pets')) modes.push(...(disabled ? ['trained'] : ['baseline','trained']));
+      for (const mode of modes) {
         try {
           const rows = stationary(camp, mode, nights);
-          if (rows.some((r) => r.timedOut || !r.put)) limits.push(mode + ' 超时或未建成塔，不能推断难度。');
+          if (rows.some(r => r.timedOut)) limits.push(mode + ' 试守超时。');
+          else if (!disabled && rows.some(r => !r.put)) limits.push(mode + ' 未建成塔，不能推断难度。');
           else evidence[mode] = rows;
         } catch (e) { limits.push(mode + ' ' + e.message); }
       }

@@ -20,7 +20,7 @@ try {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('response', (r) => { if (r.status() >= 400) errors.push(r.status() + ' ' + r.url()); });
-    page.setDefaultTimeout(30000);
+    page.setDefaultTimeout(process.argv.includes('--defences') ? 45000 : 30000);
     const press = (locator) => touch ? locator.tap() : locator.click();
     const shot = (name) => out && page.screenshot({ path: out + '/' + device + '-' + name + '.png' });
     const sw = (name) => page.getByRole('switch', { name });
@@ -49,6 +49,56 @@ try {
       return state;
     };
     try {
+      if (process.argv.includes('--defences')) {
+        // Run defence-drafts.mjs on the built studio first. Start from a
+        // real import, confirm each change, then reopen the same work.
+        const start = new URL('edit-search.html', url).href;
+        const btn = name => page.getByRole('button', { name, exact: true });
+        const revision = async (builds, drawing) => {
+          await ready(builds === null ? 'pets' : 'pets,td');
+          await page.waitForFunction(([count, style]) => {
+            const a = document.querySelector('iframe.game')?.contentWindow?.__act;
+            return a?.view.drawing.active === style && (a.level.line?.builds.length ?? null) === count;
+          }, [builds, drawing]);
+        };
+        await page.goto(start);
+        await revision(null, 'cel');
+        const work = page.url();
+        if (touch) await press(page.getByRole('tab', { name: /说一句/ }));
+        for (const [text, builds, drawing] of [
+          ['加塔防', 2, 'cel'], [touch ? '去掉防御设施' : '去掉塔', 0, 'cel'],
+          [touch ? '换成 16 位像素' : '换成16位像素', 0, 'retro'], [touch ? '恢复防御设施' : '恢复塔', 2, 'retro'],
+        ]) {
+          const hint = page.locator('.hints').getByRole('button', { name: text, exact: true });
+          if (touch) await press(hint);
+          else {
+            await page.locator('.box-in textarea').fill(text);
+            await press(btn('发送'));
+          }
+          await press(btn('应用改动'));
+          await revision(builds, drawing);
+          if (builds === 0 && drawing === 'cel') {
+            const go = frame.locator('.modebar .go');
+            await press(go);
+            await frame.locator('.modebar[data-mode="top"]').waitFor();
+            if (!touch) {
+              const target = await frame.locator('.modebar .line').evaluate(el => {
+                const r = el.getBoundingClientRect();
+                return el.ownerDocument.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.id;
+              });
+              assert.equal(target, 'view', 'the camera caption swallowed a post click');
+            }
+            await press(go);
+            await frame.locator('.modebar[data-mode="body"]').waitFor();
+          }
+          await shot(drawing + '-' + builds);
+        }
+        await page.goto(start);
+        await revision(2, 'retro');
+        assert.equal(page.url(), work);
+        assert.deepEqual(errors, []);
+        continue;
+      }
       if (process.argv.includes('--add')) {
         url.searchParams.set('p', touch ? 'grove' : 'oasis');
         const btn = (name) => page.getByRole('button', { name, exact: true });

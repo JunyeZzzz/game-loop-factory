@@ -32,6 +32,7 @@ import { PART as behave } from './behave.js';
 import { modesPart } from './modes.js';
 import { PART as ui } from './hud.js';
 import { MODS } from './mods/index.js';
+import { DEFENCES } from './mods/line.js';
 import { buildLevel } from './level.js';
 import { playsOf, selectedExperiences } from './plays.js';
 import { DIRECTION } from './direction.js';
@@ -51,7 +52,7 @@ const fromMod = (m) => ({
 });
 
 /** Every part there is: the base's, then each gameplay module. */
-export const PARTS = [moves, gear, fight, react, behave, build, goods, bounties, ...MODS.map(fromMod), modesPart(MODS), view, ui, ...DIRECTION];
+export const PARTS = [moves, gear, fight, react, behave, build, goods, bounties, ...MODS.map(fromMod), DEFENCES, modesPart(MODS), view, ui, ...DIRECTION];
 export const partOf = (id) => PARTS.find((p) => p.id === id) || null;
 const optionsOf = (p) => (typeof p.pick === 'object' ? p.pick.one : null);
 const defaultOf = (p) => (typeof p.pick === 'object' ? p.pick.default : true);
@@ -75,6 +76,8 @@ const inactive = (spec, set) => playSwitches(spec).filter((p) => p.parts.every((
 // The original combination and every pre-existing solo keep their save key.
 export function playSaveSlot(game, camp) {
   const off = inactive(camp, camp?.parts).map((p) => p.id).sort();
+  // Purchased building upgrades must never consume the other version's points.
+  if (camp?.parts?.defences === false && camp.line?.builds?.length && camp.parts.line !== false) game += ':no-defences';
   const added = camp?.addedPlay;
   if (added && playSwitches(camp).some((p) => p.id === added)) {
     if (off.includes(added)) return game;
@@ -130,6 +133,7 @@ function hasOf(name, game) {
     // A disabled switch can restore the original data. The other parts
     // follow the active maps (no catching stage if no catchable actor remains).
     if (p.off) return levels.some(({ raw, active }) => {
+      if (p.in && !p.in(active)) return false;
       const spec = camp.parts?.[p.id] === false ? raw : active;
       const s = { ...spec, pieces: spec.pieces || [] };
       return !same(p.off(s), s);
@@ -160,6 +164,7 @@ export function partsOf(name, game, { names = {} } = {}) {
       id: p.id, name: names[p.id] || p.name, base: p.name, group: p.group, groupName: GROUPS[p.group] || p.group, about: p.about || '',
       pick: opts ? 'one' : p.pick, ...(opts ? { options: opts.map((o) => ({ id: o.id, name: o.name, about: o.about || '', ready: o.ready !== false })) } : {}),
       value, has: h, state, stateText, stage: p.stage || null, stageName: p.stage ? STAGES[p.stage].name : '整局里看',
+      ...(p.phrases && h ? { phrases: p.phrases[value === false ? 'on' : 'off'] } : {}),
       components: p.components || [], needs: p.needs || [], module: !!p.module,
       experiences: moments.filter((m) => m.parts.includes(p.id)).map((m) => m.name),
       // where a gameplay module hangs on a game's loops (MOD.hang, SC.14): what the player chooses, at what cost
@@ -214,11 +219,14 @@ export function setPart(name, game, id, v) {
   } else if (p.pick === 'always') return { why: `${p.name}每个游戏都有，不能关；要改它，改它能配的东西` };
   else if (typeof v !== 'boolean') return { why: `${p.name}只能开（true）或关（false）` };
   else if (v && !row.has) return { why: `这个游戏里还没有${p.name}的东西，打开也没有：要加，说加什么（比如在哪里加）` };
+  else if (!row.has && p.in && p.off) return { why: `当前没有可切换的${p.name}` };
   const parts = { ...(game.camp.parts || {}) };
   if (v === defaultOf(p)) delete parts[id]; else parts[id] = v;
   const camp = { ...game.camp };
   if (Object.keys(parts).length) camp.parts = parts; else delete camp.parts;
-  const said = opts ? `${p.name}换成${opts.find((x) => x.id === v).name}` : v ? `打开${row.name}` : `关掉${row.name}（东西还在，打开就回来）`;
+  const said = opts ? `${p.name}换成${opts.find((x) => x.id === v).name}`
+    : p.explain ? p.explain(v, withParts(camp))
+    : v ? `打开${row.name}` : `关掉${row.name}（东西还在，打开就回来）`;
   return { game: { ...game, camp }, said };
 }
 
@@ -238,5 +246,6 @@ export function partsContext(name, game) {
     return `${on ? '关掉' : '恢复'}整套${p.name}（一次提交，保留其他玩法和原始配置）${JSON.stringify(change)}\n`;
   }).join('');
   const combinations = groups ? '玩法组合至少保留一种。同一玩法下列出的开关必须一起改。\n' + groups : '';
-  return combinations + `部件（这个游戏由哪些部分组成；要不要、选哪种用 {"op":"part","id":"部件","v":true|false|"选项"} 改，关掉的东西留着，打开就回来）：\n${rows.map(line).join('\n')}`;
+  const guidance = rows.filter(r => r.has).map(r => partOf(r.id).instruction).filter(Boolean);
+  return combinations + [...guidance, '部件（这个游戏由哪些部分组成；要不要、选哪种用 {"op":"part","id":"部件","v":true|false|"选项"} 改，关掉的东西留着，打开就回来）：', ...rows.map(line)].join('\n');
 }
