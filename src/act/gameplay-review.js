@@ -64,7 +64,9 @@ export function reviewTactics(s,plan,{selected,expected=[]}={}) {
     const [cost,growth,reward]=t.fort;
     fees.push(['建塔',cost]);
     const tower=s.line?.builds?.find(x=>x.id==='turret');
-    check(tower?.cost===cost&&tower.upgrades?.some(x=>x.shoots?.pierce),'建塔或穿甲升级丢失');
+    const upgrade=tower?.upgrades?.find(x=>x.shoots?.pierce);
+    check(tower?.cost===cost&&upgrade,'建塔或穿甲升级丢失');
+    if(upgrade) fees.push(['穿甲',upgrade.cost]);
     check(s.harder?.hp===growth/100&&s.waves?.gold===reward&&s.grow?.hero&&s.grow.tree?.length,'敌我或人物成长丢失');
     check(s.waves?.manual&&!!s.waves.watch===(plan.graph.cycle==='watch'),'开战时机改变');
     for(const [name,element,role] of t.army) {

@@ -59,7 +59,10 @@ export function placeGraph(plan) {
     requireValue(i!==-1,'每个分支的第三项是相邻的上游地名，需要能接到起点。未连接 '+pending.map(b=>b?.[0]).join('、'));
     const [row]=pending.splice(i,1);
     const [name,kind,from,way,dir,metres,radius,height]=row;
-    requireValue(row.length===8&&!centres.has(name),'分支要用 8 项，不能与已有地名重复 '+name);
+    requireValue(row.length===8,name+' 这一行需要 8 个字段');
+    requireValue(!centres.has(name),'地名重复 '+name+(way==='raid'
+      ? '。入口已单独建区，请只在 entrances 保留入口，删掉 branches 里的重复行。'
+      : '。每个分支都需要独立的地名。'));
     requireValue(['path','bridge',...(defence?['raid']:[])].includes(way),name+' 的连接类型不符 '+way);
     requireValue(HEADINGS.includes(dir)&&Number.isInteger(metres)&&metres>=15&&metres<=65,name+' 的方位或距离不符，距离为 15 至 65 米');
     const a=centres.get(from), angle=HEADINGS.indexOf(dir)*45;

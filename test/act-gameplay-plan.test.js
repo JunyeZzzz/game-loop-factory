@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import R from '@dimforge/rapier3d-compat';
 import { gameplayInstructions, HABITS, MOVES, RAIDS } from '../src/act/gameplay-brief.js';
+import { applyOrders, orderOptions } from '../src/act/guard-orders.js';
 import { abilities, reactions, threats } from '../src/act/tactics-rules.js';
 import { reviewTactics } from '../src/act/gameplay-review.js';
 import { buildGraph } from '../src/act/graph-build.js';
@@ -149,6 +150,7 @@ test('a missing card triggers a retry before delivery. An invalid link must use 
     ledger.push(phase.step);
     if(phase.step==='intent') return intent;
     if(phase.step==='defence') return {lanes:2,waves:3,cycle:'watch',funds:32,routes:false};
+    if(phase.step==='orders') return {opening:0,price:0,site:'自由',cover:'自由',amount:0,build:false,upgrade:false,units:Array(3).fill('自由'),merge:false};
     if(phase.step==='formation') return {names:['木','雪'],lanes:[1,2,0]};
     if(phase.step==='match') {
       assert.equal(phase.options.length,1);
@@ -157,18 +159,25 @@ test('a missing card triggers a retry before delivery. An invalid link must use 
     return ledger.length===3?{...raw,plays:['pets']}:raw;
   }});
   assert.ifError(r.why);
-  assert.deepEqual(ledger,['intent','defence','plan','plan','formation','match']);
+  assert.deepEqual(ledger,['intent','defence','plan','plan','formation','orders','match']);
   assert.equal(r.rejected.length,1);
   assert.equal(r.game.camp.pets.kinds.kind1.skills[0].beats,'雷');
   assert.equal(build(raw).camp.pets.kinds.kind1.skills[0].beats,'冰');
   assert.equal(r.design.tactics.hunts[1][7],raw.tactics.hunts[1][7]);
 });
 
-const wishCases=['mist','dusk'];
+const wishCases=['mist','dusk','ember-plus'];
 for(const id of wishCases) test(id+' · raw wish, every reply, compiled work and external requirements',async()=>{
   const log=briefOf(id+'.trace'),brief=briefOf(id);
   assert.equal(log.source,'local-inference');
   assert.equal(log.wish,brief.wish);
+  if(id==='ember-plus') {
+    assert.equal(brief.wish,briefOf('holdout').wish);
+    assert.deepEqual(log.attempts.slice(0,3),briefOf('ember.trace').attempts.slice(0,3));
+    const decisions=JSON.parse(log.attempts.at(-1).raw);
+    assert.ok(decisions.build&&decisions.upgrade);
+    assert.deepEqual(decisions.units,brief.expect.assaults);
+  }
   if(['mist','dusk'].includes(id)) assert.equal(brief.wish,JSON.parse(read('docs/data/graphs/'+id+'.json')).wish);
   let n=0;
   const result=await firstGeneration(R,brief.wish,{directed:true,graphOnly:true,answer:async(messages,phase)=>{
@@ -409,4 +418,112 @@ test('dusk · reach the snow habitat on foot, cross back to the guarded camp',()
     assert.ok(sc.cb.hero.hp>0);
     assert.ok(sc.mods.find(m=>m.id==='waves').waitingForCall());
   });
+});
+
+const spending={opening:1,price:0,site:'甲',cover:'自由',amount:0,build:true,upgrade:true,
+  units:['重甲','快袭','自由'],merge:false};
+test('authored prices, free design, and a count of boxes are distinct. Paid branches use the actual tower costs',()=>{
+  const wish='有一箱金币，开局一座塔';
+  const plan=structuredClone(testPlan);
+  plan.tactics.funds=16;
+  assert.deepEqual(orderOptions(plan,wish).quotes,[0]);
+  assert.deepEqual(orderOptions(plan,'两箱。十金币、25 枚金币、三十金').quotes,[0,10,25,30]);
+  const revised=applyOrders(plan,spending,wish);
+  assert.equal(revised.tactics.fort[0],16);
+  assert.equal(revised.graph.supplies[0][1],22);
+  assert.deepEqual(revised.tactics.sorties.map(r=>r[1]),[1,2,0]);
+  assert.equal(plan.tactics.fort[0],30);
+  assert.throws(()=>applyOrders(plan,{...spending,amount:1},wish),/货币/);
+  assert.throws(()=>applyOrders(plan,{...spending,amount:5},wish+'，箱内 5 金'),/不足/);
+  assert.throws(()=>applyOrders(plan,{...spending,price:30},wish+'，建塔 30 金'),/无法满足/);
+  const unchanged=applyOrders(plan,{...spending,opening:0,units:Array(3).fill('自由'),site:'自由',build:false,upgrade:false},wish);
+  assert.deepEqual(unchanged,plan);
+  const gate=plan.graph.entrances[0];
+  plan.graph.branches.push([...gate.slice(0,3),'path',...gate.slice(3)]);
+  assert.throws(()=>readGraph(plan),/地名重复/);
+  assert.deepEqual(applyOrders(plan,{...spending,merge:true},wish),revised);
+  plan.graph.branches.at(-1)[5]++;
+  assert.throws(()=>readGraph(applyOrders(plan,{...spending,merge:true},wish)),/地名重复/);
+});
+
+test('frozen holdout · both branches of the first draft can win but it misses the written requirements',async()=>{
+  const held=briefOf('holdout'), brief=briefOf('ember'), log=briefOf('ember.trace');
+  assert.equal(brief.wish,held.wish);
+  assert.deepEqual(brief.expect,held.expect);
+  assert.equal(log.wish,held.wish);
+  assert.equal(log.rejected.length,2);
+  assert.equal(log.source,'local-inference');
+  assert.deepEqual(JSON.parse(log.attempts.at(-1).raw),brief.input);
+  const {game}=await fromWish(brief);
+  assert.equal(digest(JSON.stringify(game.camp)),log.campDigest);
+  // Read the written checks recorded before inference. The registry has
+  // two explicit assertions for the armoured wave and the price choice.
+  const expect={...held.expect,assaults:['快袭','重甲'],buildOrUpgrade:'ruins'};
+  const report=auditGraph(game.camp,brief.input,{expect});
+  for(const gap of ['单塔预算','区域环境','第 2 波','再建或穿甲']) assert.ok(report.issues.some(i=>i.includes(gap)),gap);
+  assert.ok(!report.issues.some(i=>i.includes('初遇'))); // no pets requested
+});
+
+function outpost(s,order) {
+  const map=readGraph(s.worldPlan.request);
+  const here=map.zones.find(z=>z.cover==='ruins');
+  const posts=s.pieces.filter(p=>p.kind==='post');
+  return sceneOf(s,(sc,pets)=>{
+    const waves=sc.mods.find(m=>m.id==='waves'),line=sc.mods.find(m=>m.id==='line');
+    const gold=()=>sc.world.state.wallet.gold;
+    const hint=()=>waves.chips().find(c=>c.id==='waves-supply');
+    assert.equal(pets,undefined);
+    assert.equal(waves.hour,null);
+    assert.equal(s.line.lanes.length,1);
+    assert.equal(posts.length,2);
+    assert.ok(line.build(posts[0].id,'turret'));
+    const first=line.readout().put[0].id;
+    assert.ok(!line.build(posts[1].id,'turret')&&!line.upgrade(first));
+    assert.equal(gold(),0);
+    assert.ok(hint().text.includes(here.name));
+    walk(sc,here.at,1.4);
+    openChest(sc,s,map,here);
+    assert.equal(hint(),undefined);
+    walk(sc,here.at,1.4);
+    walk(sc,map.start.at,3.5);
+    assert.equal(gold(),30);
+    assert.ok(waves.waitingForCall()&&!waves.readout().wave);
+    if(order==='more') {
+      assert.ok(line.build(posts[1].id,'turret'));
+      assert.ok(!line.upgrade(first));
+    } else {
+      assert.ok(line.upgrade(first));
+      assert.ok(!line.build(posts[1].id,'turret'));
+    }
+    const left=gold();
+    assert.ok(waves.call());
+    assert.equal(waves.hour,null);
+    const strikes=new Map();
+    for(let t=0;t<96&&!line.readout().lost&&!waves.held;t++) {
+      for(const f of run(sc,1)) for(const e of f.mods||[]) if(e.type==='shot') {
+        const role=sc.cb.foes.find(u=>u.id===e.to).def.assault;
+        if(!strikes.has(role)) strikes.set(role,new Set());
+        strikes.get(role).add(e.dmg);
+      }
+    }
+    assert.ok(waves.held||line.readout().lost);
+    assert.equal(waves.readout().wave,2);
+    assert.deepEqual([...strikes.keys()],['快袭','重甲']);
+    return {left,damage:[...strikes.get('重甲')]};
+  });
+}
+test('standalone defence · walk to the supply cache, open and return. Neither purchase is possible early, both compete for the proceeds',()=>{
+  const s=withParts(real('ember-plus'));
+  assert.deepEqual(outpost(s,'more'),{left:0,damage:[1]});
+  assert.deepEqual(outpost(s,'upgrade'),{left:8,damage:[7]});
+});
+
+test('standalone defence · the hero can fight through consecutive runs and the next army grows',()=>{
+  const s=withParts(real('ember-plus')), posts=s.pieces.filter(p=>p.kind==='post');
+  const rows=proveNights(R,s,{nights:2,tries:1,secs:120,strategy:{
+    fight:true,tree:s.grow.tree.map(k=>k.id),plan:()=>posts.map(p=>({post:p.id,what:'turret'})),
+  }});
+  assert.equal(rows.length,2);
+  assert.ok(rows.every(x=>x.held&&!x.timedOut));
+  assert.ok(rows[1].enemy>rows[0].enemy&&rows[1].tree.length);
 });

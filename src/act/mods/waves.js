@@ -26,6 +26,20 @@ const hyp = (x, z) => Math.sqrt(x * x + z * z);
 export function createWaves({ level, hero, combat, world }) {
   if (!combat) throw new Error('holding a place needs the fight');
   const w = level.waves;
+  // The companion guide already points out nearby caches in combined play.
+  // A lone defender still needs a way to find the optional supply trip.
+  const supplies=!level.pets && combat.foes.some(f=>f.def?.assault)
+    ? (level.spots||[]).filter(c=>c.kind==='chest'&&!c.lock&&c.drops?.some(d=>d.gold)) : [];
+  let things;
+  function supplyHint() {
+    if(!supplies.length||!things) return null;
+    const {opened}=things.readout();
+    const metres=c=>hyp(c.at[0]-hero.feet[0],c.at[2]-hero.feet[2]);
+    const cache=supplies.filter(c=>!opened.includes(c.id)).sort((a,b)=>metres(a)-metres(b))[0];
+    if(!cache) return null;
+    const gold=cache.drops.reduce((v,d)=>v+(d.gold||0),0);
+    return {id:'waves-supply',text:(cache.name||'补给')+' '+gold+' 金 · '+dirWord(hero.feet,cache.at)+' '+Math.round(metres(cache))+' 米'};
+  }
   const ns = [...new Set(level.foes.filter((f) => f.wave).map((f) => f.wave))].sort((a, b) => a - b);
   if (!ns.length) throw new Error('waves: no foe has a wave');
   const name = w.name || '这里';
@@ -89,6 +103,7 @@ export function createWaves({ level, hero, combat, world }) {
   return {
     events,
     canCall,
+    join(mods) { things=mods.find(m=>m.id==='things'); },
     get held() { return done; },
     get hour() { return hour(); },
     waitingForCall() { return !!w.manual && i < 0 && !done; },
@@ -137,7 +152,7 @@ export function createWaves({ level, hero, combat, world }) {
     chips() {
       if (done) return [{ id: 'waves', text: w.watch ? '天亮了 · 守住了' : '守住了', tone: 'good' }];
       const ahead = next ? [{ id: 'waves-next', text: `下一波：${next}` }] : [];
-      if (this.waitingForCall()) return [{ id: 'waves', text: !w.watch ? '准备好再开战' : hour() === 'dusk' ? '黄昏 · 点开战入夜' : level.pets ? '白昼 · 探索或布防' : '白昼 · 准备布防' }, ...ahead];
+      if (this.waitingForCall()) return [{ id: 'waves', text: !w.watch ? '准备好再开战' : hour() === 'dusk' ? '黄昏 · 点开战入夜' : level.pets ? '白昼 · 探索或布防' : '白昼 · 准备布防' }, ...ahead, supplyHint()].filter(Boolean);
       if (i < 0) return ready != null ? [{ id: 'waves', text: `${Math.ceil(ready)} 秒后来第一波`, tone: ready < 10 ? 'warn' : null }, ...ahead] : [];
       const b = bossUp();
       const boss = b ? [{ id: 'waves-boss', text: `首领 ${b.def.name || b.type}：${Math.ceil(b.hp)}/${b.hpMax}`, tone: 'warn' }] : [];

@@ -96,6 +96,7 @@ export function FirstGame({ games, open, first }) {
             <summary>查看打法与花费</summary>
             {draft.r.report.tactics.connections.map(c=><p key={c.name}>{c.home} · {c.name}带来{c.basic}，可学{c.learn}{c.targets.length?'，克制'+c.targets.join('、'):''}</p>)}
             <p>开局 {draft.r.report.tactics.economy.initial} 金 · {draft.r.report.tactics.economy.fees.map(([n,x])=>n+' '+x+' 金').join(' · ')}</p>
+            {draft.r.report.tactics.economy.income.map(({place,gold})=><p key={place}>{place}补给 · {gold} 金</p>)}
             {draft.r.report.tactics.gaps.map(g=><p className="gap" key={g}>{g}</p>)}
           </details>}
           <Experience review={draft.r.report?.experience || draft.r.project?.experience} />

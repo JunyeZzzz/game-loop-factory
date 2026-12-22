@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { deployments } from '../src/act/guard-orders.js';
 import { COVERS, ELEMENTS, HEADINGS } from '../src/act/graph-brief.js';
 
 import { HABITS, MOVES, RAIDS, playsOfIntent } from '../src/act/gameplay-brief.js';
@@ -46,10 +47,20 @@ export function formationGrammar({lanes,waves}) {
   return 'root ::= '+JSON.stringify('{"names":[')+' name "," name '+JSON.stringify('],"lanes":[')+' '+choices+' "]}"\n'+
     readFileSync(new URL('./world-plan.gbnf',import.meta.url),'utf8').split('\n').find(l=>l.startsWith('name ::= '))+'\n';
 }
+export function ordersGrammar({sites,waves,quotes}) {
+  const list=words=>'('+words.map(literal).join(' | ')+')';
+  const units=Array(waves).fill(list(deployments)).join(' "," ');
+  const money=list(quotes);
+  return ['root ::=',JSON.stringify('{"opening":'),'[0-9]',JSON.stringify(',"price":'),money,
+    JSON.stringify(',"site":'),list(['自由',...sites]),JSON.stringify(',"cover":'),list(['自由',...COVERS]),
+    JSON.stringify(',"amount":'),money,JSON.stringify(',"build":'),'("true" | "false")',JSON.stringify(',"upgrade":'),'("true" | "false")',
+    JSON.stringify(',"units":['),units,JSON.stringify('],"merge":'),'("false" | "true")','"}"'].join(' ')+'\n';
+}
 export function generationGrammar(phase,design=true) {
   switch(phase.step) {
     case 'intent': return intentGrammar();
     case 'defence': return guardGrammar();
+    case 'orders': return ordersGrammar(phase);
     case 'formation': return formationGrammar(phase);
     case 'match': return matchGrammar(phase.options);
     case 'plan': return graphGrammar(design,phase.intent);

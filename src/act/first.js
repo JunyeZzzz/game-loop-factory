@@ -3,6 +3,7 @@
 import { firstMap, TRIAL_NIGHTS, firstFieldWords, firstAnimalKeys, EAST_NORTH, switchFirstAxes, firstX } from './first-layout.js';
 import { FIRST_EXAMPLE, FIRST_LEVEL, FIRST_STARTERS } from './first-example.js';
 import { auditGraph, inspectRoads } from './graph-review.js';
+import { applyOrders, orderOptions, ordersPrompt } from './guard-orders.js';
 import { reviewTactics } from './gameplay-review.js';
 import { formationPrompt, orderRaids, intentPrompt, guardIntent, guardPrompt, playsOfIntent, planPrompt, matchOptions, matchPlan, linkPrompt } from './gameplay-brief.js';
 import { readGraph } from './region-graph.js';
@@ -297,6 +298,15 @@ export async function firstGeneration(R, text, { answer, directed = false, graph
           const request=askFor(formationPrompt,text+'\n'+JSON.stringify(deployment));
           out=orderRaids(out,await answer(request,{step:'formation',lanes:defence.lanes,waves:defence.waves}));
         }
+        if(defence) {
+          stage='备战与来敌';
+          onStep('正在核对开战前的选择和实际出兵…');
+          const rules=orderOptions(out,text);
+          const request=askFor(ordersPrompt,text+'\n'+JSON.stringify(rules));
+          calls++;
+          out=applyOrders(out,await answer(request,{step:'orders',...rules}),text);
+        }
+        stage='地图';
         readGraph(out);
         const options=matchOptions(out);
         if(options.length) {

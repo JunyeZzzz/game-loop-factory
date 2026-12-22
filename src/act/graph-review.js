@@ -91,6 +91,19 @@ export function auditGraph(raw,input,{expect={},...options}={}) {
   const tactics=reviewTactics(s,input,{expected:expect.experiences});
   if(tactics) issues.push(...tactics.issues);
   const t=topology(map);
+  if(expect.buildOrUpgrade) {
+    const tower=s.line?.builds?.find(b=>b.shoots);
+    const upgrade=tower?.upgrades?.find(u=>u.shoots?.pierce);
+    const funds=s.start?.gold-tower?.cost;
+    const deposits=map.zones.filter(z=>z!==map.start && z.cover===expect.buildOrUpgrade)
+      .flatMap(z=>s.pieces.filter(p=>p.kind==='chest'&&!p.lock&&distance(xz(p),z.at)<5));
+    const offers=deposits.some(c=>{
+      const balance=funds+(c.drops||[]).reduce((v,d)=>v+(d.gold||0),0);
+      return balance>=tower?.cost&&balance>=upgrade?.cost&&balance<tower.cost+upgrade.cost;
+    });
+    if(!offers||!(funds>=0&&funds<tower?.cost&&funds<upgrade?.cost)||s.pieces.filter(p=>p.kind==='post').length<2)
+      issues.push('补给没有带来再建或穿甲的取舍');
+  }
   if(map.sea || expect.islands) {
     t.dryAreas=landMasses(s,map);
     if (expect.islands && t.dryAreas<expect.islands) issues.push('移除桥面后独立地块不足');

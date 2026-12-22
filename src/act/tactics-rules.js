@@ -1,3 +1,4 @@
+export const PIERCE_COST=22;
 export const abilities={
   牵制:{r:14,dmg:2,every:1.15,slow:60,seconds:2.5},
   贯穿:{r:13,dmg:4,every:1.4,pierce:true},

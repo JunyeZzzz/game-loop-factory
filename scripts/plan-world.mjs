@@ -13,8 +13,8 @@ import { firstGeneration } from '../src/act/first.js';
 import { ask } from '../src/act/remake.js';
 import { workFile } from '../platform/src/works.js';
 
-const { values:{local,design,resume,seed='42'},positionals:[file,dir] }=parseArgs({allowPositionals:true,options:{
-  resume:{type:'string'},design:{type:'boolean'},local:{type:'string'},seed:{type:'string'},
+const { values:{local,design,resume,prefix,seed='42'},positionals:[file,dir] }=parseArgs({allowPositionals:true,options:{
+  resume:{type:'string'},prefix:{type:'string'},design:{type:'boolean'},local:{type:'string'},seed:{type:'string'},
 }});
 if(!file || !dir) throw new Error('node scripts/plan-world.mjs 愿望.txt 新目录 [--design] [--local 权重.gguf] [--seed 整数]');
 if(!local&&!process.env.DEEPSEEK_API_KEY) throw new Error('请选择本地权重，或配置在线服务。');
@@ -26,6 +26,11 @@ const trace={wish,source:local?'local-inference':'online',...(local?{seed:Number
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const previous=resume?JSON.parse(await fs.readFile(resume,'utf8')):null;
 if(previous && (!design || !local || previous.wish!==wish || previous.seed!==trace.seed)) throw new Error('只能从同一原话和种子的本地规划续接');
+if(prefix!==undefined) {
+  const n=Number(prefix);
+  if(!previous||!Number.isSafeInteger(n)||n<1||n>previous.attempts.length) throw new Error('--prefix 需要指定可续接的回复条数');
+  previous.attempts=previous.attempts.slice(0,n);
+}
 if(previous) trace.resumed=0;
 await R.init();
 

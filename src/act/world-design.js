@@ -1,5 +1,6 @@
 // The author chooses the experiences, extent and landform. No existing map,
 // asset placement, demo ID or title participates in the layout.
+import { PIERCE_COST } from './tactics-rules.js';
 import { PLAYS } from './plays.js';
 import { firstMap } from './first-layout.js';
 import { furnishWorld, landmark } from './world-sites.js';
@@ -137,7 +138,7 @@ export function defenceData(w,r) {
     guard:{name:beacon?'引航灯塔':'营火台',at:r.hub,hp:62,shape:'cyl',color:'#f59b39'},
     roads:r.roads, posts:r.posts, free:!sea,
     tower:{name:sea?'潮弩':'松木连弩', shape:'cyl',color:sea?'#358a9a':'#b75234',cost:30,hp:22,dmg:4,every:.82,r:12,
-      upgrade:{name:'穿甲重弩',cost:22,dmg:7,pierce:true}},
+      upgrade:{name:'穿甲重弩',cost:PIERCE_COST,dmg:7,pierce:true}},
     wall:{name:'拒马',color:'#895744',way:'around',hp:22,cost:18},
     enemies:[
       {name:a,move:'scuttle',shape:'box',color:sea?'#c74736':'#337271',accent:'#f4bf51',foeHp:6,worth:5,plate:0},

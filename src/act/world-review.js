@@ -96,7 +96,7 @@ export function reviewWorld(raw, request, { source, mode='new', reason='', locks
       if (distance(xz(p),start)<2 && !want.direct) issues.push('跳过了寻找');
     }
   }
-  if (expect.active && (!wild.length || wild.some(p=>p.resting) || s.pets?.orders!=='field')) issues.push('缺少清醒初遇或当面下令');
+  if (needs.has('habitats') && expect.active && (!wild.length || wild.some(p=>p.resting) || s.pets?.orders!=='field')) issues.push('缺少清醒初遇或当面下令');
   if (!needs.has('habitats') && (wild.length || s.pets)) issues.push('额外加入了捉宠');
   if (!needs.has('guard') && (s.line || s.waves)) issues.push('额外加入了守城');
   const guard = s.line?.guard, lanes = s.line?.lanes || [];
@@ -138,6 +138,10 @@ export function reviewWorld(raw, request, { source, mode='new', reason='', locks
       [...sides[0]].some(id=>sides[1].has(id)) || sides.at(-1).size<2)) issues.push('缺少轮流进攻或末波夹击');
   const costs = (s.line?.builds || []).filter(b=>b.shoots).map(b=>b.cost);
   if (expect.oneTower && Math.floor(s.start?.gold/Math.min(...costs))!==1) issues.push('开局金钱不符合单塔预算');
+  for(const [i,role] of (expect.assaults||[]).entries()) {
+    const troops=l.foes.filter(f=>f.wave===i+1);
+    if(!troops.length || troops.some(f=>l.foeKinds[f.type]?.assault!==role)) issues.push('第 '+(i+1)+' 波没有按约定派出 '+role);
+  }
   if (expect.repeat && (!s.grow?.tree?.length || !s.harder?.hp || !s.waves?.gold)) issues.push('没有跨夜成长或奖励');
   const supplies = kinds(s,'chest');
   for (const c of supplies) visit(xz(c),c.name || c.id,'supply');
