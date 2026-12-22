@@ -71,11 +71,11 @@ export function createPanel({ coarse = false } = {}) {
       : d ? `<b>${esc(d.name)}</b>${d.bars?.length ? `<div class="bars">${d.bars.map(barHtml).join('')}</div>` : ''}${d.lines.filter(Boolean).map((l) => `<div>${esc(l)}</div>`).join('')}<div class="acts">${acts.map((a, i) => `<button data-a="${i}">${keyOf(i)}${esc(a.label)}</button>`).join('')}</div>` : '';
     const tabs = tabsOf();
     const tabBar = tabs ? `<div class="tabs">${coarse ? '' : '<kbd>Q</kbd>'}${tabs.map((t, i) => `<button class="tab${t.id === tabId() ? ' on' : ''}" data-t="${i}">${esc(t.name)}${t.n ? `<i>${t.n}</i>` : ''}</button>`).join('')}${coarse ? '' : '<kbd>R</kbd>'}</div>` : '';
-    const aside = spec.aside?.(tabId()) || '';
-    box.className = `hud panel${spec.full ? ' full' : ''}${spec.loadout ? ' loadout' : ''}`;
+    const aside = spec.aside?.(tabId(), cells[at]) || '';
+    box.className = `hud panel${spec.full ? ' full' : ''}${spec.loadout ? ' loadout' : ''}${spec.fitting ? ' fitting' : ''}`;
     box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span><button class="x" data-x="1">${coarse ? '' : '<kbd>B</kbd>'}${esc(spec.closeText || '关闭')}</button></div>${tabBar}
       <div class="body">${aside ? `<div class="aside">${aside}</div>` : ''}<div class="cells">${parts.join('')}</div><div class="detail">${detail}${note ? `<div class="note">${esc(note)}</div>` : ''}</div></div>`;
-    if (spec.portrait) spec.portrait(box.querySelector('.pack-portrait'));
+    if (spec.portrait) spec.portrait(box.querySelector('.pack-portrait'), cells[at]);
     const stack = box.querySelector?.('.cells');
     if (stack && stack.scrollHeight > stack.clientHeight) stack.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
   }
@@ -99,7 +99,8 @@ export function createPanel({ coarse = false } = {}) {
   box.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
     e.stopPropagation();
-    if (t.dataset.x) panel.close();
+    if (t.dataset.turn && spec.turn) { spec.turn(); draw(); }
+    else if (t.dataset.x) panel.close();
     else if (t.dataset.t !== undefined) panel.toTab(Number(t.dataset.t));
     else if (t.dataset.yes) answer(true);
     else if (t.dataset.no) answer(false);
@@ -137,7 +138,7 @@ export function createPanel({ coarse = false } = {}) {
       else if (CLOSE_KEYS.includes(k)) panel.close();
     },
     /** A tap or click on cell i (as the page does): picks it, or on the one picked does its first action. */
-    tap(i) { if (!spec || asking) return; if (i === at) doAction(0); else { at = i; note = ''; draw(); } },
+    tap(i) { if (!spec || asking) return; if (i === at && !spec.fitting) doAction(0); else { at = i; note = ''; draw(); } },
     /** What it shows, for scripts and tests: the focused cell, the detail's actions, a question, the note. */
     readout() {
       if (!spec) return null;
@@ -301,15 +302,29 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
  * things, with what it pays; buy one, sell one. shop: shop.js. What cannot be done says why
  * (not enough gold, the bag full, sold out, a quest item).
  */
-export function shopPanel(world, shop, mode = null, { used = new Set(), classes = BAG_CLASSES } = {}) {
+export function shopPanel(world, shop, mode = null, { used = new Set(), classes = BAG_CLASSES, preview = null } = {}) {
   const { bag, items, equip } = world;
   // mode (SR.3, after the exemplar game): 'buy' the catalogue alone, 'sell' the bag alone; none: both. The catalogue
   // (SR.4) fills the screen, a page per class of thing (as the bag's), a list on the left, the one picked on the right
   const classOf = (id) => bagClassOf(items.get(id), used, classes)?.id || 'other';
   const pages = (ids) => classes.map((c) => ({ id: c.id, name: c.name, n: ids.filter((id) => classOf(id) === c.id).length })).filter((t) => t.n);
   const paged = mode === 'buy' || mode === 'sell';
+  const fitting = !!preview && mode !== 'sell';
+  let back = false;
+  const selected = c => c?.item && items.get(c.item);
+  const wearing = d => d?.kind === 'gear' && equip.slots[d.slot] === d.id;
   return {
-    title: mode === 'sell' ? `卖给${shop.name}` : mode === 'buy' ? `${shop.name}的货` : `${shop.name}的店`,
+    fitting,
+    icon: fitting ? c => selected(c) ? itemIcon(selected(c)) : '' : null,
+    aside: fitting ? (_, c) => {
+      const d = selected(c);
+      const title = d?.kind !== 'gear' ? '当前穿戴' : (wearing(d) ? '已穿戴' : '试穿') + ' · ' + d.name;
+      return `<b>${esc(title)}</b><canvas class="pack-portrait" role="img" aria-label="${esc(title)}"></canvas>
+        <button data-turn="1">↻　${back ? '看正面' : '看背面'}</button>`;
+    } : null,
+    turn() { back = !back; },
+    portrait: fitting ? (out, c) => preview(out, selected(c), back) : null,
+    title: fitting ? shop.name : mode === 'sell' ? `卖给${shop.name}` : mode === 'buy' ? `${shop.name}的货` : `${shop.name}的店`,
     full: mode === 'buy',
     info: () => `钱 ${world.state.wallet.gold}　背包 ${bag.slots.length}/${bag.size} 格`,
     tabs: paged ? () => {
@@ -320,8 +335,8 @@ export function shopPanel(world, shop, mode = null, { used = new Set(), classes 
       const on = (id) => !paged || classOf(id) === tab;
       const mine = bag.slots.filter((x) => on(x.item)).map((s) => { const p = shop.sellPrice(s.item); return { name: items.get(s.item).name, n: s.n, sub: p ? `卖 ${p} 金` : '不收', item: s.item, sell: true }; });
       const stock = shop.stock().filter((x) => on(x.item));
-      const buy = { title: mode === 'buy' ? '' : '买', kind: mode === 'buy' ? 'list' : 'grid', cols: 3, cells: stock.length ? stock.map((x) => ({ name: items.get(x.item).name, sub: x.n ? `${x.price} 金 · 剩 ${x.n}` : '卖完了', item: x.item, buy: true })) : [{ name: '没有货', empty: true }] };
-      const sell = { title: mode === 'sell' ? '' : '卖', kind: 'grid', cols: mode === 'sell' ? 4 : 5, cells: mine.length ? mine : [{ name: '背包是空的', empty: true }] };
+      const buy = { title: mode === 'buy' ? '' : '买', kind: fitting || mode === 'buy' ? 'list' : 'grid', cols: 3, cells: stock.length ? stock.map((x) => ({ name: items.get(x.item).name, sub: x.n ? `${x.price} 金 · 剩 ${x.n}` : '卖完了', item: x.item, buy: true })) : [{ name: '没有货', empty: true }] };
+      const sell = { title: mode === 'sell' ? '' : '卖', kind: fitting ? 'list' : 'grid', cols: mode === 'sell' ? 4 : 5, cells: mine.length ? mine : [{ name: '背包是空的', empty: true }] };
       return mode === 'buy' ? [buy] : mode === 'sell' ? [sell] : [buy, sell];
     },
     detail(c) {
@@ -330,6 +345,16 @@ export function shopPanel(world, shop, mode = null, { used = new Set(), classes 
       if (c.buy) {
         const x = shop.stock().find((y) => y.item === c.item);
         const now = d.kind === 'gear' ? (equip.slots[d.slot] ? items.get(equip.slots[d.slot]) : null) : undefined;
+        if (fitting && d.kind === 'gear') {
+          const owned = bag.count(d.id) > 0;
+          const actions = [];
+          if (owned && !wearing(d)) actions.push({ id:'wear', label:'换上' + d.name });
+          if (x.n) actions.push({ id:'buy', label:`购买 · ${x.price} 金` });
+          return { name:d.name, actions,
+            bars:gearBars(d,now).filter(b => b.v != null),
+            lines:[now ? '当前 · ' + now.name : '当前未穿戴', ...itemLines(d, items),
+              owned ? '已放入背包' : wearing(d) ? '已穿戴' : !x.n ? '已售罄' : '试穿不会扣款'] };
+        }
         const vs = d.kind === 'gear' ? `比身上的${now ? now.name : '空着'}：绿的是强了，红的是弱了` : null;
         return { name: d.name, bars: d.kind === 'gear' ? gearBars(d, now) : null, lines: [...itemLines(d, items, `买价 ${x.price} 金`), x.n ? `还剩 ${x.n}` : '卖完了', vs], actions: [{ id: 'buy', label: `买（${x.price} 金）` }] };
       }
@@ -337,7 +362,8 @@ export function shopPanel(world, shop, mode = null, { used = new Set(), classes 
       return { name: d.name, lines: [...itemLines(d, items, p ? `卖价 ${p} 金` : null), no], actions: no ? [] : [{ id: 'sell', label: `卖（${p} 金）` }] };
     },
     act(c, id) {
-      if (id === 'buy') return shop.buy(c.item);
+      if (id === 'wear' && fitting) return equip.put(c.item) ? '已换上' + c.name : '暂时穿不上';
+      if (id === 'buy') return shop.buy(c.item) || (fitting ? '已买下' + c.name : '');
       if (id === 'sell') return shop.sell(c.item);
       return '';
     },

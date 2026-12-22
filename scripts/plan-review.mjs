@@ -108,6 +108,40 @@ export function selectionErrors(scope, record, solos = []) {
   return errors;
 }
 
+// Proof for a manually composed route only covers that route. Later stages
+// retain the existing solo, fusion, wish and editing reviews, in that order.
+const delivery = [
+  ['slice','手工段落'], ['whole','整作走查与大图实机'], ['rebuild','移走样作后重建'],
+  ['fusion','单玩与拆合'], ['generation','陌生愿望、追改与重开'],
+];
+function checkDelivery(plan, items, blocked, errors) {
+  const steps=plan.factory?.delivery;
+  if (!steps) return;
+  let previous;
+  const evidence=new Set();
+  for (const [step,name] of delivery) {
+    const task=items.get(steps[step]);
+    if (!task || task.status==='closed') {
+      errors.push('作品验收缺少'+name);
+      continue;
+    }
+    const fail=why=>{ blocked.add(task.id); errors.push(task.id+'：'+why); };
+    if (previous) {
+      if (!list(task.deps).includes(previous.id)) fail(name+'未依赖'+previous.id);
+      if (task.status!=='todo' && (previous.status!=='done' || blocked.has(previous.id))) fail(name+'缺少前序实证');
+    }
+    if (['slice','whole','rebuild'].includes(step) && task.status==='done') {
+      const proof=task.factory?.proof;
+      const source=typeof proof==='string' ? proof.split('#')[0] : null;
+      if (!localProof(proof) || evidence.has(source)) fail(name+'缺少独立证据');
+      evidence.add(source);
+    }
+    if (['fusion','generation'].includes(step) && !list(plan.qualification?.[step]).includes(task.id))
+      fail(name+'未接入原有验收');
+    previous=task;
+  }
+}
+
 export function qualification(plan) {
   const errors = []; const blocked = new Set(); const notices = []; const reviews = [];
   const order = plan.qualification;
@@ -219,6 +253,7 @@ export function qualification(plan) {
     if (it && it.status !== 'closed' && !(it.status === 'done' && list(order?.legacy).includes(id))
       && !enrolled.has(id) && !enrolled.has(it.reviewFor)) fail(id, '新玩法未指定实际验收项');
   }
+  checkDelivery(plan, items, blocked, errors);
   return { errors, blocked, notices, reviews };
 }
 
@@ -254,5 +289,12 @@ export function reviewSummary(plan) {
   const startup = plan.items.find(it => it.id === plan.factory?.startup);
   if (startup) rows.push(startup.id + ' 白模基准与冷启动 · ' +
     (startup.status === 'done' && !result.blocked.has(startup.id) ? '同输入机位、首次移动和换装有记录' : '待验') + ' / 真机速度另验');
+  if (plan.factory?.delivery) {
+    const stepStatus=delivery.map(([step,name])=>{
+      const id=plan.factory.delivery[step], task=plan.items.find(i=>i.id===id);
+      return id+' '+name+' '+(task?.status==='done' && !result.blocked.has(id)?'有记录':'待验');
+    });
+    rows.push('作品实走与复用 · '+stepStatus.join(' → '));
+  }
   return rows.join('\n');
 }

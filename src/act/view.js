@@ -7,6 +7,7 @@
 // body that is hit flashes red, one that is stunned yellow). The mechanisms
 // (doors, keys, crates...) are drawn by mechview.js.
 // Plain mode skips the optional kit, terrain textures and shadow pass.
+import { marketArt } from './market-art.js';
 import * as THREE from 'three';
 import { drawingOf } from './direction.js';
 import { drawingPass } from './drawing.js';
@@ -217,8 +218,8 @@ function makePortrait(renderer, lib, states) {
   const pixels = new Uint8Array(width * height * 4);
   const image = new ImageData(width, height);
   let previous, previousKit;
-  return (canvas, looks, kit) => {
-    const id = JSON.stringify([looks, !!kit, kit?.drawing]);
+  return (canvas, looks, kit, back = false, drawWeapon = false) => {
+    const id = JSON.stringify([looks, !!kit, kit?.drawing, back, drawWeapon]);
     if (previous !== id || previousKit !== kit) {
       const fit = change(kit) ? clearance : undefined;
       camera.position.y = kit ? 1.725 : 1.65;
@@ -226,7 +227,8 @@ function makePortrait(renderer, lib, states) {
       camera.updateProjectionMatrix();
       outfit.wear(looks, kit?.drawing, fit);
       blade(kit?.pixelBlade, looks.weapon);
-      model.update({ pose: 'idle', t: 0, speed: 0, acc: 0, turn: 0, armed: false }, 0.1);
+      model.update({ pose: 'idle', t: 0, speed: 0, acc: 0, turn: 0, armed: drawWeapon }, 0.1);
+      model.root.rotation.y = back ? Math.PI : 0;
       const before = renderer.getRenderTarget(), alpha = renderer.getClearAlpha();
       try {
         renderer.setRenderTarget(target); renderer.setClearAlpha(0);
@@ -376,6 +378,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   };
   const place = (m, s, y) => { m.position.set(s.at[0], s.at[1] + y, s.at[2]); m.rotation.y = s.yaw || 0; scene.add(m); if (s.prop) { if (!propMeshes.has(s.prop)) propMeshes.set(s.prop, []); propMeshes.get(s.prop).push(m); } };
   const grounds = [], bound = new Map();
+  const displays = new Set(Array.isArray(presentation?.stalls) ? presentation.stalls.flatMap(s => s?.covers || []) : []);
   for (const s of level.solids) {
     if (s.shape === 'mesh') {
       const geo = terrainGeometry(s, theme);
@@ -389,7 +392,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const fades = roomParts.has(s.id);
     const m = new THREE.Mesh(geo, fades ? gridMaterial(color, false, true) : mat(color));
     place(m, s, y);
-    if (presentation?.pieces?.[s.id] || s.fn === 'roof' || s.fn === 'wall') bound.set(s, m);
+    if (displays.has(s.id) || presentation?.pieces?.[s.id] || s.fn === 'roof' || s.fn === 'wall') bound.set(s, m);
     if (fades) roomParts.set(s.id, m);
   }
   // volumes walked through (a bush, a canopy of cloth): see-through, so what is behind and inside shows
@@ -632,6 +635,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         const entry = landscape(level, s, presentation?.pieces, kit);
         if (kit) {
           valley(entry, kit, level, presentation?.pieces, grounds, sun, low, s.edition);
+          if (Array.isArray(presentation?.stalls)) entry.market = marketArt(entry, level, kit, presentation, mods.find(m => m.id === 'people'));
           if (entry.flowerBeds?.length) entry.field = flowerField(entry, low, path => loadModel(published(path)));
           entry.hiddenRoofs = new Set([...entry.replacements].filter(o => o.fn === 'roof').map(o => o.id));
           for (const slot of Object.keys(SLOTS)) {
@@ -700,7 +704,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (land !== prior) {
         document.body.dataset.drawn = kit?.drawing || 'original';
         const sheet = document.querySelector('.panel:not([hidden]) .pack-portrait');
-        if (sheet && portrait) portrait(sheet, worn(), kit);
+        if (sheet && portrait) sheet.refit ? sheet.refit() : portrait(sheet, worn(), kit);
       }
       if (!kit?.drawing && display) { display.release(); display = null; }
       art = next;
@@ -714,6 +718,11 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (actor) dyeCoat(actor);
       preview(canvas, actor, { ...pose, drawing: land?.kit?.drawing });
     },
+    fit: dress ? (out, looks, back, weapon) => {
+      portrait ??= makePortrait(renderer, lib, bodies.man.states);
+      out.refit = () => portrait(out, looks, land?.kit, back, weapon);
+      out.refit();
+    } : null,
     portrait: dress ? (out) => {
       portrait ??= makePortrait(renderer, lib, bodies.man.states);
       portrait(out, worn(), land?.kit);
@@ -939,6 +948,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       land?.frame(camera, dt);
       land?.spin?.(performanceCues?.reduced ? 0 : dt);
       land?.feet?.value.copy(blob.position);
+      land?.market?.(camera.position);
       land?.field?.frame(camera);
       if (sun.castShadow) {
         sun.target.position.set(Math.round(feet[0] * 32) / 32, Math.round(feet[1]), Math.round(feet[2] * 32) / 32);

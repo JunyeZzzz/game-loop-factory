@@ -17,6 +17,11 @@ const errors = (p) => qualification(p).errors.join('\n');
 
 test('a sample waiting for feedback keeps its priority. Solo trials come before fusion', () => {
   const plan = readPlan();
+  // This fixture isolates the two original solo reviews, after their
+  // separately checked whole-work prerequisite.
+  const whole = get(plan, plan.factory.delivery.whole);
+  whole.status = 'done';
+  whole.factory.proof = 'docs/31-工厂验收.md#visible-delivery';
   const world = get(plan, 'SU.33');
   world.status = 'doing';
   for (const id of ['SB.5c', 'SB.6c', 'SB.6d']) get(plan, id).status = 'todo';
@@ -161,4 +166,23 @@ test('different intents survive five edits, reopening, independent import and un
   await assert.rejects(replayFactory({ ...sample, presentationDefaults: { worldStyle: 'valley', feedback: 'on' } }), /首版与原作品不符/);
   sample.sha256[1] = digest('wrong change');
   await assert.rejects(replayFactory(sample), /追改偏离预期/);
+});
+
+test('一段实走不能替整作签收。移除重建依赖或跳过单玩与组合会被查出', () => {
+  const plan = readPlan(), route=plan.factory.delivery;
+  assert.ok(route);
+  const whole=get(plan,route.whole), sample=get(plan,route.slice);
+  whole.status='done';
+  whole.factory.proof=sample.factory.proof;
+  assert.match(errors(plan),/整作走查与大图实机缺少独立证据/);
+  whole.status='todo';
+  const rebuild=get(plan,route.rebuild);
+  rebuild.status='doing';
+  assert.match(errors(plan),/移走样作后重建缺少前序实证/);
+  const fusion=get(plan,route.fusion);
+  fusion.deps=fusion.deps.filter(id=>id!==route.rebuild);
+  assert.match(errors(plan),/单玩与拆合未依赖/);
+  const next=get(plan,route.generation);
+  next.deps=next.deps.filter(id=>id!==route.fusion);
+  assert.match(errors(plan),/陌生愿望、追改与重开未依赖/);
 });

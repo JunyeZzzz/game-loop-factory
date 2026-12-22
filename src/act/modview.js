@@ -69,10 +69,12 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, styl
     const brass = '#ffc158';
     if (job === 'smith') {
       for (const dx of [-.092,.092]) {
-        add(new THREE.TorusGeometry(.081,.023,6,12),brass,dx,.245,.17);
-        add(new THREE.CircleGeometry(.078,12),'#235266',dx,.245,.164);
+        add(new THREE.TorusGeometry(.081,.023,6,12),brass,dx,.253,.26);
+        add(new THREE.CircleGeometry(.078,12),'#235266',dx,.253,.259);
       }
-      add(new THREE.BoxGeometry(.41,.05,.08),'#4c312d',0,.24,.117);
+      add(new THREE.BoxGeometry(.41,.05,.08),'#4c312d',0,.253,.2);
+      add(new THREE.CylinderGeometry(.204,.269,.111,12),'#80312c',0,.328,-.016);
+      add(new THREE.CylinderGeometry(.265,.27,.022,12),brass,0,.285,-.016);
     } else if (job === 'keeper') {
       for (const side of [-1,1]) {
         add(new THREE.ConeGeometry(.095,.21,7),'#e16451',side*.145,.367,0).rotation.z=-side*.3;

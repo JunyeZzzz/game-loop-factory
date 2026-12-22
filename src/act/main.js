@@ -34,7 +34,7 @@ import { tryOf, tryMeta } from './tries.js';
 import { resolveLevel } from './dungeon.js';
 import { createFollowCamera } from './camera.js';
 import { createView } from './view.js';
-import { wornLooks, looksOf } from './looks.js';
+import { wornLooks, looksOf, lookOf } from './looks.js';
 import { createInput } from './input.js';
 import { createHud } from './hud.js';
 import { FN } from './props.js';
@@ -162,6 +162,7 @@ const topView = createTopView();
 const firstPerson = spec.parts?.view === 'first';
 const direction = directionOf(spec, params.get('cues'));
 const cameraMelee = direction.camera;
+const counters = new Set(level.spots.filter(p => p.counterRoom).map(p => p.counterRoom));
 const cam = createFollowCamera(phys, { exclude: ch.collider, first: firstPerson });
 const canvas = document.getElementById('view');
 const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7)
@@ -708,6 +709,7 @@ function frame(now) {
   // A coach crosses empty space in one frame. Do not treat that jump as
   // a very long strafe, or interpolate back through the sea and town walls.
   if (mechEvents.some(e => e.type === 'ride')) {
+    hud.dismiss('mode'); hud.dismiss('pet-search');
     prevFeet = [...ch.feet];
     cb.lock = null;
     cam.reset({ target: ch.feet, yaw: ch.yaw });
@@ -715,7 +717,15 @@ function frame(now) {
   }
   // a merchant opens the shop (a panel: the game waits)
   const shopEv = mechEvents.find((e) => e.type === 'shop');
-  if (shopEv && !panel.isOpen() && peopleMod?.shop(shopEv.id)) panel.open(shopPanel(world, peopleMod.shop(shopEv.id), shopEv.mode, { used: usedItems }));
+  if (shopEv && !panel.isOpen() && peopleMod?.shop(shopEv.id)) {
+    const fitting = view.fit && level.spots.some(p => p.id === shopEv.id && p.fitting);
+    const preview = fitting ? (out, item, back) => {
+      const looks = wornLooks(world.state.equip, world.items, cb.weapon, wearLooks);
+      if (item?.kind === 'gear') looks[item.slot] = lookOf(item, wearLooks);
+      view.fit(out, looks, back, item?.slot === 'weapon' && !back);
+    } : null;
+    panel.open(shopPanel(world, peopleMod.shop(shopEv.id), shopEv.mode, { used: usedItems, preview }));
+  }
   // a bounty board looked at, or a talk with a person who has bounties ends: the bounty panel
   const questEv = mechEvents.find((e) => e.type === 'board' || e.type === 'quests');
   if (questEv && !panel.isOpen() && questEv.quests.length) panel.open(questPanel(world, { title: questEv.type === 'board' ? questEv.name : `${questEv.name}的悬赏`, ids: questEv.quests }));
@@ -765,11 +775,11 @@ function frame(now) {
   const swordAim = cameraMelee && !auto && !fromAbove && !cb.hero.wpn.aim &&
     ['swing', 'charge'].includes(cb.hero.act?.kind);
   const room = roomAt(level.rooms, ch.feet);
-  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, indoors: !!room, look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, framePair: !lk && !!foAt, aim: aiming, fighting: swordAim });
+  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, indoors: !!room, counter: counters.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, framePair: !lk && !!foAt, aim: aiming, fighting: swordAim });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
-  if ((room?.id || null) !== roomWas) { roomWas = room?.id || null; if (room?.name) hud.notify(room.name, 'place'); }
+  if ((room?.id || null) !== roomWas) { roomWas = room?.id || null; document.body.toggleAttribute('data-counter', counters.has(roomWas)); if (room?.name) hud.notify(room.name, 'place'); }
   const freeCamera = !fromAbove && !firstPerson && !auto && !room && !aiming && !hookMod && cam.aimK < 0.001;
   const roaming = freeCamera && !lockAt;
   const ch0 = chooser();

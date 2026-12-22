@@ -4,7 +4,7 @@ import * as T from 'three';
 import { LOOKS } from './looks.js';
 import { artSet } from './art-set.js';
 
-function craft() {
+export function craft() {
   const positions=[], colors=[];
   function part(geometry, color, x,y,z, w,h,d, angle=0, tilt=0) {
     geometry.scale(w,h,d).rotateX(tilt).rotateZ(angle).translate(x,y,z);
@@ -16,6 +16,13 @@ function craft() {
     }
   }
   return {
+    part,
+    // Fold an accessory from dressPart into a static display.
+    append(g) {
+      const {position, color}=g.attributes;
+      positions.push(...position.array);
+      colors.push(...color.array);
+    },
     box:(...args)=>part(new T.BoxGeometry(),...args),
     gem:(...args)=>part(new T.OctahedronGeometry(.5),...args),
     petal:(...args)=>part(new T.SphereGeometry(.5,8,5),...args),
@@ -114,9 +121,64 @@ export function dressPart(drawing, look) {
   if(!set || !base || JSON.stringify(look.parts)!==JSON.stringify(base.parts) ||
     look.socket!==base.socket || look.sheath!==base.sheath || look.grip2!==base.grip2) return null;
   if(id==='blade' && (drawing==='pixel'||drawing==='retro')) return null; // existing GLB
-  const {box,gem,petal,finish}=craft();
+  const {box,gem,petal,part,finish}=craft();
   const {dark,metal,light,gem:stone,cloth}=set;
   const mark=drawing==='retro'?box:drawing==='cel'?petal:gem;
+  // Authored copper trim. Preserve the socket, blade length and reference
+  // tip. Leave the original drawing and bespoke author geometry alone.
+  if(look.trim==='copper' && id==='vest') {
+    const leather='#793642', copper='#d76b32';
+    const band=(color,y,top,bottom,h,d)=>part(new T.CylinderGeometry(top,bottom,1,10),
+      color,0,y,0,1,h,d);
+    band(dark,0,.237,.2,.439,.75);
+    for(let i=0;i<3;i++){
+      const w=.242-.011*i, y=.106-i*.101;
+      band(i===0?leather:copper,y,w,w+.008,.113,.745);
+      band(metal,y-.047,w+.009,w+.009,.014,.745);
+    }
+    band(leather,-.166,.23,.224,.074,.77);
+    for(const s of [-1,1]) {
+      petal(dark,s*.213,.121,0,.157,.15,.286);
+      petal(copper,s*.215,.152,0,.167,.123,.302);
+      petal(metal,s*.216,.14,0,.172,.05,.313);
+      for(const t of [-1,1]){
+        box(leather,s*.106,.065,t*.159,.052,.333,.034,-s*.57);
+        box(metal,s*.106,.065,t*.178,.011,.336,.012,-s*.57);
+        gem(metal,s*.145,.146,t*.179,.044,.044,.024);
+      }
+    }
+    gem(metal,0,-.012,.191,.152,.189,.073);
+    gem(stone,0,-.012,.221,.091,.115,.051);
+    box(metal,0,-.166,.179,.121,.071,.038);
+    box(dark,0,-.166,.204,.084,.046,.017);
+    return finish();
+  }
+  if(look.trim==='copper' && id==='cutlass') {
+    // Each bevel follows the same centre line, narrowing to the true tip.
+    const profile=[[.108,0,.051],[.42,-.016,.05],[.677,-.017,.064],[.817,.004,.064],[.94,.04,0]];
+    for(let i=1;i<profile.length;i++) {
+      const [a,b,w]=profile[i-1], [y,z,r]=profile[i];
+      for(const [color,l,h] of [[dark,-1,-.5],['#df7138',-.5,.54],[light,.54,1],[metal,-.1,.06]]){
+        const x=(l===-.1?.023:.019);
+        const g=new T.BufferGeometry();
+        const pts=[];
+        const edge=[[a,b+w*l],[y,z+r*l],[y,z+r*h],[a,b+w*h]];
+        for(const [u,v] of edge) pts.push(x,u,v);
+        for(const [u,v] of edge) pts.push(-x,u,v);
+        g.setAttribute('position',new T.Float32BufferAttribute(pts,3));
+        g.setIndex([0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,2,6,7,2,7,3]);
+        part(g,color,0,0,0,1,1,1);
+      }
+    }
+    box(dark,0,-.004,0,.048,.212,.046);
+    for(let i=0;i<4;i++) box(metal,0,-.092+i*.052,0,.052,.018,.052);
+    box(metal,0,.103,0,.063,.043,.299);
+    box(metal,0,.021,-.114,.042,.207,.031,0,-.41);
+    gem(metal,0,.107,0,.134,.159,.146);
+    gem(stone,0,.107,0,.156,.102,.105);
+    for(const s of [-1,1]) gem(cloth,0,.126,s*.144,.07,.117,.06);
+    return finish();
+  }
   if(id==='pistol'){
     box(dark,0,.051,-.12,.063,.064,.308);
     box(metal,0,.076,-.126,.064,.025,.3);

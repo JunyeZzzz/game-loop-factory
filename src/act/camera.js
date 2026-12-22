@@ -47,7 +47,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
   const C = { ...CAMERA, ...tune };
   let pairAngle = 0;
   const cam = {
-    C, first, yaw: 0, pitch: C.pitch, dist: C.dist, cur: C.dist, idle: 0, last: null, aimK: 0,
+    C, first, yaw: 0, pitch: C.pitch, dist: C.dist, cur: C.dist, idle: 0, last: null, aimK: 0, counterK: 0,
     // While talking, forward still approaches the speaker. Only the view
     // orbits to one side so the hero's back doesn't cover the other body.
     get viewYaw() { return cam.yaw + pairAngle; },
@@ -55,7 +55,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
   };
 
   cam.reset = ({ target, yaw = cam.yaw, pitch = cam.first ? 0 : C.pitch, dist = C.dist, focusHeight = C.height }) => {
-    pairAngle = 0;
+    pairAngle = cam.counterK = 0;
     cam.yaw = yaw; cam.pitch = cam.first ? Math.max(-C.firstPitch, Math.min(C.firstPitch, pitch * 0.3)) : pitch; cam.dist = dist; cam.cur = dist; cam.last = null;
     cam.focus = [target[0], target[1] + focusHeight, target[2]];
     place(true);
@@ -75,12 +75,15 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
     // aiming: the point looked from is over the right shoulder (as far as there is room), and higher
     // the more it looks up, so the camera is not pushed into the ground against the hero's back
     let from = cam.focus;
-    if (cam.aimK > 0.001) {
-      const right = [-Math.cos(cam.viewYaw), 0, Math.sin(cam.viewYaw)];
+    // Keep the counter clear of the visitor's head, with the same collision sweep as aiming.
+    const offset = C.aimSide * cam.aimK - 0.72 * cam.counterK;
+    if (Math.abs(offset) > 0.001 || cam.aimK > 0.001) {
+      const sign = Math.sign(offset) || 1;
+      const right = [-Math.cos(cam.viewYaw) * sign, 0, Math.sin(cam.viewYaw) * sign];
       const lift = C.aimLift * cam.aimK * Math.max(0, f[1]);
       const up = Math.max(0, phys.sweepBall(cam.focus, [0, 1, 0], lift, C.ballR, exclude) - C.margin);
       const raised = [cam.focus[0], cam.focus[1] + up, cam.focus[2]];
-      const side = Math.max(0, phys.sweepBall(raised, right, C.aimSide * cam.aimK, C.ballR, exclude) - C.margin);
+      const side = Math.max(0, phys.sweepBall(raised, right, Math.abs(offset), C.ballR, exclude) - C.margin);
       from = [raised[0] + right[0] * side, raised[1], raised[2] + right[2] * side];
     }
     const dist = cam.dist + (C.aimDist - cam.dist) * cam.aimK;
@@ -96,7 +99,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
   /** The line through the middle of the screen: { from, dir }. */
   cam.aimRay = () => ({ from: [...cam.pos], dir: forward() });
 
-  cam.update = (dt, { target, indoors = false, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null, framePair = false, aim = false, fighting = false }) => {
+  cam.update = (dt, { target, indoors = false, counter = false, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null, framePair = false, aim = false, fighting = false }) => {
     if (cam.first) {
       // first person: the eye turns as the player turns it (a lock turns it to the foe) and rides on the head
       if (lockAt) cam.yaw += angleTo(cam.yaw, Math.atan2(lockAt[0] - target[0], lockAt[2] - target[2])) * (1 - Math.exp(-C.lockTurn * dt));
@@ -109,6 +112,8 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
       place(false);
       return { pos: cam.pos, look: cam.look, tooClose: true };
     }
+    const visit = indoors && counter && !aim && !lockAt && !fighting;
+    cam.counterK += (Number(visit) - cam.counterK) * (1 - Math.exp(-C.aimRate * dt));
     cam.aimK += ((aim ? 1 : 0) - cam.aimK) * (1 - Math.exp(-C.aimRate * dt));
     if (lockAt) {
       // locked on: the view's yaw belongs to the line from the hero to the foe
@@ -145,6 +150,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
     // outside. Pull it in without destroying the player's zoom setting.
     if (indoors && !cam.first) cam.cur = Math.min(cam.cur, 1.84);
     cam.cur = Math.min(out, cam.cur + (out - cam.cur) * (1 - Math.exp(-C.outRate * dt)));
+    if (visit) cam.cur = Math.min(cam.cur, 1.72);
     place(false);
     return { pos: cam.pos, look: cam.look, tooClose: cam.cur < C.nearHero };
   };

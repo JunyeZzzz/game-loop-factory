@@ -143,15 +143,41 @@ export function daybreak() {
   masks(s.bodies);
   return s;
 }
-export function writeDaybreak(target) {
+// Independent authored reference. Only this script knows marketSquare's piece keys.
+export function workshop() {
   const s = daybreak();
+  s.name = 'workshop';
+  s.title = '暮光营地 · 杉木镇工坊';
+  s.looks = { ...s.looks, vest:{trim:'copper'}, cutlass:{trim:'copper'} };
+  s.presentation.stalls = [];
+  s.presentation.boundaries = s.pieces.filter(b=>b.kind==='box' && /^grove-(rail|end)/.test(b.id)).map(b=>b.id);
+  for (const p of s.pieces.filter(p => p.kind === 'person' && (p.shop || p.adopt))) {
+    const room = p.id.replace(/-npc$/, '');
+    const house = s.pieces.find(b => b.kind === 'house' && b.id === room);
+    if (!house) continue;
+    // Billboard letters swivel with the viewer. Keep the far edge clear of the signboard.
+    const sign = s.pieces.find(b => b.kind === 'label' && b.text === house.name && b.at[0] === house.at[0]);
+    if (sign) sign.at[2] = house.at[2] - house.size[1] / 2 - 1.58;
+    p.counterRoom = room;
+    if (p.attire === 'smith') p.fitting = true;
+    const covers = s.pieces.filter(b => b.kind === 'box' && b.id.includes(room + '-stock')).map(b => b.id);
+    s.presentation.stalls.push({ person:p.id, room, covers });
+  }
+  return s;
+}
+
+function writeSample(target, s, version) {
   // A portable work is an independent creation. Only the standalone URL uses
   // a named level, so its progress cannot collide with a studio import.
   const file = workFile({ name: s.title, base: ORIGINAL.id },
-    { camp: { ...s, name: ORIGINAL.level }, dungeons: {} }, 'SU.59');
+    { camp: { ...s, name: ORIGINAL.level }, dungeons: {} }, version);
   if (file.why) throw new Error(file.why);
   fs.mkdirSync(path.join(target, 'act/levels'), { recursive: true });
-  fs.writeFileSync(path.join(target, 'act/levels/daybreak.json'), JSON.stringify(s));
-  fs.writeFileSync(path.join(target, 'daybreak.glf.json'), file.body);
+  fs.writeFileSync(path.join(target, 'act/levels', s.name + '.json'), JSON.stringify(s));
+  fs.writeFileSync(path.join(target, s.name + '.glf.json'), file.body);
+}
+export function writeDaybreak(target) {
+  writeSample(target, daybreak(), 'SU.59');
+  writeSample(target, workshop(), 'SU.60');
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) writeDaybreak(process.argv[2]);

@@ -1,0 +1,349 @@
+{
+  "title": "暮光营地 · 杉木镇工坊",
+  "scope": "手工段落。桌面与浏览器模拟触控，从驿站到工坊再回营。",
+  "limits": [
+    "未验证整图与真机",
+    "未脱离样作重建",
+    "未验证生成、组合或本人观感"
+  ],
+  "script": "scripts/workshop-check.mjs",
+  "runtime": "4db34b3cf06840357a8aec1a05f2604795a4ba52131fd61f4215ee4ad8adaed9",
+  "traces": [
+    {
+      "device": "desktop",
+      "viewport": {
+        "width": 1040,
+        "height": 664
+      },
+      "work": "c39a847c9a95d2b8fb143916238dd3e27f510d6b3aef684c6cac70397285c91f",
+      "build": {
+        "commit": "82ea56d",
+        "dirty": true,
+        "date": "2026-12-22",
+        "built": "2026-12-22T16:56:53.402Z"
+      },
+      "shots": [
+        {
+          "file": "desktop-camp.jpg",
+          "at": [
+            8.30932883503061,
+            2.1198587398041857,
+            3.4466627011228774
+          ],
+          "equip": {
+            "weapon": "camp-blade",
+            "body": null,
+            "charm": null
+          },
+          "bag": [],
+          "gold": 74
+        },
+        {
+          "file": "desktop-arrival.jpg",
+          "at": [
+            106,
+            0.0699999348190613,
+            -6.999999999963329
+          ],
+          "equip": {
+            "weapon": "camp-blade",
+            "body": null,
+            "charm": null
+          },
+          "bag": [],
+          "gold": 66
+        },
+        {
+          "file": "desktop-street.jpg",
+          "at": [
+            117.15944425575435,
+            0.06999987429764587,
+            -6.990327895465889
+          ],
+          "equip": {
+            "weapon": "camp-blade",
+            "body": null,
+            "charm": null
+          },
+          "bag": [],
+          "gold": 66
+        },
+        {
+          "file": "desktop-counter.jpg",
+          "at": [
+            116.5682220988092,
+            0.1849994835381308,
+            1.7499009422247767
+          ],
+          "equip": {
+            "weapon": "camp-blade",
+            "body": null,
+            "charm": null
+          },
+          "bag": [],
+          "gold": 66
+        },
+        {
+          "file": "desktop-fitting.jpg",
+          "at": [
+            116.5682220988092,
+            0.1849994835381308,
+            1.7499009422247767
+          ],
+          "equip": {
+            "weapon": "camp-blade",
+            "body": null,
+            "charm": null
+          },
+          "bag": [],
+          "gold": 66
+        },
+        {
+          "file": "desktop-back.jpg",
+          "at": [
+            116.5682220988092,
+            0.1849994835381308,
+            1.7499009422247767
+          ],
+          "equip": {
+            "weapon": "camp-blade",
+            "body": null,
+            "charm": null
+          },
+          "bag": [],
+          "gold": 66
+        },
+        {
+          "file": "desktop-equipped.jpg",
+          "at": [
+            116.5682220988092,
+            0.1849994835381308,
+            1.7499009422247767
+          ],
+          "equip": {
+            "weapon": "axe",
+            "body": "vest",
+            "charm": null
+          },
+          "bag": [
+            {
+              "item": "camp-blade",
+              "n": 1
+            }
+          ],
+          "gold": 19
+        },
+        {
+          "file": "desktop-worn.jpg",
+          "at": [
+            116.5682220988092,
+            0.1849994835381308,
+            1.7499009422247767
+          ],
+          "equip": {
+            "weapon": "axe",
+            "body": "vest",
+            "charm": null
+          },
+          "bag": [
+            {
+              "item": "camp-blade",
+              "n": 1
+            }
+          ],
+          "gold": 19
+        },
+        {
+          "file": "desktop-return.jpg",
+          "at": [
+            8.30932545952845,
+            2.1198565261973092,
+            3.4466930744951605
+          ],
+          "equip": {
+            "weapon": "axe",
+            "body": "vest",
+            "charm": null
+          },
+          "bag": [
+            {
+              "item": "camp-blade",
+              "n": 1
+            }
+          ],
+          "gold": 19
+        }
+      ],
+      "errors": [],
+      "controlsPassed": true
+    },
+    {
+      "device": "touch",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "work": "c39a847c9a95d2b8fb143916238dd3e27f510d6b3aef684c6cac70397285c91f",
+      "build": {
+        "commit": "82ea56d",
+        "dirty": true,
+        "date": "2026-12-22",
+        "built": "2026-12-22T16:56:53.402Z"
+      },
+      "shots": [
+        {
+          "file": "touch-camp.jpg",
+          "at": [
+            8.30932883503061,
+            2.1198587398041857,
+            3.4466627011228774
+          ],
+          "equip": {
+            "weapon": "camp-blade",
+            "body": null,
+            "charm": null
+          },
+          "bag": [],
+          "gold": 74
+        },
+        {
+          "file": "touch-arrival.jpg",
+          "at": [
+            106,
+            0.0699999348190613,
+            -6.999999999963329
+          ],
+          "equip": {
+            "weapon": "camp-blade",
+            "body": null,
+            "charm": null
+          },
+          "bag": [],
+          "gold": 66
+        },
+        {
+          "file": "touch-street.jpg",
+          "at": [
+            117.15730874147266,
+            0.06999995988746377,
+            -6.965932049715484
+          ],
+          "equip": {
+            "weapon": "camp-blade",
+            "body": null,
+            "charm": null
+          },
+          "bag": [],
+          "gold": 66
+        },
+        {
+          "file": "touch-counter.jpg",
+          "at": [
+            116.87586224665574,
+            0.18500001588948656,
+            1.7499021976330553
+          ],
+          "equip": {
+            "weapon": "camp-blade",
+            "body": null,
+            "charm": null
+          },
+          "bag": [],
+          "gold": 66
+        },
+        {
+          "file": "touch-fitting.jpg",
+          "at": [
+            116.87586224665574,
+            0.18500001588948656,
+            1.7499021976330553
+          ],
+          "equip": {
+            "weapon": "camp-blade",
+            "body": null,
+            "charm": null
+          },
+          "bag": [],
+          "gold": 66
+        },
+        {
+          "file": "touch-back.jpg",
+          "at": [
+            116.87586224665574,
+            0.18500001588948656,
+            1.7499021976330553
+          ],
+          "equip": {
+            "weapon": "camp-blade",
+            "body": null,
+            "charm": null
+          },
+          "bag": [],
+          "gold": 66
+        },
+        {
+          "file": "touch-equipped.jpg",
+          "at": [
+            116.87586224665574,
+            0.18500001588948656,
+            1.7499021976330553
+          ],
+          "equip": {
+            "weapon": "axe",
+            "body": "vest",
+            "charm": null
+          },
+          "bag": [
+            {
+              "item": "camp-blade",
+              "n": 1
+            }
+          ],
+          "gold": 19
+        },
+        {
+          "file": "touch-worn.jpg",
+          "at": [
+            116.87586224665574,
+            0.18500001588948656,
+            1.7499021976330553
+          ],
+          "equip": {
+            "weapon": "axe",
+            "body": "vest",
+            "charm": null
+          },
+          "bag": [
+            {
+              "item": "camp-blade",
+              "n": 1
+            }
+          ],
+          "gold": 19
+        },
+        {
+          "file": "touch-return.jpg",
+          "at": [
+            8.30932545952845,
+            2.1198565261973092,
+            3.4466930744951605
+          ],
+          "equip": {
+            "weapon": "axe",
+            "body": "vest",
+            "charm": null
+          },
+          "bag": [
+            {
+              "item": "camp-blade",
+              "n": 1
+            }
+          ],
+          "gold": 19
+        }
+      ],
+      "errors": [],
+      "controlsPassed": true
+    }
+  ]
+}

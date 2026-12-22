@@ -67,6 +67,7 @@ export function createShop({ person, world, keep = false }) {
   return {
     id: person.id, name: person.name, buyPrice, sellPrice, whyNotBuy, whyNotSell, reset,
     /** What it has: [{ item, n, price }]. */
+    inStock: id => left.get(id) > 0,
     stock: () => [...left].map(([item, n]) => ({ item, n, price: buyPrice(item) })),
     /** Buys one: '' when bought, else why not (and nothing changed). */
     buy(id) {
