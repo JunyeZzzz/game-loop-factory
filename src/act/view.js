@@ -44,6 +44,7 @@ function terrainGeometry(s, theme = null) {
   g.setAttribute('vcolor', new THREE.BufferAttribute(terrainColors(g, s, theme), 3));
   return g;
 }
+const snowCap = new THREE.Color('#e8f5ff');
 function terrainColors(g, s, theme) {
   const t = s.terrain; const C = Object.fromEntries(Object.entries({ ...GROUND, ...(t.colors || {}), ...(theme?.colors || {}) }).map(([k, v]) => [k, new THREE.Color(v)]));
   const n = g.getAttribute('normal'); const col = new Float32Array(s.vertices.length); const c = new THREE.Color();
@@ -51,6 +52,7 @@ function terrainColors(g, s, theme) {
     const y = s.vertices[i * 3 + 1]; const up = n.getY(i);
     if (y < -0.6) c.copy(C.low); else if (y < 1.0) c.copy(C.sand).lerp(C.grass, Math.max(0, Math.min(1, (y - 0.4) / 0.6))); else c.copy(C.grass);
     if (up < 0.8) c.lerp(C.rock, Math.min(1, (0.8 - up) / 0.2));
+    if (t.snowLine != null && up > .64 && y > t.snowLine) c.lerp(snowCap, Math.min(.94, (y - t.snowLine) * 1.3));
     const pt = t.paint; if (pt) { if (pt.stone[i] > 0) c.lerp(C.stone, pt.stone[i]); if (pt.path[i] > 0) c.lerp(C.path, pt.path[i] * 0.9); }
     col.set([c.r, c.g, c.b], i * 3);
   }
@@ -244,6 +246,42 @@ function makePortrait(renderer, lib, states) {
   };
 }
 
+// A watch changes light only. Wave state owns the clock, including when
+// switching drawings, using the overhead view or opening the roster.
+function watchLighting(scene, ambient, sun, glow) {
+  const dusk = new THREE.Color('#f39b77'), dark = new THREE.Color('#36496f');
+  const gold = new THREE.Color('#ffc385'), blue = new THREE.Color('#a4c1fe');
+  const red = new THREE.Color('#995d85'), indigo = new THREE.Color('#141f4c');
+  let amount = 0, last, base;
+  return (hour, land, dt) => {
+    const sky = land?.watch ? null : land?.sky?.material.uniforms;
+    if (!base || last !== land) {
+      last = land;
+      base = { power: sun.intensity, light: sun.color.clone(), tint: SKY.tint.value.clone(), fog: SKY.fogColor.value.clone(),
+        hi: sky?.hi.value.clone(), lo: sky?.lo.value.clone() };
+    }
+    const target = hour === 'night' ? 2 : hour === 'dusk' ? 1 : 0;
+    amount += (target - amount) * (1 - Math.exp(-dt * 1.7));
+    const a = Math.min(1, amount), b = Math.max(0, amount - 1);
+    SKY.day.value = 1 - a * .14 - b * .24;
+    SKY.tint.value.copy(base.tint).lerp(gold, a * .6).lerp(blue, b);
+    SKY.fogColor.value.copy(base.fog).lerp(dusk,a).lerp(dark,b);
+    scene.background.copy(SKY.fogColor.value);
+    scene.fog?.color.copy(scene.background);
+    sun.color.copy(base.light).lerp(gold,a).lerp(blue,b);
+    sun.intensity = base.power * (1 - amount * .32);
+    if (land?.watch) land.watch.value = amount;
+    ambient.intensity = 2.2 - amount * .5;
+    glow.intensity = amount * 4;
+    if (sky) {
+      sky.lo.value.copy(base.lo).lerp(dusk,a).lerp(dark,b);
+      sky.hi.value.copy(base.hi).lerp(red,a).lerp(indigo,b);
+      sky.twilight.value = b;
+    }
+    return amount > .4;
+  };
+}
+
 export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [], worn = null, presentation = null, flowers = 'classic', low = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1 : 2));
@@ -268,10 +306,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const baseDay = SKY.day.value; const baseFog = SKY.fogColor.value.clone();
   scene.background = SKY.fogColor.value.clone();
   const lampsAll = level.lamps || [];
+  const watch = !night && !storm && level.waves?.watch && mods.find(m => m.id === 'waves');
+  let litAtDusk = false;
   // the lamps nearest the hero go to the shader (it has room for LAMPS of them)
   const feedLamps = (p) => {
     const near = lampsAll.map((l) => [l, Math.hypot(l.at[0] - p[0], l.at[2] - p[2])]).sort((a, b) => a[1] - b[1]).slice(0, LAMPS);
-    SKY.lamps.value.forEach((v, i) => { const l = near[i]?.[0]; if (l && night) v.set(l.at[0], l.at[1], l.at[2], l.r); else v.set(0, -999, 0, 0); });
+    SKY.lamps.value.forEach((v, i) => { const l = near[i]?.[0]; if (l && (night || litAtDusk)) v.set(l.at[0], l.at[1], l.at[2], l.r); else v.set(0, -999, 0, 0); });
   };
   feedLamps(level.spawn);
   const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 900);
@@ -288,6 +328,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // the lamps themselves glow at night (a small warm light near the hero's: the figures are lit by them too)
   const glow = new THREE.PointLight('#ffb35c', night ? 6 : 0, 14, 1.6); scene.add(glow);
   let lampT = 0;
+  const watchLight = watch && watchLighting(scene, ambient, sun, glow);
   const markMeshes = [];
   let pickRing = null; // where a thing would go, from above (setPick)
   // the rain: drops in a box that follows the camera, falling and slanting with the wind
@@ -761,7 +802,11 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         flakes.pts.geometry.attributes.position.needsUpdate = true;
         flakes.pts.position.set(cam.pos[0], cam.pos[1] - 8, cam.pos[2]);
       }
-      if (night && (lampT -= dt) <= 0) {
+      if (watchLight) {
+        const active = watchLight(watch.hour, land, dt);
+        if (litAtDusk !== active) { litAtDusk = active; feedLamps(feet); }
+      }
+      if ((night || litAtDusk) && (lampT -= dt) <= 0) {
         lampT = 0.5; feedLamps(feet);
         const l = lampsAll.reduce((b, x) => (!b || Math.hypot(x.at[0] - feet[0], x.at[2] - feet[2]) < Math.hypot(b.at[0] - feet[0], b.at[2] - feet[2]) ? x : b), null);
         if (l) glow.position.set(l.at[0], l.at[1], l.at[2]);

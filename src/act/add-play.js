@@ -29,11 +29,20 @@ const recipes = {
     fields: ['line', 'waves', ...PLAYS.td.detach.fields], label: '加塔防', aliases: ['加上塔防'],
     about: '两路来敌，能摆塔和路障。守住铜钟后强化，进入下一夜。',
     occupied: p => p.kind === 'post' || p.kind === 'spawner' || p.lane || p.wave,
-    place(d, at) {
-      d.guard.at = at(0, -4);
-      const posts = [[-4, -1], [4, -1], [-6, 5], [6, 5]];
-      d.posts.forEach((p, i) => { p.at = at(...posts[i]); });
-      d.roads.forEach((r, i) => { r.path = [at(i ? 7 : -7, 12), at(i ? 3 : -3, 4)]; });
+    place(d, at, across) {
+      // A long narrow clearing may fit a transverse defence but have no
+      // space behind the player. Never move a saved spawn or flatten it.
+      if (across) {
+        d.guard.at = at(0,6.5);
+        const flanks = [[-4,2],[4,2],[-9,5],[9,5]];
+        d.posts.forEach((p,i)=>{ p.at=at(...flanks[i]); });
+        d.roads.forEach((r,i)=>{ const sign=i?1:-1; r.path=[at(sign*15,2),at(sign*6,4)]; });
+      } else {
+        d.guard.at = at(0, -4);
+        const posts = [[-4, -1], [4, -1], [-6, 5], [6, 5]];
+        d.posts.forEach((p, i) => { p.at = at(...posts[i]); });
+        d.roads.forEach((r, i) => { r.path = [at(i ? 7 : -7, 12), at(i ? 3 : -3, 4)]; });
+      }
       return [d.guard.at, ...d.posts.map(p => p.at), ...d.roads.flatMap(r => r.path)];
     },
   },
@@ -94,11 +103,12 @@ function compile(spec, id) {
   d.spawn = [spec.spawn[0], spec.spawn[2]];
   const layouts = d.roads ? [[1,0], [1,-5], [.75,0], [.75,-5], [1,-9]]
     : [[1,0], [1.25,0], [1,3], [1.5,0]];
-  for (const [scale, shift] of layouts) for (const turn of [0, -45, 45, -90, 90, -135, 135, 180]) {
+  if (d.roads) layouts[spec.worldPlan ? 'unshift' : 'push']([1,0,true]);
+  for (const [scale, shift, across] of layouts) for (const turn of [0, -45, 45, -90, 90, -135, 135, 180]) {
     const a = ((spec.spawnYaw || 0) + turn) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
     const at = (x, z) => [d.spawn[0] + x*scale*c + (z*scale+shift)*s,
       d.spawn[1] + (z*scale+shift)*c - x*scale*s].map(n => +n.toFixed(2));
-    if (!recipes[id].place(d, at).every(p => clear(p) && space(p))) continue;
+    if (!recipes[id].place(d, at, across).every(p => clear(p) && space(p))) continue;
     if (!clearInteractions(d, spec) || (d.roads && !clearApproach(d, clear))) continue;
     return firstMap(d, { prefix: 'add-' + id + '-' });
   }

@@ -689,7 +689,7 @@ function frame(now) {
     stepT -= dt * (r.grounded && !swim ? Math.min(2.6, r.speed / 2.2) : 0);
     if (stepT <= 0 && r.grounded && r.speed > 0.8 && !swim) { stepT = 0.5; audio.sfx('step', { soft: ch.crouch }); }
     const boss = cb.foes.some((f) => f.def?.boss && f.hp > 0 && f.aware && Math.hypot(f.ch.feet[0] - ch.feet[0], f.ch.feet[2] - ch.feet[2]) < 30);
-    audio.setMood(moodOf({ phase: level.phase, alarm: cb.alarm, boss, storm: level.weather === 'storm' }));
+    audio.setMood(moodOf({ phase: level.waves?.watch && mods.find(m => m.id === 'waves')?.hour === 'night' ? 'night' : level.phase, alarm: cb.alarm, boss, storm: level.weather === 'storm' }));
   }
   // what happened, said on screen by its weight (ui.js kinds: a banner, an alert that jumps the queue, a toast)
   const FIGHT_SAY = { parry: (e) => e.by === 'hero' && '弹开！', rage: (e) => e.text, down: (e) => e.to === 'hero' && '倒下了…', guardBreak: (e) => e.to === 'hero' && '防被破了', drown: (e) => e.to === 'hero' && '淹没了…', takedown: () => '从背后放倒了', spotted: () => '被发现了！', bark: () => '狗叫了！', phase: (e) => e.text };

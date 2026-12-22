@@ -48,6 +48,7 @@ export const PLAYS = {
     // Keep ordinary catching (e.g. bounties) when removing companions.
     detach: { parts: ['pets'], fields: [], progression: ['pets'] },
     id: 'pets', name: '捉宠养成', alongside: true, breakdown: 'pet',
+    world: { role: 'explore', needs: ['habitats', 'return'], action: '循线索到栖息地，收服后带回培养' },
     experiences: [
       { id: 'explore', when: 'field', name: '探索', parts: ['build', 'view', 'moves', 'pets'],
         first: ['terrain', 'partners'], edit: ['field', 'wild', 'species'],
@@ -105,6 +106,7 @@ export const PLAYS = {
     detach: { parts: ['line', 'waves'], fields: ['grow', 'harder'],
       progression: ['harder', 'upgrades', 'hero', 'boons', 'tree', 'combo', 'streak', 'early', 'next'] },
     id: 'td', name: '塔防', breakdown: 'td',
+    world: { role: 'defend', needs: ['guard', 'approaches', 'posts'], action: '看清守点和来路，选择布防与回防路线' },
     experiences: [
       { id: 'defence', name: '布防', parts: ['line', 'waves', 'modes'],
         first: ['roads', 'posts', 'waves', 'startGold'], edit: ['line', 'waves'],

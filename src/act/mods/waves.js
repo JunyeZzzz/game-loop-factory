@@ -28,6 +28,8 @@ export function createWaves({ level, hero, combat, world }) {
   const ns = [...new Set(level.foes.filter((f) => f.wave).map((f) => f.wave))].sort((a, b) => a - b);
   if (!ns.length) throw new Error('waves: no foe has a wave');
   const name = w.name || '这里';
+  let daylight = 0;
+  const hour = () => !w.watch ? null : done ? 'dawn' : i >= 0 ? 'night' : daylight >= w.watch.dusk ? 'dusk' : 'day';
   const events = [];
   let i = -1; let gap = 0; let done = !!(w.flag && world?.state.flags[w.flag]); let ready = null; // ready: s of getting ready left
   const of = ns.length;
@@ -81,6 +83,7 @@ export function createWaves({ level, hero, combat, world }) {
     events,
     canCall,
     get held() { return done; },
+    get hour() { return hour(); },
     waitingForCall() { return !!w.manual && i < 0 && !done; },
     extra() { return this.waitingForCall() ? { name: '开战', press: () => this.call() } : null; },
     call() {
@@ -93,7 +96,14 @@ export function createWaves({ level, hero, combat, world }) {
       events.length = 0;
       if (done) return;
       if (i < 0) {
-        if (w.manual) { if (!next) tell(0); return; }
+        if (w.manual) {
+          if (!next) tell(0);
+          if (hour() === 'day') {
+            daylight += dt;
+            if (hour() === 'dusk') events.push({ type: 'dusk', text: '黄昏到了，可以继续准备，点开战才入夜' });
+          }
+          return;
+        }
         if (ready == null && hyp(w.at[0] - hero.feet[0], w.at[1] - hero.feet[2]) < (w.r || WAVES.r)) {
           ready = w.prep || 0;
           if (ready > 0) { events.push({ type: 'waves-ready', of, text: `${Math.round(ready)} 秒后敌人分 ${of} 波来：先准备` }); tell(0); }
@@ -113,18 +123,18 @@ export function createWaves({ level, hero, combat, world }) {
       if (gap >= lull()) { gap = 0; start(i + 1); }
     },
     reset() { /* a fall: the waves stay where they were */ },
-    readout() { const b = bossUp(); return { wave: i + 1, of, held: done, next: next || null, boss: b ? { id: b.id, name: b.def.name || b.type, hp: b.hp, hpMax: b.hpMax } : null }; },
+    readout() { const b = bossUp(); return { ...(w.watch ? { hour: hour() } : {}), wave: i + 1, of, held: done, next: next || null, boss: b ? { id: b.id, name: b.def.name || b.type, hp: b.hp, hpMax: b.hpMax } : null }; },
     text() { return done ? '' : this.waitingForCall() ? '布防好再点开战' : i < 0 ? (ready != null ? `${Math.ceil(ready)} 秒后来第一波：${next}` : `守${name}：走过去就开始`) : next ? `下一波：${next}` : `第 ${i + 1}/${of} 波`; },
     // on the player's status line: the countdown, then which wave (the walk-up hint stays a prompt, not a chip)
     // and what comes next, from where, while there is time to get ready
     chips() {
-      if (done) return [{ id: 'waves', text: '守住了', tone: 'good' }];
+      if (done) return [{ id: 'waves', text: w.watch ? '天亮了 · 守住了' : '守住了', tone: 'good' }];
       const ahead = next ? [{ id: 'waves-next', text: `下一波：${next}` }] : [];
-      if (this.waitingForCall()) return [{ id: 'waves', text: '准备好再开战' }, ...ahead];
+      if (this.waitingForCall()) return [{ id: 'waves', text: !w.watch ? '准备好再开战' : hour() === 'dusk' ? '黄昏 · 点开战入夜' : level.pets ? '白昼 · 探索或布防' : '白昼 · 准备布防' }, ...ahead];
       if (i < 0) return ready != null ? [{ id: 'waves', text: `${Math.ceil(ready)} 秒后来第一波`, tone: ready < 10 ? 'warn' : null }, ...ahead] : [];
       const b = bossUp();
       const boss = b ? [{ id: 'waves-boss', text: `首领 ${b.def.name || b.type}：${Math.ceil(b.hp)}/${b.hpMax}`, tone: 'warn' }] : [];
-      return [{ id: 'waves', text: `第 ${i + 1}/${of} 波` }, ...boss, ...ahead];
+      return [{ id: 'waves', text: (w.watch ? '守夜 · ' : '') + `第 ${i + 1}/${of} 波` }, ...boss, ...ahead];
     },
   };
 }

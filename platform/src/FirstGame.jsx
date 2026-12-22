@@ -2,6 +2,8 @@
 import { published } from '../../src/act/release.js';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowRight, Play } from 'lucide-react';
+import { WorldForm, blankWorld, planOf } from './WorldForm.jsx';
+import { worldBrief } from '../../src/act/world-options.js';
 import { IDEAS } from './ideas.js';
 import { ORIGINAL } from './entries.js';
 import { FIRST_STARTERS } from '../../src/act/first-example.js';
@@ -14,6 +16,8 @@ export function FirstGame({ games, open, first }) {
   const maps = games.filter((g) => g.starter);
   const [place, choose] = useState(maps[0]?.id);
   const [original, fromScratch] = useState(!!first);
+  const [local, setLocal] = useState(false);
+  const [world, changeWorld] = useState(blankWorld);
   const base = original ? ORIGINAL.id : place;
   const [text, write] = useState('');
   const [name, rename] = useState('');
@@ -35,29 +39,31 @@ export function FirstGame({ games, open, first }) {
   };
   const start = async (idea) => {
     if (step) return;
-    const wish = idea?.text || text.trim();
+    const plan = original && local && !idea ? planOf(world) : null;
+    const wish = plan ? (world.from ? '从《'+world.from+'》的首版选择重规划，保持画风。' : '') + worldBrief(plan) : idea?.text || text.trim();
     if (!wish) return;
-    if (!idea && (key.trim() || !keyStore.get())) {
+    if (!idea && !plan && (key.trim() || !keyStore.get())) {
       if (!key.trim()) { warn('请先填调用密钥，也可以直接试旁边的点子。'); return; }
       keyStore.set(key.trim());
       enter('');
       if (!keyStore.get()) { warn('浏览器没有保存权限，请检查站点设置。'); return; }
     }
     warn(''); show(null);
-    say(idea ? '正在搭第一版…' : '正在读你的想法…');
+    say(idea || plan ? '正在搭第一版…' : '正在读你的想法…');
     const project = idea?.base || base;
     const job = project === ORIGINAL.id ? new AbortController() : null;
     pending.current = job;
-    const focus = original && !idea ? expected : [];
-    const [r, build] = await Promise.all([firstGame(project, wish, idea?.name, say, job?.signal, focus), buildId()]);
+    const focus = original && !idea && !plan ? expected : [];
+    const [r, build] = await Promise.all([firstGame(project, wish, idea?.name, say, job?.signal, focus, plan), buildId()]);
     if (!here.current) return;
     pending.current = null;
     say('');
     if (r.cancelled || job?.signal.aborted) {
-      warn(idea ? '已停止生成，没有保存作品。' : '已停止，没有保存作品。已发出的在线请求仍可能收费。');
+      warn(idea || plan ? '已停止生成，没有保存作品。' : '已停止，没有保存作品。已发出的在线请求仍可能收费。');
       return;
     }
     if (r.why) { warn([r.why, ...(r.cannot || [])].join('，')); return; }
+    if (plan && world.from) r.report.replan = { from:world.from, keep:['artStyle'] };
     if (idea) { save(idea.name, wish, r, build); return; }
     rename(r.report ? r.game.camp.title : wish.slice(0, 18)); show({ wish, r, build });
   };
@@ -97,6 +103,10 @@ export function FirstGame({ games, open, first }) {
               {g.img && <img alt="" src={published(g.img)} />}<b>{g.name}</b><small>{g.tag}</small>
             </button>
           ))}</div>}
+          {original && <button type="button" disabled={!!step} className="btn world-toggle" aria-pressed={local} onClick={()=>{ setLocal(!local); warn(''); }}>
+            {local ? '切回一句话在线创作' : '按玩法生成世界 · 无需密钥'}
+          </button>}
+          {original && local ? <WorldForm value={world} change={changeWorld} busy={!!step}/> : <>
           <textarea aria-label="我的游戏想法" rows="3" value={text} maxLength={800} disabled={!!step} onChange={(e) => write(e.target.value)}
             placeholder={ideas.find((idea) => idea.base === base)?.text} />
           {original && <Focus selected={expected} select={select} disabled={!!step} />}
@@ -105,6 +115,7 @@ export function FirstGame({ games, open, first }) {
             <small>在线生成可能收费，最多调用 3 次。确认后保存。</small>
             <button type="submit" className="btn primary" disabled={!!step || !text.trim() || !base}>做第一版<ArrowRight /></button>
           </div>
+          </>}
         </form>}
         {step && <p role="status">{step} {pending.current && <button type="button" className="link" onClick={() => pending.current?.abort()}>停止</button>}</p>}
         {error && <p className="gap" role="alert">{error}</p>}

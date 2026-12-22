@@ -129,7 +129,7 @@ const noise = `
   }`;
 function surface(a, b, time, sky) {
   return new THREE.ShaderMaterial({
-    uniforms: { lo: { value: color(a) }, hi: { value: color(b) }, time },
+    uniforms: { lo: { value: color(a) }, hi: { value: color(b) }, twilight: { value: 0 }, time },
     side: sky ? THREE.BackSide : THREE.DoubleSide, depthWrite: false, transparent: !sky,
     vertexShader: `
       varying vec3 p;
@@ -141,7 +141,7 @@ function surface(a, b, time, sky) {
     fragmentShader: `
       varying vec3 p;
       uniform vec3 lo, hi;
-      uniform float time;
+      uniform float time, twilight;
       ${noise}
       void main(){
         ${sky ? `
@@ -149,9 +149,9 @@ function surface(a, b, time, sky) {
         vec2 uv = d.xz / max(.09,d.y+.06);
         float n = cloud(uv*1.3+time*.009)*.68+cloud(uv*3.1)*.32;
         vec3 c = mix(lo,hi,smoothstep(.06,.63,d.y));
-        c = mix(c,vec3(1.,.94,.83),smoothstep(.57,.8,n)*.72);
+        c = mix(c, mix(vec3(1.,.94,.83),vec3(.14,.15,.34),twilight),smoothstep(.57,.8,n)*.72);
         float s = distance(d, normalize(vec3(-.39,.34,1.)));
-        c += vec3(1.,.82,.42)*(.32*exp(-7.*s)+1.-smoothstep(.048,.051,s));
+        c += mix(vec3(1.,.82,.42),vec3(.44,.65,1.),twilight)*(.32*exp(-7.*s)+1.-smoothstep(.048,.051,s));
         gl_FragColor=vec4(c,1.);` : `
         vec2 uv = p.xz * vec2(.88,3.45);
         float n=cloud(uv+vec2(.32*time,.19*time));

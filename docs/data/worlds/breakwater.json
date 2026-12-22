@@ -1,0 +1,8 @@
+{
+  "wish": "断潮灯塔。我要在一条狭长的海堤上守引航灯塔。常昼，专心布防，不带宠物。开局的钱刚够一座塔，必须决定先守哪一头。潮兽从堤坝两端先后进攻，最后两头夹击。去两侧找海运物资，能接着守下一轮。",
+  "input": {
+    "title": "断潮灯塔", "plays": ["td"],
+    "world": {"landform":"coast","seed":3719,"pace":"long","approaches":2,"cycle":"day","landmark":"beacon"}
+  },
+  "expect": {"supplies":2,"waves":3,"opposite":true,"oneTower":true,"crossfire":true,"repeat":true}
+}

@@ -2,6 +2,9 @@
 // the studio worker and the command line start with a playable draft.
 import { firstMap, TRIAL_NIGHTS, firstFieldWords, firstAnimalKeys, EAST_NORTH, switchFirstAxes, firstX } from './first-layout.js';
 import { FIRST_EXAMPLE, FIRST_LEVEL, FIRST_STARTERS } from './first-example.js';
+import { reviewWorld } from './world-review.js';
+import { LAND } from './world-options.js';
+import { designWorld, WORLD_PROMPT } from './world-design.js';
 import { PLAYS, allExperiences, playWords } from './plays.js';
 import { MOVES } from './bodies.js';
 import { ask, checkDraft, checkRoutes } from './remake.js';
@@ -20,6 +23,8 @@ import { directionWords } from './direction.js';
 export function firstInstructions() {
   return `按创作者一句话做一款新游戏，只回 JSON，不要代码。先判断创作者要经历的过程。玩法、节奏、难度和强弱按愿望决定。
 ${[PLAYS.td, PLAYS.pets].map((p) => playWords(p)).join('\n')}
+${WORLD_PROMPT}
+下面是详细格式的说明。紧凑格式由工坊按玩法规划地形与物种，不另填坐标。
 只选愿望需要的玩法，顶层 plays 必填。不要替单玩加另一种玩法。
 • ["pets"] 捉宠单玩。只写通用字段和捉宠字段，pets.goal 是目标种数（不超过 partners 数），集齐并培养或学招能完成。留够钱或入队奖励。
 • ["td"] 塔防单玩。只写通用字段、塔防字段和 enemies。不写 partners 和 pets。
@@ -105,6 +110,11 @@ export function firstSummary(s) {
   const wild = s.pieces.filter((p) => p.pet);
   const field = s.pieces.find((p) => p.kind === 'terrain');
   const lines = [`场地东西宽 ${field.size[0]} 米，南北长 ${field.size[1]} 米。`];
+  if (s.worldPlan) {
+    const w=s.worldPlan.request.world;
+    lines.push(LAND[w.landform] + ' · ' + (w.pace==='short'?'紧凑':'远行') + ' · 地图种子 ' + w.seed +
+      (w.cycle==='watch'?'。白天探索，黄昏预警，点开战入夜。':'。'));
+  }
   if (s.line) {
     const { guard, builds, lanes, free } = s.line;
     lines.push(`守住${guard.name}。${lanes.map((l) => l.name).join('、')}会来 ${s.waves.table.length} 波敌人。`,
@@ -130,8 +140,9 @@ const gaps = (out) => Array.isArray(out?.cannot) ? out.cannot.filter((s) => type
 
 // Only provider-reported counts enter the trial record. There is no inferred
 // dollar price, and a local example never opens a network connection.
-export async function makeFirst(R, { text, key, sample = false, diagnose = false, onStep, expected = [], fetchImpl = globalThis.fetch }) {
-  if (!sample && !key) return { why: '先填调用密钥，或直接试玩现成点子。', cannot: [], calls: 0 };
+export async function makeFirst(R, { text, key, sample = false, plan, diagnose = false, onStep, expected = [], fetchImpl = globalThis.fetch }) {
+  if (sample && plan) return { why: '已有点子和新世界只能选一个起点。', calls:0, cannot:[] };
+  if (!sample && !plan && !key) return { why: '先填调用密钥，或直接试玩现成点子。', cannot: [], calls: 0 };
   if (!sample && !text?.trim()) return { why: '请先说说你想玩的游戏。', cannot: [], calls: 0 };
   const usage = [];
   const metered = async (...args) => {
@@ -145,9 +156,11 @@ export async function makeFirst(R, { text, key, sample = false, diagnose = false
   };
   const preset = sample === true ? FIRST_STARTERS[0] : FIRST_STARTERS.find((p) => p.data.title === sample);
   if (sample && !preset) return { why: '没有这个点子，请刷新后再试。', calls: 0, cannot: [] };
-  const r = await firstGeneration(R, preset?.text || text, { onStep, expected, diagnose, rounds: sample ? 0 : 2,
-    answer: preset ? async () => structuredClone(preset.data) : (msgs) => ask(key, msgs, { fetchImpl: metered }) });
-  const report = { checks: r.checks, issue: r.issue, nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: sample ? 0 : r.calls, ms: r.ms, usage, cost: sample ? 0 : null };
+  const local = plan || preset?.data;
+  const r = await firstGeneration(R, preset?.text || text, { onStep, expected, diagnose, rounds: local ? 0 : 2,
+    answer: local ? async () => structuredClone(local) : (msgs) => ask(key, msgs, { fetchImpl: metered }) });
+  const report = { checks: r.checks, issue: r.issue, nights: r.nights, journey: r.journey, experience: r.experience, expected, rejected: r.rejected, calls: local ? 0 : r.calls, ms: r.ms, usage, cost: local ? 0 : null,
+    ...(r.game?.camp.worldPlan ? { origin:plan?'planned':'online-plan', world:r.game.camp.worldPlan.request } : {}) };
   return { ...r, calls: report.calls, report };
 }
 
@@ -232,7 +245,10 @@ export async function firstGeneration(R, text, { answer, diagnose = false, round
     if (cannot.length && Object.keys(out).length === 1) return { why: '这次的想法还做不出来', cannot, ...report() };
     try {
       if (!out) throw new Error(truncated ? '输出达到长度上限，请精简后返回完整 JSON' : '没有收到完整 JSON');
-      const game = { camp: firstMap(out), dungeons: {} };
+      const intent = out.world ? out : null;
+      const design = intent ? designWorld(intent) : null;
+      const game = { camp: design?.camp || firstMap(out), dungeons: {} };
+      if (design) out = design.data;
       // Explicit wishes win. Historical generation replays use their own defaults.
       if (presentationDefaults) game.camp.parts = { ...presentationDefaults, ...game.camp.parts };
       candidate = game.camp;
@@ -247,6 +263,7 @@ export async function firstGeneration(R, text, { answer, diagnose = false, round
       const outside = out.terrain.hills.flatMap(({ at, size }, k) =>
         at.some((v, i) => 2 * Math.abs(v) >= out.terrain.size[i] + size[i]) ? [k + 1] : []);
       if (outside.length) partial.push(`第 ${outside.join('、')} 处高地完全在地图外，场上看不到。可以扩大地面或重新安排地形。`);
+      if (diagnose && intent) partial.push(...reviewWorld(camp, intent).issues);
       const evidence = diagnose ? diagnoseDraft(R, game, added, out, onStep, expected, partial) : { nights: [], journey: null };
       const experience = reviewExperience(camp, evidence, { expected, before });
       return { game, added, said: firstSummary(camp), partial, cannot, checks: diagnose ? 'diagnostic' : 'basic',

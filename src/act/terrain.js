@@ -102,7 +102,7 @@ export function makeTerrain(p) {
       if (f.type === 'road' || f.paint === 'path') path[n] = Math.max(path[n], k); else stone[n] = Math.max(stone[n], k);
     }
   }
-  const t = { id: p.id || 'terrain', at, cell, nx, nz, x0, z0, h, base, colors: p.colors || null, paint: { path, stone } };
+  const t = { id: p.id || 'terrain', at, cell, nx, nz, x0, z0, h, base, colors: p.colors || null, ...(Number.isFinite(p.snowLine) ? { snowLine:p.snowLine } : {}), paint: { path, stone } };
   t.heightAt = (x, z) => sample(t, x, z);
   t.paintAt = (x, z) => ({ path: sample({ ...t, h: path }, x, z), stone: sample({ ...t, h: stone }, x, z) });
   return t;

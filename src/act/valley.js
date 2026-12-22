@@ -74,7 +74,11 @@ const vertex = `
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }`;
 const common = `
-  uniform float time;
+  uniform float time, watch, snowLine;
+  vec3 atHour(vec3 c) {
+    vec3 sunset = mix(c, c * vec3(1.07,.68,.54)+vec3(.07,.018,.05), min(1.,watch));
+    return mix(sunset,c * vec3(.36,.45,.72) + vec3(.01,.016,.073),max(0.,watch-1.));
+  }
   uniform sampler2D stamps;
   uniform vec4 area;
   uniform vec3 feet;
@@ -215,7 +219,8 @@ const ground = common + `
     #else
       c=mix(c,vec3(.22,.46,.63)+dab*.15,smoothstep(28.,58.,dist)*.77);
     #endif
-    gl_FragColor=vec4(haze(c,dist),1.);
+    c=mix(c,vec3(.87,.94,1.),smoothstep(snowLine,snowLine+.84,p.y)*smoothstep(.45,.95,norm.y));
+    gl_FragColor=vec4(atHour(haze(c,dist)),1.);
   }`;
 const water = common + `
   void main(){
@@ -256,7 +261,7 @@ const water = common + `
       #endif
       c=mix(c,vec3(.914,1.,1.),min(1.,rim+sparkle));
     #endif
-    gl_FragColor=vec4(haze(c,distance(cameraPosition,p)),.95);
+    gl_FragColor=vec4(atHour(haze(c,distance(cameraPosition,p))),.95);
   }`;
 const sky = common + `
   void main(){
@@ -302,6 +307,13 @@ const sky = common + `
       float disk=distance(dir,normalize(vec3(.5,.16,1.)));
       c+=vec3(.92,.61,.24)*(.48*exp(-4.5*disk)+1.-smoothstep(.045,.049,disk));
     #endif
+    if(watch>0.){
+      float moon=distance(dir,normalize(vec3(-.32,.2,1.)));
+      vec3 deep=mix(vec3(.38,.4,.65),vec3(.055,.082,.24),smoothstep(-.1,.41,dir.y));
+      float glow=.27*exp(-7.*moon) + 1.-smoothstep(.046,.05,moon);
+      deep+=vec3(.75,.81,1.)*glow + vec3(.09,.08,.13)*smoothstep(.5,.59,a);
+      c=mix(atHour(c),deep,max(0.,watch-1.));
+    }
     gl_FragColor=vec4(c,1.);
   }`;
 
@@ -314,7 +326,8 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
   if (!entry.sky.visible) return;
   const snow = level.theme?.weather === 'snow';
   const feet = { value: new T.Vector3(0, -1e4, 0) };
-  const uniforms = { time: entry.time, feet };
+  entry.watch = { value: 0 };
+  const uniforms = { time: entry.time, feet, watch: entry.watch, snowLine: { value: 1e4 } };
   // The authored ramp is already in display space. The drawing target expects linear inputs.
   const shader = (source, extra = {}) => {
     const fragmentShader = kit.drawing ? source.replace('void main()', 'void fieldColor()') + `
@@ -325,7 +338,7 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
   entry.grounds = grounds.map(({ s, geo }) => {
     const t = s.terrain;
     const sheet = field(t, level);
-    const local = { ...uniforms, stamps: { value: sheet.map }, area: { value: sheet.area } };
+    const local = { ...uniforms, snowLine: { value: t.snowLine ?? 1e4 }, stamps: { value: sheet.map }, area: { value: sheet.area } };
     const trail = new Float32Array(t.h.length * 2);
     if (t.paint) t.h.forEach((_, i) => trail.set([t.paint.path[i], t.paint.stone[i]], i * 2));
     geo.setAttribute('trail', new T.BufferAttribute(trail, 2));

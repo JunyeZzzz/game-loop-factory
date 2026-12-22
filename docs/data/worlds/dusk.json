@@ -1,0 +1,8 @@
+{
+  "wish": "暮光营地。白天从营火台出发，在河谷草坡、林地、晶矿和过桥后的雪岭找四种伙伴。要打晕再捉，能原地等候。带物资和伙伴回营，黄昏提醒，我点开战后，守住两条山口的三波夜袭，下一夜继续成长。",
+  "input": {
+    "title": "暮光营地", "plays": ["pets", "td"],
+    "world": {"landform":"valley","seed":248,"pace":"long","habitats":4,"approaches":2,"cycle":"watch","landmark":"fire"}
+  },
+  "expect": {"supplies":3,"waves":3,"return":true,"active":true,"crossing":true,"repeat":true}
+}
