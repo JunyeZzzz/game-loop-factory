@@ -707,6 +707,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const dmg = sneak ? def.hp : blow.dmg * (att.dmgMul || 1) * (open && !arrow ? C.riposte : 1); // dmgMul: modifiers.js
     if (sneak) emit('takedown', { by: att.id, to: def.id });
     def.hp -= dmg; def.poise -= blow.poise; def.poiseT = 0;
+    // Fractional companion hits can leave a few ulps (21 - 5 × 4.2).
+    // Settle only roundoff at zero, before deciding stun vs defeat.
+    if (dmg > 0 && def.hp > 0 && def.hp <= 8 * Number.EPSILON * def.hpMax) def.hp = 0;
     // a creature to catch (样板关 SP.19, mods/catch.js) is never killed: worn down, it is stunned and can be caught
     if (def.side === 'foe' && def.hp <= 0 && propsOfFoe(def).has('catchable')) {
       def.hp = 1; def.dazed = def.def.dazed || 5;

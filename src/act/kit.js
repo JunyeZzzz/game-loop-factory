@@ -48,7 +48,7 @@ export function expandKit(p, ground) {
 
   if (p.kind === 'house') {
     const [w, d, h] = p.size || [8, 6, 3.6]; const t = 0.35; const color = p.color || WOOD; const floors = p.floors || 1;
-    const H = h * floors; const dw = 1.8; const dh = 2.5;
+    const H = h * floors; const dw = Number.isFinite(p.doorWidth) ? Math.max(.9,Math.min(w-.7,d-.7,p.doorWidth)) : 1.8; const dh = 2.5;
     box('found', 0, -2, 0, [w + 0.4, 2.15, d + 0.4], { color: STONE, fn: 'floor' }); // foundation and floor
     const side = { front: [0, -1], back: [0, 1], left: [-1, 0], right: [1, 0] }[p.door || 'front'];
     const wall = (name, cx, cz, len, along) => {
@@ -78,7 +78,7 @@ export function expandKit(p, ground) {
     box('ridge', 0, H + 0.45, 0, [w + 0.4, 0.6, d * 0.5], { color: p.roof || ROOF, fn: 'roof' });
     if (p.name) out.push({ kind: 'label', at: at(0, H + 1.6, 0), text: p.name });
     if (p.lamp !== false) lamps.push({ at: at(0, 2.2, -d / 2 - 0.6), r: 6 });
-    rooms.push({ id, name: p.name || null, at: at(0, 0, 0), yaw: yawD, w, d, h: H + 0.6, roof: [`${id}-roof`, `${id}-ridge`], ...(floors > 1 ? { upper: [`${id}-floor2a`, `${id}-floor2b`], floorY: h } : {}) });
+    rooms.push({ id, name: p.name || null, at: at(0, 0, 0), yaw: yawD, w, d, h: H + 0.6, ...(dw!==1.8?{doorWidth:dw}:{}), roof: [`${id}-roof`, `${id}-ridge`], ...(floors > 1 ? { upper: [`${id}-floor2a`, `${id}-floor2b`], floorY: h } : {}) });
   } else if (p.kind === 'tower' || p.kind === 'lighthouse') {
     const lh = p.kind === 'lighthouse';
     const w = lh ? 2 * (p.r || 3.5) : (p.size?.[0] || 8); const h = lh ? p.h || 24 : p.size?.[1] || 12;

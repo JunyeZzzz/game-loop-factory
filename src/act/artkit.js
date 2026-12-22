@@ -155,9 +155,10 @@ export function furnish(entry, kit, level, pieces) {
     const [w, h, d] = p.size;
     const yaw = p.yaw * Math.PI / 180;
     if (p.kind === 'tree') {
-      const tree = winter && kit.snowPine || kit.broadleaf;
+      const frozen=winter || entry.snowTrees?.has(p.id);
+      const tree = frozen && kit.snowPine || kit.broadleaf;
       place(tree, p.at, w * 1.26, h, d * 1.26, p.at[0] * 0.67);
-      if (kit.grove && !winter) {
+      if (kit.grove && !frozen) {
         const [x,y,z] = p.at;
         place(kit.grove, [x + .28, y, z - .21], 1.14, .83, 1.14, x);
       }

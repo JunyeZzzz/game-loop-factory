@@ -163,6 +163,7 @@ const firstPerson = spec.parts?.view === 'first';
 const direction = directionOf(spec, params.get('cues'));
 const cameraMelee = direction.camera;
 const counters = new Set(level.spots.filter(p => p.counterRoom).map(p => p.counterRoom));
+const cabins = new Set(spec.presentation?.trails?.cabins || []);
 const cam = createFollowCamera(phys, { exclude: ch.collider, first: firstPerson });
 const canvas = document.getElementById('view');
 const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7)
@@ -750,7 +751,7 @@ function frame(now) {
       if (item?.kind === 'gear') looks[item.slot] = lookOf(item, wearLooks);
       view.fit(out, looks, back, item?.slot === 'weapon' && !back);
     } : null;
-    panel.open(shopPanel(world, peopleMod.shop(shopEv.id), shopEv.mode, { used: usedItems, preview }));
+    panel.open(shopPanel(world, peopleMod.shop(shopEv.id), shopEv.mode, { used: usedItems, preview, supplies: !!spec.presentation?.trails }));
   }
   // a bounty board looked at, or a talk with a person who has bounties ends: the bounty panel
   const questEv = mechEvents.find((e) => e.type === 'board' || e.type === 'quests');
@@ -802,7 +803,7 @@ function frame(now) {
   const swordAim = cameraMelee && !auto && !fromAbove && !cb.hero.wpn.aim &&
     ['swing', 'charge'].includes(cb.hero.act?.kind);
   const room = roomAt(level.rooms, ch.feet);
-  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, indoors: !!room, counter: counters.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, framePair: !lk && !!foAt, aim: aiming, fighting: swordAim });
+  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, indoors: !!room, counter: counters.has(room?.id) || cabins.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, framePair: !lk && !!foAt, aim: aiming, fighting: swordAim });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;

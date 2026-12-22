@@ -143,7 +143,8 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     c.opened = true;
     if (K) K.chests[c.id] = now;
     const drops = [...(c.drops || []), ...(c.loot !== undefined ? world.loot.roll(c.loot, c.id) : [])];
-    events.push({ type: 'chest', id: c.id, text: drops.length ? '箱子打开了' : '箱子是空的' });
+    events.push({ type: 'chest', id: c.id, text: drops.length
+      ? (c.collectOnOpen && c.name ? c.name+' · 已开启' : '箱子打开了') : '箱子是空的' });
     // the lid creaks: guards near enough hear it (sense.js)
     combat?.noise?.(c.at, combat.sense?.loud.chest ?? 0, { hero: true });
     combat?.clue?.({ id: `chest:${c.id}`, at: c.at, kind: 'chest' }); // a chest left open: a guard that sees it grows sure
@@ -182,9 +183,9 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     events, readout,
     /** How near the hero is to what F would work on here (0: something is open), Infinity: nothing. */
     reach() { const n = nearest(); return n ? dist(n) : Infinity; },
-    spot() { const n = nearest(); return n ? { at: n.at, h: n.kind === 'board' ? 2.3 : 1.3 } : null; },
+    spot() { const n = nearest(); return n ? { at: n.at, h: n.kind === 'board' ? 2.3 : 1.3, ...(n.collectOnOpen && n.name ? { name:n.name } : {}) } : null; },
     /** F's word for the touch button: 开箱 by a chest, 悬赏 by a board (mods/index.js fAction). */
-    act() { const n = nearest(); return n ? (n.kind === 'board' ? '悬赏' : n.lock ? '撬锁' : '开箱') : null; },
+    act() { const n = nearest(); return n ? (n.kind === 'board' ? '悬赏' : n.lock ? '撬锁' : n.collectOnOpen && n.name ? '打开'+n.name : '开箱') : null; },
     step(dt, intent = {}) {
       events.splice(0, handed); // what came between steps (a throw from the bag panel) is this step's too
       for (const e of combat?.events || []) {

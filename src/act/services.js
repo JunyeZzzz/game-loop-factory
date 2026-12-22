@@ -24,7 +24,8 @@ export function createServices({ people, hero, world, level }) {
     const out = [];
     if (p.ride && !ticket) {
       const r = p.ride;
-      out.push({ name: '往返' + r.name + '　' + r.cost + ' 金', text: canLeave() ? r.about : '请在白天整备时出发',
+      out.push({ name: '往返' + r.name + '　' + r.cost + ' 金', text: !canLeave() ? '请在白天整备时出发'
+        : r.returnFocus && world.state.wallet.gold<r.cost ? '还差 '+(r.cost-world.state.wallet.gold)+' 金 · 野外补给箱可以找到金币' : r.about,
         run() {
           if (!canLeave()) return '守夜中不能离营';
           if (world.state.wallet.gold < r.cost) return '还差 ' + (r.cost - world.state.wallet.gold) + ' 金';
@@ -39,7 +40,8 @@ export function createServices({ people, hero, world, level }) {
       const kind = level.pets.kinds[a.type];
       const owned = pets.actor(a.id);
       out.push({ name: level.foeKinds[a.type].name + (owned ? ' · 已入队' : '　' + a.cost + ' 金'),
-        text: kind.element + '系 · ' + kind.skills[0].name + ' · ' + (a.about || kind.home),
+        text: kind.element + '系 · ' + kind.skills[0].name + ' · ' + (a.about || kind.home)
+          + (p.displayCompanions && !owned && world.state.wallet.gold<a.cost ? ' · 还差 '+(a.cost-world.state.wallet.gold)+' 金' : ''),
         ...(p.displayCompanions ? {model:'ally:'+a.id} : {}), run: () => pets.adopt(a.id) });
     }
     return out;

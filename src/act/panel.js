@@ -74,7 +74,7 @@ export function createPanel({ coarse = false } = {}) {
     const aside = spec.aside?.(tabId(), cells[at]) || '';
     const trail=spec.progress ? '<div class="milestones">'+Array.from({length:spec.progress[1]},(_,i)=>
       '<i class="'+(i<spec.progress[0]?'lit':'')+'"></i>').join('')+'</div>' : '';
-    box.className = `hud panel${spec.full ? ' full' : ''}${spec.loadout ? ' loadout' : ''}${spec.fitting ? ' fitting' : ''}${spec.dawn ? ' dawn' : ''}`;
+    box.className = `hud panel${spec.full ? ' full' : ''}${spec.loadout ? ' loadout' : ''}${spec.fitting ? ' fitting' : ''}${spec.dawn ? ' dawn' : ''}${spec.supplies ? ' supplies' : ''}`;
     box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span><button class="x" data-x="1">${coarse ? '' : '<kbd>B</kbd>'}${esc(spec.closeText || '关闭')}</button></div>${tabBar}
       <div class="body">${aside ? `<div class="aside">${aside}</div>` : ''}<div class="cells">${parts.join('')}</div><div class="detail">${trail}${detail}${note ? `<div class="note">${esc(note)}</div>` : ''}</div></div>`;
     if (spec.portrait) spec.portrait(box.querySelector('.pack-portrait'), cells[at]);
@@ -304,7 +304,7 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
  * things, with what it pays; buy one, sell one. shop: shop.js. What cannot be done says why
  * (not enough gold, the bag full, sold out, a quest item).
  */
-export function shopPanel(world, shop, mode = null, { used = new Set(), classes = BAG_CLASSES, preview = null } = {}) {
+export function shopPanel(world, shop, mode = null, { used = new Set(), classes = BAG_CLASSES, preview = null, supplies = false } = {}) {
   const { bag, items, equip } = world;
   // mode (SR.3, after the exemplar game): 'buy' the catalogue alone, 'sell' the bag alone; none: both. The catalogue
   // (SR.4) fills the screen, a page per class of thing (as the bag's), a list on the left, the one picked on the right
@@ -317,7 +317,8 @@ export function shopPanel(world, shop, mode = null, { used = new Set(), classes 
   const wearing = d => d?.kind === 'gear' && equip.slots[d.slot] === d.id;
   return {
     fitting,
-    icon: fitting ? c => selected(c) ? itemIcon(selected(c)) : '' : null,
+    supplies: supplies && !fitting,
+    icon: fitting || supplies ? c => selected(c) ? itemIcon(selected(c)) : '' : null,
     aside: fitting ? (_, c) => {
       const d = selected(c);
       const title = d?.kind !== 'gear' ? '当前穿戴' : (wearing(d) ? '已穿戴' : '试穿') + ' · ' + d.name;

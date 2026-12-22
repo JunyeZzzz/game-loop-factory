@@ -90,10 +90,21 @@ test('a chest opens once at F; what it holds falls out in front and is picked up
   assert.ok(!bus(press(sc)).some((e) => e.type === 'chest'));
 });
 
+test('a shop opens on the first press without mandatory dialogue by default', () => {
+  const sc = makeScene(R, lvl([
+    { kind: 'person', id: 'smith', name: '老铁匠', say: ['要点什么？'], at: [0, 0, 3], shop: { stock: [{ item: 'potion', n: 5 }] } },
+  ]));
+  walk(sc, 0, 1.5);
+  assert.equal(fAction(sc.mods), '买卖');
+  const ev = bus(press(sc));
+  assert.deepEqual(ev.filter(e => e.type === 'shop').map(e => e.person), ['smith']);
+  assert.ok(!ev.some(e => e.type === 'talked'));
+});
+
 test('a board and a merchant say so on the bus; F goes to the nearest thing only', () => {
   const sc = makeScene(R, { ...lvl([
     { kind: 'board', id: 'b', at: [-1.2, 0, 2.6], quests: ['q-archers'] },
-    { kind: 'person', id: 'smith', name: '老铁匠', say: ['要点什么？'], at: [1.4, 0, 2.6], shop: { stock: [{ item: 'potion', n: 5 }], sell: 0.5 } },
+    { kind: 'person', id: 'smith', name: '老铁匠', dialogueFirst: true, say: ['要点什么？'], at: [1.4, 0, 2.6], shop: { stock: [{ item: 'potion', n: 5 }], sell: 0.5 } },
   ]), quests: [{ id: 'q-archers', name: '射手', goal: { count: 'foe-down:archer', n: 3 }, reward: [] }] });
   // nearer the board: F looks at the board, the merchant says nothing
   walk(sc, -1.1, 1.1);
@@ -112,7 +123,7 @@ test('the phone\'s F button is named for what F does: 开箱, 悬赏, 买卖 the
   const sc = makeScene(R, lvl([
     { kind: 'chest', id: 'c', at: [-3, 0, 3], drops: [{ item: 'potion' }] },
     { kind: 'board', id: 'b', at: [0, 0, 3], quests: [] },
-    { kind: 'person', id: 'smith', name: '老铁匠', say: ['要点什么？', '刀不错'], at: [3, 0, 3], shop: { stock: [{ item: 'potion', n: 5 }] } },
+    { kind: 'person', id: 'smith', name: '老铁匠', dialogueFirst: true, say: ['要点什么？', '刀不错'], at: [3, 0, 3], shop: { stock: [{ item: 'potion', n: 5 }] } },
     { kind: 'person', id: 'kid', name: '小孩', say: ['你好'], at: [3, 0, 9] },
   ]));
   assert.equal(fAction(sc.mods), null, 'nothing in reach: no button');

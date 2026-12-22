@@ -48,7 +48,12 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
       <b>${esc(o.name)}</b><span>${esc(o.text)}</span></button>`);
     const facts = entry.level ? `${bar('生命', entry.hp, entry.max, 'health')}${bar('经验', entry.xp, entry.step, 'xp')}
       <div class="skillinfo"><b>✧　${esc(entry.skill)}</b><p>${esc(entry.description)}</p></div>` :
-      `<div class="skillinfo"><b>栖息地 · ${esc(entry.home)}</b><p>${esc(entry.description)}</p></div>`;
+      `<div class="skillinfo"><b>栖息地 · ${esc(entry.home)}</b><p>${esc(entry.note || entry.description)}</p></div>
+        ${entry.skills ? '<div class="field-skills">'+entry.skills.map(s=>`
+          <div class="${s.equipped?'using':''}">
+            <b>${esc(s.name)}</b><small>${esc(s.effect)}</small>
+            <span>${s.equipped?'当前招式':s.learned?'已学会':'可学习'}</span>
+          </div>`).join('')+'</div>':''}`;
     const gain = feedback?.ok && feedback.before.max < entry.max ? '　生命上限 +' + (entry.max - feedback.before.max) : '';
     const selected = actions.filter((_, i) => ['train', 'skill'].includes(c.options[i].role));
     const orders = actions.filter((_, i) => !['train', 'skill'].includes(c.options[i].role));

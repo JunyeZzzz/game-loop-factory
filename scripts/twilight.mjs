@@ -85,7 +85,36 @@ function invaders(b) {
   b.crown={...b.carapace,name:'铁棘王',parts:king};
 }
 
+// A single aim pivot for the recruit's feet, hood, quiver, hands and bow.
+// Keeping the old stationary torso left arrows firing through his back.
+function forestGuard(){
+  const leather='#994431', boots='#442f3b', gold='#ffbe52', cape='#166466', face='#ffcb9a';
+  const p=[horn(0,.87,-.074,.858,1.066,cape),drum(0,1.056,0,.522,.505,pine),
+    drum(0,.911,0,.565,.099,leather),block(0,.903,.293,.143,.118,.06,gold),
+    ball(0,1.49,-.035,.596,cape),ball(0,1.473,.116,.491,face),
+    horn(0,1.841,-.122,.714,.547,cape,-27),drum(0,1.671,.006,.648,.07,gold),
+    block(.14,1.99,-.15,.081,.48,.105,'#e46043',-21,-28),ball(0,1.675,.324,.107,bone),
+    drum(0,1.259,0,.574,.121,leather),ball(0,1.25,.302,.134,gold),
+    part('cyl',[.28,1.107,-.33],[.238,.796],leather,[0,0,-19])];
+  for(const s of sides) {
+    p.push(block(s*.162,.504,s*.06,.208,.496,.227,boots),block(s*.162,.352,.066+s*.06,.223,.173,.337,leather),
+      block(s*.162,.584,s*.06,.234,.062,.25,gold),ball(s*.096,1.502,.336,.059,seam),
+      block(s*.096,1.573,.326,.111,.028,.043,boots,0,s*9),ball(s*.252,1.241,.034,.286,scale),
+      block(s*.271,1.212,.266,.162,.179,s>0?.392:.657,leather,s>0?10:-8),
+      ball(s*.257,1.242,s>0?.418:.59,.184,face));
+    p.push(block(-.256,1.23+s*.294,.619,.061,.61,.078,leather,-s*19),
+      block(-.256,1.23+s*.675,.411,.069,.356,.067,gold,-s*55),
+      block(-.256,1.23+s*.379,.247,.016,.79,.015,bone,s*5));
+  }
+  p.push(block(-.25,1.23,.683,.043,.038,.973,bone),horn(-.25,1.23,1.163,.123,.201,scale,90));
+  for(let i=0;i<3;i++)p.push(block(.273+i*.078,1.58+i*.037,-.33,.035,.618,.033,boots,0,-17),
+    block(.357+i*.078,1.832+i*.037,-.33,.058,.172,.098,i%2?bone:amber,0,-17));
+  return [drum(0,.092,0,1.55,.184,seam),drum(0,.211,0,1.39,.09,gold),...p.map(part=>({...part,role:'aim'}))];
+}
+
+
 function fortifications(s) {
+  s.line.builds.find(p=>p.id==='longbow').parts=forestGuard();
   s.line.guard.parts=[drum(0,.115,0,3.57,.23,scale),drum(0,.285,0,3.15,.13,bone),
     drum(0,.562,0,2.527,.458,pine),drum(0,.796,0,2.81,.12,amber),drum(0,.914,0,2.66,.133,seam),
     drum(0,1,0,2.28,.145,'#f8561c'),horn(0,1.96,0,1.379,2.35,'#ffbc3f',-7,13,'flame')];
@@ -130,6 +159,15 @@ function fortifications(s) {
 export function twilight(s) {
   Object.assign(s,{name:'twilight',title:'暮光营地 · 三夜守灯',
     about:'守住三夜，等山口的商队归来。白天随时外出，整备好再点开战。'});
+  const emblems={berry:'berries',amber:'crystal',ranger:'writ',tonic:'honey'};
+  for(const item of s.items) if(Object.hasOwn(emblems,item.id)) item.emblem=emblems[item.id];
+  for(const p of s.pieces){
+    if(p.kind==='house' && p.id.startsWith('grove-shop-'))p.doorWidth=2.7;
+    if(p.kind==='box' && p.id.includes('-led')){
+      const centre=s.pieces.find(room=>room.id===p.id.split('-led')[0])?.at;
+      if(centre)p.at[0]=centre[0]+Math.sign(p.at[0]-centre[0])*1.64;
+    }
+  }
   const field=s.pieces.find(p=>p.kind==='terrain');
   // Keep the berry trails and the mine walkable even when the player runs
   // between deposits. The former shoulder dropped directly into a boulder.
@@ -148,6 +186,23 @@ export function twilight(s) {
     field.features.push({type:'flat',at:[x,z],h:2,size:[10,7.5],edge:3});
     field.features.push({type:'road',from,to:[x,z],w:3.25,edge:1.25});
   }
+  // The two cabins beyond North Pass are separate stops, approached
+  // from the road. The old elevated doorstep and its tree hid both doors.
+  for(const [i,z,name] of [[0,38,'北关哨所'],[1,48,'山口药庐']]){
+    const id='area-9-'+i;
+    Object.assign(s.pieces.find(p=>p.id===id),{name,at:[-13,0,z],yaw:270});
+    Object.assign(s.pieces.find(p=>p.id===id+'-provisions'),{
+      at:[-13,.16,z],yaw:90,name:i?'药师的藤箱':'哨兵的军需箱',
+      drops:i?[{item:'tonic',n:3},{item:'berry',n:2}]:[{item:'ranger'},{item:'amber',n:2}]
+    });
+    field.features.push({type:'flat',at:[-13,z],h:2,size:[9,7.8],edge:2});
+    field.features.push({type:'road',from:[-3,z],to:[-13,z],w:3,edge:1.5});
+  }
+  field.features.push({type:'flat',at:[-10,43],h:2,size:[13,18],edge:4.5});
+  field.features.push({type:'road',from:[-4,30],to:[-7,38],w:4,edge:2});
+  field.features.push({type:'road',from:[-7,38],to:[-7,48],w:3,edge:1.3});
+  s.pieces.find(p=>p.id==='area-9-7').at=[-15.5,0,43];
+  s.pieces.find(p=>p.id==='area-9-3').at=[-5.1,0,54];
   s.pieces.find(p=>p.id==='area-0-5').at=[-13,0,-6.1];
   // The direct line from the coach to the forest crosses this low crown.
   s.pieces.find(p=>p.id==='area-0-7').at=[-5.4,0,16.8];
@@ -160,8 +215,27 @@ export function twilight(s) {
   for(const [i,[x,z]] of [[-5.6,-6.7],[-7,-7.9],[-11.1,-11.6],[-17.5,-18.4],[-22.5,-23.1]].entries())
     s.pieces.find(p=>p.id==='fruit-'+i).at=[x,0,z];
   for (const p of s.pieces) if (p.kind==='chest') p.collectOnOpen=true;
+  for (const [i,name] of ['前线物资','猎人行囊'].entries())
+    s.pieces.find(p=>p.id==='area-0-'+i+'-provisions').name=name;
+  s.pets.fieldNotes={
+    kind1:'在红果树间游走，受惊就跑。绕开补给箱，在草坡边等它折返。',
+    kind2:'常在林灯旁伏击。留意头顶的警觉提示，锁定后再贴近。',
+    kind3:'出没在紫晶柱之间。看到蓄力先离开脚下的爆裂范围。',
+    kind4:'会沿雪坡追击。过桥后先找一块空地，别让矿石挡住退路。'
+  };
+  // Right and forward offsets within speaking range. Explicit stay, post
+  // and chase orders take priority.
+  s.pets.formation=[[1.53,-.18],[-1.53,-.18],[1.09,-1.26],[-1.09,-1.26],[1.28,.99],[-1.28,.99]];
   companions(s.bodies);
   invaders(s.bodies);
+  // These are separate hunting grounds. Explicit watch:true is a global
+  // stealth alarm and used to pull the orchard guard across the whole map.
+  // Use the existing daylight sentries: nearby noise, no distant alarm.
+  s.sense={...s.sense,watchDay:true};
+  for(const p of s.pieces) if(p.kind==='foe'){
+    if(p.id?.startsWith('keeper-'))delete p.watch;
+    else if(p.watch==null)p.watch=false;
+  }
   s.foeKinds.monarch.body='crown';
   Object.assign(s.foeKinds.monarch.rage,{
     preview:'北关铁棘王 · 火油、伙伴或挥剑破盾',wardHint:'挥剑、伙伴或火油破盾',
@@ -189,9 +263,14 @@ export function twilight(s) {
     ['晶矿',0,-39,'琥珀晶 · 岩兽','cache-3'],['雪岭',-56,0,'雪狐 · 过木桥','cache-4',[[-28,-28],[-34,-22],[-50,-6]]],
     ['远峰遗迹',0,-69,'岩甲兽 · 弯刀','cache-5',[[0,-23],[0,-39]]],['白果林',-48,61,'岩甲兽 · 软甲','cache-6',[[-30,30]]],
     ['前线补给所',-18,-1.8,'晶石与药剂','area-0-0-provisions', [[2,-2.8],[-10,-1.8],[-14,-1.8]]],
-    ['猎人小屋',18,8,'星莓与药剂','area-0-1-provisions',[[11,6],[14,8]]]
+    ['猎人小屋',18,8,'星莓与药剂','area-0-1-provisions',[[11,6],[14,8]]],
+    ['北关哨所',-13,38,'林卫雇佣令与晶石','area-9-0-provisions',[[0,17],[-4,32],[-7,38],[-10,38]]],
+    ['山口药庐',-13,48,'松蜜药剂与星莓','area-9-1-provisions',[[0,17],[-4,32],[-7,38],[-7,48],[-10,48]]]
   ];
-  s.waves.watch.town=[['猎人行会',95,1.5,'招募与补给'],['灵兽屋',106,1.5,'领养伙伴'],['赤铜工坊',117,1.5,'挑选与试穿装备']];
+  // From either end of the street lead the visitor through the opening
+  // before inviting them to interact with the counter inside.
+  s.waves.watch.town=[['猎人行会',95,'招募与补给'],['灵兽屋',106,'领养伙伴'],['赤铜工坊',117,'挑选与试穿装备']]
+    .map(([name,x,about])=>[name,x,1.5,about,null,[[x,-1.34]]]);
   const coach=s.pieces.find(p=>p.ride);
   coach.ride.returnFocus=s.line.guard.at;
   for (const p of s.pieces) if (p.adopt) p.displayCompanions=true;
@@ -203,6 +282,11 @@ export function twilight(s) {
     {id:'caravan-gift',kind:'chest',name:'商队谢礼',at:[-8.43,0,4.35],ground:true,yaw:66,
       drops:[{item:'seal'},{item:'tonic',n:2}],collectOnOpen:true,show});
   s.presentation.trails={
+    seal:[0,-67],
+    snowTrees:s.pieces.filter(p=>p.id?.startsWith('area-4-') && p.kind==='tree').map(p=>p.id),
+    bridge:s.pieces.filter(p=>p.id?.startsWith('plank-')).map(p=>p.id),
+    groves:['area-1-','area-2-','area-4-','area-5-','area-6-'].map(prefix=>
+      s.pieces.filter(p=>p.id?.startsWith(prefix)).map(p=>p.id)),
     cabins:s.pieces.filter(p=>p.kind==='house'&&p.id.startsWith('area-')).map(p=>p.id),
     passages:s.pieces.filter(p=>p.kind==='spawner').map(p=>p.id),
     crystals:s.pieces.filter(p=>p.id?.startsWith('area-3-')).map(p=>p.id),

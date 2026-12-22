@@ -286,6 +286,15 @@ export function createBehave(kit) {
     },
     follow(f, s, dt) {
       if (s.dist > BEHAVE.followFar) return goTo(f, H.ch.feet, { speedCap: f.def.speed }, dt);
+      if(f.followSlot) {
+        const [x,z]=f.followSlot;
+        const [hx,hy,hz]=H.ch.feet, c=Math.cos(H.ch.yaw), sn=Math.sin(H.ch.yaw);
+        const tx=hx-x*c+z*sn, tz=hz+x*sn+z*c;
+        if(hyp(tx-f.ch.feet[0],tz-f.ch.feet[2])>.47){
+          return goTo(f,[tx,hy,tz],{speedCap:f.def.speed*.72},dt);
+        }
+        return {move:[0,0],face:s.yawH};
+      }
       if (s.dist > BEHAVE.followNear) return goTo(f, H.ch.feet, { speedCap: f.def.speed * 0.45 }, dt);
       return { move: [0, 0], face: s.yawH };
     },

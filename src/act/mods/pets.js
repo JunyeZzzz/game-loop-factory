@@ -345,6 +345,14 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         const t = aim(f, allies.filter(activeActor), s);
         if (t) { f.moveCool = s.every; cast(f, t, allies.filter(activeActor), s, s.dmg * (f.dmgMul ?? 1)); }
       }
+      if(Array.isArray(cfg.formation)){
+        let index=0;
+        for(const u of group){
+          const free=!u.at && !u.waiting && !u.target && activeActor(u.f);
+          const slot=free && group.length>1 && cfg.formation[index++];
+          u.f.followSlot=Array.isArray(slot) && slot.length===2 && slot.every(Number.isFinite) ? slot : null;
+        }
+      }
       for (const u of group) {
         for (const f of u.helping) if (f.hp <= 0 || f.gone) { u.helping.delete(f); if (f.downBy && f.downBy !== u.f.id) u.assists++; }
         stepUnit(u, dt, targets.filter(attackable));
@@ -450,9 +458,14 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   function choice() {
     if (!gallery || !page || page.joined || page.enemy) return choices();
     const list = choices({});
-    const party = team().map(u => {
+    const companions=team();
+    const party = companions.map(u => {
       const v = stats(u);
-      return { id: u.id, type: u.type, dye: u.record.dye, model: u.f.id, name: u.f.name, element: u.kind.element, home: u.kind.home,
+      // The book groups by species. In the bag, two identical portraits
+      // still need to be distinguishable before the player changes a dye.
+      const shared=cfg.fieldNotes && companions.some(o=>o.type===u.type && offers.has(o.id)!==offers.has(u.id));
+      const name=u.f.name+(shared?(offers.has(u.id)?' · 领养':' · 野生'):'');
+      return { id: u.id, type: u.type, dye: u.record.dye, model: u.f.id, name, element: u.kind.element, home: u.kind.home,
         level: v.lv, status: status(u), hp: Math.ceil(u.f.hp), max: u.f.hpMax, xp: u.record.xp % cfg.xpStep,
         step: cfg.xpStep, skill: v.skill.name, description: skillWords(v.skill, v.dmg, { current: true }) };
     });
@@ -463,7 +476,14 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const caught = party.filter(x => x.type === type);
       const o = wilds.find(x => x.type === type);
       const known = seen.has(type);
+      const note=known && cfg.fieldNotes?.[type];
       return { type, element: d.element, home: d.home, known,
+        ...(typeof note==='string'?{note,skills:d.skills.map(s=>({
+          name:s.name, effect:[s.slow?'减速':null,s.pierce?'穿甲':null,s.splash?'范围':null,
+            s.beats?'克'+s.beats:null].filter(Boolean).join(' · '),
+          equipped:caught.some(p=>p.skill===s.name),
+          learned:caught.some(p=>units.get(p.id)?.record?.learned?.includes(s.id))
+        }))}:{}),
         model: caught[0]?.model || (known ? wild.find(f => f.type === type)?.id : null),
         name: known ? nameOf(type) : '未发现',
         status: caught.length ? '已收服 ×' + caught.length : o?.tracking ? '指路中' : known ? '已遇见' : '待探索',

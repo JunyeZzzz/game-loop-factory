@@ -20,6 +20,8 @@ export function createCatch({ level, hero, combat, world, react }) {
   const live = () => combat.foes.filter((f) => (ids.has(f.id) || f.pet) && !caught.has(f.id)
     && !f.gone && !f.dormant && (!react || react.has(f, 'catchable')));
   const near = () => {
+    // Both the prompt and the action stop during the fall and respawn.
+    if (combat.hero?.hp <= 0) return null;
     let best = null; let d0 = CATCH.reach;
     for (const f of live()) {
       if (f.obscured) continue;
@@ -57,7 +59,8 @@ export function createCatch({ level, hero, combat, world, react }) {
     spot() { const n = near(); return n ? { at: n.f.ch.feet, h: 1.4 } : null; },
     act() {
       const f = near()?.f;
-      return f?.pet && !f.asleep && !(f.dazed > 0) ? '怎么捉' : '捉住';
+      if (!f) return null;
+      return f.pet && !f.asleep && !(f.dazed > 0) ? '怎么捉' : '捉住';
     },
     reset() { caught.clear(); },
     readout() { return { caught: [...caught], left: live().map((f) => ({ id: f.id, dazed: f.dazed > 0 })) }; },

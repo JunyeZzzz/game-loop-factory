@@ -51,7 +51,8 @@ function bench(role) {
   return {...c, cloth, bright, drum, disc, crest, planter};
 }
 
-function street(role) {
+function street(role,doorWidth=1.8) {
+  const edge=doorWidth/2+.13;
   const {box,gem,cloth,bright,crest,planter,finish} = bench(role);
   // Staggered paving, sill and two leafy window boxes. The split valance and
   // badge sit outside the wall and leave the original doorway clear.
@@ -63,8 +64,8 @@ function street(role) {
     if(j%2&&!i) box(shade,5.156,.078,-1.165-j*.808,.66,.012,.788);
   }
   for(const s of both) {
-    box(timber,s*1.03,1.33,-.78,.18,2.66,.22);
-    for(const y of [.28,1.83,2.43]) box(gold,s*1.03,y,-.78,.21,.095,.253);
+    box(timber,s*edge,1.33,-.78,.18,2.66,.22);
+    for(const y of [.28,1.83,2.43]) box(gold,s*edge,y,-.78,.21,.095,.253);
     box(cedar,s*2.66,2.6,-1.66,3.41,.12,.12);
     for(let i=0;i<5;i++) {
       const x=s*(1.42+i*.67), stripe=i%2?cream:cloth;
@@ -79,9 +80,9 @@ function street(role) {
     box(gold,s*3.95,.65,-.94,.41,.081,.41);
     box(gold,s*3.95,2,-.94,.33,.081,.33);
     box(cedar,s*1.44,2.96,-.84,1.55,.14,.2,-s*.43);
-    box(gold,s*.665,.204,-.88,.046,.02,.72);
+    box(gold,s*(edge-.365),.204,-.88,.046,.02,.72);
   }
-  for(let i=0;i<4;i++) box(i%2?cedar:timber,0,.131+i*.011,-1.28+i*.22,1.79,.053,.214);
+  for(let i=0;i<4;i++) box(i%2?cedar:timber,0,.131+i*.011,-1.28+i*.22,doorWidth-.01,.053,.214);
   box(timber,0,3.02,-1,2.29,.74,.29);
   box(cloth,0,3.02,-1.17,2.08,.57,.06);
   for(const s of both) {
@@ -269,7 +270,7 @@ export function marketArt(entry, level, kit, {stalls,boundaries}, people) {
           child.visible=shop.inStock(child.userData.item);
       });
     };
-    layer(39,()=>street(p.attire));
+    layer(39,()=>street(p.attire,r.doorWidth));
     layer(15,samples=>interior(p.attire,stock,kit.drawing,samples));
   }
   const centre=level.rooms.find(r=>r.id===stalls[0]?.room)?.at;

@@ -15,6 +15,18 @@ export function actorsForMap(combat, feet) {
 
 const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
 
+// A player may cut a corner, approach a bridge from either bank or
+// resume a route after a fall. Retire every stop reached along the way.
+export function advanceTrail(stops,feet,shop=false) {
+  for(let i=stops.length-1;i>=0;i--){
+    const [x,z]=stops[i];
+    if(Math.hypot(x-feet[0],z-feet[2]) < (shop?1.04:i===stops.length-1?1.8:2.45)){
+      stops.splice(0,i+1);
+      return;
+    }
+  }
+}
+
 export function createMapView(level, { coarse = false } = {}) {
   const pic = mapPicture(level, { size: 512 });
   const base = document.createElement('canvas'); base.width = pic.w; base.height = pic.h;
@@ -48,16 +60,19 @@ export function createMapView(level, { coarse = false } = {}) {
     const present=level.spots.find(s=>s.id===watch.reunion);
     if(present)places.push([present.name,present.at[0],present.at[2],'青篷车旁 · 坠饰与药剂',present.id]);
   }
-  let region, route, stops = [], list, subtitle, plotted = [];
+  let region, route, stops = [], list, subtitle, tally, plotted = [];
+  let cacheTarget;
   function choose(index) {
     route = region[index];
     stops = [];
+    cacheTarget=null;
     if (route) {
       const [,x,z,,,via=[]] = route;
       const distance = ([a,b]) => Math.hypot(last.feet[0]-a,last.feet[2]-b);
       const path = [...via,[x,z]];
       const closest = path.reduce((best,p,i)=>distance(p)<distance(path[best]) ? i : best,0);
       stops = path.slice(closest);
+      cacheTarget=last.spots.find(p=>p.id===route[4] && !p.opened && p.kind==='chest');
     }
     toggle(false);
   }
@@ -66,13 +81,19 @@ export function createMapView(level, { coarse = false } = {}) {
     const sum = region.map(([name,,,,cache])=>name+(opened.has(cache)?'+':'')).join();
     if (list.dataset.key === sum) return;
     list.dataset.key = sum;
+    const caches=region.filter(r=>r[4]);
+    tally.hidden=!caches.length;
+    tally.textContent='今日补给箱　'+caches.filter(r=>opened.has(r[4])).length+' / '+caches.length;
     list.replaceChildren();
     region.forEach(([name,,,about,cache],i)=>{
       const item=el('button','',list), n=el('b','',item);
       n.textContent=String(i+1).padStart(2,'0');
+      const claimed=cache && opened.has(cache);
+      if(claimed) item.classList.add('claimed');
       const label=el('span','',item);
       label.textContent=name;
-      el('small','',label).textContent=about+(cache && opened.has(cache)?' · 已取':'');
+      el('small','',label).textContent=about;
+      if(claimed) el('strong','',item).textContent='✓ 已开';
       item.addEventListener('click',()=>choose(i));
     });
   }
@@ -85,6 +106,7 @@ export function createMapView(level, { coarse = false } = {}) {
     const exit=el('button','',head);
     exit.textContent='关闭';
     exit.onclick=()=>toggle(false);
+    tally=el('div','found-caches',side);
     list=el('div','destinations',side);
     const clear=el('button','clear-route',side);
     clear.textContent='取消引路';
@@ -106,6 +128,7 @@ export function createMapView(level, { coarse = false } = {}) {
     plotted=[];
     const size=ctx.canvas.width/s;
     const spread=region.length>4?12:14;
+    const claimed=new Set(last.spots.filter(spot=>spot.opened).map(spot=>spot.id));
     const hero=toCanvas(last.feet).map(n=>n/s);
     const actors=last.foes.map(f=>toCanvas(f.at).map(n=>n/s));
     for(const [,x,z] of region) {
@@ -127,7 +150,7 @@ export function createMapView(level, { coarse = false } = {}) {
     // Draw badges last so neither a chest dot nor a leader line hides the number.
     for(const [i,[u,v]] of plotted.entries()){
       ctx.beginPath();ctx.arc(u*s,v*s,spread*s,0,2*Math.PI);
-      ctx.fillStyle=region[i]===route?'#fac066':'#123443';ctx.fill();
+      ctx.fillStyle=region[i]===route?'#fac066':claimed.has(region[i][4])?'#207761':'#123443';ctx.fill();
       ctx.strokeStyle='#ffe09d';ctx.lineWidth=1.4*s;ctx.stroke();
       ctx.fillStyle=region[i]===route?'#123443':'#fff0c9';ctx.font='bold '+(12*s)+'px system-ui';
       ctx.textAlign='center';ctx.fillText(i+1,u*s,(v+4)*s);
@@ -141,6 +164,17 @@ export function createMapView(level, { coarse = false } = {}) {
       if (!names && document.body.dataset?.drawn === 'retro') ctx.rect(Math.round(x-r*s),Math.round(y-r*s),2*r*s,2*r*s);
       else ctx.arc(x, y, r * s, 0, Math.PI * 2);
       ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = s; ctx.strokeStyle = stroke; ctx.stroke(); };
+    // Same unvisited waypoints for the overview and compass. A dotted
+    // line is a bearing, not a guarantee that every obstacle can be crossed.
+    if(route && stops.length){
+      ctx.save();
+      const [x,z]=toCanvas(feet);
+      ctx.beginPath();ctx.moveTo(x,z);
+      for(const [u,v] of stops)ctx.lineTo(...toCanvas([u,0,v]));
+      ctx.lineCap='round';ctx.lineJoin='round';
+      ctx.strokeStyle='#193343a8';ctx.lineWidth=4*s;ctx.stroke();
+      ctx.setLineDash([s*2,s*5]);ctx.lineWidth=2*s;ctx.strokeStyle='#fff2a8';ctx.stroke();ctx.restore();
+    }
     for (const sp of spots) {
       if (sp.kind === 'person') dot(sp.at, 3, '#b48ad8');
       else if (sp.kind === 'chest' && !sp.opened) dot(sp.at, 2.5, '#8a5a2b');
@@ -202,7 +236,10 @@ export function createMapView(level, { coarse = false } = {}) {
   }
   function drawBig() {
     const size = list ? Math.min(640, innerWidth<710 ? Math.min(innerWidth*.88,innerHeight*.44) : innerWidth-346, innerHeight*.81) : Math.min(innerWidth, innerHeight) * 0.86; const s = devicePixelRatio || 1;
-    big.width = big.height = Math.round(size * s); big.style.width = big.style.height = `${Math.round(size)}px`;
+    if(big.width!==Math.round(size*s)) {
+      big.width=big.height=Math.round(size*s);
+      big.style.width=big.style.height=Math.round(size)+'px';
+    }
     const ctx = big.getContext('2d'); const W = big.width;
     const bounds=list && (region===watch.town ? watch.street : watch.chart);
     const px=bounds && pic.toPx(bounds[0],bounds[1]);
@@ -229,8 +266,17 @@ export function createMapView(level, { coarse = false } = {}) {
           region=here; route=null; stops=[];
           subtitle.textContent=town?'杉木镇 · 商街':'暮光营地 · 路线';
         }
-        while(stops.length && Math.hypot(stops[0][0]-feet[0],stops[0][1]-feet[2])<(stops.length===1?1.8:2.3)) stops.shift();
-        if(!stops.length) route=null;
+        advanceTrail(stops,feet,!!town);
+        if(route && cacheTarget){
+          const [x,,z]=cacheTarget.at;
+          // Once inside the clearing the chest may be behind a bend or
+          // downhill from the guardian. Do not point back to its entrance.
+          if(spots.some(p=>p.id===cacheTarget.id && p.opened)){
+            stops=[];route=null;
+          } else if(!stops.length || Math.hypot(x-feet[0],z-feet[2])<5.5){
+            stops=[[x,z]];
+          }
+        } else if(!stops.length) route=null;
         if (defending) {
           route=null; stops=[];
           const threat=foes.filter(f=>f.invader).sort((a,b)=>a.range-b.range)[0];
@@ -238,13 +284,14 @@ export function createMapView(level, { coarse = false } = {}) {
         }
         if(route) {
           const [x,z]=stops[0];
-          next={text:route[0]+(stops.length>1?' · 途经点':''),at:[x,0,z]};
+          const chest=cacheTarget && x===cacheTarget.at[0] && z===cacheTarget.at[2];
+          next={text:route[0]+(chest?' · 补给箱':stops.length>1?' · 途经点':''),at:[x,0,z]};
         }
       }
       last = { feet, yaw, next, spots, foes };
       paintMap();
-      drawMini();
-      if (!panel.hidden) drawBig();
+      if(!list || panel.hidden)drawMini();
+      if(!panel.hidden)drawBig();
       goal.hidden = !next;
       if (next) {
         if (gText.textContent !== next.text) gText.textContent = next.text;
@@ -252,8 +299,10 @@ export function createMapView(level, { coarse = false } = {}) {
           const dx = next.at[0] - feet[0]; const dz = next.at[2] - feet[2]; const d = Math.hypot(dx, dz);
           // the arrow turned as the camera looks: facing +z (north), -x (east) is on the right (three.js)
           const rel = Math.atan2(dx, dz) - camYaw;
-          arrow.style.transform = `rotate(${-rel}rad)`; arrow.hidden = d < 3;
-          gFar.textContent = d < 3 ? '就在这儿' : `${Math.round(d)} 米`;
+          // At a shop, three metres can still put the player outside the wall.
+          const near=d<(route?(region===watch.town?1.04:1.8):3);
+          arrow.style.transform = `rotate(${-rel}rad)`; arrow.hidden = near;
+          gFar.textContent = near ? '就在这儿' : `${Math.round(d)} 米`;
         } else { arrow.hidden = true; gFar.textContent = ''; }
       }
     },

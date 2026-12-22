@@ -1,0 +1,176 @@
+{
+  "work": "SU.61",
+  "workTitle": "暮光营地 · 三夜守灯",
+  "scope": "开发中分段实走，第三夜与尾声另见 twilight.json。各次均用空白浏览器资料。手工参照，尚待移动设备及本人体验。",
+  "base": "7ebf966",
+  "method": "Chromium，Playwright 发送键盘移动、冲刺、锁定、挥剑、F 互动和界面点击。按位置选择下一步，读取队伍、箱子、敌人和装备核对。不修改游玩状态。战斗单测另用独立场景构造边界。版本摘要只标识关卡数据，不代表画面代码完全相同。",
+  "visits": [
+    {
+      "series": "before",
+      "stage": "原版",
+      "levelFileSha256": "44efba3bcdc179319cb2466ba54425fb6142d18318925760255caaea17ab051a",
+      "result": "跑过猎人小屋、草坡、木桥和雪岭。小屋、路边采集和桥面辨识度不足。",
+      "columns": ["shot", "x", "z", "gold", "partners", "weapon", "body"],
+      "route": [
+        ["camp", 8.3, 3.4, 74, 0, "camp-blade", null],
+        ["hunter", 16.2, 8.2, 74, 0, "camp-blade", null],
+        ["valley", -23.5, -27.4, 74, 0, "camp-blade", null],
+        ["bridge", -42.6, -13.9, 89, 0, "camp-blade", null],
+        ["snow", -8.3, 0.6, 99, 0, "camp-blade", null]
+      ]
+    },
+    {
+      "series": "north",
+      "stage": "北关与小镇",
+      "levelFileSha256": "848ce61d0d32bdec6b60201fa3dd683eff80386b697a2823698c62bac99e6654",
+      "result": "沿北关山路进两间小屋。回营用哨所雇佣令放长弓林卫，升级巡林队长。搭车进镇，从行会买令、卖药、补晶石，去灵兽屋领养，再用星莓磨牙。只剩 2 金时没能重复乘车。后续补足差额提示。",
+      "columns": ["shot", "x", "z", "gold", "partners", "weapon", "body"],
+      "route": [
+        ["approach", -7.7, 38.6, 74, 0, "camp-blade", null],
+        ["watch-open", -12.1, 38.4, 74, 0, "camp-blade", null],
+        ["remedy-open", -12.1, 47.8, 74, 0, "camp-blade", null],
+        ["ranger", 2.4, 7.1, 73, 0, "camp-blade", null],
+        ["captain", 2.4, 7.1, 55, 0, "camp-blade", null],
+        ["guild", 95.1, 1.7, 47, 0, "camp-blade", null],
+        ["contract", 95.1, 1.7, 28, 0, "camp-blade", null],
+        ["sell", 95.1, 1.7, 26, 0, "camp-blade", null],
+        ["adopt-rock", 106.2, 1.7, 2, 1, "camp-blade", null],
+        ["fang", 6.3, 4.9, 2, 1, "camp-blade", null],
+        ["denied", 6.3, 4.9, 2, 1, "camp-blade", null]
+      ]
+    },
+    {
+      "series": "west",
+      "stage": "六处野外与四间小屋",
+      "levelFileSha256": "3bce76b474a3d15e2fd38921970d41b71c7e40bd86902138a9465a324b2e4d0b",
+      "result": "同一局收服草灵、雪狐、岩兽和影鹿，开完十箱。见过雪岭低血量回补、学两种新招式、影鹿留守与召回。此版远峰会拉响全图警报，软甲落在林道。末次核对地点为山口药庐。",
+      "columns": ["shot", "x", "z", "gold", "partners", "weapon", "body"],
+      "route": [
+        ["valley-open", -23.4, -28.1, 89, 0, "camp-blade", null],
+        ["pursuit", -32.0, -30.8, 99, 1, "camp-blade", null],
+        ["skill", -32.0, -30.8, 75, 1, "camp-blade", null],
+        ["bridge", -42.6, -13.2, 75, 1, "camp-blade", null],
+        ["snowfox", -52.7, -2.5, 85, 2, "camp-blade", null],
+        ["ridge-supply-open", -52.5, -0.8, 95, 2, "camp-blade", null],
+        ["stores-open", -16.7, -1.7, 95, 2, "camp-blade", null],
+        ["healed", -16.7, -1.7, 95, 2, "camp-blade", null],
+        ["rock", -0.1, -39.4, 105, 3, "camp-blade", null],
+        ["mine-box-open", 2.6, -37.1, 106, 3, "camp-blade", null],
+        ["peak-view", -0.4, -56.9, 106, 3, "camp-blade", null],
+        ["peak-open", 1.8, -69.3, 144, 3, "camp-blade", null],
+        ["blade", 1.8, -69.3, 144, 3, "axe", null],
+        ["lodge-open", 17.2, 8.3, 144, 3, "axe", null],
+        ["deer", -28.9, 28.9, 154, 4, "axe", null],
+        ["forest-cache-open", -28.4, 32.6, 174, 4, "axe", null],
+        ["deer-hold", -28.4, 32.6, 174, 4, "axe", null],
+        ["rejoin", -28.4, 32.6, 174, 4, "axe", null],
+        ["old-vest", -21.3, 21.8, 183, 4, "axe", null],
+        ["armour", -21.3, 21.8, 183, 4, "axe", "vest"],
+        ["fruit-open", -49.0, 65.6, 208, 4, "axe", "vest"],
+        ["north-open", -12.1, 37.9, 208, 4, "axe", "vest"],
+        ["herbs-open", -12.3, 48.1, 208, 4, "axe", "vest"],
+        ["atlas10", -12.3, 48.1, 208, 4, "axe", "vest"]
+      ]
+    },
+    {
+      "series": "repeat",
+      "stage": "新档重走双守卫",
+      "levelFileSha256": "a36511ed95536b5ab28717407e785a4323f36113d5765f8ff3648a757bea1fb1",
+      "result": "行会侧面冲刺误判到达，退到正门进店。买令、领养、回营部署、晶矿倒下重试、培养后改用断续挥剑，收服第二只岩兽。远峰守卫倒下后确认白果林守卫仍在原地。取弯刀、回猎人小屋服药、换毛色、收服影鹿学习冻雨，前往白果林，在当地打完守卫捡软甲并装备。门前引路、临界生命、图鉴文字与来源标记在本趟之后调整。",
+      "columns": ["shot", "x", "z", "gold", "partners", "weapon", "body"],
+      "route": [
+        ["guild", 93.3, -0.8, 66, 0, "camp-blade", null],
+        ["guild2", 94.7, 1.7, 66, 0, "camp-blade", null],
+        ["contract", 94.7, 1.7, 47, 0, "camp-blade", null],
+        ["welcome", 105.8, 1.6, 47, 0, "camp-blade", null],
+        ["marksman", 3.5, 10.5, 22, 1, "camp-blade", null],
+        ["rockretry", -0.0, -37.5, 22, 1, "camp-blade", null],
+        ["train", 8.3, 3.4, 6, 1, "camp-blade", null],
+        ["charged", -0.3, -37.2, 16, 2, "camp-blade", null],
+        ["peak-view", 0.4, -56.6, 41, 2, "camp-blade", null],
+        ["peak-fight", -0.0, -65.7, 50, 2, "camp-blade", null],
+        ["sabre", -0.1, -67.0, 50, 2, "camp-blade", null],
+        ["blade", 1.8, -69.5, 79, 2, "axe", null],
+        ["lodge-bag", 17.3, 7.9, 79, 2, "axe", null],
+        ["healed", 17.3, 7.9, 79, 2, "axe", null],
+        ["dye", 17.3, 7.9, 79, 2, "axe", null],
+        ["book", 17.3, 7.9, 79, 2, "axe", null],
+        ["deer", -29.4, 29.4, 89, 3, "axe", null],
+        ["team", -29.4, 29.4, 65, 3, "axe", null],
+        ["orchard-guard", -42.6, 52.2, 65, 3, "axe", null],
+        ["guardian", -47.1, 59.6, 74, 3, "axe", null],
+        ["vest", -48.1, 60.2, 74, 3, "axe", null],
+        ["armour", -48.1, 60.2, 74, 3, "axe", "vest"],
+        ["fruit-open", -49.3, 65.6, 99, 3, "axe", "vest"]
+      ]
+    },
+    {
+      "series": "forest",
+      "stage": "白天复走果林和商街",
+      "levelFileSha256": "8f7549bfd0b6f66759a379cb3329c47a97dc31759d26ee0f6cedc0a2bb0e6699",
+      "result": "新档捉影鹿，学冻雨，进白果林再取一次软甲。刷新回当天起点后从行会门边按指引走进去，首次互动直接打开商店。技能说明颜色最后在触屏复核。",
+      "columns": ["shot", "x", "z", "gold", "partners", "weapon", "body"],
+      "route": [
+        ["forest", -28.2, 27.3, 74, 0, "camp-blade", null],
+        ["deer", -28.8, 28.1, 84, 1, "camp-blade", null],
+        ["book", -28.8, 28.1, 60, 1, "camp-blade", null],
+        ["orchard", -41.5, 53.2, 60, 1, "camp-blade", null],
+        ["fight", -47.3, 59.9, 69, 1, "camp-blade", null],
+        ["vest", -48.8, 59.7, 69, 1, "camp-blade", null],
+        ["fruit-open", -49.1, 65.5, 94, 1, "camp-blade", null],
+        ["reset", 8.3, 3.4, 74, 0, "camp-blade", null],
+        ["arrow", 97.2, -1.3, 66, 0, "camp-blade", null],
+        ["counter", 94.7, 1.6, 66, 0, "camp-blade", null],
+        ["shop", 94.7, 1.6, 66, 0, "camp-blade", null]
+      ]
+    }
+  ],
+  "guards": {
+    "beforeVest": [-21.32, 21.81],
+    "afterPeak": {
+      "alarm": false,
+      "orchard": [-48, 61],
+      "orchardHp": 20,
+      "orchardAware": false
+    },
+    "afterOrchard": {
+      "droppedAt": [-48.49, 60.45],
+      "collectedAt": [-48.11, 60.22]
+    }
+  },
+  "render": {
+    "setup": "Linux Chromium，SwiftShader，960 × 600，deviceScaleFactor 0.75，独立临时新档。固定视口和顺序，热身后按主场景实际绘制时回读 renderer.info，含阴影。取中位数，p95 按排序后 floor((n-1)×0.95)。帧间隔受云机负载影响。",
+    "probe": "scripts/twilight-check.mjs render 提供等价的新版本复查。成对测量原始采样另存，两次均使用同一探针。",
+    "columns": ["scene", "frames", "medianMs", "p95Ms", "drawCalls", "triangles", "geometries", "textures"],
+    "before": [
+      ["camp", 40, 222, 292, 230, 587108, 304, 9],
+      ["overhead", 40, 222, 257, 163, 583014, 322, 10],
+      ["town0", 40, 337, 670, 252, 587648, 402, 17],
+      ["home0", 20, 315, 478, 230, 587108, 402, 17],
+      ["town1", 20, 449, 643, 252, 587648, 402, 17],
+      ["home1", 20, 265, 364, 230, 587108, 402, 17],
+      ["town2", 20, 369, 396, 252, 587648, 401, 17],
+      ["home2", 20, 252, 342, 230, 587108, 401, 17]
+    ],
+    "after": [
+      ["camp", 40, 176, 214, 270, 265438, 322, 9],
+      ["overhead", 40, 180, 288, 198, 291916, 346, 10],
+      ["town0", 40, 261, 431, 262, 179754, 432, 17],
+      ["home0", 20, 183, 197, 270, 265438, 432, 17],
+      ["town1", 20, 264, 323, 262, 179754, 432, 17],
+      ["home1", 20, 176, 328, 270, 265438, 432, 17],
+      ["town2", 20, 246, 315, 262, 179754, 429, 17],
+      ["home2", 20, 194, 212, 270, 265438, 429, 17]
+    ]
+  },
+  "limits": ["日间箱子与伙伴同档收齐时，跨区报警仍在。修复后另开新档重走两处守卫与掉落，没有宣称最终版再跑完所有路线。", "普通设备帧率、显存峰值、弱网和移动设备长时间驻留尚未验证。", "此前三夜和商队见 twilight.json。未开始玩法拆分或组合。"],
+  "touch": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "runtime": "Chromium 触屏仿真",
+    "shots": ["touch-camp.jpg", "touch-atlas.jpg", "touch-route.jpg", "touch-town.jpg", "touch-adopt.jpg", "touch-return.jpg", "touch-book.jpg", "touch-overhead.jpg", "touch-build.jpg", "touch-wall.jpg", "touch-upgrade.jpg", "touch-adjacent.jpg"],
+    "errors": []
+  }
+}

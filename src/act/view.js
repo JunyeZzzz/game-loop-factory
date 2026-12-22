@@ -7,7 +7,7 @@
 // body that is hit flashes red, one that is stunned yellow). The mechanisms
 // (doors, keys, crates...) are drawn by mechview.js.
 // Plain mode skips the optional kit, terrain textures and shadow pass.
-import { arrowWard, campArt } from './camp-art.js';
+import { arrowWard, campArt, districtGround } from './camp-art.js';
 import { marketArt } from './market-art.js';
 import * as THREE from 'three';
 import { drawingOf } from './direction.js';
@@ -385,9 +385,11 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   for (const s of level.solids) {
     if (s.shape === 'mesh') {
       const geo = terrainGeometry(s, theme);
-      const mesh = new THREE.Mesh(geo, gridMaterial('#ffffff', true));
+      const original = gridMaterial('#ffffff', true);
+      const mesh = trails && geo.index.count > 24000
+        ? districtGround(geo, original) : new THREE.Mesh(geo, original);
       scene.add(mesh);
-      grounds.push({ s, geo, mesh, original: mesh.material, base: null });
+      grounds.push({ s, geo, mesh, original, base: null });
       continue;
     }
     const [geo, y] = shapeGeo(s);
@@ -505,7 +507,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         m.color.lerp(ink,.78);
     });
   }
-  const nearLens=new THREE.Vector3();
+  const nearLens=new THREE.Vector3(), heroCentre=new THREE.Vector3();
   const foes = [...(combat?.foes || []), ...(combat?.allies || [])].map((f) => {
     const own = level.foeKinds?.[f.type]; // a level's own kind looks like its base unless it says
     const look = { ...(FOE_LOOK[own?.base || f.type] || {}), ...(own?.look || {}) };
@@ -638,6 +640,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       const key = kit || s;
       if (s && !seasons.has(key)) {
         const entry = landscape(level, s, presentation?.pieces, kit);
+        if(trails?.snowTrees)entry.snowTrees=new Set(trails.snowTrees);
         if (kit) {
           valley(entry, kit, level, presentation?.pieces, grounds, sun, low, s.edition);
           if (trails) entry.camp=campArt(entry, level, trails);
@@ -681,7 +684,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       grounds.forEach((ground, i) => {
         const { geo } = ground;
-        ground.mesh.material = land?.grounds?.[i] || ground.original;
+        const material = land?.grounds?.[i] || ground.original;
+        if (ground.mesh.isGroup) for (const tile of ground.mesh.children) tile.material = material;
+        else ground.mesh.material = material;
         ground.base ??= geo.attributes.vcolor.array.slice();
         geo.attributes.vcolor.array.set(land ? land.colors[i] : ground.base);
         geo.attributes.vcolor.needsUpdate = true;
@@ -970,8 +975,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         sun.target.position.set(Math.round(feet[0] * 32) / 32, Math.round(feet[1]), Math.round(feet[2] * 32) / 32);
         sun.position.set(18, 24, 14).add(sun.target.position);
       }
+      if(trails)heroCentre.set(feet[0],feet[1]+.93,feet[2]).applyMatrix4(camera.matrixWorldInverse);
       for (const v of foes) {
         v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio());
+        if(trails && v.f===arrival) v.bar.mesh.visible=false;
         // A follower can enter the short indoor camera boom. Cull the near
         // body and its badge together, never the enemy being aimed at. The
         // animated model sets visibility afresh on its next update.
@@ -979,7 +986,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           nearLens.copy(v.m.root.position);
           nearLens.y+=v.f.ch.T.height*.62;
           nearLens.applyMatrix4(camera.matrixWorldInverse);
-          if(Math.abs(nearLens.z)<1.28 && Math.abs(nearLens.x)<1.33 && Math.abs(nearLens.y)<1.7)
+          const r=nearLens.z/Math.min(-.001,heroCentre.z);
+          const covers=v.f.followSlot && r>0 && r<.94
+            && Math.abs(nearLens.x-heroCentre.x*r)<.58 && Math.abs(nearLens.y-heroCentre.y*r)<.79;
+          if(covers || (Math.abs(nearLens.z)<1.28 && Math.abs(nearLens.x)<1.33 && Math.abs(nearLens.y)<1.7))
             v.bar.mesh.visible=v.m.root.visible=v.shadow.visible=false;
         }
       }

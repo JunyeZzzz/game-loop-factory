@@ -13,18 +13,18 @@ import { digest } from './review-receipt.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const [base,out,device='desktop']=process.argv.slice(2);
 const url=new URL(base);
-assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out && ['desktop','touch','story','forest','retry','hover'].includes(device));
+assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out && ['desktop','touch','story','forest','retry','hover','render'].includes(device));
 url.searchParams.set('level','twilight');
 const spec=twilight(workshop());
 const level=await (await fetch(new URL('levels/twilight.json',url))).json();
 assert.equal(digest(level),digest(spec));
 const touch=device==='touch', compact=['story','forest','retry','hover'].includes(device);
-const viewport=touch?{width:390,height:844}:compact?{width:920,height:560}:{width:1080,height:668};
+const viewport=device==='render'?{width:960,height:600}:touch?{width:390,height:844}:compact?{width:920,height:560}:{width:1080,height:668};
 const checks={device,viewport,level:digest(level),shots:[],errors:[]};
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
-  const p=await browser.newPage({viewport,deviceScaleFactor:compact ? .7 : 1,hasTouch:touch,isMobile:touch});
+  const p=await browser.newPage({viewport,deviceScaleFactor:device==='render'?.75:compact ? .7 : 1,hasTouch:touch,isMobile:touch});
   p.on('pageerror',e=>checks.errors.push(e.message));
   p.setDefaultTimeout(75000);
   const tap=el=>touch?el.tap():el.click();
@@ -59,7 +59,54 @@ try{
   await opened();
   const start=await shot('camp');
   assert.deepEqual(start.roster,[]);
-  if(device==='hover') {
+  if(device==='render'){
+    // Include the shadow pass. Compare identical inputs using the same
+    // build of Chromium, viewport and renderer, without a second client.
+    checks.frames=[];
+    await p.evaluate(()=>{
+      const sc=__act.view.scene, prior=sc.onAfterRender;
+      let then;
+      window.__campSamples=[];
+      sc.onAfterRender=function(renderer,scene,camera,...rest){
+        prior.call(this,renderer,scene,camera,...rest);
+        if(camera!==__act.view.camera)return;
+        const now=performance.now();
+        const {render,memory}=renderer.info;
+        if(then)window.__campSamples.push([Math.round(now-then),render.calls,render.triangles,memory.geometries,memory.textures]);
+        then=now;
+      };
+    });
+    const sample=async(name,n=40)=>{
+      const {rows,feet,yaw}=await p.evaluate(async count=>{
+        const samples=window.__campSamples;
+        samples.length=0;
+        for(let i=0;i<count+5;i++)await new Promise(requestAnimationFrame);
+        return {rows:samples.slice(-count),feet:__act.ch.feet,yaw:__act.cam.yaw};
+      },n);
+      assert.equal(rows.length,n);
+      const q=(i,f=.5)=>rows.map(r=>r[i]).sort((a,b)=>a-b)[Math.floor((n-1)*f)];
+      checks.frames.push({name,feet,yaw,samples:n,ms:q(0),p95:q(0,.95),calls:q(1),tri:q(2),geo:q(3),tex:q(4)});
+      console.log(name,n,q(0),q(1),q(2));
+    };
+    await steps(45);
+    await sample('camp');
+    await pick('.modebar','俯视');
+    await steps(32);
+    await sample('overhead');
+    await pick('.modebar','回到主角');
+    await steps(18);
+    for(let i=0;i<3;i++){
+      await talk();
+      await pick('.choice','往返');
+      await steps(32);
+      assert.ok(await p.evaluate(()=>__act.ch.feet[0]>100));
+      await sample('town'+i,i===0?40:20);
+      await pick('.modebar','回营');
+      await steps(35);
+      assert.ok(await p.evaluate(()=>__act.ch.feet[0]<12));
+      await sample('home'+i,20);
+    }
+  } else if(device==='hover') {
     await pick('.modebar','俯视');
     await steps(10);
     await choosePost('watch-3');
@@ -170,6 +217,7 @@ try{
   } else {
     await tap(p.locator('canvas.minimap'));
     await p.locator('.atlas').waitFor({state:'visible'});
+    assert.match(await p.locator('.found-caches').innerText(),/0 *\/ *10/);
     await shot('atlas');
     await pick('.atlas','晶矿');
     await steps();
@@ -193,6 +241,17 @@ try{
     const home=await shot('return');
     assert.equal(home.gold,start.gold-26);
     assert.equal(home.roster[0].id,'sprig');
+    await pick('.modebar','伙伴');
+    await tap(p.locator('[data-page=book]:visible').first());
+    const skills=p.locator('.field-skills:visible');
+    await skills.waitFor({state:'visible'});
+    assert.match(await skills.innerText(),/当前招式/);
+    // Introductory hints are printed on pale paper, unlike the navigation.
+    assert.ok(await skills.locator('small').first().evaluate(el=>
+      getComputedStyle(el).color===getComputedStyle(el.closest('.details')).color));
+    await shot('book');
+    await tap(p.locator('button.leave:visible').first());
+    await steps(6);
     await pick('.modebar','俯视');
     await steps(8);
     await shot('overhead');

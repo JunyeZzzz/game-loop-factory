@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
-import { PerspectiveCamera, Vector3, Group } from 'three';
+import { advanceTrail } from '../src/act/mapview.js';
+import { itemIcon } from '../src/act/loadout.js';
+import { PerspectiveCamera, Vector3, Group, Matrix4, InstancedMesh, MeshLambertMaterial, PlaneGeometry, SphereGeometry } from 'three';
 import { workshop } from '../scripts/daybreak.mjs';
 import { twilight } from '../scripts/twilight.mjs';
 import { buildLevel } from '../src/act/level.js';
@@ -12,7 +14,7 @@ import { nextRun } from '../src/act/world.js';
 import { makeScene, run } from '../src/act/sim.js';
 import { cleanMeta } from '../src/act/save.js';
 import { createHealthBar } from '../src/act/healthbar.js';
-import { campArt, watchTower } from '../src/act/camp-art.js';
+import { campArt, watchTower, districtProps, districtGround } from '../src/act/camp-art.js';
 
 await R.init();
 const spec=twilight(workshop());
@@ -160,7 +162,7 @@ test('近身血条限制屏幕宽度，弩臂围绕同一根轴转，模型卸�
   assert.equal(entry.root.children.length,count);
 });
 
-test('从车夫和营火沿引路走到十处地点。直奔林地和白果林时别撞到低树冠',()=>{
+test('从车夫和营火沿引路走到十二处地点。直奔林地和白果林时别撞到低树冠',()=>{
   // Only permanent obstructions here. NPCs, combat and a player's own
   // placements are checked separately in the live game.
   const level=buildLevel(spec), phys=createPhysics(R,level);
@@ -199,4 +201,184 @@ test('失守说明回到清晨，营火熄灭不会点亮守灯或解锁商队',
     assert.equal(sc.world.state.stats.cycle || 0,0);
     assert.ok(!sc.level.spots.some(p=>p.id==='caravan-gift'));
   } finally {close(sc);}
+});
+
+test('人在行会门框外时先引到正门，走进店才能结束指路',()=>{
+  for(const [,x,z,,,via] of spec.waves.watch.town) {
+    const path=[...via,[x,z]];
+    advanceTrail(path,[x-1.7,0,-.8],true);
+    assert.deepEqual(path,[[x,-1.34],[x,z]]);
+    advanceTrail(path,[x,0,-1.4],true);
+    assert.deepEqual(path,[[x,z]]);
+    advanceTrail(path,[x,.15,1.4],true);
+    assert.equal(path.length,0);
+  }
+});
+
+test('雪岭引路走捷径会略过身后的路标。开箱前后能对得上十处补给',()=>{
+  const level=buildLevel(spec);
+  const places=level.waves.watch.places;
+  assert.equal(places.length,12);
+  const [,x,z,,,via]=places.find(row=>row[0]==='雪岭');
+  const path=[...via,[x,z]];
+  advanceTrail(path,[-34,2,-22]);
+  assert.deepEqual(path,[[-50,-6],[-56,0]]);
+  advanceTrail(path,[x,6,z]);
+  assert.equal(path.length,0);
+  const caches=places.filter(row=>row[4]);
+  assert.equal(new Set(caches.map(row=>row[4])).size,10);
+  for(const [name,,,,id] of caches){
+    const box=level.spots.find(s=>s.id===id);
+    assert.ok(box?.collectOnOpen && box.name && box.drops?.length,name);
+  }
+  const sc=makeScene(R,spec,{combat:true});
+  try{
+    const things=mod(sc,'things');
+    for(const [i,item] of ['ranger','tonic'].entries()){
+      const box=level.spots.find(s=>s.id==='area-9-'+i+'-provisions');
+      const [x,y,z]=box.at;
+      sc.ch.teleport([x+1.3,y,z],0);
+      run(sc,.15);
+      assert.ok(things.act().includes(box.name));
+      use(sc);
+      assert.equal(sc.world.bag.count(item),i===0?1:3);
+      assert.ok(things.readout().opened.includes(box.id));
+      use(sc);
+      assert.equal(sc.world.bag.count(item),i===0?1:3);
+    }
+  }finally{close(sc)}
+});
+
+test('招募令、晶石、浆果与药瓶的图标可区分，外部输入不能当作图像内容',()=>{
+  const supplies=spec.items.filter(i=>i.emblem);
+  assert.equal(supplies.length,4);
+  assert.equal(new Set(supplies.map(itemIcon)).size,4);
+  for(const item of supplies) assert.match(itemIcon(item),/<g><path/);
+  assert.doesNotMatch(itemIcon({kind:'material',emblem:'<script>bad</script>'}),/script/);
+  const recruit=spec.line.builds.find(b=>b.id==='longbow');
+  assert.equal(recruit.parts.filter(p=>p.role!=='aim').length,2);
+  assert.equal(watchTower(recruit.parts).aims.length,1);
+});
+
+test('分区后地形三角形完全相同，保留法线和颜色缓冲。树林分别按主相机和阴影镜头的视野绘制',()=>{
+  const terrain=new PlaneGeometry(144,160,110,126).rotateX(-Math.PI/2);
+  terrain.setAttribute('vcolor',terrain.attributes.normal.clone());
+  const mat=new MeshLambertMaterial();
+  const tiles=districtGround(terrain,mat);
+  assert.ok(tiles.children.length>4);
+  const triangles=g=>{
+    const out=[];
+    for(let i=0;i<g.index.count;i+=3) out.push(g.index.array.slice(i,i+3).join(','));
+    return out;
+  };
+  assert.deepEqual(tiles.children.flatMap(m=>triangles(m.geometry)).sort(),triangles(terrain).sort());
+  const p=new Vector3();
+  for(const {geometry:g} of tiles.children){
+    for(const attr of ['normal','position','vcolor'])assert.equal(g.attributes[attr],terrain.attributes[attr]);
+    for(const i of g.index.array) {
+      p.fromBufferAttribute(g.attributes.position,i);
+      assert.ok(g.boundingSphere.distanceToPoint(p)<1e-6);
+    }
+  }
+  const geo=new SphereGeometry(1,32,24);
+  const source=new InstancedMesh(geo,mat,30);
+  const root=new Group(),xf=new Matrix4();
+  source.castShadow=source.receiveShadow=true;
+  root.add(source);
+  for(let i=0;i<30;i++)source.setMatrixAt(i,xf.makeTranslation(0,1,(i-15)*5));
+  const batch={group:source},batches=new Map([[geo,batch]]);
+  districtProps({root,batches});
+  const parts=batch.group.children;
+  assert.ok(parts.length>1 && root.children.length===1 && root.children[0]===batch.group);
+  const positions=[];
+  for(const m of parts){
+    assert.ok(m.castShadow && m.receiveShadow && m.material===mat && m.geometry===geo);
+    assert.ok(m.boundingSphere.radius<14);
+    for(let i=0;i<m.count;i++){m.getMatrixAt(i,xf);positions.push(xf.elements[14]);}
+  }
+  assert.deepEqual(positions.sort((a,b)=>a-b),Array.from({length:30},(_,i)=>(i-15)*5));
+});
+
+test('远峰守卫发现玩家后只惊动周围，白果林的守卫仍在原地',()=>{
+  const sc=makeScene(R,spec,{combat:true});
+  try{
+    const [peak,orchard]=['keeper-0','keeper-1'].map(id=>sc.cb.foes.find(f=>f.id===id));
+    const home=[...orchard.ch.feet];
+    const [x,,z]=peak.ch.feet;
+    sc.ch.teleport([x,sc.level.groundAt(x,z+3),z+3],Math.PI);
+    run(sc,.2);
+    peak.aware=true;
+    run(sc,3.75);
+    assert.ok(peak.watch && peak.dayWatch);
+    assert.equal(sc.cb.alarm,false);
+    assert.equal(orchard.aware,false);
+    assert.ok(Math.hypot(orchard.ch.feet[0]-home[0],orchard.ch.feet[2]-home[2])<.3);
+    assert.ok(sc.cb.foes.filter(f=>f.pet).every(f=>!f.watch));
+  }finally{close(sc)}
+});
+
+test('小数伤害恰好清空生命会晕眩，角色倒下时不显示捉住或误收服',()=>{
+  const sc=makeScene(R,spec,{combat:true});
+  try{
+    const wild=sc.cb.foes.find(f=>f.id==='wild-kind3');
+    const capture=mod(sc,'catch');
+    const [x,,z]=wild.ch.feet;
+    sc.ch.teleport([x,sc.level.groundAt(x,z+1),z+1],Math.PI);
+    run(sc,.16);
+    wild.hp=21;
+    for(let i=0;i<4;i++)sc.cb.strike(wild.id,{dmg:4.2},sc.ch.feet);
+    assert.ok(!wild.dazed && wild.hp>4);
+    sc.cb.strike(wild.id,{dmg:4.2},sc.ch.feet);
+    assert.ok(wild.dazed>0 && wild.hp===1);
+    assert.equal(capture.candidate(),wild.id);
+    sc.cb.hero.hp=0;
+    assert.equal(capture.candidate(),undefined);
+    assert.equal(capture.act(),null);
+    capture.step(1/60,{talkPressed:true});
+    assert.equal(wild.gone,false);
+    assert.deepEqual(sc.world.state.crew.roster,[]);
+  }finally{close(sc)}
+});
+
+test('野外与领养同种岩兽在背包可辨认，图鉴仍按一种记录两只',()=>{
+  const sc=makeScene(R,spec,{combat:true});
+  try{
+    const pets=mod(sc,'pets');
+    pets.adopt('agate');
+    const wild=sc.cb.foes.find(f=>f.id==='wild-kind3');
+    const [x,,z]=wild.ch.feet;
+    sc.ch.teleport([x,sc.level.groundAt(x,z+1),z+1],Math.PI);
+    run(sc,.16);
+    sc.cb.strike(wild.id,{dmg:100},sc.ch.feet);
+    mod(sc,'catch').step(1/60,{talkPressed:true});
+    pets.useGallery(true);
+    pets.open();
+    const names=pets.choice().collection.entries.map(e=>e.name).sort();
+    assert.deepEqual(names,['岩兽 · 领养','岩兽 · 野生'].sort());
+    pets.browse('book');
+    const book=pets.choice().collection;
+    assert.equal(book.owned,1);
+    const rock=book.entries.find(e=>e.type==='kind3');
+    assert.equal(rock.status,'已收服 ×2');
+    assert.ok(rock.skills[0].equipped && !rock.skills[1].equipped);
+  }finally{close(sc)}
+});
+
+test('两名跟随伙伴有不同的站位，能下令，切成驻守时不被站位带走',()=>{
+  const sc=makeScene(R,spec,{combat:true});
+  try{
+    const pets=mod(sc,'pets');
+    pets.adopt('sprig');pets.adopt('agate');
+    const [a,b]=['sprig','agate'].map(id=>pets.actor(id));
+    run(sc,1.4,()=>({move:[0,1]}));run(sc,1.75);
+    assert.ok(a && b && a.followSlot && b.followSlot);
+    assert.notEqual(a.followSlot[0],b.followSlot[0]);
+    assert.ok(Math.hypot(...[0,2].map(i=>a.ch.feet[i]-b.ch.feet[i]))>1);
+    assert.ok(Number.isFinite(pets.reach()));
+    const post=sc.level.spots.find(s=>s.id==='post2');
+    pets.deployables().find(p=>p.id==='sprig').station(post,()=>{});
+    run(sc,1.1,()=>({move:[1,0]}));
+    assert.equal(a.followSlot,null);
+    assert.ok(Math.hypot(a.ch.feet[0]-post.at[0],a.ch.feet[2]-post.at[2])<.8);
+  }finally{close(sc)}
 });

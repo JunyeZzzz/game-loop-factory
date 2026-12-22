@@ -24,7 +24,20 @@ const etched = {
   quest: ['M3 6h26v21H3z','M3 7l13 10 13-10v5L16 22 3 12z'],
   relic: ['M16 2L30 16 16 30 2 16z','M16 8l5 8-5 8-5-8z'],
 };
+// Only built-in glyphs can be selected by a work. Never insert a user
+// string or a user supplied SVG into these buttons.
+const stock = {
+  berries: '<path fill="#259f70" d="M16 12Q6 12 5 3Q14 2 16 10Q18 1 28 4Q26 12 16 12Z"/><path d="M10 6l6 7 7-6" stroke="#baf181" fill="none"/><circle cx="9" cy="17" r="6" fill="#fd7571"/><circle cx="22" cy="16" r="7" fill="#e84458"/><circle cx="16" cy="23" r="7" fill="#cc3154"/><path d="M7 15l2-1m10 0 2-2m-8 10 2-2" stroke="#ffe0c0" stroke-width="2"/>',
+  crystal: '<path fill="#dc7040" d="m2 20 2-9 8 3 4-12 8 7-1 9 7-2-3 9-11 5-10-3z"/><path fill="#ffb638" d="m16 2 4 8-4 20-6-17z"/><path fill="#ffe98e" d="m10 13 6-11 4 8zm6 17 7-12 7-2zM2 20l2-9 4 9z"/><path d="m10 13 6-11 4 8" stroke="#fff5b3" fill="none"/>',
+  writ: '<path fill="#a97037" d="M5 5h22v21H6z"/><path fill="#ffdc91" d="M7 4h19l-3 22H4z"/><path fill="#fff4c0" d="M4 3h22q4 0 2 5H8Q8 1 4 3zm-1 20h19q3 2 1 5H5q-3 0-2-5Z"/><path fill="none" stroke="#315660" stroke-width="1.8" d="M9 18l10-8m-8 1q8 0 5 8"/><path fill="#db464b" d="m20 19-2 11 5-3 4 3-1-11z"/><circle cx="23" cy="18" r="5" fill="#f45b42"/><circle cx="23" cy="18" r="2" fill="#fff0b3"/>',
+  honey: '<path fill="#90d9d9" d="M11 5h10v6q13 10 1 18H10Q-2 21 11 11z"/><path fill="#ef772f" d="M7 18Q12 15 17 18T25 17Q27 24 21 27H11Q6 24 7 18Z"/><path fill="#ffd971" d="M11 2h10v5H11zM9 9h14v3H9z"/><path d="M10 17l2-2" stroke="#ffffeb" stroke-width="2.8"/><path fill="#fff5b7" d="m16 17 4 4-4 4-4-4z"/>',
+};
+
+
 export function itemIcon(item) {
+  if(typeof item?.emblem==='string' && Object.hasOwn(stock,item.emblem)){
+    return `<svg class="pack-icon" viewBox="0 0 32 32" stroke="#27384a" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g>${stock[item.emblem]}</g></svg>`;
+  }
   const kind = item?.slot || item?.kind;
   const color = /^#[0-9a-f]{6}$/i.test(item?.look?.color) ? item.look.color : tone[kind] || '#a6e7db';
   const model = typeof item?.look==='string'?item.look:item?.look?.base || item?.fight?.weapon;
