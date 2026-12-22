@@ -651,7 +651,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   function knockOf(a, b, blow) {
     const dx = b.ch.feet[0] - a[0]; const dz = b.ch.feet[2] - a[2]; const l = hyp(dx, dz) || 1;
-    const k = (b.def.rooted || b.def.fixed ? 0 : blow.knock);
+    const k = (b.def.rooted || b.def.fixed || b.def.steadfast ? 0 : blow.knock);
     return [dx / l * k, dz / l * k];
   }
 
@@ -725,7 +725,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
     const stop = (blow.heavyBlow ? C.heavyHitstop : C.hitstop) * (att === H ? H.wpn.feel?.stop ?? 1 : 1);
     if (!arrow) att.freeze = stop;
-    def.freeze = stop;
+    // A volley still deals every hit. It cannot keep restarting the same
+    // reaction or freezing the target every frame. Heavy melee can break poise.
+    const siege = level.line?.reactionGuard;
+    const recovering = siege && def.reactionLock > 0 && !blow.heavyBlow;
+    const steady = def.def.steadfast && def.poise > 0;
+    if (!recovering && !steady) def.freeze = stop;
     emit('hit', { by: att.id, to: def.id, dmg, at: [...def.ch.feet] });
     const knock = knockOf(from, def, blow);
     const bodyMode = ['ground', 'air', 'slide'].includes(def.ch.mode);
@@ -736,7 +741,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       if (cb.lock === def) cb.lock = null;
       return 'down';
     }
-    if (!bodyMode) return 'hit';
+    if (!bodyMode || recovering || steady) return 'hit';
+    if (siege && blow.poise < 4 && (att.side === 'world' || da?.kind === 'swing') && def.poise > 0) return 'hit';
     const armored = def.def.armor && da?.kind === 'swing';
     if (def.side === 'hero' ? blow.poise >= 4 : def.poise <= 0) {
       def.poise = def.poiseMax; def.guard = false;
@@ -746,8 +752,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       def.guard = false;
       def.act = { kind: 'hurt', t: 0, dur: def.def.armor ? C.hurtTime * 0.6 : C.hurtTime, knock };
     }
+    if (siege && def.act !== da && ['stagger','hurt'].includes(def.act?.kind)) {
+      if (def.def.steadfast) def.act.dur = Math.min(.32, def.act.dur);
+      def.reactionLock = def.act.dur + (def.side === 'hero' ? .4 : .68);
+    }
     // a launching blow (the spear's heavy thrust) throws a foe it broke up into the air
-    if (blow.lift && def.side === 'foe' && !def.def.rooted && !def.def.fixed && !def.def.boss && def.act?.kind === 'stagger') {
+    if (blow.lift && def.side === 'foe' && !def.def.rooted && !def.def.fixed && !def.def.steadfast && !def.def.boss && def.act?.kind === 'stagger') {
       def.ch.vel[1] = blow.lift; def.ch.mode = 'air'; def.act.dur = Math.max(def.act.dur, 1.1);
       emit('launch', { by: att.id, to: def.id });
     }
@@ -1030,6 +1040,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
     H.wasAiming = H.act?.kind === 'aim' || (H.act?.kind === 'swing' && !!H.act.aimAt);
     H.buf.attack = Math.max(0, H.buf.attack - dt); H.buf.roll = Math.max(0, H.buf.roll - dt);
+    // A committed strike stays planted. After its active frames a directional
+    // release can end the tail of a light recovery, without stealing a buffered
+    // combo, block, roll, charge or changing the facing of the swing.
+    if (level.line?.reactionGuard && onGround && H.act === a && recover && a.planted &&
+        chains(a.spec) && mag > .1 && !input.attack && !input.guard && H.freeze <= 0 &&
+        H.buf.attack <= 0 && H.buf.roll <= 0 && swingPhase(a).u >= .4) H.act = null;
     // the guard: held, on the ground, doing nothing else (it cuts a light blow's recovery short); it draws the blade
     const cuts = H.act?.kind === 'swing' && chains(H.act.spec) && swingPhase(H.act).phase === 'recover';
     const guardNow = !!input.guard && onGround && (!H.act || H.act.kind === 'block' || cuts);
@@ -1438,7 +1454,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     for (const f of fighters) {
       if (!alive(f) || f.dormant || !inside(f.ch.feet)) continue;
       if (f === H && H.ch.crouch) { emit('braced', { to: H.id }); continue; }
-      if (f.def.boss || f.def.fixed || f.def.rooted) continue;
+      if (f.def.boss || f.def.fixed || f.def.rooted || f.def.steadfast) continue;
       if (f === H && H.act?.kind === 'roll') continue;
       f.act = { kind: 'stagger', t: 0, dur: C.staggerTime * 1.2, knock: [dir[0] * power, dir[1] * power] }; f.guard = false;
       emit('swept', { to: f.id }); out.push(f.id);
@@ -1463,7 +1479,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function resetFoe(f) {
     f.ch.collider.setEnabled(true);
     f.ch.teleport(f.home, f.homeYaw);
-    Object.assign(f, { hp: f.hpMax, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0, wakeHp: 0, body: false, toldNear: false });
+    Object.assign(f, { hp: f.hpMax, reactionLock: 0, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0, wakeHp: 0, body: false, toldNear: false });
     f.raged = true; rage(f, false);
     if (f.wake) sleep(f);
   }
@@ -1478,6 +1494,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (cb.flash > 0) cb.flash = Math.max(0, cb.flash - dt);
     const frozen = new Map(fighters.map((f) => [f, f.freeze > 0]));
     for (const f of fighters) {
+      if (f.reactionLock > 0) f.reactionLock = Math.max(0, f.reactionLock - dtOf(f));
       if (frozen.get(f)) f.freeze = Math.max(0, f.freeze - dtOf(f));
       else if (!f.gone) tickAct(f, dtOf(f));
     }

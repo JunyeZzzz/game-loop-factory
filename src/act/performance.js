@@ -134,7 +134,7 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
     },
     draw(dt, camera, rig, roaming, arrival, fromAbove) {
       const root = rig.root;
-      marks?.(dt, fromAbove && waves.waitingForCall());
+      marks?.(dt, fromAbove && (context.level.line.showApproach || waves.waitingForCall()), waves.incoming);
       const { ch } = context;
       if (!combatOnly && !reduced) {
         const delta = angle(ch.yaw - previous);

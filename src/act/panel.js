@@ -73,7 +73,7 @@ export function createPanel({ coarse = false } = {}) {
     const tabBar = tabs ? `<div class="tabs">${coarse ? '' : '<kbd>Q</kbd>'}${tabs.map((t, i) => `<button class="tab${t.id === tabId() ? ' on' : ''}" data-t="${i}">${esc(t.name)}${t.n ? `<i>${t.n}</i>` : ''}</button>`).join('')}${coarse ? '' : '<kbd>R</kbd>'}</div>` : '';
     const aside = spec.aside?.(tabId()) || '';
     box.className = `hud panel${spec.full ? ' full' : ''}${spec.loadout ? ' loadout' : ''}`;
-    box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span><button class="x" data-x="1">${coarse ? '' : '<kbd>B</kbd>'}关闭</button></div>${tabBar}
+    box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span><button class="x" data-x="1">${coarse ? '' : '<kbd>B</kbd>'}${esc(spec.closeText || '关闭')}</button></div>${tabBar}
       <div class="body">${aside ? `<div class="aside">${aside}</div>` : ''}<div class="cells">${parts.join('')}</div><div class="detail">${detail}${note ? `<div class="note">${esc(note)}</div>` : ''}</div></div>`;
     if (spec.portrait) spec.portrait(box.querySelector('.pack-portrait'));
     const stack = box.querySelector?.('.cells');
@@ -411,20 +411,21 @@ export function restartPanel(world, { keep = 3, go }) {
  * press away. title: '守住了第 1 夜'; info: a line under it (the best so far); next: the next run's name ('第 2 夜');
  * lines: what the next one brings (plays.js nextWords) after what is carried; go(): play it.
  */
-export function runPanel({ title, info = '', next, lines = [], go, tree = null }) {
+export function runPanel({ title, info = '', next, lines = [], go, tree = null, rest = false }) {
   // tree (SB.5b T4, mods/grow.js): the points a run held gave, spent here on nodes that stay from run to run
   const cell = { name: next, sub: lines[0] || '', go: true };
   const nodeCell = (n) => { const why = tree.why(n.id); return { name: n.name, sub: tree.has(n.id) ? '已点' : `${n.cost} 点${why && !/还差/.test(why) ? ` · ${why}` : ''}`, node: n.id }; };
   return {
     title,
+    closeText: rest ? '关闭并整备' : '关闭',
     info: () => (tree ? `${info}　强化点数 ${tree.points()}` : info),
-    sections: () => [{ title: '接着打', kind: 'list', cells: [cell] }, ...(tree?.nodes().length ? [{ title: '强化树（点数一直留着）', kind: 'list', cells: tree.nodes().map(nodeCell) }] : [])],
+    sections: () => [{ title: rest ? '白昼整备' : '接着打', kind: 'list', cells: [cell] }, ...(tree?.nodes().length ? [{ title: '强化树（点数一直留着）', kind: 'list', cells: tree.nodes().map(nodeCell) }] : [])],
     detail: (c) => {
       if (c?.node) {
         const n = tree.nodes().find((x) => x.id === c.node); const why = tree.has(n.id) ? null : tree.why(n.id);
         return { name: n.name, lines: [n.about || '', tree.has(n.id) ? '已经点了，一直有效' : why || `点它要 ${n.cost} 点（有 ${tree.points()} 点）`].filter(Boolean), actions: tree.has(n.id) || why ? [] : [{ id: 'buy', label: `点这一格（${n.cost} 点）` }] };
       }
-      return { name: `${next}`, lines, actions: [{ id: 'go', label: `开始${next}` }] };
+      return { name: `${next}`, lines, actions: [{ id: 'go', label: rest ? '回营整备' : `开始${next}` }] };
     },
     act(c, id) { if (id === 'go') go(); if (id === 'buy' && c?.node) return tree.buy(c.node) || ''; return ''; },
   };

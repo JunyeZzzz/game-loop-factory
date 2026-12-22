@@ -134,7 +134,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   // what falls out: in a row across `at` (facing yaw), `ahead` m in front
   const fall = (id, drops, at, yaw, ahead) => drops.forEach((d, i) => {
     const x = (i - (drops.length - 1) / 2) * 0.6;
-    const p = { ...d, kind: 'pickup', id: `${id}-d${i}${K ? `-${now}` : ''}`, at: local({ at, yaw }, x, ahead), taken: false, placed: false };
+    const p = { ...d, spoil: lootOf.has(id), kind: 'pickup', id: `${id}-d${i}${K ? `-${now}` : ''}`, at: local({ at, yaw }, x, ahead), taken: false, placed: false };
     pickups.push(p); lie(p);
   });
   function open(c) {
@@ -150,6 +150,20 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   // foes with loot: what their table rolls lies where they fell
   const lootOf = new Map(level.foes.filter((f) => f.loot !== undefined).map((f) => [f.id, f.loot]));
   const looted = new Set();
+  // Some blows land later in a frame than the pickup step (towers, allies).
+  // Both paths use the same id so the hero never gets a second roll.
+  function dropFor(id) {
+    if (!lootOf.has(id) || looted.has(id)) return;
+    const f = combat.foes.find(x => x.id === id);
+    if (!f) return;
+    looted.add(id);
+    fall(id, world.loot.roll(lootOf.get(id), id), f.ch.feet, f.ch.yaw ?? 0, 0);
+  }
+  if (lootOf.size) world.on('foe-down', e => dropFor(e.id));
+  if (level.line?.keepSupplies) world.on('held', () => {
+    // Sweep only battle spoils, never unopened caches or dropped gear.
+    for (const p of pickups) if (!p.taken && p.spoil) take(p);
+  });
 
   function readout() {
     const n = nearest();
@@ -181,10 +195,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
           events.push({ type: 'landed', id: p.id, item, text: `${bag.def(item).name}落在那边了` });
           continue;
         }
-        if (e.type !== 'down' || !lootOf.has(e.to) || looted.has(e.to)) continue;
-        looted.add(e.to);
-        const f = combat.foes.find((x) => x.id === e.to);
-        fall(e.to, world.loot.roll(lootOf.get(e.to), e.to), f.ch.feet, f.ch.yaw ?? 0, 0);
+        if (e.type === 'down') dropFor(e.to);
       }
       for (const p of pickups) {
         if (p.taken) continue;
@@ -230,7 +241,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     shapes() {
       const st = readout().gates;
       return [
-        ...pickups.filter((p) => !p.taken).map((p) => ({ id: p.id, type: 'pickup', at: p.at, gold: p.gold !== undefined, kind: p.item && bag.has(p.item) ? bag.def(p.item).kind : null })),
+        ...pickups.filter((p) => !p.taken).map((p) => ({ id: p.id, type: 'pickup', at: p.at, form: p.form, gold: p.gold !== undefined, kind: p.item && bag.has(p.item) ? bag.def(p.item).kind : null })),
         ...chests.map((c) => ({ id: c.id, type: 'chest', at: c.at, yaw: c.yaw, size: T.chest, opened: c.opened })),
         ...boards.map((b) => ({ id: b.id, type: 'board', at: b.at, yaw: b.yaw, size: T.board })),
         ...gates.map((g) => ({ id: g.id, type: 'gate', at: g.at, yaw: g.yaw, gate: G, open: st[g.id] === 'open' })),

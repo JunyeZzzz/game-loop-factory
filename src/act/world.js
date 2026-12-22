@@ -115,10 +115,21 @@ export function newCycle(meta, spec, keep = []) {
  * (newCycle), with a share of the gold left (harder.carry) on the start's; on another map (to: its level), from that
  * map's start. { meta, carried }.
  */
-export function nextRun(meta, spec, { to = null } = {}) {
+export function nextRun(meta, spec, { to = null, rest = false } = {}) {
   const m = newCycle(meta, to || spec, []); // to: the next run on another map (SB.5b T1, mods/grow.js nextMapOf): its start
   const carried = Math.floor((meta.wallet?.gold || 0) * (spec.harder?.carry ?? HARDER.carry));
   m.wallet.gold += carried;
+  if (rest) m.stats.prepare = 1;
+  // Opt-in shared supplies. Carry actual ownership instead of granting the
+  // starter kit twice. A new battlefield never inherits the old posts.
+  if (spec.line?.keepSupplies) {
+    const known = new Set(((to || spec).items || []).map(it => it.id));
+    m.bag = structuredClone((meta.bag || []).filter(x => known.has(x.item)));
+    if (!to) m.equip = {};
+    for (const [slot, id] of Object.entries(meta.equip || {})) if (known.has(id)) m.equip[slot] = id;
+  }
+  if (!to && spec.line?.keepPosts && meta.world?.[spec.name]?.forts)
+    m.world[spec.name] = { forts: structuredClone(meta.world[spec.name].forts) };
   return { meta: m, carried };
 }
 

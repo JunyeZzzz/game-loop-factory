@@ -32,7 +32,7 @@
 //   foe kind: { flies?, seeks?: 'fire', fears?: 'fire', grows?: per m, growMax?, bursts?: dmg, gnaw?: per s, worth? }
 import { test as holds } from '../rules.js';
 import { createReact, activeFoe as up } from '../react.js';
-import { createPlacer, checkPlaceable, PLACE } from '../place.js';
+import { createPlacer, checkPlaceable, footOf, PLACE } from '../place.js';
 
 export const LINE = { reach: 2.2, turn: 3.5, gnaw: 1, tick: 0.5, guardR: 2.5, growMax: 2.2, burstR: 1.2, see: 6, lose: '守的东西没了。这一夜重来' };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
@@ -253,7 +253,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
           b.shot = [...t.ch.feet]; b.shotT = 0.15;
           const dmg = shotDmg(D.shoots, t);
           t.touchedAt = clock; // touched by a thing put (mods/grow.js: the hero finishing it pays more)
-          if (dmg <= 0) events.push({ type: 'bounced', by: b.id, to: t.id, text: '' }); // the plate held (T6)
+          if (dmg <= 0) {
+            events.push({ type: 'bounced', by: b.id, to: t.id, text: t.armorNotice ? '' : t.name + '弹开弩箭 · 改用穿甲或近战' });
+            t.armorNotice = true;
+          } // the plate held (T6)
           else { const res = C.strike(t.id, { dmg, knock: D.shoots.knock ?? 2, poise: 1 }, [b.at[0], b.at[1] + 1, b.at[2]], b.id); events.push({ type: 'shot', by: b.id, to: t.id, dmg, res }); }
         }
       }
@@ -272,6 +275,16 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   };
   const wallet = () => purse.gold();
   const placeOf = (p) => ({ at: [...p.at], spot: p.id, name: p.name || '布防位' });
+  const stock = L.upgradeMaterial;
+  for (const item of [stock?.item, ...choices.map(b => b.contract)].filter(Boolean))
+    if (!world?.bag.has(item)) throw new Error('防御设施没有对应的物品 ' + item);
+  if (stock && (!stock.item || !Number.isSafeInteger(stock.n) || stock.n < 1)) throw new Error('升级材料要有物品和正整数数量');
+  function menu(t) {
+    return placer.menu(t.id).flatMap(o => !stock || o.do !== 'upgrade' ? [o] : [o, {
+      ...o, material: true, cost: 0,
+      name: o.name + '　用' + world.bag.def(stock.item).name + ' ' + world.bag.count(stock.item) + '/' + stock.n,
+    }]);
+  }
   // F at a post, a post or a piece of ground pointed at from above (modes.js): an empty place opens what to put; a
   // thing there opens what can be done with it (made better, taken away)
   const open = (place) => {
@@ -291,14 +304,37 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   function putAt(place, b) {
     if (finished()) return null;
     if (!offer().includes(b)) { events.push({ type: 'cannot', text: `${b.name}现在还不能摆` }); return null; } // a later round's thing (when)
+    if (b.contract && !world.bag.count(b.contract)) {
+      events.push({ type: 'cannot', text: '需要' + world.bag.def(b.contract).name }); return null;
+    }
     const r = placer.put(b, place);
     if (!r.ok) { events.push({ type: r.why[0]?.includes('金') ? 'poor' : 'cannot', text: r.why[0] }); return null; }
+    if (b.contract) world.bag.take(b.contract);
     const t = Object.assign(r.thing, { cool: 0, hitT: 0, aim: 0, shot: null, shotT: 0 });
     lightUp(t); // a thing with fire is a fire on the reaction table for as long as it stands
     events.push({ type: 'put', id: t.id, text: `摆好了${b.name}` });
     return t;
   }
 
+  // Only standing structures on this battlefield cross a dawn. Definitions and
+  // tree bonuses come from this map. Materials never inflate resale value.
+  if (L.keepPosts && Array.isArray(world.kept().forts)) for (const row of world.kept().forts) {
+    if (!row || typeof row !== 'object') continue;
+    const p = posts.find(p => p.id === row.spot), b = builds.get(row.kind);
+    const place = p ? placeOf(p) : !row.spot && L.free && Array.isArray(row.at) && row.at.length === 3 &&
+      row.at.every(Number.isFinite) ? placer.whereFor(row.at, 0) : null;
+    if (!place || !b) continue;
+    const { thing: t } = placer.put(b, place, { restoring: true });
+    if (!t) continue;
+    for (let i = 0; i < row.lv && i < (b.upgrades?.length || 0); i++) {
+      const k = placer.waysOf(t).findIndex((x, index) => (x.name || index) === row.way);
+      if (!placer.upgrade(t.id, Math.max(0,k), { restoring: true }).ok) break;
+    }
+    if (Number.isFinite(row.paid)) t.paid = Math.min(t.paid, Math.max(0, row.paid));
+    Object.assign(t, { cool: 0, hitT: 0, aim: 0, shot: null, shotT: 0 });
+    lightUp(t);
+  }
+  let recorded = false;
   return {
     events, seen, shotDmg, placements: put,
     get canPointLater() { return posts.length > 0 && sources.length > 0; },
@@ -307,7 +343,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     pointHint() {
       if (finished()) return '';
       if (canFill()) {
-        if (L.free) return '点空地' + action;
+        if (L.free) return '点空地' + action + (L.showApproach && waves?.incoming?.size ? ' · 红箭头为下波来向' : '');
         if (posts.some(p => !placer.onSpot(p.id))) return '点金圈' + action;
       }
       if (!builds.size) return placer.things.size ? '点驻守的伙伴可召回' : '';
@@ -343,7 +379,14 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       }
       // The last tower shot can have landed at the end of the previous step.
       // Pay for it once before closing the line on victory.
-      if (finished()) { picking = null; return; }
+      if (finished()) {
+        if (L.keepPosts && waves?.held && !recorded && !lost) {
+          world.kept().forts = put().map(t =>
+            ({ spot: t.spot, at: [...t.at], kind: t.base.id, lv: t.lv, way: t.way, paid: t.paid }));
+          recorded = true;
+        }
+        picking = null; return;
+      }
       for (const f of walkers) stepWalker(f, dt);
       for (const b of put()) stepBuild(b, dt);
       if (own) react.step(dt);
@@ -353,8 +396,9 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     targets() {
       if (finished()) return [];
       const shown = canFill() ? posts : posts.filter(p => placer.onSpot(p.id));
-      const out = shown.map((p) => { const t = placer.onSpot(p.id); return { id: p.id, at: p.at, name: p.name || '布防位', word: t ? t.def.name : action }; });
-      for (const t of placer.things.values()) if (!t.spot) out.push({ id: t.id, at: t.at, name: t.def.name, word: t.def.name });
+      const out = shown.map((p) => { const t = placer.onSpot(p.id); return { id: p.id, at: p.at, name: p.name || '布防位', word: t ? t.def.name : action,
+        ...(L.free ? { pickRadius: t ? Math.max(.68, footOf(t.def)) : .98 } : {}) }; });
+      for (const t of placer.things.values()) if (!t.spot) out.push({ id: t.id, at: t.at, name: t.def.name, word: t.def.name, pickRadius: Math.max(.68, footOf(t.def)) });
       return out;
     },
     /** Pointed at from above: what F at it does (what to put, or what to do with the thing there). */
@@ -382,22 +426,23 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         const t = picking.thing;
         if (t.unit) return { title: `${t.unit.name}正在驻守`, options: [{ name: '召回', text: '回到身边战斗，这里可以重新布防' }], skip: '继续驻守' };
         return { title: `${t.def.name}（${t.lv + 1} 级，血 ${Math.ceil(t.hp)}/${t.hpMax}）：做什么（有 ${wallet()} 金）`,
-          options: placer.menu(t.id).map((o) => ({ name: o.cost ? `${o.name}　${o.cost} 金` : `${o.name}　退 ${o.back} 金`, text: o.do === 'upgrade' ? `${o.fork ? '选了就定了，另一条路不能再走。' : ''}${o.about}` : '' })), skip: '先不动' };
+          options: menu(t).map((o) => ({ name: o.material ? o.name : o.cost ? `${o.name}　${o.cost} 金` : `${o.name}　退 ${o.back} 金`, text: o.do === 'upgrade' ? `${o.fork ? '选了就定了，另一条路不能再走。' : ''}${o.about}` : '' })), skip: '先不动' };
       }
       if (!builds.size) return { title: picking.place.name + ' · 派谁驻守', options:
         available().map(u => ({ name: u.name, text: u.about })), skip: '暂不派驻' };
-      return { title: `${picking.place.name}：摆什么（有 ${wallet()} 金）`, options: [
-        ...offer().map((b) => ({ name: `${b.name}　${b.cost} 金`, text: b.about || '' })),
-        ...available().map((u) => ({ name: `派${u.name}驻守`, text: u.about })),
+      return { fort: true, title: `${picking.place.name} · 摆什么（有 ${wallet()} 金）`, options: [
+        ...offer().map((b) => ({ mark: b.contract ? 'bow' : b.shoots ? b.shoots.pierce ? 'pierce' : 'bolt' : b.slows ? 'frost' : b.fire ? 'fire' : 'wall',
+          short: wallet() < b.cost || !!(b.contract && !world.bag.count(b.contract)), name: `${b.name}　${b.cost} 金`, text: b.contract ? world.bag.def(b.contract).name + ' ×' + world.bag.count(b.contract) + ' · ' + b.about : b.about || '' })),
+        ...available().map((u) => ({ mark:'paw', name: `派${u.name}驻守`, text: u.about })),
       ], skip: '先不摆' };
     },
     choose(i) {
       const pk = picking; picking = null; if (!pk || finished()) return;
       if (pk.thing) {
-        const t = pk.thing; const o = placer.menu(t.id)[i]; if (!o) return;
+        const t = pk.thing; const o = menu(t)[i]; if (!o) return;
         if (t.unit) { t.unit.recall(); events.push({ type: 'recall', id: t.unit.id, text: `${t.unit.name}回到身边` }); return; }
         if (o.do === 'upgrade') {
-          const r = placer.upgrade(t.id, o.way || 0);
+          const r = placer.upgrade(t.id, o.way || 0, o.material ? { material: () => world.bag.take(stock.item, stock.n) } : undefined);
           if (!r.ok) { events.push({ type: 'poor', text: r.why[0] }); return; }
           lightUp(t); events.push({ type: 'upgraded', id: t.id, lv: t.lv, way: o.fork ? t.way : null, text: `${t.def.name}升到 ${t.lv + 1} 级` });
         } else { t.fire?.off(); const back = placer.remove(t.id); events.push({ type: 'removed', id: t.id, text: `拆了${t.def.name}，退回 ${back} 金` }); }
@@ -412,8 +457,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     /** Put a thing on a piece of ground at once (free lines): the thing, or null (what was wrong is in events). */
     buildAt(at, buildId) { const b = builds.get(buildId); const place = placer.whereFor(at, 0); return b && place ? putAt(place, b) : null; },
     /** Make a thing better, take it away (the tests, the headless player). */
-    upgrade(id, way = 0) { const t = placer.things.get(id); if (!t) return false; const i = placer.menu(id).findIndex((o) => o.do === 'upgrade' && (o.way || 0) === way); if (i < 0) return false; const lv = t.lv; picking = { thing: t }; this.choose(i); return t.lv > lv; },
-    remove(id) { const t = placer.things.get(id); if (!t || t.unit || finished()) return false; picking = { thing: t }; this.choose(placer.menu(id).findIndex((o) => o.do === 'remove')); return true; },
+    upgrade(id, way = 0) { const t = placer.things.get(id); if (!t) return false; const i = menu(t).findIndex((o) => o.do === 'upgrade' && !o.material && (o.way || 0) === way); if (i < 0) return false; const lv = t.lv; picking = { thing: t }; this.choose(i); return t.lv > lv; },
+    remove(id) { const t = placer.things.get(id); if (!t || t.unit || finished()) return false; picking = { thing: t }; this.choose(menu(t).findIndex((o) => o.do === 'remove')); return true; },
     placer,
     reach() { const p = !finished() && nearPost(); return p ? hyp(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]) : Infinity; },
     act() { const p = nearPost(); return p && !placer.onSpot(p.id) ? action : '看看'; },
@@ -423,7 +468,11 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     shapes() {
       const out = [{ id: 'guard', type: 'parts', at: guard.at, parts: guard.parts || DEFAULT_GUARD, hp: guard.hp, hpMax: guard.hpMax, hit: guard.hitT > 0, lit: true }];
       if (canFill()) for (const p of posts) if (!placer.onSpot(p.id)) out.push({ id: `post:${p.id}`, type: 'post', at: p.at });
-      for (const t of put()) out.push({ id: t.id, type: 'parts', at: t.at, parts: t.def.parts || DEFAULT_PUT[PROPS.find((k) => t.def[k])], hp: t.hp, hpMax: t.hpMax, hit: t.hitT > 0, aim: t.aim, lit: !!t.def.fire, shot: t.shotT > 0 ? t.shot : null });
+      for (const t of put()) out.push({ id: t.id, type: 'parts', at: t.at, parts: t.def.parts || DEFAULT_PUT[PROPS.find((k) => t.def[k])], hp: t.hp, hpMax: t.hpMax, hit: t.hitT > 0, aim: t.aim, lit: !!t.def.fire,
+        ranged: !!t.def.shoots, hire: !!t.def.contract,
+        reach: t.def.slows?.r || t.def.fire?.r || (t === picking?.thing ? t.def.shoots?.r : 0),
+        frost: !!t.def.slows, flash: t.shotT / .15, pierced: !!t.def.shoots?.pierce,
+        rank: t.lv, shot: t.shotT > 0 ? t.shot : null });
       return out;
     },
     readout() { return { guard: { hp: guard.hp, hpMax: guard.hpMax }, put: put().map((b) => ({ id: b.id, kind: b.base.id, lv: b.lv, way: b.way ?? null, hp: b.hp, at: b.at })), lost: !!lost, picking: picking ? (picking.thing?.id || picking.place.spot || 'ground') : null, walkers: walkers.map((f) => ({ id: f.id, up: up(f), li: f.li, grow: f.grow })) }; },
@@ -460,6 +509,10 @@ export const MOD = {
     fields: [
       { k: 'turn', name: '多近转身打人', type: 'number', min: 1, max: 10, step: 0.5, unit: ' 米' },
       { k: 'growMax', name: '最多长到', type: 'number', min: 1, max: 4, step: 0.1, unit: ' 倍' },
+      { k: 'reactionGuard', name: '战斗后摇', type: 'choice', about: '缩短轻击后段，防止连续命中一直重置受击动作',
+        options: [{ id: 'classic', name: '标准' }, { id: 'quick', name: '快速恢复' }],
+        get: e => e.now.reactionGuard ? 'quick' : 'classic',
+        set(e, v) { const l = e.write(); if (v === 'quick') l.reactionGuard = true; else delete l.reactionGuard; } },
       // where things can be put (place.js, SB.4): only on the posts, or on open ground too (the view from above points at it)
       { k: 'free', name: '能摆在哪', type: 'choice', about: '只能摆在布防位上，还是空地上也能摆（从上面看点地面就能摆；会堵死路的不让摆）',
         options: [{ id: 'posts', name: '只在布防位' }, { id: 'free', name: '空地也能摆' }],

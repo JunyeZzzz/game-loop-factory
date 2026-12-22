@@ -26,6 +26,7 @@ const hyp = (x, z) => Math.sqrt(x * x + z * z);
 export function createWaves({ level, hero, combat, world }) {
   if (!combat) throw new Error('holding a place needs the fight');
   const w = level.waves;
+  let away = false;
   // The companion guide already points out nearby caches in combined play.
   // A lone defender still needs a way to find the optional supply trip.
   const supplies=!level.pets && combat.foes.some(f=>f.def?.assault)
@@ -70,16 +71,23 @@ export function createWaves({ level, hero, combat, world }) {
       const kinds=[...new Set(group.map(f=>f.def.element+'系'+threats[f.def.assault].hint))];
       return routes.join('、')+' '+group.length+'只 · '+kinds.join(' / ');
     }
+    if (b?.def.steadfast) return b.name + ' · 重甲，不吃击退 · ' + new Set(group.map(fromOf)).size + ' 路夹击';
     const words = waveWords(inWave(ns[k]).map((id) => combat.foes.find((x) => x.id === id)).filter((f) => f && f !== b).map((f) => ({ name: f.def.name || f.type, at: f.home, from: fromOf(f) })), where);
     return b ? `${words ? `${words}；` : ''}还有首领：${b.def.name || b.type}` : words;
   };
   const bossUp = () => { const b = i >= 0 ? bossOf(ns[i]) : null; return activeFoe(b) ? b : null; };
   let next = ''; // what comes next, said while the player gets ready
   const hp = () => combat.hero.hp / (combat.hero.hpMax || 1);
+  let approaching;
   const tell = (k) => {
     const easy = k > 0 && hp() >= (w.easy ?? WAVES.easy) && level.foes.some((f) => f.wave === ns[k] && spare(f));
     if (easy) more.add(ns[k]);
     next = whatOf(k);
+    approaching = new Set();
+    for (const id of inWave(ns[k])) {
+      const lane = level.foes.find(f => f.id === id)?.lane;
+      if (lane) approaching.add(lane);
+    }
     events.push({ type: 'wave-next', n: k + 1, what: next, more: easy, text: `下一波：${next}${easy ? '（打得轻松，多来几个）' : ''}` });
   };
   // the lull before the next wave: longer when the hero is hurt
@@ -93,7 +101,7 @@ export function createWaves({ level, hero, combat, world }) {
   };
   /** Can the next wave be called now, and for what: { secs saved, gold } or null. */
   const canCall = () => {
-    if (done) return null;
+    if (done || away) return null;
     if (w.manual && i < 0) return { secs: 0, gold: 0, manual: true };
     let secs = null;
     if (i < 0) { if (ready != null && ready > 0) secs = ready; } else if (i < ns.length - 1 && down(ns[i])) secs = Math.max(0, lull() - gap);
@@ -104,9 +112,11 @@ export function createWaves({ level, hero, combat, world }) {
     events,
     canCall,
     join(mods) { things=mods.find(m=>m.id==='things'); },
+    visit(value) { away = value; },
     get held() { return done; },
+    get incoming() { return next && !away && !done ? approaching : null; },
     get hour() { return hour(); },
-    waitingForCall() { return !!w.manual && i < 0 && !done; },
+    waitingForCall() { return !!w.manual && i < 0 && !done && !away; },
     extra() { return this.waitingForCall() ? { name: '开战', press: () => this.call() } : null; },
     call() {
       const c = canCall(); if (!c) return null;
@@ -150,6 +160,7 @@ export function createWaves({ level, hero, combat, world }) {
     // on the player's status line: the countdown, then which wave (the walk-up hint stays a prompt, not a chip)
     // and what comes next, from where, while there is time to get ready
     chips() {
+      if (away) return [{ id: 'waves', text: '镇上整备 · 返程已付' }];
       if (done) return [{ id: 'waves', text: w.watch ? '天亮了 · 守住了' : '守住了', tone: 'good' }];
       const ahead = next ? [{ id: 'waves-next', text: `下一波：${next}` }] : [];
       if (this.waitingForCall()) return [{ id: 'waves', text: !w.watch ? '准备好再开战' : hour() === 'dusk' ? '黄昏 · 点开战入夜' : level.pets ? '白昼 · 探索或布防' : '白昼 · 准备布防' }, ...ahead, supplyHint()].filter(Boolean);

@@ -240,26 +240,37 @@ function openNextRun(e) {
   const ahead = nextWords(there || g, run - 1, { unit });
   const lines = [`现在有 ${m.wallet.gold} 金${carry ? `，带 ${carry} 金进下一${unit}，加在开局的钱上` : ''}`, ...(map ? [`下一${unit}换个地方守：${map.name}（新的地形、新的口子、新的敌人；强化点数和强化树带过去）`] : []), ...ahead];
   lines.push(...mods.flatMap((m) => m.summary?.() || []));
-  const issue = lines.length;
-  const retry = (text) => { advancing = false; lines[issue] = text; panel.refresh(); hud.notify(text, 'alert'); };
+  if (g.line?.keepSupplies) {
+    const supplies = m.bag.map(x => world.bag.def(x.item).name + ' ×' + x.n);
+    const forts = world.kept().forts?.length;
+    if (supplies.length) lines.push('背包带回　' + supplies.join('、'));
+    if (forts && !map) lines.push('留守设施　' + forts + ' 处 · 天亮后修复');
+  }
+  const issue = lines.length + (e.play === 'td' ? 1 : 0);
+  const retry = (text) => { advancing = false; lines[issue] = text; if (!panel.isOpen()) panel.open(result, { onClose: () => result.act(null, 'go') }); else panel.refresh(); hud.notify(text, 'alert'); };
   // the tree (SB.5b T4): the points held well gave, spent here; what is bought is in the kept stats (world.js newCycle)
   const st = world.state.stats;
   const tree = g.grow?.tree?.length ? { nodes: () => g.grow.tree, points: () => st.points || 0, has: (id) => (st.tree || []).includes(id), why: (id) => whyNotNode(g.grow, st, id), buy: (id) => { const no = buyNode(g.grow, st, id); return no || `点了${g.grow.tree.find((n) => n.id === id).name}`; } } : null;
-  panel.open(runPanel({ title: `第 ${run} ${unit}赢了`, info: `最好：第 ${Math.max(m.stats?.best || 0, run)} ${unit}`, next: `第 ${run + 1} ${unit}${map ? `（${map.name}）` : ''}`, lines, tree, go: async () => {
+  const rest = e.play === 'td';
+  if (rest) lines.unshift('天亮了。关闭结算后可以探索、补给、布防，点「开战」才入夜。');
+  const result = runPanel({ rest, title: `第 ${run} ${unit}赢了`, info: `最好：第 ${Math.max(m.stats?.best || 0, run)} ${unit}`, next: `第 ${run + 1} ${unit}${map ? `（${map.name}）` : ''}`, lines, tree, go: async () => {
     if (leaving || advancing) return;
     advancing = true;
     let to;
     try { to = map ? withGame(there || await fromGame(game, map.to), campSpec || g) : null; }
     catch (err) { retry(`下一关没打开，可以重试。${err.message}`); return; }
-    if (!saver.advance(nextRun(world.meta(), g, { to }).meta)) {
+    if (!saver.advance(nextRun(world.meta(), g, { to, rest }).meta)) {
       retry(`下一${unit}的进度没存下，仍在本次结算。请检查浏览器存储权限或空间后重试。`);
       return;
     }
-    try { sessionStorage.setItem('glf-said', `第 ${run + 1} ${unit}${ahead.length ? `：${ahead.join('；')}` : ''}`); } catch { /* */ }
+    try { sessionStorage.setItem('glf-said', rest ? '白天整备 · 准备好再点开战' : `第 ${run + 1} ${unit}${ahead.length ? `：${ahead.join('；')}` : ''}`); } catch { /* */ }
     const q = new URLSearchParams(location.hash.slice(1)); q.delete('view'); q.delete('back'); if (!q.get('level')) q.set('level', levelName);
     if (map) { q.set('level', map.to); q.set('game', game); } // the same save (the game's), on the next map
     leave(q.toString());
-  } }));
+  } });
+  // Leaving the report starts an unbounded preparation phase. Reuse the exact
+  // same durable checkpoint (including map changes) as the primary action.
+  panel.open(result, { onClose: rest ? () => result.act(null, 'go') : null });
 }
 // with the model (remake.js, 样板关 SP.19): the whole game (every level behind the gates) changes; the key stays in this browser
 const keyStore = { get: () => { try { return store.getItem('glf-deepseek-key') || ''; } catch { return ''; } }, set: (k) => { try { if (k) store.setItem('glf-deepseek-key', k); else store.removeItem('glf-deepseek-key'); } catch { /* */ } } };
@@ -694,7 +705,15 @@ function frame(now) {
   // what happened, said on screen by its weight (ui.js kinds: a banner, an alert that jumps the queue, a toast)
   const FIGHT_SAY = { parry: (e) => e.by === 'hero' && '弹开！', rage: (e) => e.text, down: (e) => e.to === 'hero' && '倒下了…', guardBreak: (e) => e.to === 'hero' && '防被破了', drown: (e) => e.to === 'hero' && '淹没了…', takedown: () => '从背后放倒了', spotted: () => '被发现了！', bark: () => '狗叫了！', phase: (e) => e.text };
   for (const e of events) { const t = FIGHT_SAY[e.type]?.(e); if (t) hud.notify(t, kindOf(hud.ui, e.type)); }
-  // a talk with a merchant ends: its shop opens (a panel: the game waits)
+  // A coach crosses empty space in one frame. Do not treat that jump as
+  // a very long strafe, or interpolate back through the sea and town walls.
+  if (mechEvents.some(e => e.type === 'ride')) {
+    prevFeet = [...ch.feet];
+    cb.lock = null;
+    cam.reset({ target: ch.feet, yaw: ch.yaw });
+    if (fromAbove) topView.start(ch.feet, topView.yaw);
+  }
+  // a merchant opens the shop (a panel: the game waits)
   const shopEv = mechEvents.find((e) => e.type === 'shop');
   if (shopEv && !panel.isOpen() && peopleMod?.shop(shopEv.id)) panel.open(shopPanel(world, peopleMod.shop(shopEv.id), shopEv.mode, { used: usedItems }));
   // a bounty board looked at, or a talk with a person who has bounties ends: the bounty panel
@@ -745,11 +764,11 @@ function frame(now) {
   if (fromAbove) topView.step(dt, { pan: inp.stick, drag: inp.pointer ? [inp.pointer.drag[0] / innerHeight, inp.pointer.drag[1] / innerHeight] : null, zoom: inp.zoom });
   const swordAim = cameraMelee && !auto && !fromAbove && !cb.hero.wpn.aim &&
     ['swing', 'charge'].includes(cb.hero.act?.kind);
-  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, framePair: !lk && !!foAt, aim: aiming, fighting: swordAim });
+  const room = roomAt(level.rooms, ch.feet);
+  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, indoors: !!room, look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, framePair: !lk && !!foAt, aim: aiming, fighting: swordAim });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
-  const room = roomAt(level.rooms, ch.feet);
   if ((room?.id || null) !== roomWas) { roomWas = room?.id || null; if (room?.name) hud.notify(room.name, 'place'); }
   const freeCamera = !fromAbove && !firstPerson && !auto && !room && !aiming && !hookMod && cam.aimK < 0.001;
   const roaming = freeCamera && !lockAt;

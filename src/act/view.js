@@ -478,13 +478,27 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   let clock = 0;
   const worldText = new THREE.Group(); scene.add(worldText);
   const labels = new THREE.Group(); worldText.add(labels);
-  for (const l of level.labels) { const s = labelSprite(l.text); s.position.set(...l.at); labels.add(s); }
+  for (const l of level.labels) { const s = labelSprite(l.text); if (l.post) s.userData.post = l.post; s.position.set(...l.at); labels.add(s); }
 
   const hero = createFigure(lib, { weapon: combat ? 'blade' : null, states: bodies.man.states }); scene.add(hero.root);
   // what the hero wears shows on the body (SC.8, looks.js): worn() says what is on now, each frame
   const dress = combat && worn ? dressFigure(hero.rig) : null;
   let portrait = null, preview = null;
   // the foes: a mannequin, a shadow and a health bar each
+  // Keep personal colour on the individual, never on the species, shared
+  // wardrobe or combat material. The portrait shares these live materials.
+  function dyeCoat(v) {
+    if (v.dye === v.f.dye || !v.m.made) return;
+    v.dye = v.f.dye;
+    v.pigments ??= v.m.rig.mats.map(m => m.color.clone());
+    const ink = v.dye && new THREE.Color(v.dye);
+    v.m.rig.mats.forEach((m, i) => {
+      const base = v.pigments[i];
+      m.color.copy(base);
+      if (ink && Math.max(base.r,base.g,base.b) - Math.min(base.r,base.g,base.b) > .075)
+        m.color.lerp(ink,.78);
+    });
+  }
   const foes = [...(combat?.foes || []), ...(combat?.allies || [])].map((f) => {
     const own = level.foeKinds?.[f.type]; // a level's own kind looks like its base unless it says
     const look = { ...(FOE_LOOK[own?.base || f.type] || {}), ...(own?.look || {}) };
@@ -696,7 +710,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     shownGear: () => dress?.shown() ?? null,
     preview(canvas, id, pose) {
       preview ??= modelPreview(renderer, low);
-      preview(canvas, foes.find(v => v.f.id === id), { ...pose, drawing: land?.kit?.drawing });
+      const actor = foes.find(v => v.f.id === id);
+      if (actor) dyeCoat(actor);
+      preview(canvas, actor, { ...pose, drawing: land?.kit?.drawing });
     },
     portrait: dress ? (out) => {
       portrait ??= makePortrait(renderer, lib, bodies.man.states);
@@ -769,7 +785,15 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       updateWaves(clock);
       camera.position.set(...cam.pos);
       // a name close to the camera keeps the size it has at 9 m, so it does not fill the screen (SU.23: a stage's watched foe)
-      for (const l of labels.children) fitLabel(l, camera.position);
+      for (const l of labels.children) {
+        // Ground rings still identify each site. Keep distant names off the
+        // shoulder view and leave the overhead plan unobstructed in free mode.
+        if (l.userData.post && level.line?.free) {
+          l.visible = !fromAbove && Math.hypot(l.position.x - feet[0], l.position.z - feet[2]) <= 4;
+          if (!l.visible) continue;
+        }
+        fitLabel(l, camera.position);
+      }
       for (const w of sways) { w.m.rotation.x = 0.18 * Math.sin(clock * 2.1 + w.k) - 0.08; w.m.rotation.z = 0.06 * Math.sin(clock * 3.3 + w.k); }
       for (const r of level.rooms || []) {
         const want = r === room ? 1 : 0; const k = roomFade.get(r.id) || 0;
@@ -855,6 +879,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           // A distant silhouette can be spotted in person. Panning the tactical view must not scout it.
           if (f.obscured && fromAbove) v.m.root.visible = false;
           v.hitT = Math.max(0, v.hitT - dt);
+          dyeCoat(v);
           v.m.tint(...cue(f, v.hitT));
           const below = Number.isFinite(f.ch.below) ? f.ch.below : 1e9;
           v.shadow.visible = !f.gone && !(fromAbove && f.obscured) && below < 30;

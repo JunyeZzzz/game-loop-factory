@@ -7,8 +7,9 @@ import { ART_SETS, artSet } from './art-set.js';
 // coordinates or hidden spawns. The route ends at the same guard as the walkers.
 export function approachMarks(scene, level, reduced) {
   if (!level.line?.lanes?.length) return null;
-  const points = [];
+  const points = [], spans = [];
   for (const lane of level.line.lanes) {
+    const start = points.length / 3;
     const path = [...lane.path, level.line.guard.at];
     for (let i = 1; i < path.length && points.length < 18000; i++) {
       const [x, z] = path[i - 1], dx = path[i][0] - x, dz = path[i][1] - z;
@@ -24,6 +25,7 @@ export function approachMarks(scene, level, reduced) {
         }
       }
     }
+    spans.push({ lane: lane.id, start, end: points.length / 3 });
   }
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
@@ -31,9 +33,21 @@ export function approachMarks(scene, level, reduced) {
   const marks = new THREE.Mesh(geom, material);
   marks.visible = false;
   scene.add(marks);
-  let time = 0;
-  return (dt, show) => {
-    marks.visible = !!show;
+  // All arrows share the original geometry and draw. Reindex only when
+  // the announced wave changes, never per frame or per camera movement.
+  let time = 0, last = null;
+  const index = level.line.showApproach && new THREE.BufferAttribute(new Uint16Array(points.length / 3), 1);
+  if (index) geom.setIndex(index);
+  return (dt, show, incoming = null) => {
+    marks.visible = !!show && (!index || !!incoming?.size);
+    if (marks.visible && index && last !== incoming) {
+      let n = 0;
+      for (const { lane, start, end } of spans) if (incoming.has(lane))
+        for (let v = start; v < end; v++) index.array[n++] = v;
+      index.needsUpdate = true;
+      geom.setDrawRange(0, n);
+      last = incoming;
+    }
     time += dt;
     material.opacity = reduced ? 0.85 : 0.77 + 0.19 * Math.sin(time * 4);
   };

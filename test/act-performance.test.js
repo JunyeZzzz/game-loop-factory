@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { createPerformance, observeActions } from '../src/act/performance.js';
-import { createEffects } from '../src/act/cue-effects.js';
+import { createEffects, approachMarks } from '../src/act/cue-effects.js';
 import { footing, rehearsals } from '../scripts/scene-study.mjs';
 import { digest } from '../scripts/review-receipt.mjs';
 import { rehearsalGaps, craftGaps, sceneReport } from '../scripts/scene-review.mjs';
@@ -219,4 +219,23 @@ test('unconfigured combat reaches the screen on the whitebox and both original t
       assert.ok(arcs[0].frame < sparks[0].frame && arcs[1].bladeSamples >= 2);
     }
   }
+});
+
+test('announced routes reuse one overhead mesh, clear on wave start and switch on the next announcement', () => {
+  const scene = new THREE.Scene();
+  const lanes = [{ id: 'a', path: [[15, 0]] }, { id: 'b', path: [[0, 15]] }];
+  const show = approachMarks(scene, { line: { showApproach: true, lanes, guard: { at: [0, 0] } }, groundAt: () => 0 }, true);
+  const [mesh] = scene.children;
+  const vertices = () => [...mesh.geometry.index.array.slice(0, mesh.geometry.drawRange.count)];
+  show(.1, true, new Set(['a']));
+  const a = vertices();
+  assert.ok(mesh.visible && a.length);
+  show(.1, true, null);
+  assert.ok(!mesh.visible);
+  show(.1, true, new Set(['b']));
+  const b = vertices();
+  assert.ok(mesh.visible && b.length && !b.some(i => a.includes(i)));
+  show(.1, true, new Set(['a', 'b']));
+  assert.equal(scene.children.length, 1);
+  assert.deepEqual(vertices(), [...a, ...b]);
 });

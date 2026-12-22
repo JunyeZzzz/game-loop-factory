@@ -96,7 +96,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
   /** The line through the middle of the screen: { from, dir }. */
   cam.aimRay = () => ({ from: [...cam.pos], dir: forward() });
 
-  cam.update = (dt, { target, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null, framePair = false, aim = false, fighting = false }) => {
+  cam.update = (dt, { target, indoors = false, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null, framePair = false, aim = false, fighting = false }) => {
     if (cam.first) {
       // first person: the eye turns as the player turns it (a lock turns it to the foe) and rides on the head
       if (lockAt) cam.yaw += angleTo(cam.yaw, Math.atan2(lockAt[0] - target[0], lockAt[2] - target[2])) * (1 - Math.exp(-C.lockTurn * dt));
@@ -141,6 +141,9 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
     cam.focus = [cam.focus[0] + (want[0] - cam.focus[0]) * kxz, cam.focus[1] + (want[1] - cam.focus[1]) * ky, cam.focus[2] + (want[2] - cam.focus[2]) * kxz];
     // ease back out after a pull-in
     const out = cam.dist + (C.aimDist - cam.dist) * cam.aimK;
+    // Through a doorway a clear centre ray can still leave the camera
+    // outside. Pull it in without destroying the player's zoom setting.
+    if (indoors && !cam.first) cam.cur = Math.min(cam.cur, 1.84);
     cam.cur = Math.min(out, cam.cur + (out - cam.cur) * (1 - Math.exp(-C.outRate * dt)));
     place(false);
     return { pos: cam.pos, look: cam.look, tooClose: cam.cur < C.nearHero };

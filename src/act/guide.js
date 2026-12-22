@@ -103,6 +103,14 @@ export function mapPicture(level, { size = 256 } = {}) {
     x0 = Math.min(...boxes.map((b) => b.at[0] - Math.hypot(b.half[0], b.half[2]))); x1 = Math.max(...boxes.map((b) => b.at[0] + Math.hypot(b.half[0], b.half[2])));
     z0 = Math.min(...boxes.map((b) => b.at[2] - Math.hypot(b.half[0], b.half[2]))); z1 = Math.max(...boxes.map((b) => b.at[2] + Math.hypot(b.half[0], b.half[2])));
   }
+  // A ferry or coach can take the hero outside the main terrain.
+  const rides = (level.spots || []).filter(p => p.ride?.to);
+  if (T && rides.length) for (const p of rides) {
+    const [x,,z] = p.ride.to;
+    const margin = p.ride.mapRadius || 12;
+    x0 = Math.min(x0, x - margin); x1 = Math.max(x1, x + margin);
+    z0 = Math.min(z0, z - margin); z1 = Math.max(z1, z + margin);
+  }
   const span = Math.max(x1 - x0, z1 - z0) || 1; const mx = (x0 + x1) / 2; const mz = (z0 + z1) / 2;
   const w = size; const h = size;
   const toPx = (x, z) => [(0.5 - (x - mx) / span) * w, (0.5 - (z - mz) / span) * h];
@@ -113,7 +121,8 @@ export function mapPicture(level, { size = 256 } = {}) {
   for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
     const [x, z] = toWorld(px + 0.5, py + 0.5); const i = py * w + px;
     let col = C.deep; let y = -1e9;
-    if (T) {
+    if (T && (!rides.length || (x >= T.x0 && x <= T.x0 + (T.nx - 1) * T.cell &&
+        z >= T.z0 && z <= T.z0 + (T.nz - 1) * T.cell))) {
       y = T.heightAt(x, z);
       const e = 0.8; const dx = T.heightAt(x + e, z) - T.heightAt(x - e, z); const dz = T.heightAt(x, z + e) - T.heightAt(x, z - e);
       const up = 2 * e / Math.hypot(dx, 2 * e, dz);
@@ -122,7 +131,7 @@ export function mapPicture(level, { size = 256 } = {}) {
       const pt = T.paintAt?.(x, z); if (pt && y >= sea - 0.3) { if (pt.stone > 0) col = mix(col, C.stone, pt.stone); if (pt.path > 0) col = mix(col, C.path, pt.path * 0.9); }
       // a little light from the north-west on the slopes
       col = col.map((v) => v * (1 + Math.max(-0.25, Math.min(0.25, (dx - dz) * -0.08))));
-    } else col = hex('#d9dde2');
+    } else if (!T) col = hex('#d9dde2');
     top[i] = y; data.set([col[0], col[1], col[2], 255], i * 4);
   }
   // the solids from above, the lower first

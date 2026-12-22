@@ -76,7 +76,13 @@ export function targetsOf(mods) {
 /** The place nearest a point on the ground, within reach (m), or null. */
 export function nearestTarget(targets, at, reach) {
   let best = null; let d0 = reach;
-  for (const t of targets) { const d = Math.hypot(t.at[0] - at[0], t.at[2] - at[2]); if (d < d0) { d0 = d; best = t; } }
+  for (const t of targets) {
+    const d = Math.hypot(t.at[0] - at[0], t.at[2] - at[2]);
+    // Camera framing searches the entire scene. A ground click only selects
+    // a structure within its footprint. Keep the assist radius on fixed maps.
+    if (reach !== Infinity && d > (t.pickRadius ?? reach)) continue;
+    if (d < d0) { d0 = d; best = t; }
+  }
   return best;
 }
 

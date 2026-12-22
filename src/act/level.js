@@ -124,7 +124,8 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
     // a line to hold: a kept thing, the ways to it, what can be put (mods/line.js); what can be put with the tree's nodes
     // bought between runs laid on (mods/grow.js treeBuilds, SB.5b T4)
     line: spec.line ? (spec.grow?.tree && meta?.stats?.tree?.length ? { ...spec.line, builds: treeBuilds(spec.line.builds, boughtNodes(spec.grow, meta.stats)) } : spec.line) : null,
-    waves: spec.waves || null, theme: spec.theme || null, // holding a place against waves (mods/waves.js); a look (view.js: colours, snow)
+    waves: spec.waves && meta?.stats?.prepare && spec.plays?.includes('td')
+      ? { ...spec.waves, manual: true } : spec.waves || null, theme: spec.theme || null, // holding a place against waves (mods/waves.js); a look (view.js: colours, snow)
     sense: spec.sense || null, // how its guards see and hear (sense.js)
     bodies: spec.bodies || null, looks: spec.looks || null, // a game's own clips per body and looks (bodies.js, looks.js: SU.7)
     tune: spec.tune || null, // a game's own numbers for its modules: { modId: { key: value } } over their defaults (config.js, mods/index.js)
@@ -268,7 +269,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
       if (p.kind === 'board') out.labels.push({ at: [at[0], at[1] + 2.7, at[2]], text: p.name || '悬赏板' });
       if (p.kind === 'invest') out.labels.push({ at: [at[0], at[1] + 2.2, at[2]], text: meta?.flags?.[p.flag] ? p.name : `${p.name}（${p.cost} 金）` });
       if (p.kind === 'spawner' && !p.id) throw new Error('刷怪点（spawner）要有 id');
-      if (p.kind === 'post') out.labels.push({ at: [at[0], at[1] + 1.1, at[2]], text: p.name || '布防位' });
+      if (p.kind === 'post') out.labels.push({ post: p.id, at: [at[0], at[1] + 1.1, at[2]], text: p.name || '布防位' });
       if (p.kind === 'boat') out.labels.push({ at: [at[0], at[1] + 2.6, at[2]], text: p.name || '出发点' });
       if (p.kind === 'gate') out.labels.push({ at: [at[0], at[1] + 4.1, at[2]], text: p.name || `通往${p.to}` });
     } else if (MECH_SIZES[p.kind] !== undefined) {
@@ -344,15 +345,19 @@ export function groundAt(level, x, z) {
 // between an isolated placement and a whole incoming lane.
 // Placement checks tolerate low trim. A continuous walking route can
 // request stricter clearance for props that stop a ground-level stride.
-export function groundBlocked(level, x, z, minObstacleHeight = 0.4) {
+export function groundBlocked(level, x, z, minObstacleHeight = 0.4, clearance = null) {
+  // Placement treats the full footprint as occupied. When checking an
+  // indoor walk only solids intersecting the character can block the way.
+  const pad = clearance?.radius ?? .8;
   const gy = (x, z) => level.groundAt?.(x, z) ?? 0;
   for (const s of level.solids) {
+    if (clearance && s.at[1] >= clearance.top) continue;
     if (s.shape === 'box') {
       const c = Math.cos(-(s.yaw || 0)); const sn = Math.sin(-(s.yaw || 0));
       const dx = x - s.at[0]; const dz = z - s.at[2];
       const lx = dx * c + dz * sn; const lz = -dx * sn + dz * c;
-      if (Math.abs(lx) < s.half[0] + 0.8 && Math.abs(lz) < s.half[2] + 0.8 && s.at[1] + s.half[1] * 2 > gy(x, z) + minObstacleHeight) return true;
-    } else if (s.shape === 'cyl' && Math.hypot(x - s.at[0], z - s.at[2]) < s.r + 0.8) return true;
+      if (Math.abs(lx) < s.half[0] + pad && Math.abs(lz) < s.half[2] + pad && s.at[1] + s.half[1] * 2 > gy(x, z) + minObstacleHeight) return true;
+    } else if (s.shape === 'cyl' && Math.hypot(x - s.at[0], z - s.at[2]) < s.r + pad) return true;
   }
   for (const w of level.waters) if (x > w.min[0] && x < w.max[0] && z > w.min[2] && z < w.max[2] && w.max[1] > gy(x, z)) return true;
   return false;

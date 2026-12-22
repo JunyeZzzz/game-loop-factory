@@ -12,6 +12,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import http from 'node:http';
+import { writeDaybreak } from './daybreak.mjs';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -46,6 +47,7 @@ await esbuild.build({
 // matters where cdn.jsdelivr.net is slow or blocked (mainland China)
 const r = spawnSync(process.execPath, [at('scripts/act-bundle.mjs'), path.join(out, 'act')], { stdio: 'inherit' });
 if (r.status !== 0) process.exit(r.status || 1);
+writeDaybreak(out);
 // A query on main.js alone does not version its static imports. Keep the vendor
 // import maps, and ship first-party modules together for each browser entry.
 await esbuild.build({

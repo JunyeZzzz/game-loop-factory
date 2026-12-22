@@ -20,7 +20,10 @@ export function cleanCrew(raw, kinds = null) {
     const learned = [...new Set(list(p.learned).filter((k) => id(k) && (!moves || moves.some((s) => s.id === k))))];
     const skill = id(p.skill) && (learned.includes(p.skill) || !moves || moves[0].id === p.skill) ? p.skill : moves?.[0]?.id;
     seen.add(p.type); ids.add(p.id);
-    roster.push({ id: p.id, type: p.type, xp: count(p.xp) ? p.xp : 0, training: count(p.training) ? p.training : 0, learned, ...(skill ? { skill } : {}) });
+    roster.push({ id: p.id, type: p.type, xp: count(p.xp) ? p.xp : 0, training: count(p.training) ? p.training : 0, learned, ...(skill ? { skill } : {}),
+      ...(count(p.vigor) && p.vigor ? { vigor: p.vigor } : {}),
+      ...(count(p.fang) && p.fang ? { fang: p.fang } : {}),
+      ...(/^#[0-9a-f]{6}$/i.test(p.dye) ? { dye: p.dye } : {}) });
   }
   // Keep the result of this night for a reopened results screen. No targets,
   // stations or enemy ids can cross into another scene.
@@ -75,7 +78,7 @@ export function petStats(d, record, cfg) {
   const lv = 1 + record.training + Math.floor(record.xp / cfg.xpStep);
   const boost = 1 + (lv - 1) * cfg.power;
   const skill = d.skills.find((s) => s.id === record.skill) || d.skills[0];
-  return { lv, hp: Math.round(d.hp * boost), dmg: skill.dmg * boost, skill };
+  return { lv, hp: Math.round(d.hp * boost) + (record.vigor || 0) * 8, dmg: skill.dmg * boost + (record.fang || 0), skill };
 }
 
 export function skillWords(s, power = s.dmg, { current = false } = {}) {

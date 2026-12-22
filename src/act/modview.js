@@ -57,6 +57,38 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, styl
     slot.trimPart = part;
   }
 
+  // Attach to the same animated head as the rig. Never change its collider.
+  function headwear(rig, job) {
+    const hat = new THREE.Group(), bone = rig.B('Head');
+    hat.applyMatrix4(bone.matrixWorld.clone().invert().multiply(new THREE.Matrix4().setPosition(rig.rest.Head)));
+    bone.add(hat);
+    const add = (geo, color, x, y, z) => {
+      const m = new THREE.Mesh(geo,flat(color));
+      m.position.set(x,y,z); hat.add(m); return m;
+    };
+    const brass = '#ffc158';
+    if (job === 'smith') {
+      for (const dx of [-.092,.092]) {
+        add(new THREE.TorusGeometry(.081,.023,6,12),brass,dx,.245,.17);
+        add(new THREE.CircleGeometry(.078,12),'#235266',dx,.245,.164);
+      }
+      add(new THREE.BoxGeometry(.41,.05,.08),'#4c312d',0,.24,.117);
+    } else if (job === 'keeper') {
+      for (const side of [-1,1]) {
+        add(new THREE.ConeGeometry(.095,.21,7),'#e16451',side*.145,.367,0).rotation.z=-side*.3;
+        add(new THREE.SphereGeometry(.064,8,6),brass,side*.18,.188,.06);
+      }
+    } else {
+      const green = job === 'ranger';
+      const cloth = green ? '#205450' : '#ac5435';
+      add(new THREE.CylinderGeometry(.305,.316,.046,14),cloth,0,.265,.024);
+      add(new THREE.CylinderGeometry(.142,.222,.157,14),cloth,0,.344,.014);
+      add(new THREE.CylinderGeometry(.208,.222,.036,14),brass,0,.31,.014);
+      if (green) add(new THREE.SphereGeometry(.088,7,6),'#b1efa0',.215,.398,0).scale.set(.47,1.47,.35);
+    }
+    return hat;
+  }
+
   function make(s) {
     const g = new THREE.Group(); scene.add(g);
     if (s.type === 'ring') {
@@ -91,6 +123,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, styl
       const fig = createFigure(lib, { color: COLORS.person, weapon: null, states }); g.add(fig.root); // the game's own clips (SU.7)
       g.userData.fig = fig;
       g.userData.dress = costume(fig.rig, true);
+      if (s.attire) g.userData.hat = headwear(fig.rig, s.attire);
       if (s.name) { const l = labelSprite(s.name); l.position.y = 2.25; g.add(l); g.userData.label = l; } // one on its rounds: its name goes with it
     } else if (s.type === 'sign') {
       const slab = new THREE.Mesh(new THREE.BoxGeometry(...s.size), mat(COLORS.sign)); slab.position.y = s.size[1] / 2; g.add(slab);
@@ -100,6 +133,23 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, styl
       const top = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), on); top.position.y = s.size[1] + 0.45; g.add(top);
       Object.assign(g.userData, { top, block, on, off });
     } else if (s.type === 'pickup') {
+      if (s.form === 'ore' || s.form === 'berry') {
+        const berry = s.form === 'berry';
+        for (const side of [-1,0,1]) {
+          const crystal = new THREE.Mesh(berry ? new THREE.SphereGeometry(.156,9,6) : new THREE.OctahedronGeometry(.264),
+            flat(berry ? '#f04d52' : '#ffa939'));
+          crystal.position.set(side*.21,side ? -.025 : .13,0);
+          if (!berry) crystal.scale.y = side ? 1.3 : 1.9;
+          crystal.rotation.z = -side*.4; g.add(crystal);
+          if (berry) {
+            const leaf = new THREE.Mesh(new THREE.SphereGeometry(.194,7,5),flat('#499767'));
+            leaf.scale.y = .39; leaf.position.set(side*.2,.22,.006); leaf.rotation.z=side*.45; g.add(leaf);
+          }
+        }
+        const light = new THREE.Mesh(new THREE.OctahedronGeometry(.086),new THREE.MeshBasicMaterial({color:'#fffada'}));
+        light.scale.y=1.9; light.position.y=.76; g.add(light);
+        return g;
+      }
       const m = s.gold ? new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.06, 16), flat(COLORS.gold)) : new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), flat(COLORS[s.kind] || COLORS.material));
       if (s.gold) m.rotation.x = Math.PI / 2;
       g.add(m); g.userData.thing = m;
@@ -152,7 +202,16 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, styl
       const bar = new THREE.Group(); bar.add(back, fill); bar.renderOrder = 20; back.renderOrder = fill.renderOrder = 20;
       const top = Math.max(...s.parts.map((p) => p.at[1] + (p.shape === 'ball' ? p.size[0] / 2 : p.size[1] / 2)));
       bar.position.y = top + 0.5; g.add(bar); Object.assign(g.userData, { bar, fill });
-      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1, 5), flat('#3a2c22')); bolt.visible = false; scene.add(bolt); g.userData.bolt = bolt;
+      const bright = color => new THREE.MeshBasicMaterial({color,transparent:true,depthWrite:false});
+      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.024,.071,1,6), bright('#ffe191'));
+      bolt.visible = false; scene.add(bolt); g.userData.bolt = bolt;
+      const burst = new THREE.Mesh(new THREE.OctahedronGeometry(1), bright('#fff4a2'));
+      bolt.add(burst); g.userData.burst = burst;
+      if (s.ranged || s.reach) {
+        const band = new THREE.Mesh(new THREE.RingGeometry(.97,1,52),bright(s.frost?'#65eef8':s.lit?'#ff833f':'#f2ce76'));
+        band.rotation.x=-Math.PI/2; band.position.y=.11; g.add(band);
+        g.userData.band=band;
+      }
     } else if (s.type === 'gate') {
       const G = s.gate; const stone = flat(COLORS.stone);
       for (const k of [-1, 1]) { const post = new THREE.Mesh(new THREE.BoxGeometry(G.post, G.h + 0.4, G.deep + 0.2), stone); post.position.set(k * (G.w + G.post) / 2, (G.h + 0.4) / 2, 0); g.add(post); }
@@ -283,7 +342,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, styl
           const opacity = eye && !fromAbove ? structureOpacity(g, feet, eye) : 1;
           const pack = kit();
           if (m.id === 'line') {
-            const base = s.id === 'guard' && u.thing.flames.length ? pack?.brazier : u.thing.aims.length ? pack?.bastion : null;
+            const base = s.id === 'guard' && u.thing.flames.length ? pack?.brazier : u.thing.aims.length && !s.hire ? pack?.bastion : null;
             mount(g, opacity < 1 ? null : base);
           }
           if (opacity !== (u.opacity ?? 1)) {
@@ -298,16 +357,32 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, styl
           if (u.light) u.light.intensity = 2 + 0.5 * Math.sin(clock * 11);
           for (const m of u.thing.mats) m.emissive?.setRGB(s.hit ? 0.8 : 0, 0, 0);
           u.bar.visible = s.hp != null && s.hp < s.hpMax; if (u.bar.visible) { u.fill.scale.x = Math.max(0.001, s.hp / s.hpMax); if (eye) u.bar.lookAt(eye); }
+          if (u.band) {
+            u.band.visible = !!s.reach;
+            if (s.reach) {
+              u.band.scale.setScalar(s.reach);
+              u.band.material.opacity = fromAbove ? .62 : .24;
+            }
+          }
           u.bolt.visible = !!s.shot;
           if (s.shot) {
             const a = new THREE.Vector3(s.at[0], s.at[1] + 1.5, s.at[2]); const b = new THREE.Vector3(s.shot[0], s.shot[1] + 0.6, s.shot[2]);
-            const d = b.clone().sub(a); u.bolt.position.copy(a).addScaledVector(d, 0.5); u.bolt.scale.set(1, d.length(), 1); u.bolt.quaternion.setFromUnitVectors(Y, d.normalize());
+            const d = b.clone().sub(a), len = Math.max(.1,d.length());
+            const k = s.flash ?? 1, weight = s.pierced ? 1.6 : 1;
+            u.bolt.position.copy(a).addScaledVector(d, .5);
+            u.bolt.scale.set(weight,len,weight); u.bolt.quaternion.setFromUnitVectors(Y,d.normalize());
+            u.bolt.material.color.set(s.pierced ? '#79edff' : '#ffcf58');
+            u.bolt.material.opacity = k;
+            const radius = .36 * Math.sqrt(k);
+            u.burst.position.y=.5; u.burst.scale.set(radius,radius*1.6/len,radius);
+            u.burst.material.color.copy(u.bolt.material.color);
           }
         } else if (s.type === 'gate') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           g.userData.wall.material = s.open ? g.userData.lit : g.userData.shut;
         } else if (s.type === 'person' || s.type === 'sign') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
+          if (g.userData.hat) g.userData.hat.visible = styled();
           if (g.userData.dress && g.userData.style !== kit()) {
             g.userData.style = kit(); g.userData.dress(g.userData.style);
           }

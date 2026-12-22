@@ -127,10 +127,10 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
     return { ok: !why.length, why };
   }
 
-  function put(def, place) {
-    const c = can(def, place);
+  function put(def, place, { restoring = false } = {}) {
+    const c = can(def, place, { pay: !restoring });
     if (!c.ok) return c;
-    purse.spend(def.cost, def.id, 'build');
+    if (!restoring) purse.spend(def.cost, def.id, 'build');
     const id = place.spot ? `${place.spot}-${def.id}` : `put-${def.id}-${++n}`; // (on a post: the post's and the thing's, as before)
     const t = { id, def, base: def, lv: 0, at: [...place.at], hp: def.hp, hpMax: def.hp, paid: def.cost, spot: place.spot };
     things.set(id, t);
@@ -158,16 +158,18 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
   const waysOf = (t) => { const u = nextOf(t); return u ? (u.pick || [u]) : []; };
 
   /** Make a thing better; at a fork, way k (0 the first). */
-  function upgrade(id, k = 0) {
+  function upgrade(id, k = 0, { restoring = false, material = null } = {}) {
     const t = things.get(id); const u = t && waysOf(t)[k];
     if (!u) return { ok: false, why: [t && nextOf(t) ? '没有这条路' : '不能再升了'] };
-    if (purse.gold() < u.cost) return { ok: false, why: [`升级要 ${u.cost} 金，还差 ${u.cost - purse.gold()} 金`] };
+    if (material) {
+      if (!material()) return { ok: false, why: ['材料不足'] };
+    } else if (!restoring && purse.gold() < u.cost) return { ok: false, why: [`升级要 ${u.cost} 金，还差 ${u.cost - purse.gold()} 金`] };
     const fork = !!nextOf(t).pick;
-    purse.spend(u.cost, `${t.base.id}+${t.lv + 1}`, 'upgrade');
+    if (!restoring && !material) purse.spend(u.cost, `${t.base.id}+${t.lv + 1}`, 'upgrade');
     const { cost, about, ...change } = u;
     t.def = { ...withChange(t.def, change), name: u.name || t.def.name };
     if (fork) t.way = u.name || k; // what was chosen at the top
-    t.lv++; t.paid += cost;
+    t.lv++; if (!material) t.paid += cost;
     if (change.hp) { t.hp = Math.min(change.hp, t.hp + (change.hp - t.hpMax)); t.hpMax = change.hp; }
     return { ok: true, why: [], thing: t };
   }

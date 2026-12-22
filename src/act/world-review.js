@@ -2,6 +2,8 @@
 // authored "passed" field to decide whether a new landscape exists.
 import { buildLevel, groundBlocked } from './level.js';
 import { needsOf } from './world-options.js';
+import { MOVE } from './controller.js';
+import { roomAt } from './ui.js';
 import { withParts } from './parts.js';
 
 const xz = p => [p.at[0], p.at[2]];
@@ -144,7 +146,39 @@ export function reviewWorld(raw, request, { source, mode='new', reason='', locks
   }
   if (expect.repeat && (!s.grow?.tree?.length || !s.harder?.hp || !s.waves?.gold)) issues.push('没有跨夜成长或奖励');
   const supplies = kinds(s,'chest');
-  for (const c of supplies) visit(xz(c),c.name || c.id,'supply');
+  for (const c of supplies) {
+    const spot = l.spots.find(p => p.id === c.id && p.kind === 'chest');
+    const r = spot && roomAt(l.rooms, spot.at);
+    const house = r && kinds(s,'house').find(p => p.id === r.id);
+    if (!house) { visit(xz(c), c.name || c.id, 'supply'); continue; }
+    // The outdoor metre grid sees roofs as occupied and cannot resolve a
+    // doorway. Reach a point outside first, then sample the door and the
+    // indoor aisle at 15 cm with the character's actual clearance.
+    const angle = r.yaw * Math.PI / 180;
+    const [u,v] = ({ back: [0,1], left: [-1,0], right: [1,0] })[house.door] || [0,-1];
+    const dx = u * Math.cos(angle) + v * Math.sin(angle);
+    const dz = v * Math.cos(angle) - u * Math.sin(angle);
+    const door = (u ? r.w : r.d) / 2;
+    const at = d => [r.at[0]+dx*d, r.at[2]+dz*d];
+    const keyName = r.name + ' · ' + (c.name || c.id);
+    const outside = at(door + 2.5);
+    visit(outside, keyName, 'supply');
+    const path = [outside, at(door - .7), xz(spot)];
+    let height = l.groundAt(...outside), blocked = house.door === 'none';
+    for (let k = 1; k < path.length && !blocked; k++) {
+      const a = path[k-1], b = path[k], n = Math.ceil(distance(a,b)/.15);
+      for (let j = 1; j <= n; j++) {
+        const x = a[0]+(b[0]-a[0])*j/n, z = a[1]+(b[1]-a[1])*j/n;
+        const y = l.groundAt(x,z);
+        if (y == null || Math.abs(y-height) > MOVE.stepUp ||
+            groundBlocked(l,x,z,MOVE.stepUp,{radius:MOVE.radius+MOVE.skin, top:y+MOVE.height})) {
+          blocked = true; break;
+        }
+        height = y;
+      }
+    }
+    if (blocked) issues.push(keyName+' 进屋通路受阻');
+  }
   if (expect.supplies!=null && (supplies.length!==expect.supplies || supplies.some(c=>!c.drops?.some(d=>d.gold>0 || d.item)))) issues.push('补给数量或奖励不符');
   if (expect.return && !(needs.has('return') && guard && wild.some(p=>distance(xz(p),guard.at)>s.pets?.sight) && supplies.length)) issues.push('缺少外出与回防的目标');
   if (expect.crossing) {

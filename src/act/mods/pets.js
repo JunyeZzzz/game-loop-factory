@@ -71,7 +71,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   }
   function enlist(record, at) {
     const u = reserve(record.id, record.type);
-    u.record = record;
+    u.record = record; u.f.dye = record.dye;
     refresh(u, true); moveTo(u.f, at || here(u.n));
     updateSeen(u.type);
   }
@@ -80,6 +80,48 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     if (units.has(f.id)) { hide(f); continue; }
     f.obscured = search;
     reserve(f.id, f.type);
+  }
+  // Reserve every offer before the renderer is created. A shop individual
+  // and a wild one of the same species do not share progress or discovery.
+  const offers = new Map();
+  for (const a of level.spots.flatMap(p => p.kind === 'person' ? p.adopt || [] : [])) {
+    if (typeof a.id !== 'string' || !/^[\w-]+$/.test(a.id) || !Object.hasOwn(kinds, a.type) || offers.has(a.id) ||
+        wild.some(f => f.id === a.id) || !Number.isSafeInteger(a.cost) || a.cost < 0)
+      throw new Error('伙伴售卖数据有误 ' + a.id);
+    offers.set(a.id, a);
+    reserve(a.id, a.type);
+  }
+  function adopt(id) {
+    const a = offers.get(id), u = units.get(id);
+    if (!a || done) return '当前无法购买';
+    if (u.record) return '已经入队了';
+    if (money() < a.cost) return '还差 ' + (a.cost - money()) + ' 金';
+    if (!spend(u, a.cost)) return '金币不足';
+    const record = { id, type: a.type, xp: 0, training: 0, learned: [], skill: u.kind.skills[0].id };
+    crew.roster.push(record);
+    enlist(record);
+    notice(u.f.name + '入队 · 在宠物背包下令或培养');
+    return '';
+  }
+  const food = cfg.food;
+  if (food && (!world.bag.has(food.item) || !Number.isSafeInteger(food.n) || food.n < 1))
+    throw new Error('培养材料要有物品和正整数数量');
+  const dyes = (cfg.dyes || []).filter(d => d.name && /^#[0-9a-f]{6}$/i.test(d.color));
+  function nurture(u, stat) {
+    if (done || !u.record || !food) return false;
+    if (!world.bag.take(food.item, food.n)) { notice(world.bag.def(food.item).name + '不足'); return false; }
+    u.record[stat] = (u.record[stat] || 0) + 1;
+    refresh(u);
+    notice(stat === 'fang' ? '招式伤害 +1' : '生命上限 +8');
+    return true;
+  }
+  function recolor(u) {
+    const dye = dyes[dyes.findIndex(d => d.color === u.record.dye) + 1];
+    if (dye) u.record.dye = dye.color;
+    else delete u.record.dye;
+    u.f.dye = u.record.dye;
+    notice('毛色 · ' + (dye?.name || '原色'));
+    return true;
   }
   function recruit(f) {
     const u = units.get(f.id);
@@ -344,7 +386,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       if (activeActor(u.f)) {
         if (u.at || u.target || u.waiting) add('召回跟随', '回到身边，原来的位置可以再用', () => recall(u.id));
         if (mayWait && !u.at && !u.waiting) add('留在原地', '在这里等你，仍会对付射程内的敌人', () => stay(u));
-        const targets = combat.foes.filter(attackable).sort((a, b) => Number(b === combat.lock) - Number(a === combat.lock)
+        const targets = combat.foes.filter(f => attackable(f) && (f === combat.lock || near(combat.hero, f, Math.max(cfg.sight, v.skill.r || 0) + 6))).sort((a, b) => Number(b === combat.lock) - Number(a === combat.lock)
           || dist(a.ch.feet, hero.feet) - dist(b.ch.feet, hero.feet));
         if (targets.length) {
           const f = targets[0];
@@ -359,6 +401,12 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         const power = petStats(u.kind, { ...r, skill: s.id }, cfg).dmg;
         add(`${cost ? '学会' : '换用'}${s.name}${cost ? '　' + cost + ' 金' : ''}`, skillWords(s, power), () => equip(u.id, s.id), 'skill');
       }
+      if (food && !state.joined) {
+        const cost = world.bag.def(food.item).name + ' ' + world.bag.count(food.item) + '/' + food.n;
+        add('强体　' + cost, '生命上限 +8 · 已培养 ' + (r.vigor || 0) + ' 次', () => nurture(u, 'vigor'), 'train');
+        add('磨牙　' + cost, '招式伤害 +1 · 已培养 ' + (r.fang || 0) + ' 次', () => nurture(u, 'fang'), 'train');
+      }
+      if (dyes.length && !state.joined) add('换配色', '当前 · ' + (dyes.find(d => d.color === r.dye)?.name || '原色'), () => recolor(u), 'skill');
       if (!state.joined) add('返回图鉴', '查看伙伴和栖息地', back, 'back');
       return { title: `${state.joined ? '新伙伴 · ' : ''}${u.f.name} · ${u.kind.element}系 · ${v.lv} 级　${money()} 金`,
         about, options, skip: '继续游戏', ...(state.joined ? { arrival: u.id } : {}) };
@@ -387,29 +435,33 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   function choice() {
     if (!gallery || !page || page.joined || page.enemy) return choices();
     const list = choices({});
-    const entries = team().map(u => {
+    const party = team().map(u => {
       const v = stats(u);
-      return { id: u.id, model: u.f.id, name: u.f.name, element: u.kind.element, home: u.kind.home,
+      return { id: u.id, type: u.type, dye: u.record.dye, model: u.f.id, name: u.f.name, element: u.kind.element, home: u.kind.home,
         level: v.lv, status: status(u), hp: Math.ceil(u.f.hp), max: u.f.hpMax, xp: u.record.xp % cfg.xpStep,
         step: cfg.xpStep, skill: v.skill.name, description: skillWords(v.skill, v.dmg, { current: true }) };
     });
     const owned = book().size;
     const wilds = list.options.filter(o => o.role === 'find');
-    for (const o of wilds) {
-      const d = kinds[o.type], known = seen.has(o.type);
-      entries.push({ type: o.type, element: d.element, home: d.home, known,
-        model: known ? wild.find(f => f.type === o.type)?.id : null, name: known ? nameOf(o.type) : '未发现',
-        status: o.tracking ? '指路中' : known ? '已遇见' : '待探索', description: o.text });
-    }
-    if (!entries.length) return list;
+    // One row per individual in the bag, one per species in the book.
+    const entries = !page.book ? party : Object.entries(kinds).map(([type, d]) => {
+      const caught = party.filter(x => x.type === type);
+      const o = wilds.find(x => x.type === type);
+      const known = seen.has(type);
+      return { type, element: d.element, home: d.home, known,
+        model: caught[0]?.model || (known ? wild.find(f => f.type === type)?.id : null),
+        name: known ? nameOf(type) : '未发现',
+        status: caught.length ? '已收服 ×' + caught.length : o?.tracking ? '指路中' : known ? '已遇见' : '待探索',
+        description: o?.text || d.skills.map(s => s.name).join(' · ') };
+    });
     const index = Math.max(0, entries.findIndex(x => page.id ? x.id === page.id : page.type && page.type === x.type));
-    const item = entries[index];
+    const item = entries[index] || {};
     const selected = item.id ? choices({ id: item.id }) : list;
     const options = item.id ? selected.options.filter(o => o.role !== 'back') :
       wilds.filter(o => o.type === item.type && o.track).map(o => ({ ...o, name: o.tracking ? '取消指路' : '追踪栖息地' }));
-    options.push(...list.options.filter(o => o.role === 'battle'));
-    return { ...selected, options, collection: { entries, index, owned, total: Object.keys(kinds).length,
-      gold: money(), feedback: page.feedback } };
+    if (!entries.length) options.push({ name: '查看图鉴', role: 'book', press: () => { page = { book: true }; } });
+    return { ...selected, options, collection: { entries, index, book: !!page.book, count: party.length, owned, total: Object.keys(kinds).length,
+      gold: money(), canBuy: !!offers.size, feedback: page.feedback } };
   }
   function roster() {
     return team().map((u) => {
@@ -428,7 +480,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   }
   const over = () => !!(line?.lost || (level.plays?.includes('td') && waves?.held));
   return {
-    events, step, recruit, welcome, canDeploy, deployables, train, equip, recall, focus, readout, guide,
+    events, step, recruit, adopt, welcome, canDeploy, deployables, train, equip, recall, focus, readout, guide,
     actor(id) { const u = units.get(id); return u?.record ? u.f : null; },
     companions() { return team().map(u => [u.id, u.f]); },
     get arrival() { return page?.joined ? this.actor(page.id) : null; },
@@ -462,13 +514,16 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const f = wild.find((f) => activeFoe(f) && !f.obscured && f.asleep && near(combat.hero, f, CATCH.reach));
       if (f) return '睡着时能直接捉，醒着要先打晕';
       if (line && crew.roster.length) return '点「俯视」选空位，让伙伴驻守';
-      if (directed && !crew.roster.length && wild.some(f=>!f.asleep)) return '打开「伙伴」选目标 · 打晕后靠近收服';
-      return '打开「伙伴」找栖息地';
+      if (waves?.waitingForCall() && level.spots.some(p=>p.ride)) return '驿站乘车 · 采星莓养伙伴，挖晶石升塔';
+      if (directed && !crew.roster.length && wild.some(f=>!f.asleep)) return '在伙伴图鉴选目标 · 打晕后靠近收服';
+      return '在伙伴图鉴找栖息地';
     },
     useGallery(on) { gallery = on; },
     browse(i) {
+      if (!page || page.joined || page.enemy) return;
+      if (i === 'book' || i === 'bag') { page = { book: i === 'book' }; return; }
       const entry = choice()?.collection?.entries[i];
-      if (entry) page = entry.id ? { id: entry.id } : { type: entry.type };
+      if (entry) page = entry.id ? { id: entry.id } : { book: true, type: entry.type };
     },
     choice,
     choose(i) {

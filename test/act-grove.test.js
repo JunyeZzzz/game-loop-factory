@@ -225,12 +225,15 @@ test('browsing cannot reveal unseen models or spend gold, rejected training leav
     pets.useGallery(true);
     pets.open();
     const gallery = () => pets.choice().collection;
+    assert.equal(gallery().entries.length, 1);
+    pets.browse('book');
     const unknown = gallery().entries.findIndex(e => e.name === '未发现');
     assert.ok(unknown >= 0);
     const original = structuredClone(sc.world.state.crew);
     pets.browse(unknown);
     assert.equal(gallery().entries[gallery().index].model, null);
     assert.ok(!pets.choice().options.some(o => o.role === 'train'));
+    pets.browse('bag');
     pets.browse(0);
     assert.deepEqual(sc.world.state.crew, original);
     assert.equal(gallery().gold, 45);

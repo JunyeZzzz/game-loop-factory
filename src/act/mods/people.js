@@ -40,6 +40,7 @@
 //   { type: 'greet', id, text } (打招呼: it nods and says so) { type: 'call', id } (叫住)
 //   { type: 'quests', id, name, quests } (a talk with a person with quests: [bounty ids] ends: its bounties, quests.js)
 import { test as holds, envOf } from '../rules.js';
+import { createServices } from '../services.js';
 import { createShop } from '../shop.js';
 import { greetingDistance, notices, turnToward } from '../attention.js';
 
@@ -100,6 +101,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     p.rt += dt;
     if (p.rt >= (stop.for ?? P.stay)) { p.rt = 0; p.ri = (p.ri + 1) % r.length; }
   }
+  const services = createServices({ people, hero, world, level });
   const shops = new Map(people.filter((p) => p.shop).map((p) => [p.id, createShop({ person: p, world, keep: !!level.keep })]));
   for (const s of signs) phys.addBox({ tag: 'sign', id: s.id, nohook: true }, s.at, [s.size[0] / 2, s.size[1] / 2, s.size[2] / 2], s.yaw);
   const events = [];
@@ -111,6 +113,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
   // Only a clear approach can attract attention or start a conversation.
   // The person's own box stops the ray at the far end of an unobstructed line.
   function visible(p) {
+    if (!services.available(p)) return false;
     if (!phys.ray) return true;
     const eye = [hero.feet[0], hero.feet[1] + hero.T.height * 0.8, hero.feet[2]];
     const delta = [p.at[0] - eye[0], p.at[1] + 1.4 - eye[1], p.at[2] - eye[2]];
@@ -236,6 +239,8 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
 
   return {
     events, readout,
+    join: services.join, choice: services.choice, choose: services.choose,
+    extra: services.extra, cancel: services.cancel,
     // Same outcome as walking away, including when a gift is still pending.
     dismiss() {
       if (open?.kind !== 'person') return false;
@@ -263,10 +268,11 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
         return '说完';
       }
       const p = nearest(people, P.reach);
-      return p ? (p.shop ? '买卖' : '说话') : null;
+      return p ? services.prompt(p) || (p.shop ? '买卖' : p.quests?.length ? '看悬赏' : '说话') : null;
     },
     step(dt, intent = {}) {
       events.length = 0;
+      services.flush(events);
       const did = done();
       for (const p of people) {
         if (p.remember && !p.seen && did.includes(p.remember.on)) { p.seen = true; events.push({ type: 'remember', id: p.id, on: p.remember.on }); }
@@ -297,7 +303,11 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
         else if (open?.greet && (open.t = (open.t || 0) + dt) > 2.5) open = null; // a greeting fades by itself
       } else if (intent.talkPressed) {
         const p = nearest(people, P.reach);
-        if (p) { open = { kind: 'person', id: p.id, name: p.name, lines: linesFor(p), i: 0 }; events.push({ type: 'talk', id: p.id, name: p.name }); }
+        if (p && services.open(p)) { focus = null; }
+        else if (p && (p.shop || p.quests?.length) && !p.dialogueFirst && !(p.give && !p.talked)) {
+          // Conversations are still offered in the focus menu.
+          finish(p);
+        } else if (p) { open = { kind: 'person', id: p.id, name: p.name, lines: linesFor(p), i: 0 }; events.push({ type: 'talk', id: p.id, name: p.name }); }
       }
       // a sign reads itself while the hero stands at it facing it (a talk comes first)
       if (open?.kind !== 'person') {
@@ -320,6 +330,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
       }
     },
     reset() {
+      services.reset();
       events.length = 0; open = null; focus = null;
       for (const p of people) {
         Object.assign(p, { held: 0, looking: false, nearTime: 0, reply: null, at: [...p.start], home: p.yaw, face: p.yaw, talked: false, seen: false, remarked: false, ri: 0, rt: 0, doing: 'stand', speed: 0 });
@@ -337,7 +348,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     /** What the view draws: the people (a figure, facing) and the signs (a slab). */
     shapes() {
       return [
-        ...people.map((p) => ({ id: p.id, type: 'person', at: p.at, yaw: p.face, talking: open?.id === p.id, reply: p.reply?.kind || null, focused: focus?.id === p.id, doing: p.doing, speed: p.speed, carry: !!p.carry, ...(p.routine ? { name: p.name } : {}) })),
+        ...people.map((p) => ({ id: p.id, type: 'person', at: p.at, yaw: p.face, attire: p.attire, talking: open?.id === p.id, reply: p.reply?.kind || null, focused: focus?.id === p.id, doing: p.doing, speed: p.speed, carry: !!p.carry, ...(p.routine ? { name: p.name } : {}) })),
         ...signs.map((s) => ({ id: s.id, type: 'sign', at: s.at, yaw: s.yaw, size: s.size, reading: open?.id === s.id })),
       ];
     },

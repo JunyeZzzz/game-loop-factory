@@ -8,6 +8,20 @@ import { reading } from './loadout.js';
 import { uiOf, screenKind, zones, flowBelow, chip, keyify, promptHtml, createNotices, statusChips, kindOf, KEYS, markOf, noiseStep } from './ui.js';
 import { createCollection } from './collection.js';
 
+const fortIcons = {
+  wall:'M4 27V9l4-5 4 5v18M12 27V9l4-5 4 5v18M20 27V9l4-5 4 5v18M2 14h28M2 23h28',
+  frost:'M16 3v26M5 9l22 14M5 23L27 9M11 6l5 5 5-5M11 26l5-5 5 5M4 15l6-3-2-6M24 26l-2-6 6-3',
+  bolt:'M5 27l21-21m-9 2 10-3-3 10M4 19L13 28M4 7q18 0 21 21M4 7L11 21l14 7',
+  pierce:'M3 24L23 4m-6 0h6v6M9 29L29 9m-6 0h6v6M5 17l11 11',
+  fire:'M16 29C1 29 4 14 10 11c0 6 2 6 3 6 4-4 5-9 3-15 15 11 15 25 0 27ZM16 29c-6-3-2-8 1-10q6 7-1 10Z',
+  bow:'M8 4q28 12 0 24Zm-5 12h26m-4-4 4 4-4 4',
+  paw:'M10 26q-5-1 0-7l4-4q2-2 4 0l5 5q4 6-1 6ZM5 10a2 3 0 1 0 .1 0M12 4a2 3 0 1 0 .1 0M20 4a2 3 0 1 0 .1 0M27 10a2 3 0 1 0 .1 0',
+};
+function fortIcon(mark) {
+  if (!Object.hasOwn(fortIcons,mark)) return '';
+  return `<svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2"><path d="${fortIcons[mark]}"/></svg>`;
+}
+
 // The part it is in a game (parts.js, SU.18): what is on the screen over the game.
 export const PART = { id: 'ui', name: '界面', group: 'screen', pick: 'always', stage: null, components: [], about: '血条、钱、提示、面板、手机按键' }; // seen over every stage and the whole game
 
@@ -348,7 +362,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       const cc = catalogue(cards?.choice) ? null : cards?.choice;
       choiceBox.classList.toggle('arrival', !!cc?.arrival && document.body.hasAttribute('data-cues'));
       const about = cc?.about ? `<div class="about">${esc(cc.about)}</div>` : '';
-      const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => `<button data-i="${i}"><b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
+      choiceBox.classList.toggle('fort', !!cc?.fort);
+      const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => `<button data-i="${i}" class="${op.short ? 'short' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
       // the way out of a choice: a button, so a phone can leave it too (Esc on a keyboard); a module names it (skip)
       if (cards?.choice?.collection) choiceShown = '';
       else if (cHtml !== choiceShown) { choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; choiceBox.scrollTop = 0; }

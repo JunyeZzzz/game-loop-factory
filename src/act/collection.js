@@ -7,6 +7,8 @@ const compass = '<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" c
 export function createCollection(root, { esc, preview, onBrowse, onCollect, reduced }) {
   let key, previousFeedback, canvas, yaw, start, last, touched, drag, focus;
   root.addEventListener('click', e => {
+    const section = e.target.closest('[data-page]');
+    if (section) { onBrowse(section.dataset.page); return; }
     const zoom = e.target.closest('[data-zoom]');
     if (zoom && canvas) {
       const enabled = zoom.getAttribute('aria-pressed') !== 'true';
@@ -22,6 +24,17 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
 
   function install(c, book, entry) {
     const { entries, index, feedback } = book;
+    const header = `<header>${leaf}<button class="chapter" data-page="bag" aria-pressed="${!book.book}">宠物背包 · ${book.count}</button>
+      <button class="chapter" data-page="book" aria-pressed="${book.book}">图鉴 · ${book.owned}/${book.total}</button>
+      <strong>◆　${esc(book.gold)} 金</strong><button class="skip" data-skip aria-label="继续游戏">×</button></header>`;
+    if (!entry) {
+      canvas = null;
+      root.innerHTML = `${header}<div class="empty-party"><div>${compass}<h2>还没有伙伴</h2>
+        <p>在图鉴里寻找栖息地，打晕野兽后靠近收服。${book.canBuy ? '也可以进镇购买伙伴。' : ''}</p>
+        <button class="chapter" data-page="book">查看图鉴　→</button></div></div>
+        <footer><button class="leave" data-skip>继续探索　→</button></footer>`;
+      return;
+    }
     const drawing=document.body.dataset.drawn, set=artSet(drawing);
     const backdrop=set?'<canvas class="landscape" aria-hidden="true"></canvas>':'<div class="halo"></div><div class="plinth"></div>';
     const number=set ? '<div class="folio-numeral" aria-hidden="true">'+String(index+1).padStart(2,'0')+'</div>' : '';
@@ -43,8 +56,7 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
       <button data-zoom aria-pressed="false" class="zoom">近看</button>
       <div class="orbit"><button data-spin="-.6" aria-label="向左旋转">‹</button><span>拖动旋转 · 轻触互动</span><button data-spin=".6" aria-label="向右旋转">›</button></div>` :
       `<div class="compass">${compass}<b>去${esc(entry.home)}寻找</b></div>`;
-    root.innerHTML = `<header>${leaf}<h2>伙伴图鉴</h2><span>${book.owned} / ${book.total}</span>
-      <strong>◆　${esc(book.gold)} 金</strong><button class="skip" data-skip aria-label="继续游戏">×</button></header>
+    root.innerHTML = `${header}
       <div class="folio">
         <nav aria-label="选择伙伴">${tabs}</nav>
         <div class="exhibit">${backdrop}${number}${interactive}</div>
