@@ -141,3 +141,18 @@ test('a gameplay says what keeps growing (SB.5b): the foes, ours and the hero; m
   assert.match(checkGrowOf(poor).join(' '), /两个去处/);
   assert.match(playWords(td), /越打越强/);
 });
+
+test('波间自由整备的关卡从哪个视角开战就留在哪个视角',()=>{
+  for(const id of ['body','top']){
+    const s=yard();
+    s.waves.watch={regroup:true,dusk:40};s.waves.manual=true;
+    const sc=makeScene(R,s,{combat:true});
+    try{
+      run(sc,.2);
+      sc.modes.set(id);
+      assert.ok(sc.mods.find(m=>m.id==='waves').call());
+      run(sc,.1);
+      assert.equal(sc.plays.wanted,id);
+    }finally{sc.cb.nav.dispose();sc.phys.world.free();}
+  }
+});

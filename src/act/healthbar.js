@@ -26,6 +26,9 @@ export function createHealthBar(f, hover = 0, cap = Infinity) {
         #include <colorspace_fragment>
       }`,
   }));
+  // The same pixel rectangle drives the quad and the crowd test. No
+  // second projection of an interpolated enemy, no sliding bars sideways.
+  const rect={x:0,y:0,w:0,h:0,hidden:false};
   mesh.name = 'healthbar';
   mesh.renderOrder = 20;
   mesh.visible = false;
@@ -65,9 +68,33 @@ export function createHealthBar(f, hover = 0, cap = Infinity) {
     p.y += half + Math.max(0.35, (h / 2 + 2 * dpr) * pixel);
     p.x = (Math.round(x + p.x / pixel) - x) * pixel;
     p.y = (Math.round(y + p.y / pixel) - y) * pixel;
+    rect.x=p.x/pixel;
+    rect.y=p.y/pixel;
+    rect.w=w;rect.h=h;
     p.applyMatrix4(camera.matrixWorld);
     mesh.scale.set(w * pixel, h * pixel, 1);
     mesh.quaternion.copy(camera.quaternion);
   }
-  return { mesh, update, bind(actor) { f=actor; mesh.visible=false; } };
+  return { mesh, rect, update, bind(actor) { f=actor; mesh.visible=false; rect.hidden=false; } };
+}
+
+// Apply only to a live formation. Keep the focused body, leader, wounded
+// and uninjured marchers in that order. A little extra separation before
+// restoring a hidden bar prevents flicker at the boundary of two squads.
+export function separateBars(actors, focus) {
+  const visible=[];
+  for (const {f,bar} of actors) {
+    if(!bar.mesh.visible || (!f.lane && f.side!=='ally'))continue;
+    const r=bar.rect;
+    r.priority=f===focus?5:f.def?.boss?4:f.hp<f.hpMax?3:f.side==='ally'?2:1;
+    visible.push(bar);
+  }
+  visible.sort((a,b)=>b.rect.priority-a.rect.priority);
+  const kept=[];
+  for(const bar of visible){
+    const r=bar.rect, gap=r.hidden?4:1;
+    r.hidden=kept.some(q=>Math.abs(r.x-q.x)<(r.w+q.w)/2+gap && Math.abs(r.y-q.y)<(r.h+q.h)/2+gap);
+    if(r.hidden)bar.mesh.visible=false;
+    else kept.push(r);
+  }
 }

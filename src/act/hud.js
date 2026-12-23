@@ -222,6 +222,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     kind = screenKind({ coarse, W: innerWidth });
     // the zones under the status flow down when it has grown (many chips), so nothing sits over them
     const z = flowBelow(zones(ui, kind, innerWidth, innerHeight), statusH);
+    document.body.style.setProperty('--status-bottom', ((z.status?.y || 0) + statusH) + 'px');
     statusArea = z.prompt && z.status && { ...z.status, h: Math.max(z.status.h, statusH) };
     place(status, z.status); place(task, z.task); place(notice, z.notice); place(toastsEl, z.toasts); place(prompt, z.prompt); place(talkBox, z.talk); place(focusBox, z.focus);
     // the menu hangs from its zone's top right corner: closed, the button; open, the list grows left and down

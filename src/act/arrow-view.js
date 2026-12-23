@@ -38,8 +38,8 @@ export function arrowView(scene, groundAt) {
       const ar=arrows[i], [x,y,z]=ar.pos, [dx,dy,dz]=ar.vel;
       const {shafts,ground}=batches[Math.floor(i/size)] ||= group();
       const pellet=!ar.spec.bolt && !ar.spec.thrown && !ar.spec.grav;
-      const width=(ar.spec.pierce?1.46:1)*(overhead?2.22:1);
-      const length=(ar.spec.thrown?2.8:ar.spec.pierce?1.45:1)*(overhead?1.33:1);
+      const width=(ar.spec.pierce?1.3:1)*(overhead?1.95:1);
+      const length=(ar.spec.thrown?2.8:ar.spec.pierce?1.32:1)*(overhead?1.21:1);
       pose.position.set(x,y,z);
       pose.scale.set(width,width,pellet ? .16 : length);
       pose.lookAt(x+dx,y+dy,z+dz);

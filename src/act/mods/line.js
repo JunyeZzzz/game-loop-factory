@@ -218,7 +218,12 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   // slowed by a thing put (slows: { r, by, secs }, T7): the share of its speed, for as long as it lasts
   const speedOf = (f) => f.def.speed * (f.slowT > 0 ? (f.slowBy ?? 1) : 1);
 
-  const hurtThing = (t, dmg, by) => {
+  const frontage=t=>({to:t===guard?'guard':t.id,r:t===guard ? guard.r || N.guardR : t.def.blocks || .6});
+  const hurtThing = (t, dmg, attacker) => {
+    const by = attacker.def.name || attacker.type;
+    if (dmg>0 && !attacker.obscured && seen(attacker))
+      events.push({ type:'breach', by:attacker.id, ...frontage(t),
+        at:t.at, from:[...attacker.ch.feet] });
     t.hp = Math.max(0, t.hp - dmg); t.hitT = 0.2;
     if (t === guard) { if (t.hp <= 0 && !lost) lose(by); return; }
     if (t.hp <= 0) { events.push({ type: 'broken', id: t.id, text: `${t.def.name}被${by}毁了` }); deactivate(t); placer.drop(t.id); }
@@ -250,7 +255,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       if (hit || heroHit) {
         const dmg = Math.round(f.def.bursts * f.grow * 10) / 10;
         if (heroHit) C.strike('hero', { dmg, knock: 6, poise: 4 }, feet, f.id);
-        else hurtThing(hit, dmg, f.def.name || f.type);
+        else hurtThing(hit, dmg, f);
         f.burst = true;
         C.strike(f.id, { dmg: f.hp + 99 }, feet, f.id);
         events.push({ type: 'burst', by: f.id, dmg, text: '' });
@@ -261,7 +266,9 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     const it = f.steerOut;
     if (it?.gnaw) {
       f.gnawT += dt;
-      if (f.gnawT >= 1) { f.gnawT = 0; hurtThing(it.gnaw, (f.def.gnaw ?? N.gnaw) * (f.dmgMul || 1), f.def.name || f.type); }
+      if (f.gnawT>=.35 && f.gnawT-dt<.35 && !f.obscured && seen(f))
+        events.push({type:'gnaw',by:f.id,...frontage(it.gnaw),at:it.gnaw.at,from:[...feet]});
+      if (f.gnawT >= 1) { f.gnawT = 0; hurtThing(it.gnaw, (f.def.gnaw ?? N.gnaw) * (f.dmgMul || 1), f); }
     } else f.gnawT = 0;
   }
 
@@ -306,7 +313,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
             from:{ id:b.id, side:'world' }, origin, pivot, target:t, spec:shot,
             accepts:f => up(f) && canHit(D,f),
             impact:(f,from,arrow) => {
-              const contact = { by:b.id, to:f.id, at:arrow.pos, projectile:arrow.id, elapsed:arrow.t };
+              const contact = { by:b.id, to:f.id, at:arrow.pos, projectile:arrow.id, elapsed:arrow.t,
+                direction:[...arrow.vel], pierce:!!shot.pierce };
               const dmg = shotDmg(shot,f);
               f.touchedAt = clock;
               if (f.arrowWard || dmg <= 0) {
@@ -323,7 +331,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
           ar.anticipated = t;
           reservations.set(t,(reservations.get(t) || 0) + shotDmg(shot,t));
           b.aim = Math.atan2(ar.vel[0],ar.vel[2]);
-          b.shotT = .15;
+          b.shotT = .15; b.released=clock;
         }
       }
     }
@@ -474,6 +482,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     },
     get marked() {return marked;},
     get threats() {return walkers.filter(visibleThreat);},
+    // Only expose the visible walkers, not future spawns or hidden scouts.
+    eachWalker(visit) {
+      for(const f of walkers) if(visibleThreat(f) && !react.has(f,'flies'))visit(f);
+    },
     order(key,place) {
       if (key==='cancel') { moving=null; return; }
       if (key==='focus') {
@@ -697,6 +709,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         ...(campaign && t.def.shoots?.muzzle ? {muzzle:t.def.shoots.muzzle,
           load:1-Math.max(0,Math.min(1,t.cool/t.def.shoots.every))} : {}),
         reach: t.def.slows?.r || t.def.fire?.r || (!campaign && t === picking?.thing ? t.def.shoots?.r : 0),
+        glow:t.released==null ? 0 : Math.max(0,1-(clock-t.released)/.46),
         frost: !!t.def.slows, flash: t.shotT / .15, pierced: !!t.def.shoots?.pierce,
         rank: t.lv });
       return out;

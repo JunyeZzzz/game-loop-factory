@@ -21,11 +21,12 @@ const dist = (a,b) => Math.hypot(a[0]-b[0],a[2]-b[2]);
 const near = (a,b,r) => Math.abs(a[1]-b[1]) < 1.4 && dist(a,b) <= r;
 const burning = kind => kind==='fire' || kind==='blaze';
 
-export function createSurfaces({combat, react, release, tell}) {
+export function createSurfaces({combat, react, release, tell, bind}) {
   const pools = [];
   let tick=0, serial=0;
   function set(p, kind) {
     p.heat?.off();
+    if(kind!=='water'){p.charge=0;p.root=false;}
     p.kind=kind; p.life=life[kind]; p.left=p.life;
     p.heat=burning(kind) ? react.source({id:p.id,on:'fire',at:p.at,r:p.r}) : null;
     p.frozen=kind==='ice' ? new Set() : null;
@@ -41,13 +42,16 @@ export function createSurfaces({combat, react, release, tell}) {
     set(p,kind);pools.push(p);
     return p;
   }
+  // Retain the actual spanning tree of the reaction. Never infer a
+  // connection in the renderer just because two circles look close.
   function connected(seed,kind) {
-    const found=new Set(seed);
-    for(const p of found) for(const q of pools) {
-      if(q.kind===kind && !found.has(q) && near(q.at,p.at,p.r+q.r))found.add(q);
+    const found=new Map(seed.map(p=>[p,null]));
+    for(const p of found.keys()) for(const q of pools) {
+      if(q.kind===kind && !found.has(q) && near(q.at,p.at,p.r+q.r))found.set(q,p);
     }
     return found;
   }
+  const patch=(p,via)=>({at:p.at,r:p.r,kind:p.kind,via:via?.at});
   function live(f) { return activeActor(f) && !f.pet && !f.obscured && !react.has(f,'flies'); }
   function apply(key,at,r=1.8,contact=false,emitter=null) {
     // Passive contacts only transform an existing material. A pet never
@@ -56,27 +60,31 @@ export function createSurfaces({combat, react, release, tell}) {
     if(key==='thunder') {
       const water=connected(touched.filter(p=>p.kind==='water'),'water');
       if(contact && !water.size)return;
-      for(const p of water) p.charge=.72;
+      const patches=[];
+      for(const [p,via] of water){
+        p.charge=.72;p.root=!via;
+        patches.push(patch(p,via));
+      }
       const hits=combat?.thunder(contact ? -1 : r,{dmg:contact?1:3,poise:4},at,
-        f=>live(f) && [...water].some(p=>near(p.at,f.ch.feet,p.r))) || [];
+        f=>live(f) && [...water.keys()].some(p=>near(p.at,f.ch.feet,p.r))) || [];
       if(!water.size) {
         const flash=add('spark',at,r);
-        flash.charge=flash.life;
+        flash.charge=flash.life;flash.root=true;patches.push(patch(flash));
       }
-      tell(water.size?'水面导雷 · '+water.size+' 片':'落雷',at,{hits,kind:key});
+      tell(water.size?'水面导雷 · '+water.size+' 片':'落雷',at,{hits,kind:key,patches});
       return;
     }
     const result=changes[key];
     if(!result) return;
-    const changed = new Set();
+    const changed = new Set(), patches=[];
     for(const p of touched) {
       const next=result[p.kind];
       if(!next || next===p.kind || changed.has(p))continue;
       const group=next==='blaze' ? connected([p],'oil')
-        : (next==='ice' && p.kind==='water') || (next==='water' && p.kind==='ice') ? connected([p],p.kind) : [p];
-      for(const q of group){
+        : (next==='ice' && p.kind==='water') || (next==='water' && p.kind==='ice') ? connected([p],p.kind) : [[p,null]];
+      for(const [q,via] of group){
         if(emitter)q.activated.add(emitter);
-        set(q,next);changed.add(q);
+        set(q,next);changed.add(q);patches.push(patch(q,via));
       }
     }
     if(!changed.size && !contact) {
@@ -84,11 +92,11 @@ export function createSurfaces({combat, react, release, tell}) {
       const old=touched.find(p=>p.kind===kind && dist(p.at,at)<.8);
       const p=old || add(kind,at,r);
       if(old) {old.activated=new WeakSet();set(old,kind);}
-      changed.add(p);
+      changed.add(p);patches.push(patch(p));
     }
     if(changed.size) {
       const kind=changed.values().next().value.kind;
-      tell(names[kind]+(changed.size>1?' · '+changed.size+' 片':''),at,{kind});
+      tell(names[kind]+(changed.size>1?' · '+changed.size+' 片':''),at,{kind,patches});
     }
   }
   function step(dt,builds) {
@@ -129,6 +137,7 @@ export function createSurfaces({combat, react, release, tell}) {
           f.slowBy=Math.min(f.slowBy ?? 1,p.kind==='ice'?.27:p.kind==='steam'?.68:.55);
           if(p.frozen && !p.frozen.has(f) && !f.def.boss && !f.def.fixed){
             p.frozen.add(f);
+            if(f.freeze<.8)bind?.(f,p);
             f.freeze=Math.max(f.freeze,.8);
           }
         }

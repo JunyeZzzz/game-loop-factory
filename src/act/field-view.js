@@ -60,14 +60,27 @@ export function surfaceMesh(g) {
     return m;
   }
   const pool=plane(new T.RingGeometry(0,1,36,5),2),rim=plane(new T.RingGeometry(.953,1,36),3);
-  // Single batch for the coloured tongues, ice crystals and vapour.
-  const {gem,finish}=craft();
-  for(let i=0;i<28;i++){
-    const a=i*2.4,r=.91*Math.sqrt(i/28);
-    gem(i%2?'#ffffff':'#ffdac8',r*Math.sin(a),.24,r*Math.cos(a),
-      .055+i%3*.026,.41+(i%5)*.18,.086,.1*Math.sin(i));
+  // A low, faceted sheet with hairline fractures. Keep the centre open
+  // so small bodies, prints and incoming arrows stay visible from above.
+  const fire=craft(),ice=craft(),mist=craft();
+  for(let i=0;i<15;i++){
+    const a=i*2.4,r=.9*Math.sqrt(i/15),x=r*Math.sin(a),z=r*Math.cos(a);
+    const h=.52+.18*(i%5);
+    fire.gem('#ff5218',x,h*.36,z,.23,h,.21,.25*Math.sin(i));
+    fire.gem('#ffe776',x+.04,h*.31,z+.042,.145,h*.73,.14);
+    if(i%2)mist.gem('#ffffff',x,.14+(i%3)*.12,z,.66,.94,.59);
+    if(i>6)ice.gem(i%2?'#a4eeff':'#f6ffff',x,.19,z,.19,.33+.09*(i%4),.16,-.49*Math.sin(i));
   }
-  const shards=new T.Mesh(finish(),new T.MeshLambertMaterial({vertexColors:true}));
+  for(let i=0;i<6;i++){
+    const a=1.047*i;
+    // Align the fracture to its sector, with one shorter off-axis branch.
+    const crack=(d,len,angle)=>ice.part(new T.BoxGeometry().scale(.032,.023,len).rotateY(angle),
+      '#ecffff',d*Math.sin(a),.12,d*Math.cos(a),1,1,1);
+    crack(.56,.71,a);crack(.67,.36,a+.84);
+  }
+  const facets={fire:fire.finish(),ice:ice.finish(),steam:mist.finish()};
+  const shards=new T.Mesh(facets.fire,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false}));
+  shards.renderOrder=4;
   g.add(shards);
   // A vertical fork of lightning and three grounded branches.
   const fork=craft();
@@ -102,15 +115,17 @@ export function surfaceMesh(g) {
     }
     const hot=s.kind==='fire'||s.kind==='blaze', fog=s.kind==='steam', ice=s.kind==='ice'||s.kind==='frost';
     const [fill,edge]=paint[s.kind], fade=Math.min(1,s.left*2);
-    pool.material.color.set(s.charge?'#9a67fb':fill);pool.material.opacity=.53*fade;
+    pool.material.color.set(s.charge?'#9a67fb':fill);
+    pool.material.opacity=(fog?.16:ice?.43:hot?.45:.49)*fade;
     rim.material.color.set(s.charge?'#f5e6ff':edge);rim.material.opacity=fade*(.43+.55*s.left/s.life);
-    bolt.visible=!!s.charge;
+    bolt.visible=!!s.charge && s.root!==false;
     if(bolt.visible)bolt.scale.y=Math.min(1,s.charge*4);
     shards.visible=hot||fog||ice;
     if(shards.visible){
-      shards.material.color.set(edge);
-      shards.scale.y=fade*(ice?.44:(s.kind==='blaze'?1.4:.93)+.22*Math.sin(clock*11));
-      shards.position.y=fog?.48+Math.sin(clock*3)*.18:.12;
+      shards.geometry=ice?facets.ice:fog?facets.steam:facets.fire;
+      shards.material.opacity=fade*(fog?.36:ice?.85:.93);
+      shards.scale.y=ice?1:fog?.96:(s.kind==='blaze'?1.27:.8)+.14*Math.sin(clock*9);
+      shards.position.y=fog?.37+Math.sin(clock*2)*.21:.036;
     }
   };
 }

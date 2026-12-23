@@ -1382,7 +1382,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       if (wall) { ar.pos=wall.point; ar.stuck=0; }
     }
     arrows.push(ar);
-    emit('shoot', { by:from.id, projectile:ar.id, to:target?.id, ball:from === H && !spec.grav, at:ar.pos });
+    emit('shoot', { by:from.id, projectile:ar.id, to:target?.id, ball:from === H && !spec.grav, at:ar.pos,
+      direction:[...ar.vel], pierce:!!spec.pierce });
     if (ar.stuck>=0) {
       if (spec.thrown) dropThrown(ar,ar.pos);
       emit('arrowStuck',{ projectile:ar.id, by:from.id, at:ar.pos });

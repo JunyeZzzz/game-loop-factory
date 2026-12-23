@@ -28,7 +28,14 @@ export function createField({phys,level,hero,combat,react}) {
   }));
   let line, pets, tracked=null, held=null, choice=null, armed=null, pending=null, cooldown=0, initial=true;
   function tell(text,at,props){
-    if(props?.kind && events.some(e=>e.kind===props.kind))return;
+    if(props?.kind) {
+      const first=events.find(e=>e.kind===props.kind);
+      if(first){
+        // Equal notices may coalesce. Each physical reaction still has a site.
+        if(props.patches)first.patches.push(...props.patches);
+        return;
+      }
+    }
     events.push({type:'field',text,at,...props});
   }
   const ground=([x,y,z])=>{
@@ -118,7 +125,8 @@ export function createField({phys,level,hero,combat,react}) {
       surfaces.apply(m.fill,m.pos,2.65);
     }
   }
-  const surfaces=createSurfaces({combat,react,release,tell});
+  const surfaces=createSurfaces({combat,react,release,tell,
+    bind:(f,p)=>events.push({type:'frozen',by:p.id,to:f.id,at:[...f.ch.feet]})});
   function landing() {
     const at=ground(ahead(hero.feet,hero.yaw,1.55));
     const ok=hero.grounded && available(held,at,hero.feet);
@@ -193,6 +201,10 @@ export function createField({phys,level,hero,combat,react}) {
       track(m);
       tell(tracked ? m.name+'已标记 · 回到主角，靠近后搬运':'已取消标记',m.pos);
     },
+    nearCargo(at,margin) {
+      return cargo.some(m=>m.collider && Math.abs(at[1]-m.pos[1])<1.4 &&
+        Math.abs(at[0]-m.pos[0])<m.half[0]+margin && Math.abs(at[2]-m.pos[2])<m.half[2]+margin);
+    },
     get held(){return held;},get armed(){return armed;},get cooldown(){return cooldown;},
     get priority(){return !!(held || armed);},
     reach(){if(combat?.hero.hp<=0)return Infinity;const m=nearest();return m ? dist(hero.feet,m.pos) : Infinity;},
@@ -258,7 +270,7 @@ export function createField({phys,level,hero,combat,react}) {
         if(m===held)at[1]+=.67;
         out.push({id:m.key,type:'cargo',at,half:m.half,fill:m.fill,yaw:m===held?hero.yaw:0});
       }
-      surfaces.pools.forEach((p,i)=>out.push({id:'pool'+i,type:'surface',sample:level.groundAt,kind:p.kind,at:p.at,r:p.r,
+      surfaces.pools.forEach((p,i)=>out.push({root:p.root,id:'pool'+i,type:'surface',sample:level.groundAt,kind:p.kind,at:p.at,r:p.r,
         charge:p.charge,left:p.left,life:p.life}));
       return out;
     },

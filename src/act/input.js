@@ -79,9 +79,11 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     if (e.button === 0) drag = false; mouse.delete(`Mouse${e.button}`);
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  // Moving to the toolbar ends the old ground hover, even on a stationary camera.
+  canvas.addEventListener('mouseleave', () => { hover = null; });
   addEventListener('mousemove', (e) => {
     if (top) {
-      if (e.target === canvas) hover = [e.clientX, e.clientY];
+      hover = e.target === canvas ? [e.clientX, e.clientY] : null;
       if (pdown) { pdown.moved += Math.abs(e.movementX) + Math.abs(e.movementY); if (pdown.moved >= 6) { dragPx[0] += e.movementX; dragPx[1] += e.movementY; } }
       return;
     }

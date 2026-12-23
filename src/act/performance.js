@@ -1,6 +1,7 @@
 // Optional, read-only observer. Sample the simulation at its fixed step so a quick
 // takeoff, contact or last shot isn't swallowed by a long rendered frame.
 import { bladeTrack, contactPoint } from './blade-track.js';
+import { observeBattle } from './battle-cues.js';
 import { CUES, shotResult } from './cues.js';
 import { createEffects, approachMarks } from './cue-effects.js';
 
@@ -9,7 +10,8 @@ const above = (v, h) => [v[0], v[1] + h, v[2]];
 
 export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
   const mod = id => combatOnly ? null : mods.find(m => m.id === id);
-  const line = mod('line'), waves = mod('waves'), pets = mod('pets'), capture = mod('catch');
+  const line = mods.find(m=>m.id==='line' && m.placements), waves = mod('waves'), pets = mod('pets'), capture = mod('catch');
+  const battle=observeBattle({cb,mods},emit);
   let running = false, heading = 0, jump = false, swing = null, stride = 0;
   let built = new Map();
   const orders = new Map();
@@ -73,14 +75,14 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
   function defense() {
     let lastHit;
     for (const e of cb.events)
-      if (e.type==='shoot' && built.has(e.by)) emit('fire',e.by,e.at,{target:e.to,projectile:e.projectile});
+      if (e.type==='shoot' && built.has(e.by)) emit('fire',e.by,e.at,{target:e.to,projectile:e.projectile,direction:e.direction,pierce:e.pierce});
     for (const e of line.events) if (e.type === 'shot' || e.type === 'bounced') {
       const f = cb.foes.find(v => v.id === e.to);
       if (!f || f.obscured) continue;
       const end = e.at || at(f);
       const result = shotResult(e, cb.events);
       if (result === 'strike') lastHit = end;
-      if (result) emit(result, e.by, end, { target:e.to, projectile:e.projectile, elapsed:e.elapsed });
+      if (result) emit(result, e.by, end, { target:e.to, projectile:e.projectile, elapsed:e.elapsed, direction:e.direction, pierce:e.pierce });
     }
     if (!line.lost && waves?.held && waves.events.some(e => e.type === 'held'))
       emit('hold', 'guard', lastHit || ch.feet);
@@ -89,11 +91,11 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
   return {
     // During a paused menu a placement happens between steps. Compare committed
     // objects, not clicks, prices or a transient "put" message cleared on step.
-    buildings() {
+    buildings(restoring=false) {
       if (!line) return;
       const current = new Map();
       for (const b of line.placements()) {
-        if (built.get(b.id) !== b) emit('build', b.id, b.at);
+        if (!combatOnly && !restoring && built.get(b.id) !== b) emit('build', b.id, b.at);
         current.set(b.id, b);
       }
       built = current;
@@ -103,6 +105,7 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
       combat();
       if (pets) companions();
       if (line) defense();
+      battle();
     },
   };
 }
@@ -123,19 +126,23 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
     if (queue.length >= 96) return;
     const seq = trace && trace.events.length < 1500 ? trace.events.length : null;
     if (seq != null) trace.events.push({ key, subject, target: detail.target ?? null, frame,
+      ...(detail.via ? {via:detail.via,at} : {}),
       ...(detail.projectile ? {projectile:detail.projectile, elapsed:detail.elapsed} : {}) });
     queue.push({ key, subject, ...detail, at: [...at], seq });
   };
   let actions=observeActions(context, emit, combatOnly);
+  actions.buildings(true);
 
   return {
     buildings:()=>actions.buildings(), step:()=>actions.step(), trace, reduced,
     rebind(next) {
       context=next;
       actions=observeActions(next,emit,combatOnly);
+      actions.buildings(true); // carrying a fort into the next day isn't building it again
       waves=combatOnly ? null : next.mods.find(m=>m.id==='waves');
       previous=next.ch.yaw;
       lean=recoil=landing=0;
+      effects?.clear();
       queue.length=0;
       sample=bladeTrack(reduced);
       framed=false;
@@ -203,7 +210,8 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
         effects ??= makeEffects();
         effects.start(q, q.fx, q.sound);
       }
-      effects?.frame(camera, dt, trace, frame);
+      if(context.cb.arrows?.length) effects ??= makeEffects();
+      effects?.frame(camera, dt, trace, frame, context.cb.arrows, fromAbove);
       queue.length = 0;
       frame++;
     },

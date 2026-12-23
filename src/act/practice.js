@@ -9,12 +9,12 @@ export function rehearsal(steps,{mods,ch,level,overhead,narrate}) {
     issue=message;
     narrate(null,index,message);
   }
-  function confirmed(key) {
+  function confirmed(key,count=1) {
     if(!key)return true;
     if(key==='caught')return !!pets.readout().roster.length;
     if(key==='lift')return !!field.held;
     if(key==='drop')return !field.held;
-    return field.readout().pools.some(q=>key==='charged'?q.charge>0:q.kind===key);
+    return field.readout().pools.filter(q=>key==='charged'?q.charge>0:q.kind===key).length>=count;
   }
   function step(dt) {
     if(!active)return;
@@ -60,7 +60,7 @@ export function rehearsal(steps,{mods,ch,level,overhead,narrate}) {
     const s=steps[index];
     if(!active || !s || checked===index || elapsed<.32)return;
     checked=index;
-    if(!confirmed(s.check))stop(s.name+'没有生效');
+    if(!confirmed(s.check,s.count))stop(s.name+'没有生效');
   }
   return {step,observe,takeOver:()=>{active=false;},get active(){return active;},get issue(){return issue;}};
 }
@@ -77,7 +77,9 @@ export function practiceGuide({config,current,params,scene,overhead}) {
   };
   const open=(name,extra={})=>{
     const url=new URL(location.href);
-    url.search=new URLSearchParams({level:name,...extra});url.hash='';
+    const route=new URLSearchParams({level:name,...extra});
+    for(const key of ['detail','trace','cues'])if(params.has(key))route.set(key,params.get(key));
+    url.search=route;url.hash='';
     location.assign(url);
   };
   function button(text,act,cls,parent){
@@ -124,13 +126,15 @@ export function practiceGuide({config,current,params,scene,overhead}) {
   button('← 基础区 · 地形、战斗、机关等',()=>open(home),null,menu);
   function directory(){if(!menu.open)menu.showModal();}
   let player;
-  const manual=(name,hint)=>{
+  let toggle;
+  const manual=(name,hint,collapsed=false)=>{
     root.classList.remove('showing');
     track.hidden=true;
     actions.replaceChildren();
     button('训练目录',directory,'start',actions);
     button('重练',()=>practice(lesson.view),null,actions);
-    const toggle=button('收起',()=>{
+    words.hidden=collapsed;
+    toggle=button(collapsed?'提示':'收起',()=>{
       words.hidden=!words.hidden;toggle.textContent=words.hidden?'提示':'收起';
     },null,actions);
     title.textContent=name;words.textContent=hint;
@@ -138,7 +142,7 @@ export function practiceGuide({config,current,params,scene,overhead}) {
   function takeOver(){
     if(!player?.active)return;
     player.takeOver();
-    manual('已接手','当前摆放和手上物品都保留。点训练目录可换项目。');
+    manual('已接手','已保留摆放和手上物品。',true);
   }
   function narrate(s,i,error){
     if(!s) {
@@ -183,6 +187,7 @@ export function practiceGuide({config,current,params,scene,overhead}) {
       title.textContent='第'+(wave===1?'一':wave)+'波已守住';
       words.textContent='点已驻守的伙伴换岗，点弩塔升级或搬移。准备好再点下一波。';
     }else if(state==='won'||state==='lost'){
+      words.hidden=false; toggle.textContent='收起';
       const hits=scene.mods.find(m=>m.id==='pets').readout().roster.reduce((n,u)=>n+u.hits,0);
       title.textContent=state==='won'?'守住了 · '+of+' 波':'防线失守';
       words.textContent=impacts.size+' 座弩塔击中过敌人，伙伴命中 '+hits+' 次。可重练，或从训练目录换项目。';

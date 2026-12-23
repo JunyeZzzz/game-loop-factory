@@ -266,7 +266,9 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     const hits = skill.splash ? [target, ...possible.filter((f) => f !== target && near(f, target, skill.splash) && combat.clearLine(a, f))] : [target];
     a.ch.yaw = Math.atan2(target.ch.feet[0] - a.ch.feet[0], target.ch.feet[2] - a.ch.feet[2]);
     a.barkT = 0;
-    flashes.set(a.id, { id: `cast:${a.id}`, type: 'cast', at: center(a), to: center(target), t: 0.26, color: skill.color || '#7ceaff', radius: skill.splash || 0.6 });
+    const flash={ id: `cast:${a.id}`, type:'cast', at:center(a), to:center(target), t:.26,
+      color:skill.color || '#7ceaff', radius:skill.splash || .6, ally:!!owner };
+    flashes.set(a.id,flash);
     for (const f of hits) {
       const strong = !!skill.beats && skill.beats === element(f);
       const power = dmg * (strong ? cfg.advantage : 1);
@@ -282,6 +284,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         f.slowBy = Math.min(f.slowBy ?? 1, skill.slow.by);
       }
       events.push({ type: 'skill', by: a.id, to: f.id, skill: skill.id, strong, dmg: actual, res,
+        ...(f===target ? {cast:flash} : {}),
         ...(actual && skill.contact ? {contact:skill.contact,at:[...f.ch.feet]} : {}) });
       if (!owner || !actual) continue;
       if (directed && !owner.faced.has(f.id)) {

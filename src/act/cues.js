@@ -25,6 +25,13 @@ export const CUES = {
   fire:     { fx: 'tracer', notes: [660, 330] },
   strike:   { fx: 'flare' },
   deflect:  { fx: 'shield', notes: [784, 196] },
+  track:    { fx: 'footprint' },
+  gnaw:     { fx: 'gnaw' },
+  breach:   { fx: 'breach' },
+  react:    { fx: 'reaction' },
+  bind:     { fx: 'bind' },
+  stop:     { fx: 'chip' },
+  cast:     { fx: 'cast' },
   hold:     { fx: 'sunrise', notes: [392, 523, 659, 784, 1047] },
 };
 

@@ -148,10 +148,8 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
       const m = new THREE.MeshBasicMaterial({ color: s.color, transparent: true, opacity: 0.88, depthWrite: false });
       const rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.055, 6, 36), m);
       rim.rotation.x = -Math.PI / 2; g.add(rim);
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 1, 7), m);
-      if (s.type === 'cast') g.add(beam);
       const mote = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), m); g.add(mote);
-      Object.assign(g.userData, { m, rim, beam, mote });
+      Object.assign(g.userData, { m, rim, mote });
     } else if (s.type === 'mark') {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8), hotMat); g.add(ball);
       g.userData.ball = ball;
@@ -349,7 +347,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
     propPose.updateMatrix();
     group.setMatrixAt(group.count++,propPose.matrix);
   }
-  function update(feet, eye = null, dt = 0, fromAbove = false, camera = null, reduced = false, defending = false) {
+  function update(feet, eye = null, dt = 0, fromAbove = false, camera = null, reduced = false, defending = false, accents = true) {
     clock += dt;
     for(const bin of piles.values()){
       bin.count=0;
@@ -435,17 +433,18 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
           const { m, rim, mote } = g.userData;
           m.color.set(s.color); g.position.set(...s.at);
           rim.position.y = 0.08; rim.scale.setScalar(s.stationed ? 0.96 : 0.58);
-          mote.position.y = 1.65 + 0.08 * Math.sin(clock * 4); mote.rotation.y += dt * 2.5;
-          mote.visible = s.stationed;
+          mote.position.y = 1.65 + (reduced ? 0 : .08*Math.sin(clock*4));
+          if(!reduced)mote.rotation.y+=dt*2.5;
+          mote.visible = s.stationed && !fromAbove;
+          if(s.stationed){ m.color.set('#69ffca'); rim.scale.setScalar(.87); }
         } else if (s.type === 'cast') {
-          const { m, rim, beam, mote } = g.userData;
-          const a = new THREE.Vector3(...s.at); const b = new THREE.Vector3(...s.to);
-          const d = b.clone().sub(a); const fade = Math.min(1, s.t / 0.26);
-          m.color.set(s.color); m.opacity = 0.15 + 0.85 * Math.sqrt(fade);
-          beam.position.lerpVectors(a, b, 0.5); beam.scale.set(fade, d.length(), fade);
-          beam.quaternion.setFromUnitVectors(Y, d.normalize());
-          mote.position.copy(b); mote.scale.setScalar(1 + 2 * fade);
-          rim.position.copy(b); rim.position.y -= 0.2; rim.scale.setScalar(s.radius * (1 - fade * fade));
+          // One glint at the caster, the actual splash at the victim.
+          // A full cylinder hid everything between them in crossed fire.
+          const { m, rim, mote } = g.userData, fade=Math.min(1,s.t/.26);
+          m.color.set(s.color); m.opacity=.85*Math.sqrt(fade);
+          mote.position.fromArray(s.at);mote.position.y+=.42;mote.scale.setScalar(1+fade);
+          rim.position.fromArray(s.to);rim.position.y-=.2;
+          rim.scale.setScalar(s.radius*(reduced?.88:1-.7*fade*fade));
         } else if (s.type === 'mark') {
           g.position.set(...s.at);
           g.userData.ball.material = s.ok ? hotMat : noMat;
@@ -544,10 +543,14 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
             }
           }
           for (const a of u.thing.aims) {
-            a.rotation.y = (s.aim || 0) - (s.yaw || 0);
-            if (u.tip && !s.hire) {
-              const recoil = -.12 * Math.sin(Math.PI * (s.flash || 0));
-              a.position.set(Math.sin(a.rotation.y) * recoil, 0, Math.cos(a.rotation.y) * recoil);
+            const yaw=a.rotation.y=(s.aim || 0)-(s.yaw || 0);
+            if(s.ranged && !s.hire) {
+              // In whitebox the arms, stock and rail are separate joints.
+              // Swing the entire assembly about its axle, not each piece in place.
+              const p=a.userData.rest ??= a.position.clone();
+              const z=p.z-(reduced?0:.22*Math.sin(Math.PI*(s.flash||0)));
+              const c=Math.cos(yaw),d=Math.sin(yaw);
+              a.position.set(c*p.x+d*z,p.y,c*z-d*p.x);
             }
           }
           u.winch?.(s.load,styled());
@@ -575,9 +578,15 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
           if (u.fire) hearth=s.at;
           if (u.light) u.light.intensity = 2 + 0.5 * Math.sin(clock * 11);
           for (const m of u.thing.mats) m.emissive?.setRGB(s.hit ? 0.8 : 0, 0, 0);
+          // A brief warm/cold glint identifies the firing arm long enough
+          // to follow the bolt. Keep the support and other turrets quiet.
+          if(accents && s.glow && !s.hit && !reduced)for(const arm of u.thing.aims){
+            const glow=(arm.material || arm.children[0]?.material)?.emissive;
+            glow?.set(s.pierced?'#68deff':'#ffb333').multiplyScalar(s.glow*.95);
+          }
           u.bar.visible = s.hp != null && s.hp < s.hpMax; if (u.bar.visible) { u.fill.scale.x = Math.max(0.001, s.hp / s.hpMax); if (eye) u.bar.lookAt(eye); }
           if (u.band) {
-            u.band.visible = !!s.reach && (!trails?.frontier || (fromAbove && !defending));
+            u.band.visible = !!s.reach && !defending && (fromAbove || !trails?.frontier);
             if (s.reach) {
               u.band.scale.setScalar(s.reach);
               u.band.material.opacity = trails?.frontier ? .23 : fromAbove ? .62 : .24;

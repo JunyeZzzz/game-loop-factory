@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createHealthBar } from '../src/act/healthbar.js';
+import { createHealthBar, separateBars } from '../src/act/healthbar.js';
 
 const foe = () => ({ ch: { T: { height: 1.2 } }, hp: 40, hpMax: 40, aware: false, side: 'foe' });
 const size = { width: 1200, height: 720 };
@@ -69,4 +69,25 @@ test('one quad retains its border for empty, almost empty, wounded, full and exc
       if (hp === 18) assert.ok(Math.abs(w * (end - left) - 0.45 * w * (1 - 2 * left)) <= 0.50001);
     }
   }
+});
+
+test('交叠时优先集火、首领、伤员，空开后回到原本身体上方，不挪动血条',()=>{
+  const cam=camera();
+  const squad=[40,11,40].map((hp,i)=>{
+    const f={...foe(),hp,lane:'n',def:{boss:i===2}};
+    return {f,bar:createHealthBar(f)};
+  });
+  const {mesh}=squad[0].bar;
+  function render(x,focus){
+    squad.forEach(({bar},i)=>bar.update(new THREE.Vector3(i*x,0,-42),cam,size,1));
+    const at=mesh.position.clone();
+    separateBars(squad,focus);
+    assert.deepEqual(mesh.position,at);
+    return squad.map(v=>v.bar.mesh.visible);
+  }
+  assert.deepEqual(render(0,squad[0].f),[true,false,false]);
+  assert.deepEqual(render(0),[false,false,true]);
+  squad[2].f.def.boss=false;
+  assert.deepEqual(render(0),[false,true,false]);
+  assert.deepEqual(render(3),[true,true,true]);
 });

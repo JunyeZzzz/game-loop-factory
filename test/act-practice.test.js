@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import R from '@dimforge/rapier3d-compat';
 import {makeScene,run,DT} from '../src/act/sim.js';
 import {fAction} from '../src/act/mods/index.js';
+import {observeActions} from '../src/act/performance.js';
 import {rehearsal} from '../src/act/practice.js';
 
 await R.init();
@@ -19,12 +20,20 @@ function practice(t){
 test('训练场八个分项有落点，演示在白模里收服、驻守、搬运、布弩、放元素，第一波后等人接手',t=>{
   for(const lesson of spec.practice.lessons)assert.ok(spec.views[lesson.view]);
   const {sc,line,waves,field,friend}=practice(t);
-  const shown=[],hits=new Set();
+  const shown=[],hits=new Set(),walks=new Map(),effects=new Set(),chains=new Set();
+  const cues=observeActions(sc,(key,by,p,more)=>{
+    effects.add(key);
+    if(key==='react' && more.via)chains.add(by);
+    if(key==='track'){
+      const path=walks.get(by)||[];
+      path.push(p);walks.set(by,path);
+    }
+  },true);
   const player=rehearsal(spec.practice.demo,{...sc,overhead:()=>sc.modes.set('top'),
     narrate:s=>{if(s)shown.push(s.name);}});
   for(let i=0;i<4500 && player.active;i++){
     const input=player.step(DT)||{};
-    run(sc,DT,()=>input);
+    cues.buildings();run(sc,DT,()=>input);cues.step();
     player.observe();
     for(const e of line.events)if(e.type==='shot'){
       assert.notEqual(e.to,'target','隔壁的训练靶不能吸走守路弩箭');
@@ -38,9 +47,15 @@ test('训练场八个分项有落点，演示在白模里收服、驻守、搬�
   assert.ok(friend().hits>0);
   assert.equal(hits.size,2);
   assert.ok(field.readout().pools.some(p=>p.kind==='ice'),'冰珠命中后重新冻住融化的水');
-  const route=sc.cb.nav.for(sc.ch.T).path([0,0,6],[0,0,12]);
+  const [x,,z]=field.readout().cargo.find(m=>m.id==='slab').at;
+  const route=sc.cb.nav.for(sc.ch.T).path([x,0,z+3.2],[x,0,z-3.2]);
   assert.ok(route.reached && route.points.some(p=>Math.abs(p[0])>.65),'方石真的改变北路');
-  assert.ok(field.readout().cargo.find(m=>m.id==='slab').at[2]>8);
+  assert.ok(z>8);
+  assert.ok([...walks.values()].some(path=>path[0][2]>z+1 && path.at(-1)[2]<z-1 &&
+    path.some(p=>Math.abs(p[2]-z)<.6 && Math.abs(p[0]-x)>.65)),'同一位来敌真的走到方石侧面，再进入防线');
+  assert.deepEqual(chains,new Set(['water','thunder','ice']),'融化、导电和冰珠反应确实跨过两块地面');
+  for(const key of ['bind','cast','fire','strike','stop','track'])assert.ok(effects.has(key),key);
+  assert.ok(!effects.has('build'),'仅战斗反馈不启用完整演出');
   assert.deepEqual(line.placements().map(t=>t.def.id),['light','heavy','frost']);
   run(sc,4);
   assert.ok(waves.intermission);

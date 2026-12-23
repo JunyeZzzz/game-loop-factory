@@ -1,0 +1,361 @@
+{
+  "work": "SU.61",
+  "date": "2026-12-23",
+  "base": "5d21513",
+  "scope": "多次临时浏览器进度，正常输入，分阶段复走。runtime 为当次运行包的 SHA-256。没有将所有路线归到最后一版，没有真机帧率或体验结论。",
+  "stages": {
+    "orders": "先从面板派驻和撤销，第二夜改守南边并在战中切回主角视角，第三夜守北。首版镜头与箭迹。",
+    "north": "三夜从哨位派驻，始终守北。加入重叠血条避让和啃咬方向，复查时发现空地提示残留。",
+    "turn": "低画质，每夜开战前转 90 度，第一轮齐射后主动回正。移除屏外来敌的多余距离，修复啃咬中断后的错误亮点。"
+  },
+  "legend": "submitted 只统计进入动作绘制批次的效果，允许合并和省略，不代表伤害次数或一定能看清。maxInFlight 是采样时所有未落地弹体的峰值。实体命中另有独立白模记录。",
+  "patrol": {
+    "orders": {
+      "route": "orders",
+      "detail": "auto",
+      "turnBeforeCall": false,
+      "runtime": "eed2e0f55d5123f70161dd40f428e97ee455c1e0120500e91751fe4440ef7e5d",
+      "built": "2026-12-23T12:15:00.297Z",
+      "startPets": 0,
+      "reusedScene": true,
+      "nights": [
+        {
+          "night": 1,
+          "waves": 3,
+          "guard": 56,
+          "post": "post2",
+          "partnerHits": 18,
+          "firingTowers": 2,
+          "maxInFlight": 2,
+          "maxAccentBatches": 1,
+          "maxVertices": 624,
+          "submitted": {
+            "tracer": 26,
+            "cast": 18,
+            "flare": 19,
+            "chip": 7,
+            "footprint": 75,
+            "reaction": 4,
+            "breach": 3
+          },
+          "towerContacts": {
+            "strike": 19,
+            "stop": 7,
+            "towersWithHits": 2
+          }
+        },
+        {
+          "night": 2,
+          "waves": 3,
+          "guard": 62,
+          "post": "post5",
+          "partnerHits": 17,
+          "firingTowers": 5,
+          "maxInFlight": 4,
+          "maxAccentBatches": 1,
+          "maxVertices": 636,
+          "submitted": {
+            "tracer": 84,
+            "cast": 17,
+            "flare": 37,
+            "chip": 18,
+            "shield": 22,
+            "footprint": 40,
+            "reaction": 2
+          },
+          "towerContacts": {
+            "strike": 44,
+            "deflect": 22,
+            "stop": 18,
+            "towersWithHits": 5
+          }
+        },
+        {
+          "night": 3,
+          "waves": 3,
+          "guard": 62,
+          "post": "post2",
+          "partnerHits": 13,
+          "firingTowers": 6,
+          "maxInFlight": 4,
+          "maxAccentBatches": 1,
+          "maxVertices": 630,
+          "submitted": {
+            "tracer": 83,
+            "cast": 13,
+            "flare": 55,
+            "chip": 17,
+            "shield": 10,
+            "footprint": 17,
+            "reaction": 2,
+            "bind": 1
+          },
+          "towerContacts": {
+            "strike": 56,
+            "stop": 17,
+            "deflect": 10,
+            "towersWithHits": 6
+          }
+        }
+      ]
+    },
+    "north": {
+      "route": "north",
+      "detail": "auto",
+      "turnBeforeCall": false,
+      "runtime": "ebce3dfbcb92eeaeab0a5aeade67f91f02c445a5f873dd9ee2b17440e7391af9",
+      "built": "2026-12-23T12:19:07.928Z",
+      "startPets": 0,
+      "reusedScene": true,
+      "nights": [
+        {
+          "night": 1,
+          "waves": 3,
+          "guard": 60,
+          "post": "post2",
+          "partnerHits": 19,
+          "firingTowers": 2,
+          "maxInFlight": 2,
+          "maxAccentBatches": 1,
+          "maxVertices": 1254,
+          "submitted": {
+            "tracer": 22,
+            "cast": 19,
+            "flare": 17,
+            "chip": 5,
+            "footprint": 75,
+            "reaction": 2,
+            "bind": 2,
+            "gnaw": 1,
+            "breach": 1
+          },
+          "towerContacts": {
+            "strike": 17,
+            "stop": 5,
+            "towersWithHits": 2
+          }
+        },
+        {
+          "night": 2,
+          "waves": 3,
+          "guard": 31.2,
+          "post": "post2",
+          "partnerHits": 9,
+          "firingTowers": 5,
+          "maxInFlight": 5,
+          "maxAccentBatches": 1,
+          "maxVertices": 1296,
+          "submitted": {
+            "tracer": 89,
+            "cast": 9,
+            "flare": 40,
+            "chip": 17,
+            "shield": 27,
+            "footprint": 46,
+            "reaction": 2,
+            "gnaw": 7,
+            "breach": 6
+          },
+          "towerContacts": {
+            "strike": 45,
+            "deflect": 27,
+            "stop": 17,
+            "towersWithHits": 5
+          }
+        },
+        {
+          "night": 3,
+          "waves": 3,
+          "guard": 62,
+          "post": "post2",
+          "partnerHits": 13,
+          "firingTowers": 6,
+          "maxInFlight": 4,
+          "maxAccentBatches": 1,
+          "maxVertices": 618,
+          "submitted": {
+            "tracer": 83,
+            "cast": 13,
+            "flare": 54,
+            "chip": 17,
+            "shield": 10,
+            "footprint": 17,
+            "reaction": 2,
+            "bind": 1
+          },
+          "towerContacts": {
+            "strike": 56,
+            "stop": 17,
+            "deflect": 10,
+            "towersWithHits": 6
+          }
+        }
+      ]
+    },
+    "turn": {
+      "route": "north",
+      "detail": "low",
+      "turnBeforeCall": true,
+      "runtime": "2ddb01451e7c3d0fb0a99f1e75d842943d9c24a4b36278547ca8214440073e0f",
+      "built": "2026-12-23T12:23:04.682Z",
+      "startPets": 0,
+      "reusedScene": true,
+      "nights": [
+        {
+          "night": 1,
+          "waves": 3,
+          "guard": 60,
+          "post": "post2",
+          "partnerHits": 20,
+          "firingTowers": 2,
+          "maxInFlight": 2,
+          "maxAccentBatches": 1,
+          "maxVertices": 396,
+          "submitted": {
+            "tracer": 26,
+            "cast": 20,
+            "flare": 18,
+            "chip": 8,
+            "footprint": 66,
+            "reaction": 2,
+            "bind": 3,
+            "gnaw": 2,
+            "breach": 1
+          },
+          "guideFrames": 134,
+          "towerContacts": {
+            "stop": 8,
+            "strike": 18,
+            "towersWithHits": 2
+          }
+        },
+        {
+          "night": 2,
+          "waves": 3,
+          "guard": 40.0,
+          "post": "post2",
+          "partnerHits": 11,
+          "firingTowers": 5,
+          "maxInFlight": 5,
+          "maxAccentBatches": 1,
+          "maxVertices": 630,
+          "submitted": {
+            "tracer": 84,
+            "cast": 11,
+            "flare": 35,
+            "chip": 16,
+            "shield": 25,
+            "footprint": 47,
+            "reaction": 2,
+            "gnaw": 5,
+            "breach": 5
+          },
+          "guideFrames": 217,
+          "towerContacts": {
+            "strike": 43,
+            "deflect": 25,
+            "stop": 16,
+            "towersWithHits": 5
+          }
+        },
+        {
+          "night": 3,
+          "waves": 3,
+          "guard": 62,
+          "post": "post2",
+          "partnerHits": 13,
+          "firingTowers": 6,
+          "maxInFlight": 4,
+          "maxAccentBatches": 1,
+          "maxVertices": 216,
+          "submitted": {
+            "tracer": 83,
+            "cast": 13,
+            "flare": 53,
+            "chip": 18,
+            "shield": 10,
+            "footprint": 16,
+            "reaction": 2,
+            "bind": 1
+          },
+          "guideFrames": 237,
+          "towerContacts": {
+            "strike": 55,
+            "stop": 18,
+            "deflect": 10,
+            "towersWithHits": 6
+          }
+        }
+      ]
+    }
+  },
+  "practice": {
+    "demo2": {
+      "viewport": [
+        1060,
+        660
+      ],
+      "firstWave": {
+        "reaction": 12,
+        "footprint": 37,
+        "tracer": 18,
+        "cast": 10,
+        "chip": 7,
+        "flare": 10,
+        "bind": 6
+      },
+      "firstWavePartnerHits": 10,
+      "secondWaveManual": true,
+      "totalPartnerHits": 20
+    },
+    "narrow": {
+      "viewport": [
+        390,
+        844
+      ],
+      "firstWave": {
+        "reaction": 12,
+        "tracer": 18,
+        "footprint": 37,
+        "cast": 10,
+        "chip": 7,
+        "flare": 10,
+        "bind": 6
+      },
+      "firstWavePartnerHits": 10,
+      "secondWaveManual": true,
+      "totalPartnerHits": 20
+    }
+  },
+  "recheckRuntime": "4e5518df93b6ee67d0aefe8d3d6a102883c1f4b42334b8679123f6e644acd503",
+  "rechecks": [
+    "同一空地在布防和整备时有文字，鼠标移到按钮后清空，战时只显示预览色。",
+    "390×844 模拟触控接手时教学条让开状态行，保留手上方石，可开合说明和放下。"
+  ],
+  "guardRecheck": {
+    "runtime": "fb7186acebd3c2e59d29c80beba6ea634c80d059006b27f0300bfc629a044285",
+    "purpose": "无塔开战。移除旧的布防说明，将受击前的短弧移出攻击者和血条遮挡。",
+    "guardOnWarning": 62,
+    "guardOnFirstHit": 60
+  },
+  "separateSimulation": [
+    {
+      "night": 1,
+      "uniqueTowerProjectilesHit": 17,
+      "towersWithHits": 2,
+      "partnerHits": 20
+    },
+    {
+      "night": 2,
+      "uniqueTowerProjectilesHit": 42,
+      "towersWithHits": 5,
+      "partnerHits": 16
+    },
+    {
+      "night": 3,
+      "uniqueTowerProjectilesHit": 54,
+      "towersWithHits": 6,
+      "partnerHits": 13
+    }
+  ]
+}

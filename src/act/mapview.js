@@ -9,10 +9,22 @@ import { artSet } from './art-set.js';
 import { chart } from './field-art.js';
 
 export const MAP_RADIUS = 40; // m from the hero to the minimap's edge
-export function actorsForMap(combat, feet) {
-  return [...combat.foes, ...combat.allies].filter((f) => !f.gone && !f.obscured && f.hp > 0
+export function actorsForMap(combat, feet, seen) {
+  return [...combat.foes, ...combat.allies].filter((f) => !f.gone && !f.obscured && !f.dormant && f.hp > 0 && (!f.lane || !seen || seen(f))
     && Math.hypot(f.ch.feet[0] - feet[0], f.ch.feet[2] - feet[2]) < MAP_RADIUS)
     .map((f) => ({ at: f.ch.feet, alert: f.aware, friend: f.side === 'ally', wild: f.pet, invader: !!f.lane && !f.dormant, range: Math.hypot(f.ch.feet[0]-feet[0],f.ch.feet[2]-feet[2]) }));
+}
+
+// Reuse the guide only when it adds information. On foot it points
+// from the hero. Above the field, protect the goal and skip on-screen foes.
+export function threatGuide(foes, overhead, guard) {
+  let nearest, distance=Infinity;
+  for(const f of foes)if(f.invader){
+    const d=overhead && guard ? Math.hypot(f.at[0]-guard[0],f.at[2]-guard[1]) : f.range;
+    if(d>=distance || overhead?.inside(f.at))continue;
+    nearest=f;distance=d;
+  }
+  return nearest ? {text:'来敌',at:nearest.at,origin:overhead?.focus} : null;
 }
 
 const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -448,7 +460,7 @@ export function createMapView(level, { coarse = false } = {}) {
     },
     toggle,
     /** Each frame: feet, yaw (the hero's), camYaw, next (guide.js nextThing), spots and foes as they are now. */
-    update({ feet, yaw, camYaw, next, spots = [], foes = [], lit = [], outings = [], defending = false }) {
+    update({ feet, yaw, camYaw, next, spots = [], foes = [], lit = [], outings = [], defending = false, overhead }) {
       if (list) {
         const town=watch.town && (ride?.to && ride.mapRadius
           ? Math.hypot(feet[0]-ride.to[0],feet[2]-ride.to[2])<ride.mapRadius
@@ -490,8 +502,7 @@ export function createMapView(level, { coarse = false } = {}) {
         } else if(route && !stops.length) {route=null;leg=null;}
         if (defending) {
           clearTrail();
-          const threat=foes.filter(f=>f.invader).sort((a,b)=>a.range-b.range)[0];
-          if (threat) next={text:'来敌',at:threat.at};
+          next=threatGuide(foes,overhead,level.line?.guard?.at);
         }
         if(route && next?.why!=='cargo') {
           const [x,z]=stops[0];
@@ -507,13 +518,14 @@ export function createMapView(level, { coarse = false } = {}) {
       if (next) {
         if (gText.textContent !== next.text) gText.textContent = next.text;
         if (next.at) {
-          const dx = next.at[0] - feet[0]; const dz = next.at[2] - feet[2]; const d = Math.hypot(dx, dz);
+          const from=next.origin || feet;
+          const dx = next.at[0] - from[0]; const dz = next.at[2] - from[2]; const d = Math.hypot(dx, dz);
           // the arrow turned as the camera looks: facing +z (north), -x (east) is on the right (three.js)
           const rel = Math.atan2(dx, dz) - camYaw;
           // At a shop, three metres can still put the player outside the wall.
           const near=d<(next.why==='cargo'?1.7:route?(region===watch.town?1.04:1.8):3);
-          arrow.style.transform = `rotate(${-rel}rad)`; arrow.hidden = near;
-          gFar.textContent = near ? '就在这儿' : `${Math.round(d)} 米`;
+          arrow.style.transform = `rotate(${-rel}rad)`; arrow.hidden = !next.origin && near;
+          gFar.textContent = next.origin ? '' : near ? '就在这儿' : `${Math.round(d)} 米`;
         } else { arrow.hidden = true; gFar.textContent = ''; }
       }
     },

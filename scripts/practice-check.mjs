@@ -7,7 +7,8 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const [base,out,mode='demo']=process.argv.slice(2);
 const url=new URL(base);
 assert.ok(['127.0.0.1','localhost'].includes(url.hostname) && out);
-const touch=mode==='touch';
+const touch=mode==='touch' || mode==='narrow';
+const trace=url.searchParams.get('trace')==='cues';
 const shots=[],errors=[];
 await fs.mkdir(out,{recursive:true});
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
@@ -31,6 +32,7 @@ const tap=async(name,where='.practice')=>{
 };
 const visit=async opts=>{
   url.search=new URLSearchParams(opts);
+  if(trace)url.searchParams.set('trace','cues');
   await p.goto(url.href);
   await loaded(opts.level);
 };
@@ -38,14 +40,25 @@ const loaded=level=>p.waitForFunction(level=>window.__act?.levelName===level && 
 try{
   await visit({level:'gym'});
   await shot('gym');
-  if(mode==='demo'){
+  if(mode==='demo' || mode==='narrow'){
     await tap('看联合演示');
     await loaded('yard');
-    for(const [name,word] of [['pet','派驻近石哨'],['stone','走到北路'],['wall','补一座重弩'],['ice','水洼遇冷'],['fire','点燃油箱'],['attack','守住第一波'],['pause','第一波已守住']]){
+    for(const [name,word] of [['pet','派驻近石哨'],['stone','走到北路'],['wall','补一座重弩'],['ice','水洼遇冷'],['joined','接长冰面'],['melt','火融冰'],['thunder','水面导雷'],['fire','点燃油箱'],['attack','守住第一波'],['pause','第一波已守住']]){
       await p.waitForFunction(word=>document.querySelector('.practice strong')?.textContent.includes(word),word);
-      await steps(name==='attack'?370:18);
+      if(name==='attack'){
+        await steps(154);await shot('around');await steps(103);await shot('contact');await steps(74);
+      }else await steps(name==='thunder'?4:19);
       const q=await shot(name);
+      if(name==='joined')assert.deepEqual(q.pools,['ice','ice']);
+      if(name==='melt')assert.deepEqual(q.pools,['water','water']);
       if(name==='pause')assert.ok(q.units[0][1]>0 && q.towers.length===3);
+    }
+    if(trace){
+      const feedback=await p.evaluate(()=>window.__act.cues);
+      await fs.writeFile(path.join(out,'signals.json'),JSON.stringify(feedback)+'\n');
+      for(const fx of ['footprint','reaction','cast','bind','tracer','flare'])
+        assert.ok(feedback.rendered.some(q=>q.fx===fx),fx);
+      assert.ok(feedback.events.some(q=>q.key==='react' && q.subject==='thunder' && q.via));
     }
     await tap('下一波','.modebar');
     await p.waitForFunction(()=>__act.mods.find(m=>m.id==='waves').held,null,{timeout:120000});
@@ -86,6 +99,14 @@ try{
     await p.waitForFunction(()=>!!__act.mods.find(m=>m.id==='field').held);
     await tap('我来操作');await steps();
     assert.equal((await shot('taken')).held,'slab');
+    assert.ok(await p.evaluate(()=>{
+      const status=document.querySelector('.hud.z.status');
+      const bottom=status.getBoundingClientRect().top+status.scrollHeight;
+      return document.querySelector('.practice .instruction').getBoundingClientRect().top>=bottom;
+    }),'窄屏接手提示不能遮住状态行');
+    await tap('提示');
+    await p.locator('.instruction p:visible').waitFor();
+    await tap('收起');
     await p.locator('button.touch-btn.talk').filter({hasText:'放下'}).tap();await steps();
     assert.equal((await shot('release')).held,undefined);
     await tap('训练目录');

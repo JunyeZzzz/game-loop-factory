@@ -17,7 +17,7 @@ import { modelPreview } from './model-preview.js';
 import { published } from './release.js';
 import { DEG } from './level.js';
 import { createFigure } from './figure.js';
-import { createHealthBar } from './healthbar.js';
+import { createHealthBar, separateBars } from './healthbar.js';
 import { actorWardrobe } from './finery.js';
 import { arrowView } from './arrow-view.js';
 import { raiders, fragments } from './watch-fight.js';
@@ -965,6 +965,11 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       portrait ??= makePortrait(renderer, lib, bodies.man.states, stream);
       portrait(out, worn(), land?.kit);
     } : null,
+    onField(p) {
+      // Exclude the lower toolbar. No DOM measurement per approaching foe.
+      v3.set(p[0],p[1],p[2]).project(camera);
+      return Math.abs(v3.z)<=1 && Math.abs(v3.x)<.98 && v3.y<.96 && v3.y>-.76;
+    },
     /** Where a point in the world is on the screen (css px), or null: behind the camera or off it (the F chip, SQ.1). */
     project(p, outside = false) {
       v3.set(p[0], p[1], p[2]).project(camera);
@@ -1242,7 +1247,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       // Pickup visibility uses this frame's final camera, including the
       // offset used while a tactical sheet is open.
-      updateMods?.(feet, camera.position, dt, fromAbove, camera, performanceCues?.reduced, watch?.hour==='night');
+      updateMods?.(feet, camera.position, dt, fromAbove, camera, performanceCues?.reduced,
+        watch?.hour==='night' && !watch.intermission, !!performanceCues);
       if(debris)debris.step(dt,land?.kit?.drawing==='cel' && !performanceCues?.reduced);
       // Lift the scenery fog by the same amount as the ground shader in
       // the planning view. Reset it on leaving, including after a zoom.
@@ -1281,6 +1287,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
             v.bar.mesh.visible=v.m.root.visible=v.shadow.visible=false;
         }
       }
+      if(watch?.hour==='night' && !watch.intermission)
+        separateBars(foes,fromAbove ? mods.find(m=>m.id==='line')?.marked : combat?.lock);
       team?.frame(clock, dt, camera, fromAbove);
       if (drawing) {
         display ??= drawingPass(renderer, scene, low, foes, worldText, stream && !!level.line);

@@ -378,7 +378,10 @@ export function createPlays(level, mods, modes) {
         }
         if (ph && ph !== s.phase) {
           s.phase = ph;
-          const want = ph === 'prep' && level.modes?.start || p.modes.phases[ph];
+          // Calling a wave from a regroupable field is an order in the
+          // player's current view. Keep their pan, zoom and facing intact.
+          const keep = ph === 'fight' && level.waves?.watch?.regroup && modes?.now;
+          const want = keep ? modes.now.id : ph === 'prep' && level.modes?.start || p.modes.phases[ph];
           if (want && modes?.list.some((x) => x.id === want)) this.wantMode = want;
           const mode = want && modes?.list.some((x) => x.id === want) ? want : 'body';
           const say = mods.map((m) => m.phaseHint?.(ph, mode)).find(Boolean) || PHASE_SAY[ph]?.[mode];

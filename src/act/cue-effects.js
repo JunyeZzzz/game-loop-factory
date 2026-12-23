@@ -1,6 +1,7 @@
 // One bounded, unlit vertex-colour batch. Existing depth hides cues behind terrain.
 // Coordinates, hit tests and visibility always come from the simulation.
 import * as THREE from 'three';
+import { battlePaint } from './battle-paint.js';
 import { ART_SETS, artSet } from './art-set.js';
 
 // A preview of declared approaches only during open deployment. No live enemy
@@ -15,6 +16,11 @@ export function approachMarks(scene, level, reduced) {
       const [x, z] = path[i - 1], dx = path[i][0] - x, dz = path[i][1] - z;
       const d = Math.hypot(dx, dz);
       for (let l = 1.3; l < d - 0.6 && points.length < 18000; l += 3.25) {
+        // An announced approach says which way the wave arrives. Stop
+        // before the rearrangeable defences. The last stretch is shown
+        // by the actual footprints, which can bend to either side.
+        const guard=level.line.guard.at;
+        if(level.waves?.watch?.regroup && Math.hypot(x+l*dx/d-guard[0],z+l*dz/d-guard[1])<Math.min(12,d*.54))continue;
         const vertex = (a, b) => {
           const u = x + ((l + a) * dx + b * dz) / d, v = z + ((l + a) * dz - b * dx) / d;
           points.push(u, (level.groundAt(u, v) || 0) + 0.095, v);
@@ -57,8 +63,9 @@ const TAU = 2 * Math.PI, { sin, cos } = Math;
 const hue = hex => new THREE.Color(hex).toArray();
 const pearl = hue('#fffbd7'), ember = hue('#ff692b');
 const lilac = hue('#e4adff'), earth = hue('#eacc8f'), ice = hue('#a5e4ff');
-const life = { dust: 0.32, skid: 0.34, lift: 0.34, arc: 0.24, sparks: 0.32, tracer: 0.13,
-  flare: 0.36, blossom: 1.2, sunrise: 1.6, glint: 0.8, raise: 0.8, anchor: 0.7 };
+const life = { dust: 0.32, skid: 0.34, lift: 0.34, arc: 0.24, sparks: 0.32, tracer: .21,
+  footprint:.96, bind:.8, cast:.34, gnaw:.72, breach:.51, reaction:.53, shield:.36, chip:.22,
+  flare: .28, blossom: 1.2, sunrise: 1.6, glint: 0.8, raise: 0.8, anchor: 0.7 };
 
 const paints=Object.fromEntries(Object.entries(ART_SETS).map(([id,s])=>[id,
   { edge:hue(s.gem), gold:hue(s.metal), dark:hue(s.dark), flash:hue(s.light), dust:hue(s.cloth) }]));
@@ -140,16 +147,15 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
       vertex(at, pearl); vertex(point(i), color); vertex(point(i + 1), color);
     }
   }
-  function paint(q) {
+  const battle=battlePaint({vertex,band,offset,ring,right,up,reduced});
+  function paint(q,overhead) {
     const { fx, yaw = 0 } = q;
     base = q.at;
     const t = Math.min(1, q.age / q.life), k = 1 - t;
     const u = reduced ? 0.22 : 1 - k * k;
     alpha = reduced ? 0.74 * k : Math.min(1, 1.8 * k);
-    if (fx === 'tracer') {
-      // The shaft is a live projectile. Only flash its nock at release.
-      star(base, 0.29 * k, gold);
-    } else if (fx === 'arc') {
+    if (battle.draw(q,k,u,overhead))return;
+    if (fx === 'arc') {
       const tail = q.samples;
       if (!tail?.length) return;
       const head = tail.at(-1);
@@ -189,8 +195,8 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
         star(radial(i * TAU / 9, r, 0.09 + sin(t * Math.PI) * (fx === 'raise' ? 1.65 : 0.28)), 0.112 * k, c);
     } else {
       const grand = fx === 'blossom' || fx === 'sunrise';
-      const c = fx === 'glint' || fx === 'shield' ? ice : fx === 'stars' ? lilac : fx === 'scatter' ? ember : gold;
-      if (motif && !reduced && (fx==='sparks'||fx==='flare')) {
+      const c = fx === 'glint' ? ice : fx === 'stars' ? lilac : fx === 'scatter' ? ember : gold;
+      if (motif && !reduced && fx==='sparks') {
         const count=motif==='slash'?11:6;
         for(let i=0;i<count;i++){
           const a=TAU*i/count+.27;
@@ -210,12 +216,33 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
   }
 
   return {
+    clear(){ active.length=0;mesh.visible=false; },
     start(e, fx, sound) {
-      if (active.length >= 48) active.shift();
+      // Dense volleys keep each real shaft. A pile of simultaneous sparks
+      // must not blot out a target or evict the player's own attack.
+      const siege=fx==='breach' || fx==='gnaw';
+      if(fx==='footprint' || fx==='flare' || fx==='shield' || siege || fx==='chip'){
+        let tracks=0;
+        for(const q of active)if(q.fx===fx) {
+          if(fx==='footprint') {
+            if(++tracks>=14 || (q.at[0]-e.at[0])**2+(q.at[2]-e.at[2])**2<.36)return;
+          } else if(q.age<.12){
+            if(fx==='chip'){
+              if(Math.hypot(q.at[0]-e.at[0],q.at[2]-e.at[2])<.65)return;
+            } else if(q.target===e.target && (!siege || Math.cos(q.yaw-e.yaw)>.76))return;
+          }
+        }
+      }
+      if (active.length >= 48) {
+        const old = active.findIndex(o=>o.fx==='footprint' || o.fx==='chip' || o.fx==='flare');
+        if(old>=0)active.splice(old,1);
+        else if(fx==='footprint' || fx==='chip' || fx==='flare')return;
+        else active.shift();
+      }
       active.push({ ...e, fx, sound, age: 0, life: life[fx] || 0.54 });
     },
-    frame(camera, dt, trace, frame) {
-      if (!active.length) { mesh.visible = false; return; }
+    frame(camera, dt, trace, frame, arrows, overhead=false) {
+      if (!active.length && (!arrows?.length || reduced)) { mesh.visible = false; return; }
       const id = style(), technique=drawing();
       motif = artSet(technique)?.strike;
       paintSet = paints[technique];
@@ -229,10 +256,18 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
       up.set(0, 1, 0).applyQuaternion(camera.quaternion);
       const delivered = [];
       n = 0;
+      if(!reduced && arrows) {
+        alpha=.85;
+        let count=0;
+        for (const ar of arrows)if(ar.stuck<0 && !ar.done) {
+          battle.flight(ar,overhead);
+          if(++count>=16)break;
+        }
+      }
       for (let i = active.length - 1; i >= 0; i--) {
         const q = active[i];
         const first = n;
-        paint(q);
+        paint(q,overhead);
         if (q.seq != null && n > first) {
           delivered.push({ seq: q.seq, frame, fx: q.fx, subject: q.subject,
             ...(motif ? { motif } : {}),

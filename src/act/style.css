@@ -1752,7 +1752,13 @@ body.watch-story[data-hauling] .modebar .extra[data-icon=element]{background:#17
 .practice .lesson-menu span {display:block;color:#c1d8de;font-size:13px;font-weight:400;line-height:1.55;margin-top:4px}
 body:has(.practice.showing) :is(.modebar,.touch-btn,.stick,.fchip,.pchip,.z.prompt,.views,.crosshair),
 body:has(:is(.hud.choice,.hud.wheel,.panel,.help,.mappanel,.atlas):not([hidden]),.views.open:not(.debug)) .practice:not(:has(dialog[open])) {visibility:hidden}
-body:has(.practice.showing) .hud.z.toasts {visibility:hidden}
+/* The demonstration has a single guide. Restore the full HUD on takeover. */
+body:has(.practice.showing) :is(.hud.z.toasts,.minimap,.hud.z.status,.hud.z.notice) {visibility:hidden}
+@media(min-width:841px) and (min-height:481px) {
+  .practice.showing {left:15px;transform:none;width:min(370px,39vw)}
+  .practice.showing .instruction {padding:8px 11px}
+  .practice.showing button {padding:5px 8px}
+}
 .hud.choice.deploy .fort-row.crew-row {border-color:#7ce4cd}
 .hud.choice.deploy .fort-row.crew-row .fort-pay button:enabled {background:#94edd2;color:#103b37;border-color:#c0ffed}
 @media(min-width:841px) and (max-width:1040px) {
@@ -1773,7 +1779,7 @@ body:has(.practice.showing) .hud.z.toasts {visibility:hidden}
   body:has(.practice:not(.entrance)) :is(.minimap,[data-chip="wild"],[data-chip="waves-route"]){visibility:hidden}
 }
 @media(max-width:840px) and (orientation:portrait) {
-  .practice:not(.entrance,.showing) {top:155px;bottom:auto;left:10px;transform:none;width:calc(100vw - 121px)}
+  .practice:not(.entrance,.showing) {top:calc(var(--status-bottom,145px) + 10px);bottom:auto;left:10px;transform:none;width:calc(100vw - 121px)}
   .practice:not(.showing) .instruction header {align-items:flex-start;flex-direction:column}
   .practice nav {flex-wrap:wrap}
   .practice .instruction p {font-size:13px}

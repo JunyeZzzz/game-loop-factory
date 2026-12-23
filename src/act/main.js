@@ -504,6 +504,7 @@ const situation = () => ({
 // going to the next way of playing (held F, or the bar's button): nothing is lost on the way; the hero waits where
 // he stands, the world goes on; back in the body the view is where it was
 let pendingPoint = null; let hoverT = null; let modeShown = '';
+let defendingLastFrame = false;
 const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.hero, portrait: view.portrait }));
 let line=mods.find(m=>m.id==='line');
 let field=mods.find(m=>m.id==='field');
@@ -640,7 +641,12 @@ function groundAt(x, y) {
 if (modes.now.id !== 'body') enterMode(); else showMode(); // a game (a stage) may start from above
 const practice=spec.practice && !staged && !handed ? practiceGuide({
   config:spec.practice,current:levelName,params,scene:{mods,ch,level},
-  overhead:()=>{if(modes.set('top'))enterMode();}
+  overhead:()=>{
+    if(!modes.set('top'))return;
+    enterMode();
+    const h=spec.practice.height;
+    if(h>0)topView.height=Math.min(topView.height,Math.max(h,h*.77*innerHeight/innerWidth));
+  }
 }) : null;
 const presses = { bag: createPress(), power: createPress(), use: createPress() };
 let peopleMod = mods.find((m) => m.id === 'people');
@@ -1085,7 +1091,12 @@ function frame(now) {
   }
   for (const e of mechEvents) {
     if (seamless && turning && (e.type==='lost' || e.type==='play-lost')) continue;
-    if (regroup && e.type==='wave-next') continue; // the persistent intermission chip already lists the approach
+    if (regroup && (e.type==='wave-next' || e.type==='wave' || e.type==='waves-start' ||
+      (e.type==='play-phase' && e.phase==='fight'))) continue; // already in the wave strip
+    // Never queue a toast for each new target or patch. Keep orders,
+    // equipment changes, advancement and denied actions visible.
+    if (direction.combat && (e.type==='field' && e.kind ||
+        regroup && e.type==='assist-effect')) continue;
     const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type] || e.text;
     if (cues && pets && ['spotted-wild', 'escaped', 'caught'].includes(e.type)) {
       const group = 'wild:' + e.id;
@@ -1174,7 +1185,15 @@ function frame(now) {
   // the empty-ground building prompt over the target or its health bar.
   const focus=fromAbove && line?.marked;
   const hint=fromAbove && !(focus && hoverT?.ground && !line.moving) && hoverT;
-  hud.pointing(hint ? { ...hint, h: 1.4 } : null, view.project); showMode();
+  // In a fight empty ground only needs a placement tint. The actual
+  // click still explains a rejected order, and active tools keep their text.
+  const defending=level.waves?.watch && mods.some(m=>m.id==='waves' && m.hour==='night' && !m.intermission);
+  // An explicit wave call can happen between ticks. A prep hint about
+  // approach arrows must end even if the event queue has already cleared.
+  if(regroup && defending && !defendingLastFrame)hud.dismiss('mode');
+  defendingLastFrame=defending;
+  const quietGround=regroup && defending && hint?.ground && !line?.moving && !field?.armed;
+  hud.pointing(hint && !quietGround ? { ...hint, h: 1.4 } : null, view.project); showMode();
   if(fromAbove || !field)view.setPick(hint?.at && !waiting() ? { ...hint, ok:hint.ok!==false } : null);
   if(regroup){
     const pos=focus && !waiting() && view.project(focus.ch.feet.map((x,i)=>i===1?x+focus.ch.T.height+1.25:x));
@@ -1213,9 +1232,10 @@ function frame(now) {
     }
     const tr = thingsMod?.readout?.() || {}; const opened = new Set(tr.opened || []); const gates = tr.gates || {};
     const spots = level.spots.map((s) => ({ id:s.id, kind: s.kind, at: s.at, opened: opened.has(s.id), open: s.kind === 'gate' ? gates[s.id] === 'open' : undefined }));
-    const foes = actorsForMap(cb, ch.feet);
+    const foes = actorsForMap(cb, ch.feet, line?.seen);
     mapView.update({ feet, outings:tr.outings, lit: tr.lit, yaw: ch.yaw, camYaw: fromAbove ? topView.yaw : cam.viewYaw, next, spots, foes,
-      defending: level.waves?.watch && mods.some(m => m.id==='waves' && m.hour==='night') });
+      overhead:fromAbove ? {focus:topView.focus,inside:view.onField} : null,
+      defending });
   }
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   con?.frame(dt);
