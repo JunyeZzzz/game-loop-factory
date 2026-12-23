@@ -54,8 +54,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   const notice = (text) => pending.push({ type: 'command', text });
   const updateSeen = (type) => { if (!seen.has(type)) { seen.add(type); crew.seen.push(type); } };
   const here = (i) => {
-    const around=(a,r)=>[hero.feet[0]+Math.cos(a)*r,hero.feet[1],hero.feet[2]+Math.sin(a)*r];
-    const initial=around(i*2.4,1.1);
+    let angle=i*2.4,radius=1.1;
     // Do not put the returning companion in the coach driver's silhouette.
     const driver=level.spots.find(p=>p.ride?.returnFocus && dist(p.at,hero.feet)<3);
     if(driver) {
@@ -63,9 +62,31 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const a=Math.atan2(z-hero.feet[2],x-hero.feet[0]);
       const slot=team().findIndex(u=>u.n===i);
       // Right of the returning player's line of sight, clear of the kiosk.
-      return around(a+1.32-(Math.max(0,slot)%3)*.49,1.82+Math.floor(Math.max(0,slot)/3)*.72);
+      angle=a+1.32-(Math.max(0,slot)%3)*.49;
+      radius=1.82+Math.floor(Math.max(0,slot)/3)*.72;
     }
-    return initial;
+    // The hero's Y is not the floor at a neighbour's XZ. Project each
+    // candidate and test the actual body, including the uphill rim. Never
+    // spawn inside a slope, fortification or on the far side of a wall.
+    const ch=team().find(u=>u.n===i)?.f.ch;
+    const [hx,hy,hz]=hero.feet, phys=combat.phys;
+    for(const delta of [0,.72,-.72,1.42,-1.42,2.15,-2.15,Math.PI]) {
+      const a=angle+delta,x=hx+Math.cos(a)*radius,z=hz+Math.sin(a)*radius;
+      const hit=phys?.ray([x,hy+1.12,z],[0,-1,0],2.6,hero.collider);
+      const floor=hit?.point[1] ?? level.groundAt?.(x,z) ?? hy;
+      if(!Number.isFinite(floor) || Math.abs(floor-hy)>1.13 || hit?.normal[1]<.7 || hit?.tag==='fort')continue;
+      const y=Math.max(hy,floor+(floor>hy+.02?.12:0));
+      const p=[x,y,z];
+      if(ch && phys){
+        if(phys.bodyBlocked(p,ch.T.radius,ch.T.height,ch.collider))continue;
+        const dy=y-hy,len=Math.hypot(radius,dy);
+        if(phys.ray([hx,hy+.67,hz],[(x-hx)/len,dy/len,(z-hz)/len],len,hero.collider))continue;
+      }
+      return p;
+    }
+    // Companions use sensors. Sharing the player's verified foothold for
+    // the first step is safe even in a cramped entryway or on a bridge.
+    return [...hero.feet];
   };
   const stats = (u) => petStats(u.kind, u.record, cfg);
   function refresh(u, full = false) {
@@ -175,13 +196,13 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     u.record.skill = move; notice(`${u.f.name}用上了${s.name}`); return true;
   }
   function free(u) {
-    u.leave?.(); u.at = null; u.leave = null; u.target = null; u.waiting = false;
+    u.auto = null; u.leave?.(); u.at = null; u.leave = null; u.target = null; u.waiting = false;
     combat.order([u.f.id], null); flashes.delete(u.f.id);
   }
   function recall(id) {
     const u = units.get(id);
     if (done || !u?.record || !activeActor(u.f)) return false;
-    free(u); moveTo(u.f, here(u.n)); return true;
+    free(u); u.regroup = combat.time + 1.5; moveTo(u.f, here(u.n)); return true;
   }
   // A position is an ordinary movement order, never a reserved building slot.
   function stay(u) {
@@ -228,7 +249,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       get range(){return stats(u).skill.r;},
       get about(){return `${stats(u).lv} 级 · ${u.kind.element} · ${stats(u).skill.name} · 召回可腾出位置`;},
       station(t, leave) {
-        u.waiting = false; u.target = null; u.at = t; u.leave = leave;
+        u.auto = null; u.waiting = false; u.target = null; u.at = t; u.leave = leave;
         moveTo(u.f, t.at); combat.order([u.f.id], t.at); flashes.delete(u.f.id);
       },
       recall: () => recall(u.id),
@@ -240,7 +261,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     const u = units.get(id); const f = combat.foes.find((x) => x.id === target);
     if (done || !u?.record || !activeActor(u.f) || !attackable(f)) return false;
     if (u.at && (!near(u.f, f, stats(u).skill.r) || !combat.clearLine(u.f, f))) { notice('目标太远，先召回再追'); return false; }
-    u.waiting = false; u.target = f; notice(`${u.f.name}锁定了${f.name}`); return true;
+    u.auto = null; u.waiting = false; u.target = f; notice(`${u.f.name}锁定了${f.name}`); return true;
   }
   const element = (f) => kinds[f.type]?.element || f.def.element;
   const ready = (a, t, s) => near(a, t, s.r) && combat.clearLine(a, t);
@@ -296,31 +317,62 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       if (f.hp <= 0) owner.kills++; else owner.helping.add(f);
     }
   }
+  // Only a released shot or a real hit can dispatch the travelling party.
+  // Melee commands, holding ground and occupying a post take precedence.
+  function assist(group,targets) {
+    if (!cfg.assist) return;
+    for (const e of combat.events) {
+      if (e.by !== combat.hero.id || (e.type !== 'shoot' && e.type !== 'hit') || !e.to) continue;
+      const f = targets.find(t => t.id === e.to);
+      if (!f || dist(hero.feet,f.ch.feet) > cfg.assist.range) continue;
+      for (const u of group) {
+        if (u.at || u.waiting || !rested(u.f) || (u.target && !u.auto) || combat.time < u.regroup) continue;
+        // A bolt still travelling to the old target must not undo a new order.
+        if (e.type === 'hit' && u.auto && u.target !== f && combat.time < u.auto.commit) continue;
+        if (u.target !== f) events.push({type:'pursue',by:u.f.id,to:f.id});
+        u.target = f;
+        u.auto = {until:combat.time+cfg.assist.secs,commit:combat.time+1.7};
+      }
+    }
+  }
   function stepUnit(u, dt, targets) {
     const a = u.f;
     if (a.hp <= 0) {
       if (!u.rest) {
+        u.returnPost=cfg.assist && u.at ? u.at.spot || [...u.at.at] : null;
         free(u); hide(a); u.rest = cfg.rest;
-        events.push({ type: 'rest', id: u.id, text: `${a.name}暂时退场，${cfg.rest} 秒后归队` });
+        const after=u.returnPost?'尝试回原哨位':'归队';
+        events.push({ type: 'rest', id: u.id, text: a.name+'暂时退场，'+cfg.rest+' 秒后'+after });
       }
       u.rest = Math.max(0, u.rest - dt);
       if (!u.rest) {
         Object.assign(a, { act: null, freeze: 0, poise: a.poiseMax, slowT: 0, slowBy: 1 });
         refresh(u, true); moveTo(a, here(u.n));
+        // A knocked-out unit releases the slot immediately. Revalidate it
+        // on recovery so a replacement or a new obstruction always wins.
+        if(u.returnPost && !line?.station(u.id,u.returnPost,true))
+          events.push({type:'regroup',id:u.id,text:a.name+'回到身边'});
+        u.returnPost=null;
       }
       return;
     }
     if (!rested(a)) return;
     const { skill, dmg } = stats(u);
-    if (u.target && (!targets.includes(u.target) || (u.at && !ready(a, u.target, skill)))) {
-      u.target = null; if (!u.at) combat.order([a.id], null);
+    const release = u.auto && (combat.hero.hp <= 0 || combat.time >= u.auto.until ||
+      dist(hero.feet,u.target.ch.feet) > cfg.assist.range+3);
+    if (u.target && (release || !targets.includes(u.target) || (u.at && !ready(a, u.target, skill)))) {
+      if(u.auto)u.returnUntil=combat.time+7;
+      u.auto = null; u.target = null; if (!u.at) combat.order([a.id], null);
     }
     if (u.target && !u.at) combat.order([a.id], ready(a, u.target, skill) ? a.ch.feet : u.target.ch.feet);
-    if (!u.waiting && !u.at && !u.target && dist(a.ch.feet, hero.feet) > 24) moveTo(a, here(u.n));
+    // Let a long-range dispatch run home. Keep the original catch-up for
+    // terrain failures and fast travel, without popping a nearby ally away.
+    if (!u.waiting && !u.at && !u.target && dist(a.ch.feet, hero.feet) > 24 &&
+        !(u.returnUntil>combat.time)) moveTo(a, here(u.n));
     u.cool = Math.max(0, u.cool - dt);
     if (u.cool || a.freeze > 0 || a.act?.kind === 'stagger') return;
     const possible = targets.filter((f) => !f.pet || f === u.target || f.aware || f.hp < f.hpMax || near(a, f, f.def.notice || 0));
-    const t = u.target || aim(a, possible, skill);
+    const t = u.target && (!u.auto || ready(a,u.target,skill)) ? u.target : aim(a, possible, skill);
     if (t && ready(a, t, skill)) {
       u.cool = skill.every; cast(a, t, possible, skill, dmg, u);
     }
@@ -360,6 +412,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         const t = aim(f, allies.filter(activeActor), s);
         if (t) { f.moveCool = s.every; cast(f, t, allies.filter(activeActor), s, s.dmg * (f.dmgMul ?? 1)); }
       }
+      assist(group,targets);
       if(Array.isArray(cfg.formation)){
         let index=0;
         for(const u of group){
@@ -536,7 +589,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   return {
     travelWithHero() {
       for (const u of team()) if (!u.waiting && !u.at && activeActor(u.f)) {
-        u.target = null;
+        u.auto = null; u.target = null;
         combat.order([u.f.id], null);
         moveTo(u.f, here(u.n));
       }
@@ -642,7 +695,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       return [crewChip, ...(hint ? [{ id: 'wild', text: hint }] : [])];
     },
     summary() { return (nightRoster || roster()).map((r) => `${r.name} ${r.lv} 级 · ${r.hits} 次命中 · ${r.assists} 次助攻`); },
-    reset() { page = null; flashes.clear(); stunned.clear(); bearings.clear(); for (const u of team()) if (u.at || u.target || u.waiting) recall(u.id); },
+    reset() { page = null; for(const u of team())u.returnPost=null; flashes.clear(); stunned.clear(); bearings.clear(); for (const u of team()) if (u.at || u.target || u.waiting) recall(u.id); },
     shapes() {
       return [...flashes.values(), ...team().filter((u) => activeActor(u.f)).map((u) => ({
         type: 'bond', id: `bond:${u.id}`, at: u.f.ch.feet, stationed: !!u.at, color: stats(u).skill.color || '#65ffdc',

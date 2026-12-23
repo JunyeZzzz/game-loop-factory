@@ -23,6 +23,7 @@
 // Meshes are made the first time a shape's id is seen and hidden when it is not there; a ring the
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
 import { rangeStamp } from './range-art.js';
+import { crewSignal } from './hearth.js';
 import * as THREE from 'three';
 import { cargoMesh, surfaceMesh } from './field-view.js';
 import { fieldSign } from './outing-art.js';
@@ -267,6 +268,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
       const fort=trails?.frontier && s.rank!=null && styled() ? s : null;
       const t = trails ? watchTower(s.parts,null,fort) : createThing(s.parts);
       g.add(t.root); g.userData.thing = t;
+      if(s.crewed!=null)g.userData.signal=crewSignal(g);
       g.userData.bounds = new THREE.Box3().setFromObject(t.root);
       if(trails?.frontier && s.id==='guard' && t.flames.length){
         const fire=g.userData.fire=hearthFire();
@@ -538,6 +540,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
             const base = trails ? null : s.id === 'guard' && u.thing.flames.length ? pack?.brazier : u.thing.aims.length && !s.hire ? pack?.bastion : null;
             mount(g, opacity < 1 ? null : base);
           }
+          u.signal?.(s.crewed,opacity);
           if (opacity !== (u.opacity ?? 1)) {
             u.opacity = opacity;
             u.thing.root.visible = opacity > 0;

@@ -161,9 +161,9 @@ export const WEAPONS = {
   },
   crossbow: {
     name: '猎手弩', reach: 1.5, arc: 100, stopsArrows:false, reload:.74,
-    aim: { speed:2.8, range:22 },
+    aim: { speed:2.8, range:46, lock:46 },
     combo:[{ dmg:0, knock:0, poise:0, windup:.05, active:.05, recover:.23, lunge:0, swing:'thrust', form:'pistol',
-      shot:{ bolt:true, lead:true, dmg:4, knock:4, poise:2, speed:24, grav:22 } }],
+      shot:{ bolt:true, lead:true, dmg:4, knock:4, poise:2, speed:37, grav:22 } }],
   },
   // nothing in the hand: fists. Where a level has weapons to wear, this is what the hero fights with until one is on
   // (world.js setBare): short, light, quick: a jab, a cross, a hook; held, a big hook
@@ -703,6 +703,16 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         return 'shieldBreak';
       }
       emit('shieldBlock', { by: att.id, to: def.id, arrow });
+      // A braced shield tires under sustained fire. A heavy melee strike
+      // still breaks it immediately, and other shields keep their own rules.
+      if (def.def.brace && arrow && blow.dmg>0) {
+        def.pressure=(time < def.restShield ? def.pressure : 0)+blow.dmg;
+        def.restShield=time+2.5;
+        if(def.pressure>=def.def.brace){
+          def.shieldT=C.shieldDown;def.pressure=0;
+          emit('shieldBreak',{by:att.id,to:def.id});
+        }
+      }
       if (!arrow) { att.freeze = def.freeze = C.hitstop; if (att.act?.kind === 'swing') att.act = { kind: 'parried', t: 0, dur: C.parriedTime * 0.5 }; }
       return 'block';
     }
@@ -877,15 +887,16 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   // ------------------------------------------------------------ the hero
 
+  const lockRange = () => H.wpn.aim?.lock || C.lockRange;
   function pickLock(camYaw) {
     let best = null; let bestScore = Infinity;
     for (const f of foes) {
       if (!alive(f)) continue;
       const d = flatDist(H, f);
-      if (d > C.lockRange) continue;
+      if (d > lockRange()) continue;
       const off = Math.abs(angleTo(camYaw, yawTo(H.ch.feet, f.ch.feet)));
       if (off > 100 * DEG || !canSee(H, f)) continue;
-      const score = off * 2 + d / C.lockRange;
+      const score = off * 2 + d / lockRange();
       if (score < bestScore) { bestScore = score; best = f; }
     }
     return best;
@@ -896,7 +907,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const y0 = yawTo(H.ch.feet, cb.lock.ch.feet);
     let best = null; let bestOff = Infinity;
     for (const f of foes) {
-      if (f === cb.lock || !alive(f) || flatDist(H, f) > C.lockRange || !canSee(H, f)) continue;
+      if (f === cb.lock || !alive(f) || flatDist(H, f) > lockRange() || !canSee(H, f)) continue;
       // + is to the left of the line to the lock (the view looks along it)
       const rel = angleTo(y0, yawTo(H.ch.feet, f.ch.feet));
       if (rel * side >= 0 || Math.abs(rel) > 150 * DEG) continue;
@@ -945,7 +956,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // lock-on: press to lock the best foe in view, again to let go; a flick moves it along. With the weapon away
     // and a person in front, 对准 is for the person (people.js sets lockBlock, SR.3)
     if (input.lockPressed && !cb.lockBlock?.(input.camYaw ?? ch.yaw)) cb.lock = cb.lock ? null : pickLock(input.camYaw ?? ch.yaw);
-    if (cb.lock && (!alive(cb.lock) || flatDist(H, cb.lock) > C.lockKeep)) cb.lock = null;
+    if (cb.lock && (!alive(cb.lock) || flatDist(H, cb.lock) > Math.max(C.lockKeep,lockRange()+1))) cb.lock = null;
     if (cb.lock && input.lockSwitch) switchLock(Math.sign(input.lockSwitch));
     const lockYaw = cb.lock ? yawTo(ch.feet, cb.lock.ch.feet) : null;
     // first person (camera.js, SU.20): the body faces where the eye looks; blows and shots go that way
@@ -981,11 +992,13 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // a gun aimed (SC.17): where the crosshair's line meets something, and the foe it is on
     const aimLine = (ray) => {
       const d = ray.dir; const l = Math.hypot(...d) || 1; const dir = [d[0] / l, d[1] / l, d[2] / l];
-      const hit = phys.ray(ray.from, dir, W.aim.range, ch.collider);
-      let dist = hit ? hit.dist : W.aim.range; let on = null;
+      // A shoulder camera can sit several metres behind the muzzle.
+      const reach = W.aim.range + (W.aim.lock ? Math.max(0,(ch.feet[0]-ray.from[0])*dir[0]+(ch.feet[2]-ray.from[2])*dir[2]) : 0);
+      const hit = phys.ray(ray.from, dir, reach, ch.collider);
+      let dist = hit ? hit.dist : reach; let on = null;
       // the nearest foe the line passes through, short of the wall (the level's ray does not see the bodies)
       for (const g of foes) {
-        if (!alive(g) || g.dormant) continue;
+        if (!alive(g) || g.dormant || g.obscured) continue;
         const f = g.ch.feet; const c = [f[0] - ray.from[0], f[1] + g.ch.T.height / 2 - ray.from[1], f[2] - ray.from[2]];
         const t = c[0] * dir[0] + c[1] * dir[1] + c[2] * dir[2];
         if (t <= 0 || t >= dist) continue;
@@ -1288,6 +1301,17 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (f.steer) {
       const feet = ch.feet;
       const it = f.steer(f, dt, (dir, extra) => behave.goTo(f, [feet[0] + dir[0], feet[1], feet[2] + dir[1]], extra, dt), dist);
+      if (it?.engage) {
+        // A defending companion can tie up a soldier, but only a real
+        // combat swing (same wind-up, arc, reach, cover) can hurt it.
+        const t=it.engage, yaw=yawTo(ch.feet,t.ch.feet);
+        if (f.cool<=0 && Math.cos(ch.yaw-yaw)>.65) {
+          startSwing(f,slow(def.attacks[0]),0,yaw,t);
+          f.cool=def.cooldown[0]+f.rand()*(def.cooldown[1]-def.cooldown[0]);
+          return actIntent(f);
+        }
+        return {move:[0,0],face:yaw};
+      }
       if (it) return it;
     }
     // what it does now: its behaviour (behave.js), a few states written as data

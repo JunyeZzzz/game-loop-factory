@@ -34,7 +34,7 @@ import { createSiege } from '../siege.js';
 import { inspectPost, fortMark } from '../defense.js';
 import { test as holds } from '../rules.js';
 import { swivelOrigin } from '../ballistics.js';
-import { createReact, activeFoe as up } from '../react.js';
+import { createReact, activeFoe as up, activeActor } from '../react.js';
 import { createPlacer, checkPlaceable, footOf, PLACE, stationDef } from '../place.js';
 
 export const LINE = { reach: 2.2, turn: 3.5, gnaw: 1, tick: 0.5, guardR: 2.5, growMax: 2.2, burstR: 1.2, see: 6, lose: '守的东西没了。这一夜重来' };
@@ -81,6 +81,26 @@ export function checkLine(line, posts = []) {
   if (!line.guard?.at || !(line.guard.hp > 0) || !line.guard.name) bad.push('守的东西要写名字、在哪、多少血');
   if(line.squad && (![line.squad.range,line.squad.damage,line.squad.interval].every(x=>Number.isFinite(x) && x>0) || line.squad.interval<.65))
     bad.push('编队需要正数射程、攻城伤害和至少 0.65 秒的齐射间隔');
+  if(line.squad) {
+    const {battery,rally,charge,redoubts=[]}=line.squad;
+    const valid=(...args)=>args.every(x=>Number.isFinite(x) && x>0);
+    if(battery && (!valid(battery.range,battery.interval,battery.draw,battery.speed,battery.hit,battery.damage) ||
+      battery.interval<battery.draw || battery.range>battery.speed**2/19))
+      bad.push('弩车需要真实可达的射程、正数伤害和足够的上弦时间');
+    if(rally && (!valid(rally.speed,rally.radius,rally.secs,rally.every) || rally.speed<=1 || rally.secs>rally.every))
+      bad.push('鼓舞需要加速倍率、覆盖距离和不超过间隔的持续时间');
+    if(charge && (!valid(charge.range,charge.windup,charge.every,charge.speed,charge.damage) ||
+      charge.every<=charge.windup+charge.range/charge.speed))bad.push('冲锋需要前摇、速度、伤害、距离和冷却');
+    const names=new Set(['guard']);
+    if(!Array.isArray(redoubts))bad.push('驻守炮台需要列表');
+    else for(const b of redoubts){
+      if(!b?.id || names.has(b.id) || !posts.some(p=>p.id===b.post) ||
+        !Array.isArray(b.at) || b.at.length!==2 || !b.at.every(Number.isFinite) ||
+        !valid(b.hp,b.solid,b.foot,b.radius,b.shoots?.r,b.shoots?.every,b.shoots?.dmg))
+        bad.push('驻守炮台需要唯一编号、位置、实体、哨位和射击参数');
+      names.add(b?.id);
+    }
+  }
   if (!line.lanes?.length) bad.push('至少要有一条路');
   const ids = new Set();
   for (const l of line.lanes || []) {
@@ -175,7 +195,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     const [start] = lane.path;
     const atStart = mouth && start && hyp(mouth.at[0] - start[0], mouth.at[2] - start[1]) < 1.2;
     Object.assign(f, { lane, li: 0, mouth: atStart ? mouth.at : null, grow: 1, walked: 0, gnawT: 0, lastAt: null });
-    f.steer = (ff, dt, go, heroDist) => { const it = steer(ff, dt, go, heroDist); ff.steerOut = it; return it; };
+    f.steer = (ff, dt, go, heroDist) => { const it = steer(ff, dt, go, heroDist); ff.steerOut = it; if (it?.speedCap > ff.ch.T.run) it.sprint=true; return it; };
     walkers.push(f);
   }
 
@@ -222,7 +242,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     return go(to, { speedCap: speedOf(f)*(lead?.84:1) });
   }
   // slowed by a thing put (slows: { r, by, secs }, T7): the share of its speed, for as long as it lasts
-  const speedOf = (f) => f.def.speed * (f.slowT > 0 ? (f.slowBy ?? 1) : 1);
+  const speedOf = (f) => f.def.speed * (siege?.boost(f) || 1) * (f.slowT > 0 ? (f.slowBy ?? 1) : 1);
 
   const frontage=t=>({to:t===guard?'guard':t.id,r:t===guard ? guard.r || N.guardR : t.def.blocks || .6});
   const hurtThing = (t, dmg, attacker) => {
@@ -232,10 +252,36 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         at:t.at, from:[...attacker.ch.feet] });
     t.hp = Math.max(0, t.hp - dmg); t.hitT = 0.2;
     if (t === guard) { if (t.hp <= 0 && !lost) lose(by); return; }
-    if (t.hp <= 0) { events.push({ type: 'broken', id: t.id, text: `${t.def.name}被${by}毁了` }); deactivate(t); placer.drop(t.id); }
+    if (t.hp <= 0) {
+      events.push({type:'broken',id:t.id,text:t.def.name+'被'+by+'毁了'});
+      deactivate(t);
+      if(t.base)placer.drop(t.id);
+      else {
+        t.manned=false;
+        const post=posts.find(p=>p.id===t.def.post);
+        if(post)post.name=t.def.name+'遗址 · 次夜修复';
+      }
+    }
   };
 
-  const siege=L.squad && createSiege({cfg:L.squad,walkers,level,combat:C,guard,put,events:impacts,hurt:hurtThing});
+  // An emplacement is part of the terrain. It can be overrun but cannot
+  // be sold, moved, or copied to the player's permanent inventory.
+  const batteries=(L.squad?.redoubts || []).map(def=>{
+    const [x,z]=def.at, at=[x,gy(x,z),z], id=def.id;
+    return {id,def,at,hp:def.hp,hpMax:def.hp,cool:0,hitT:0,shotT:0,lv:0,aim:0,
+      collider:solid(id,at,def,0),manned:false};
+  });
+  const works=()=>batteries.length ? put().concat(batteries.filter(b=>b.hp>0)) : put();
+  const siege=L.squad && createSiege({cfg:L.squad,walkers,level,combat:C,guard,put:works,events:impacts,hurt:hurtThing});
+  function crew(b,dt) {
+    const manned=[C.hero,...C.allies].some(a=>activeActor(a) && Math.abs(a.ch.feet[1]-b.at[1])<1.8 && near(b.at,a,b.def.radius));
+    if(manned!==b.manned){
+      b.manned=manned;
+      events.push({type:'crew',id:b.id,manned,at:b.at,text:b.def.name+(manned?' · 就位':' · 停火')});
+    }
+    if(manned)stepBuild(b,dt);
+    else {b.hitT=Math.max(0,b.hitT-dt);b.shotT=0;}
+  }
   function lose(by) {
     // The last attacker can burst or die on this very tick.
     lost = { why: 'lost', by, say: L.lose || N.lose, gold: purse.gold() };
@@ -332,7 +378,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
                 return 'block';
               }
               const res = C.strike(f.id,{ dmg, knock:shot.knock ?? 2, poise:1 },from,b.id);
-              if (res !== 'dodge') impacts.push({ type:'shot', ...contact, dmg, res });
+              if (res === 'block') impacts.push({type:'bounced', ...contact, res});
+              else if (res !== 'dodge') impacts.push({ type:'shot', ...contact, dmg, res });
               return res;
             },
           });
@@ -377,10 +424,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     if (!t) place.yaw ??= bearing(place.at);
     picking = t ? { thing: t } : { place };
   };
-  function send(place, unit) {
+  function send(place, unit, quiet = false) {
     if (finished() || !place || !unit) return false;
     const r = placer.station(unit, place);
-    if (!r.ok) { events.push({ type: 'cannot', text: r.why[0] }); return false; }
+    if (!r.ok) { if(!quiet)events.push({ type: 'cannot', text: r.why[0] }); return false; }
     events.push({ type: 'station', id: unit.id, text: `${unit.name}驻守${place.name}，可以随时召回` });
     return true;
   }
@@ -551,10 +598,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       waves = mods.find(m=>m.id==='waves');
       supplyPlace = mods.find(m=>m.supplyPlace)?.supplyPlace;
     },
-    station(id, dest) {
+    station(id, dest, quiet = false) {
       const p = posts.find((q) => q.id === dest);
       const place = p ? placeOf(p) : Array.isArray(dest) && L.free ? placer.whereFor(dest, 0) : null;
-      return send(place, available().find((u) => u.id === id));
+      return send(place, available().find((u) => u.id === id),quiet);
     },
     step(dt, intent = {}) {
       events.length = 0;
@@ -589,6 +636,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         const f = ar.anticipated;
         reservations.set(f,(reservations.get(f) || 0) + shotDmg(ar.spec,f));
       }
+      for(const b of batteries)if(b.hp>0)crew(b,dt);
       for (const b of put()) stepBuild(b, dt);
       if (own) react.step(dt);
       if (intent.talkPressed && !picking) { const p = nearPost(); if (p) open(placeOf(p)); }
@@ -716,7 +764,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       const out = [{ id: 'guard', type: 'parts', at: guard.at, parts: guard.parts || DEFAULT_GUARD, hp: guard.hp, hpMax: guard.hpMax, hit: guard.hitT > 0, lit: true }];
       if (canFill() && !finished()) for (const p of posts) if (!placer.onSpot(p.id)) out.push({ id: `post:${p.id}`, type: 'post', at: p.at,
         ...(level.waves?.watch?.regroup ? { guide:!!(waves?.waitingForCall() || waves?.intermission) } : {}) });
-      for (const t of put()) out.push({ id: t.id, type: 'parts', at: t.at, ...markOf(t), parts: t.def.parts || DEFAULT_PUT[PROPS.find((k) => t.def[k])], hp: t.hp, hpMax: t.hpMax, hit: t.hitT > 0, aim: t.aim, lit: !!t.def.fire,
+      for (const t of works()) out.push({ id: t.id, type: 'parts', ...(t.manned!=null ? {crewed:t.manned}:{} ), at: t.at, ...markOf(t), parts: t.def.parts || DEFAULT_PUT[PROPS.find((k) => t.def[k])], hp: t.hp, hpMax: t.hpMax, hit: t.hitT > 0, aim: t.aim, lit: !!t.def.fire,
         ranged: !!t.def.shoots, hire: !!t.def.contract,
         ...(campaign && t.def.shoots?.muzzle ? {muzzle:t.def.shoots.muzzle,
           load:1-Math.max(0,Math.min(1,t.cool/t.def.shoots.every))} : {}),
@@ -726,7 +774,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         rank: t.lv });
       return out;
     },
-    readout() { return { guard: { hp: guard.hp, hpMax: guard.hpMax }, put: put().map((b) => ({ id: b.id, kind: b.base.id, lv: b.lv, way: b.way ?? null, hp: b.hp, at: b.at, ...markOf(b) })), lost: !!lost, picking: picking ? (picking.thing?.id || picking.place.spot || 'ground') : null, walkers: walkers.map((f) => ({ id: f.id, up: up(f), li: f.li, grow: f.grow })) }; },
+    readout() { return { ...(batteries.length?{batteries:batteries.map(b=>({id:b.id,hp:b.hp,manned:b.manned,at:b.at}))}:{}),guard: { hp: guard.hp, hpMax: guard.hpMax }, put: put().map((b) => ({ id: b.id, kind: b.base.id, lv: b.lv, way: b.way ?? null, hp: b.hp, at: b.at, ...markOf(b) })), lost: !!lost, picking: picking ? (picking.thing?.id || picking.place.spot || 'ground') : null, walkers: walkers.map((f) => ({ id: f.id, up: up(f), li: f.li, grow: f.grow })) }; },
     text() { return lost ? '' : `${guard.name}：${Math.ceil(guard.hp)}/${guard.hpMax}`; },
     // the thing kept, on the player's status line: red when it is near out
     chips() { return lost ? [] : [{ id: 'guard', text: `${guard.name} ${Math.ceil(guard.hp)}/${guard.hpMax}`, tone: guard.hp < guard.hpMax * 0.35 ? 'alert' : guard.hp < guard.hpMax * 0.7 ? 'warn' : null }]; },

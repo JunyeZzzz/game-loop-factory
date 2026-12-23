@@ -37,6 +37,8 @@ export function checkPets(spec) {
   const wild = list(spec.pieces).filter((p) => p?.pet);
   if (!cfg) return spec.plays?.includes('pets') || wild.length ? ['缺少伙伴图鉴 pets'] : [];
   const bad = checkEncounters(cfg, wild);
+  if(cfg.assist && ![cfg.assist.range,cfg.assist.secs].every(positive))
+    bad.push('同行协攻的追击距离和持续时间应为正数');
   if (cfg.collectOnly!=null && typeof cfg.collectOnly!=='boolean') bad.push('collectOnly 应为开关');
   const kinds = cfg.kinds || {};
   const data = { ...PETS, ...cfg };

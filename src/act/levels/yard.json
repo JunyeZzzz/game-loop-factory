@@ -12,7 +12,7 @@
       {"view":"wall","overhead":true,"name":"转向与搬移","hint":"俯视点空地，预览拒马，转向再付钱。点已建拒马可搬移、转动和拆除。给来敌留一条路。"},
       {"view":"range","name":"换武器与弹道","hint":"打开武器轮盘换远程，对准前方白靶。按攻击瞄准，再按发射。试着走到矮墙后，看弩箭会被什么挡住。"},
       {"view":"box","name":"双栏存取","hint":"互动开补给箱。左栏选物品拿取，右栏选背包物品存入。关箱重开，余物仍然在。"},
-      {"view":"line","overhead":true,"name":"多弩守两波","hint":"俯视放弩和地阵，右键或双指拖动调角度。可开 AI 守卫再开战，回到主角就接手。波间可换岗、升级。"}
+      {"view":"line","overhead":true,"name":"多弩守两波","hint":"第二波北路有旗手、盾卫、突骑和弩车。瞄准敌人开弩，同行雪团追击，驻守不离岗。可开 AI 守卫再开战，回到主角就接手。波间可换岗、升级。"}
     ],
     "demo":[
       {"name":"收服雪团","text":"熟睡的伙伴可直接互动收服。清醒的需要先打晕。","op":"talk","check":"caught","seconds":2.3},
@@ -55,17 +55,25 @@
     {"id":"fuel","name":"油箱","at":[5.7,11],"fill":"oil"}
   ]},
   "foeKinds":{
+    "flag":{"name":"旗手","rank":"captain","base":"skirmisher","hp":17,"speed":3.3,"notice":3,"gnaw":2,"worth":5,"look":{"color":"#d54531"}},
+    "shield":{"name":"盾卫","rank":"shield","base":"skirmisher","hp":16,"speed":3.1,"shield":true,"brace":18,"gnaw":2,"worth":5,"look":{"color":"#485e77"}},
+    "rider":{"name":"突骑","rank":"rider","base":"skirmisher","hp":14,"speed":4.8,"gnaw":2,"worth":5,"look":{"color":"#d67230"}},
+    "crew":{"name":"弩车","rank":"battery","base":"skirmisher","hp":14,"speed":2.5,"gnaw":1,"worth":6,"look":{"color":"#71402e"}},
     "mist":{"name":"雪团","base":"dog","hp":8,"speed":3,"notice":3,"gnaw":1,"worth":2,"dazed":8,"look":{"color":"#7fcbe8"}},
     "foot":{"name":"步兵","base":"dog","hp":16,"speed":3.4,"notice":2,"gnaw":2,"worth":4,"look":{"color":"#dc685e"},"element":"火"},
     "wing":{"name":"飞行斥候","base":"dog","hp":11,"speed":4,"notice":2,"gnaw":2,"flies":true,"worth":4,"look":{"color":"#ca78be"}}
   },
-  "pets":{"orders":"field","sight":8,"goal":1,"gift":0,"cost":10,"xpStep":4,"power":0.12,"rest":8,"advantage":1.5,
+  "pets":{"assist":{"range":48,"secs":11},"orders":"field","sight":8,"goal":1,"gift":0,"cost":10,"xpStep":4,"power":0.12,"rest":8,"advantage":1.5,
     "kinds":{"mist":{"element":"冰","home":"近石哨","hp":36,"speed":6,"skills":[
       {"id":"hail","name":"冰珠","r":12,"dmg":3,"every":1.2,"beats":"火","contact":"ice","color":"#78d6ff","slow":{"by":0.6,"secs":1}},
       {"id":"storm","name":"雷鸣","r":10,"dmg":4,"every":1.4,"cost":15,"color":"#d897ff","contact":"thunder"}
     ]}},"fieldNotes":{"mist":"就在入口左手边。冰珠命中时可以冻结敌人脚下的水。"}
   },
-  "line":{"squad":{"range":10,"interval":2.6,"damage":3},"guard":{"name":"标塔","at":[0,-1],"hp":90,"r":1.5,"solid":1.15,"foot":1.1,
+  "line":{"squad":{"range":10,"interval":2.6,"damage":3,
+    "columns":{"north":[[],["flag","shield","rider","crew"]]},
+    "rally":{"radius":10,"every":8,"secs":3,"speed":1.28},
+    "charge":{"range":13,"every":6,"windup":0.85,"speed":11,"damage":3},
+    "battery":{"range":20,"interval":3.6,"draw":1.5,"damage":5,"speed":23,"hit":3}},"guard":{"name":"标塔","at":[0,-1],"hp":90,"r":1.5,"solid":1.15,"foot":1.1,
     "parts":[
       {"shape":"cyl","at":[0,0,0],"size":[2.2,0.28],"color":"#617887"},
       {"shape":"cyl","at":[0,0.28,0],"size":[1.62,0.56],"color":"#f4db8d"},

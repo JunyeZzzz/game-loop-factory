@@ -82,12 +82,14 @@ const vertex = `
     norm=normal;
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
   }`;
-const common = `
-  uniform float time, watch, snowLine, raisedView;
+const hourColor = `
+  uniform float watch;
   vec3 atHour(vec3 c) {
     vec3 sunset = mix(c, c * vec3(1.07,.68,.54)+vec3(.07,.018,.05), min(1.,watch));
     return mix(sunset,c * vec3(.36,.45,.72) + vec3(.01,.016,.073),max(0.,watch-1.));
-  }
+  }`;
+const common = hourColor + `
+  uniform float time, snowLine, raisedView;
   uniform sampler2D stamps;
   uniform vec4 area;
   uniform vec3 feet;
@@ -374,7 +376,7 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
     const t = s.terrain;
     const sheet = field(t, level, entry.signals);
     const local = { ...uniforms, snowLine: { value: t.snowLine ?? 1e4 }, stamps: { value: sheet.map }, area: { value: sheet.area } };
-    if (!snow) scatter(entry, t, sheet, low);
+    if (!snow) scatter(entry, t, sheet, low, level.waves?.watch && {hourColor, linear:kit.drawing});
     if (grounds.length === 1) entry.lagoon = shader(water, { defines: style, uniforms: local, transparent: true, depthWrite: false, side: T.FrontSide });
     if (!low) {
       local.sunlight = { value: sun.shadow.matrix };

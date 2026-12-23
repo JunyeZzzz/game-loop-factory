@@ -200,7 +200,7 @@ test('近身血条限制屏幕宽度，弩臂围绕同一根轴转，模型卸�
   assert.equal(entry.root.children.length,count);
 });
 
-test('从车夫和营火沿引路走到十九处地点。直奔林地和白果林时别撞到低树冠',()=>{
+test('从车夫和营火沿引路走到二十一处地点。直奔林地和白果林时别撞到低树冠',()=>{
   // Only permanent obstructions here. NPCs, combat and a player's own
   // placements are checked separately in the live game.
   const level=buildLevel(spec), phys=createPhysics(R,level);
@@ -256,7 +256,8 @@ test('人在行会门框外时先引到正门，走进店才能结束指路',()=
 test('雪岭引路走捷径会略过身后的路标。开箱前后能对得上十三处补给',()=>{
   const level=buildLevel(spec);
   const places=level.waves.watch.places;
-  assert.equal(places.length,19);
+  assert.equal(places.length,21);
+  assert.deepEqual(places.filter(p=>p[0].endsWith('炮台')).map(p=>p[0]),['北坡炮台','断桥炮台']);
   const [,x,z,,,via]=places.find(row=>row[0]==='雪岭');
   const path=[...via,[x,z]];
   advanceTrail(path,[-34,2,-22]);

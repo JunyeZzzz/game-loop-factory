@@ -197,8 +197,12 @@ test('空闲在附近巡逻，守营主动离开原地、走射再自动拔刀�
   assert.equal(world.bag.count('field-bow'),1);
 });
 
-test('营地首波是实际纵队。后排从远处射击，前排能拆墙再破塔，损毁释放占地',t=>{
-  const {sc,line,waves}=play(t,camp);
+test('默认纵队不指定兵种仍有侧翼。后排射击、前排拆墙破塔，损毁释放占地',t=>{
+  const classic=structuredClone(camp);
+  delete classic.line.squad.columns;
+  delete classic.line.squad.redoubts;
+  delete classic.line.squad.rally;
+  const {sc,line,waves}=play(t,classic);
   const place=(x,z)=>[x,sc.level.groundAt(x,z),z];
   const tower=line.buildAt(place(.5,6),'turret'),wall=line.buildAt(place(0,11),'barricade');
   assert.ok(tower && wall && waves.call());

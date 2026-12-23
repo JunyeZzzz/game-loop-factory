@@ -2,6 +2,7 @@
 // to this work. The old morning-market and fitting studies stay playable.
 import { resources } from '../src/act/outpost.js';
 import { shortTrips } from './twilight-outings.mjs';
+import { host } from './twilight-host.mjs';
 import { frontier } from './twilight-frontier.mjs';
 const amber='#ffb843', bone='#fff0c6', seam='#392946', pine='#12695a', scale='#3b5661';
 const sides=[-1,1];
@@ -52,6 +53,7 @@ function companions(b) {
     if(rock) p.push(drum(0,.796,-.154,.696,.134,'#823d38'),ball(0,.908,-.158,.244,amber));
     p.push(drum(0,.396,.203,.436,.058,leaf?'#c64941':pine),ball(0,.394,.436,.106,amber));
     b[key].parts=p;
+    b[key].familiar=leaf?'sprout':stag?'hart':rock?'cairn':'vixen';
   }
 }
 
@@ -279,6 +281,7 @@ export function twilight(s) {
   };
   // Right and forward offsets within speaking range. Explicit stay, post
   // and chase orders take priority.
+  s.pets.assist={range:48,secs:11};
   s.pets.formation=[[1.53,-.18],[-1.53,-.18],[1.09,-1.26],[-1.09,-1.26],[1.28,.99],[-1.28,.99]];
   companions(s.bodies);
   invaders(s.bodies);
@@ -295,7 +298,7 @@ export function twilight(s) {
     preview:'北关铁棘王 · 火油、伙伴或挥剑破盾',wardHint:'挥剑、伙伴或火油破盾',
     arrowWard:'棘盾', fears:'fire', text:'铁棘王张开棘盾 · 挥剑、伙伴或火油破盾'
   });
-  s.line.builds.find(b=>b.id==='oil').about='灼烧岩甲兽和风刃 · 可破棘盾 · 半径 4 米';
+  s.line.builds.find(b=>b.id==='oil').about='灼烧密集步兵 · 可破棘盾 · 半径 4 米';
   // Physical rules live in the whitebox. The kit above dresses the same bases.
   Object.assign(s.line.guard,{foot:1.29, solid:1.04});
   for (const [id,solid,foot] of [['turret',1.34,.58],['ballista',1.56,.68],['longbow',1.1,.4]])
@@ -343,9 +346,9 @@ export function twilight(s) {
   const fire=['kind5'], wing=['kind6'], shell=['shell'];
   Object.assign(s.waves.watch,{regroup:true,focus:s.line.guard.at, chart:[0,0,158],reunion:'caravan-gift', street:[106,2,39]});
   s.waves.watch.chapters=[
-    {name:'初燃',brief:'北关与西峡 · 旗手领队，弩手压后',end:'信火照亮山道，商队已经过了北关。明晚，敌人将从断桥和林中逼近。',
+    {name:'初燃',brief:'北关与西峡 · 驻守北坡炮台，绕盾射旗手',end:'信火照亮山道，商队已经过了北关。明晚，敌人将从断桥和林中逼近。',
       table:[rush([north],fire,5),rush([west],fire,6),rush([west,north],fire,8)]},
-    {name:'断桥来信',brief:'断桥与林哨 · 重弩破甲',end:'斥候带回消息，铁棘王率领最后一支兽群逼近。它的棘盾会弹开重弩。北关铺火油，或带伙伴上前破盾。',
+    {name:'断桥来信',brief:'断桥与林哨 · 据炮台压弩车，冰面截骑兵',end:'斥候带回消息，铁棘王率领最后一支军阵逼近。它的棘盾会弹开重弩。北关铺火油，或带伙伴上前破盾。',
       table:[rush([bridge],shell,5),rush([wood],wing,5),rush([bridge,wood],['shell','kind6'],8)]},
     {name:'长夜尽头',closing:'三夜守灯 · 山道重开',returnTo:'尾声 · 重回暮光营地',brief:'四路夜袭 · 北关布火油破棘盾',end:'铁棘王倒下了。杉木镇的商队循着三盏灯回来，山道再次通行。东边的青篷车带回了谢礼。天亮后可以去开箱，随时再守夜。',
       table:structuredClone(s.waves.table)}
@@ -395,9 +398,10 @@ export function twilight(s) {
   };
   frontier(s);
   s.items.push({id:'field-bow',name:'猎手弩',kind:'gear',slot:'weapon',value:0,
-    fight:{weapon:'crossbow'},about:'按攻击瞄准，再按一次向准星发射。自动装填，近战可以破盾。'});
+    fight:{weapon:'crossbow'},about:'瞄准后再按攻击发射，射程 46 米。同行伙伴追击目标。'});
   (s.start.bag ||= []).push({item:'field-bow',n:1,restore:true});
   shortTrips(s);
+  host(s);
   for (const p of s.pieces) if (p.kind==='chest') {
     delete p.collectOnOpen;
     p.inventory=true;

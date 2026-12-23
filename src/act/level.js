@@ -80,7 +80,7 @@ import { checkGrow, treeBuilds, boughtNodes } from './mods/grow.js';
 import { checkBehave } from './behave.js';
 import { checkReactions } from './react.js';
 import { checkModes } from './modes.js';
-import { checkTable, fillTable } from './spawns.js';
+import { checkTable, fillTable, threatOf } from './spawns.js';
 import { checkPlaysOf, checkProgression } from './plays.js';
 
 export const DEG = Math.PI / 180;
@@ -189,7 +189,37 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     if (bad.length) throw new Error(`波次表：${bad.join('；')}`);
     // a later round brings more of each wave (harder.more)
     const more = 1 + (out.harder?.more || 0) * out.cycle;
-    flat.push(...fillTable(out.waves.table, spawners, kindOf, out.seed, { more, draws: out.waves.draws }));
+    const pool=fillTable(out.waves.table, spawners, kindOf, out.seed, { more, draws: out.waves.draws });
+    // A column replaces equal-cost slots in entrance order. Keep wave,
+    // spawn, reward identity and deterministic draws for the other waves.
+    const columns=out.line?.squad?.columns;
+    if(columns) {
+      for(const [lane,orders] of Object.entries(columns)){
+        if(!out.line.lanes.some(l=>l.id===lane) || !Array.isArray(orders))
+          throw new Error('编队没有对应的路线或波次 '+lane);
+        for(const ranks of orders) {
+          if(!Array.isArray(ranks))throw new Error(lane+'：编队需要兵种列表');
+          for(const id of ranks) {
+            const rank=kindOf(id)?.rank;
+            if(!rank || (rank==='battery' && !out.line.squad.battery) || (rank==='rider' && !out.line.squad.charge))
+              throw new Error(lane+'：编队兵种或战术缺失 '+id);
+          }
+        }
+      }
+      const counts=new Map();
+      for(const f of pool) {
+        if(f.boss)continue;
+        const roles=columns[f.lane]?.[f.wave-1];
+        if(!roles?.length)continue;
+        const key=f.wave+'/'+f.from, n=counts.get(key) || 0;
+        const id=roles[n%roles.length];
+        if(threatOf(kindOf(id))!==threatOf(kindOf(f.type)))
+          throw new Error(f.lane+'：编队兵种缺失或开销不一致 '+id);
+        counts.set(key,n+1);
+        f.type=id;
+      }
+    }
+    flat.push(...pool);
   }
   if (out.line) {
     const routes = new Set(out.line.lanes.map((l) => l.id));

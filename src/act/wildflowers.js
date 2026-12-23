@@ -61,7 +61,7 @@ function brushes(rnd) {
   return texture;
 }
 
-export function scatter(entry, t, { shade, map, area, shore }, low) {
+export function scatter(entry, t, { shade, map, area, shore }, low, lighting) {
   let seed = 8001;
   const rnd = () => ((seed = Math.imul(48271, seed) >>> 0) / 4294967296);
   if (!atlas) { atlas = brushes(rnd); seed = 8001; }
@@ -112,7 +112,7 @@ export function scatter(entry, t, { shade, map, area, shore }, low) {
   items.setUsage(T.DynamicDrawUsage);
   (entry.flowerBeds ??= []).push({ items, geo, map, shade });
   const material = new T.ShaderMaterial({
-    uniforms: { time: entry.time, atlas: { value: atlas }, stamps: { value: map }, area: { value: area } },
+    uniforms: { time: entry.time, watch: entry.watch, atlas: { value: atlas }, stamps: { value: map }, area: { value: area } },
     defines: entry.edition === 'lunar' ? { LUNAR: 1 } : {},
     side: T.DoubleSide,
     vertexShader: `
@@ -143,7 +143,9 @@ export function scatter(entry, t, { shade, map, area, shore }, low) {
         fog=mix(smoothstep(10.,75.,d)*.83,smoothstep(11.,72.,d)*.8+.23*smoothstep(1.,9.,site.y),farTree);
         gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
-    fragmentShader: `
+    // The last atlas cell is a distant fir. Shade its haze with the
+    // ground's clock before converting to the drawing pass's colour space.
+    fragmentShader: (lighting?.hourColor || '') + `
       varying vec2 vUv;
       varying vec3 tint;
       varying float fog;
@@ -158,10 +160,12 @@ export function scatter(entry, t, { shade, map, area, shore }, low) {
         #ifdef LUNAR
           float petals=smoothstep(.6,.91,col.r)*step(col.g,.97);
           col=mix(col*vec3(.23,.55,.72)+vec3(.022,.038,.14),vec3(.94,.74,1.),petals);
-          gl_FragColor=vec4(mix(col,vec3(.39,.37,.66),fog),1.);
+          col=mix(col,vec3(.39,.37,.66),min(fog,1.));
         #else
-          gl_FragColor=vec4(mix(col,vec3(.60,.823,.936),fog),1.);
+          col=mix(col,vec3(.60,.823,.936),min(fog,1.));
         #endif
+        gl_FragColor=vec4(${lighting ? 'atHour(col)' : 'col'},1.);
+        ${lighting?.linear ? 'gl_FragColor=sRGBTransferEOTF(gl_FragColor);' : ''}
       }`,
   });
   const plants = new T.Mesh(geo, material); plants.frustumCulled = false;

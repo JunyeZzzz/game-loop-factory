@@ -314,3 +314,82 @@ export function festivalLine(span,delta){
   }
   return c.finish();
 }
+
+// Limestone splays and timber braces follow the solid's exact footprint.
+// The blockwork extends below the terrain on the downhill side.
+export function rampart(wall){
+  const c=craft(), [x,y,z]=wall.half, h=2*y, n=Math.ceil(2*x/.92);
+  const palette=['#645763','#846b62','#736064','#625660'];
+  for(let j=0;j<3;j++) for(let i=0;i<n;i++){
+    const w=2*x/n;
+    c.box(palette[(j*3+i)%4],-x+(i+.5)*w,(j+.5)*h/3-.094,0,w-.022,h/3-.024,2*z*(1.05-j*.058));
+  }
+  c.box(black,0,h-.125,0,x*2+.044,.112,z*2.15);
+  c.box(oak,0,h-.044,0,x*2+.056,.115,z*2.09);
+  for(const sign of pair) {
+    for(const s of pair){
+      const p=s*(x-.136);
+      c.box('#573239',p,h*.493,sign*z,.205,h,.143);
+      c.box(bronze,p,h*.739,sign*(z+.028),.251,.139,.159);
+      c.gem(gold,p,h*.742,sign*(z+.108),.095,.093,.064);
+    }
+    c.box(bronze,0,h-.104,sign*z,x*1.91,.07,.062);
+    if(x>1){
+      c.box(jade,0,h-.409,sign*z,.54,.77,.117);
+      c.gem(gold,0,h-.406,sign*(z+.071),.301,.408,.052);
+      c.gem(cream,0,h-.406,sign*(z+.096),.114,.21,.036);
+    }
+  }
+  return c.finish();
+}
+
+// A timber platform inlaid flush to the graded ground. The player's
+// feet, the station marks and the firing axle all keep their true height.
+export function batteryCourt(level,x,y,z){
+  const c=craft(),at=(a,r,h)=>{
+    const u=Math.sin(a)*r, v=Math.cos(a)*r;
+    return [u,(level.groundAt(x+u,z+v)??y)-y+h,v];
+  };
+  function face(a,b,r,R,h,color){
+    const A=at(a,r,h),B=at(b,r,h),C=at(b,R,h),D=at(a,R,h);
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute([...A,...C,...B,...A,...D,...C],3));
+    c.part(g,color,0,0,0,1,1,1);
+  }
+  for(let i=0;i<40;i++){
+    const a=tau*i/40,b=a+tau/40;
+    face(a,b,.44,2.39,.022,black);
+    face(a,b,.74,1.17,.041,i%2?jade:'#234450');
+    face(a,b,1.17,1.227,.052,gold);
+    for(let j=0;j<3;j++)face(a+.005,b-.005,1.24+j*.28,1.50+j*.28,.041,
+      ['#84463d','#aa6144','#955348'][(i+j)%3]);
+    face(a,b,2.07,2.17,.049,i%5?bronze:gold);
+    face(a+.004,b-.004,2.18,2.46,.046,i%3?'#495460':'#626372');
+    if(i%5===0)face(a+.016,b-.016,1.43,1.974,.058,cream);
+  }
+  return c.finish();
+}
+
+// A lowered, grey pennant is an unmanned battery. Raise and illuminate
+// both forked pennants on a crew change. No new world lights or labels.
+export function crewSignal(parent) {
+  const c=craft();
+  for(const side of pair) {
+    const x=.88*side;
+    c.box(black,x,.918,0,.083,2.54,.083);
+    c.gem(gold,x,2.217,0,.19,.369,.19);
+    c.box(bronze,x,1.911,0,.608,.089,.103);
+    c.box('#3abaa4',x,1.423,0,.532,.922,.052);
+    for(const s of pair)c.gem('#3abaa4',x+.132*s,.983,0,.261,.501,.052);
+    for(const s of pair)c.gem(cream,x,1.492,.043*s,.292,.459,.068);
+  }
+  const mat=new T.MeshLambertMaterial({vertexColors:true});
+  const flag=new T.Mesh(c.finish(),mat);
+  parent.add(flag);
+  return (up,opacity)=>{
+    flag.position.y=up?.79:.152;
+    mat.color.setHex(up?0xffffff:0x837072);
+    mat.emissive.setHex(up?0x0a674d:0);
+    flag.visible=opacity>.5;
+  };
+}

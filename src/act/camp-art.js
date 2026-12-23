@@ -2,7 +2,7 @@
 // elevations and cleared nights. A single vertex-colour batch per landmark.
 import * as T from 'three';
 import { frontierArt, distantCrown } from './frontier-art.js';
-import { prop, festivalLine, caravanTent, fireCourt, gateCord, cabinTrim } from './hearth.js';
+import { rampart, batteryCourt, prop, festivalLine, caravanTent, fireCourt, gateCord, cabinTrim } from './hearth.js';
 import { revetment } from './watch-fight.js';
 import { craft } from './finery.js';
 import { createThing, geometryOf } from './made.js';
@@ -551,6 +551,16 @@ export function campArt(entry,level,art) {
   }
   if(art.frontier) {
     frontierArt(art.frontier,level,site);
+    for(const id of art.ramparts||[]){
+      const wall=solids.get(id);
+      if(!wall)continue;
+      entry.replacements?.add(wall);
+      site(wall.at,wall.yaw,74,()=>rampart(wall));
+    }
+    for(const b of level.line?.squad?.redoubts || []){
+      const [x,z]=b.at,y=level.groundAt(x,z)??0;
+      site([x,y,z],0,67,()=>batteryCourt(level,x,y,z));
+    }
     if(level.line?.guard){
       const [x,z]=level.line.guard.at, y=level.groundAt(x,z)??0;
       site([x,y,z],0,49,()=>fireCourt(level,x,y,z));

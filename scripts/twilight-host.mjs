@@ -1,0 +1,103 @@
+// Authored troop roster, roads, terraces and gun stations for the valley.
+// No controller, hit test, targeting or terrain logic lives in this file.
+export function host(s) {
+  const flag='standard', shield='pavise', horse='lancer', gun='engine', bow='shooter', axe='sapper';
+  const columns={
+    road1:[[flag,shield,horse,axe,bow],[shield,flag,bow],[shield,flag,bow,horse]],
+    road2:[[horse,flag,bow],[flag,shield,gun,horse,axe,bow],[horse,flag,axe,gun]],
+    road3:[[shield,flag,gun,axe,horse],[shield,flag,gun],[gun,shield,flag,axe]],
+    road4:[[horse,flag,axe],[horse,flag,bow,horse,shield],[horse,flag,bow,shield]]
+  };
+  const army=s.line.squad;
+  Object.assign(army,{columns,
+    rally:{every:8,secs:4,radius:12,speed:1.36},
+    charge:{every:6.8,windup:.76,range:16,speed:13,damage:4},
+    battery:{range:32,draw:1.65,interval:4.35,damage:7,hit:4,speed:30}
+  });
+  const iron='#3a3b50', red='#ba3035', gold='#ffb752';
+  // Whitebox silhouettes. Dimensions drive aim, navigation and collisions.
+  const box=(at,size,color)=>({shape:'box',at,size,color});
+  for(const [id,rank,name,hp,speed,gnaw,poise,worth,h,r] of [
+    [flag,'captain','赤旗尉',20,3.85,4,5,9,1.98,.39],
+    [shield,'shield','铁壁卫',23,3.28,4,7,8,1.93,.49],
+    [horse,'rider','风矛骑兵',19,5.35,4,4,7,2.52,.59],
+    [gun,'battery','破城弩车',21,2.85,2,7,10,1.64,.76],
+    [bow,'archer','游弩手',14,4.17,2,3,6,1.77,.36],
+    [axe,'breach','破门斧手',18,4.28,4,4,6,1.87,.4],
+    ['king','captain','铁棘王',88,2.6,6,12,40,2.06,.49]
+  ]){
+    const parts=[box([0,h*.42,0],[r*1.55,h*.75,r*1.43],iron),
+      box([0,h*.83,0],[.48,.51,.5],red),box([0,h*.86,.25],[.34,.07,.03],gold)];
+    for(const side of [-1,1])parts.push({...box([side*r*.55,.29,0],[r*.55,.58,id===gun?1:.25],iron),role:'leg'});
+    if(id===shield)parts.push(box([0,.89,.46],[1.2,1.6,.16],iron),box([0,.92,.56],[.18,1.54,.08],gold));
+    if(id===flag || id==='king')parts.push(box([.42,1.65,0],[.07,2.86,.07],gold),box([.75,2.59,0],[.66,.91,.06],red));
+    if(id===horse)parts.push(box([0,1,.14],[.89,.78,2.16],red),box([.4,1.5,.85],[.1,.1,3.7],gold));
+    if(id===gun || id===bow)parts.push(box([0,1.18,.28],[id===gun?2.35:1.02,.14,.22],gold),
+      box([0,1.3,.41],[.21,.13,id===gun?2.3:.86],iron));
+    if(id===axe)parts.push(box([.39,1.1,.29],[.34,.6,.16],gold));
+    const body='army-'+id;
+    s.bodies[body]={name,frame:'made',move:'scuttle',collider:{radius:r,height:h,crouch:h},parts,uniform:id};
+    if(id==='king'){
+      Object.assign(s.foeKinds.monarch,{body,base:'brute',rank,scale:1.34,notice:4});
+      continue;
+    }
+    s.foeKinds[id]={name,rank,base:'skirmisher',body,hp,speed,gnaw,poise,worth,scale:1,notice:5,
+      retreat:0,armor:id===shield,shield:id===shield,brace:id===shield?26:0,plate:id===gun?2:0,element:id===horse?'风':id===shield?'岩':'火',
+      cooldown:[.8,1.25],attacks:[{dmg:id===horse || id===axe?3:2,knock:4,poise:2,windup:.49,
+        active:.13,recover:.54,lunge:1.65,reach:id===horse?2.52:1.98,arc:108,
+        swing:id===horse?'thrust':'down',anim:'Sword_Attack'}]};
+    s.foeLoot[id]='embers';
+  }
+  const terrain=s.pieces.find(p=>p.kind==='terrain').features;
+  const level=(x,z,h,w,d)=>terrain.push({type:'flat',at:[x,z],h,size:[w,d],edge:3.8});
+  const road=(from,to,w)=>terrain.push({type:'road',from,to,w,edge:2.9});
+  // A narrow downhill cut with a shoulder on each side. The long approach
+  // lets a crew set up outside camp, but within flanking distance of a spur.
+  level(-6,21,3.65,7,8); level(20,-7,3.6,8,7);
+  level(2,31,2.5,9,9);level(32,1,3.1,10,9);
+  level(18,-28,2.45,10,10);level(22,31,2.7,9,9);
+  const lines=[[[2,31],[0,17]],[[32,1],[24,0]],[[18,-28],[16,-18]],[[22,31],[21,22]]];
+  for(const [i,l] of s.line.lanes.entries()){
+    const path=l.path=[l.path[0],...lines[i],l.path.at(-1)];
+    for(let j=1;j<path.length;j++)road(path[j-1],path[j],j===1?6.2:5.6);
+  }
+  for(const [p,q] of [[[-6,21],[-4,12]],[[-6,21],[2,31]],[[20,-7],[11,-4]],[[20,-7],[24,0]],[[20,-7],[16,-18]]])
+    road(p,q,3.9);
+  // Open a clear approach to each emplacement. Retain the rest of the grove.
+  for(const [id,x,z] of [['area-0-4',25,-5],['area-0-7',-10,19],['area-7-4',25,-11],['area-7-8',24,-10]]) {
+    const p=s.pieces.find(p=>p.id===id);
+    if(p)p.at=[x,p.at[1],z];
+  }
+  // Short, physical parapets protect shooters while leaving the open roads
+  // and the gap at each signal clear. The art reads the same sizes and yaw.
+  const walls=s.presentation.trails.ramparts=[];
+  for(const [x,z,yaw,w,h] of [
+    [-8.47,21.82,90,3.35,1.06],[-6,24.27,0,3.35,.89],[-3.93,23.45,44,1.62,.83],
+    [21.22,-4.58,0,3.42,.97],[23.32,-6.99,90,3.32,.88],[21.89,-9.28,-12,2.7,1.08],
+    [-5.24,14.37,20,3.1,1.19],[5.33,14.26,-23,3.15,1.08],
+    [14.97,-6.21,116,3.1,1.13],[6.21,-10.44,12,3.35,1.16],
+    [-6.12,-10.57,-15,3.22,1.08]
+  ]){
+    const id='rampart-'+walls.length;
+    walls.push(id);
+    s.pieces.push({id,kind:'box',color:'#5b4851',ground:true,at:[x,-.36,z],yaw,size:[w,h+.36,.72]});
+  }
+  const heavy=s.line.builds.find(b=>b.id==='ballista');
+  const {nodes,links}=s.waves.watch.trails;
+  nodes.batteryTurn=[17.6,-2.35];
+  links.push(['ember','batteryTurn'],['batteryTurn','spur-post'],['lane','north-ridge-post']);
+  army.redoubts=[];
+  for(const [id,name,at,seat] of [['north-ridge','北坡',[-6,22],[-5.2,19.85]],['spur','断桥',[21,-7],[18.82,-6.3]]]){
+    const post=id+'-post';
+    nodes[post]=seat;
+    s.pieces.push({id:post,name:name+'炮台 · 站人或驻宠开火',kind:'post',ground:true,at:[seat[0],0,seat[1]]});
+    s.waves.watch.places.push([name+'炮台',...seat,'靠近或驻宠开火 · 每夜修复']);
+    const parts=structuredClone(heavy.parts);
+    for(const sign of [-1,1]){
+      parts.push(box([sign*.77,1,0],[.13,2,.16],iron),box([sign*.77,1.04,0],[.26,.88,.21],'#137c80'),
+        box([sign*.77,1.56,0],[.27,.08,.23],gold));
+    }
+    army.redoubts.push({id,name:name+'炮台',at,post,radius:3.25,hp:30,solid:1.56,foot:.91,parts,
+      shoots:{...heavy.shoots,speed:30,grav:22,r:29,dmg:6,every:2.15,pierce:true}});
+  }
+}

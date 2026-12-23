@@ -80,7 +80,9 @@ export function createGuardPilot(cb,mods,guard,world) {
       const at=f.ch.feet, d=distance(p,at), risk=distance(anchor,at);
       if(f.obscured || (!home && distance(post,at)>17))continue;
       const score=d+.52*risk-(f===foe?2:0)-(f===line.marked?40:0)-
-        (d<4?45:0)-(f.squadRole==='archer'?2:0);
+        (d<3.4?18:0)-(f.squadRole==='archer'?2:0)-
+        (risk<3.3 ? 26 : f.gnawT>0?8:0)-
+        (f.squadRole==='battery' && f.siegeDraw>0?6:0);
       if(score<best){target=f;best=score;}
     }
     for(const f of cb.foes) {
@@ -104,7 +106,7 @@ export function createGuardPilot(cb,mods,guard,world) {
     else if(d<3.9)arm(false);
 
     const gun=hero.wpn.aim,a=hero.act;
-    const reach=gun?Math.min(23,gun.range*.9):hero.wpn.reach*.91+foe.ch.T.radius;
+    const reach=gun?Math.min(gun.lock || 23,gun.range*.93):hero.wpn.reach*.91+foe.ch.T.radius;
     const ready=d<=reach && cb.clearLine(hero,foe);
     const it={move:[0,0],camYaw:yaw,centerYaw:yaw,view:'shoulder'};
     const center=home?anchor:post, limit=home?19:10;
@@ -112,6 +114,11 @@ export function createGuardPilot(cb,mods,guard,world) {
       const k=Math.min(1,limit/Math.max(.01,distance(center,at)));
       const goal=[center[0]+k*(at[0]-center[0]),at[1],center[2]+k*(at[2]-center[2])];
       if(distance(p,goal)>.55)it.move=toward(goal);
+      else if(gun) {
+        // At the patrol limit slide across the blocked line of sight.
+        const side=Math.floor(cb.time/2.6)%2 ? 1 : -1;
+        it.move=toward([p[0]+3*Math.cos(yaw)*side-Math.sin(yaw),p[1],p[2]-3*Math.sin(yaw)*side-Math.cos(yaw)]);
+      }
     }
     if(gun) {
       const from=[p[0],p[1]+ch.T.height*.6,p[2]];

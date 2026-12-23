@@ -231,7 +231,16 @@ function insignia(role){
     }
     for(const s of sides)c.box(bone,-.98,.941,-.562,.095,.4,.099,s*.77,.96);
     c.gem('#fffab7',-.98,1.02,-.615,.34,.19,.34);
-  }else if(role==='archer'){
+  }else if(role==='shield'){
+    c.box(iron,0,0,.452,.988,1.36,.138);
+    c.box(ruby,0,0,.529,.87,1.217,.064);
+    c.gem(edge,0,.038,.584,.582,.88,.075);
+  }else if(role==='rider'){
+    c.petal('#813f31',0,-.356,0,.86,.736,1.685);
+    c.petal('#693530',0,.098,.798,.426,.826,.624,0,.396);
+    c.box(edge,.466,.184,.608,.086,.084,2.664);
+    c.gem(bone,.465,.185,1.981,.17,.175,.426);
+  }else if(role==='archer' || role==='battery'){
     c.box(iron,0,0,.23,.16,.13,.97);
     c.box(fire,0,.076,.28,.055,.056,.91);
     c.gem(edge,0,.08,.75,.16,.14,.27,0,1.57);
@@ -265,11 +274,15 @@ export function squadGear(actor){
       }else mesh.geometry=ranks.get(role);
     }
     mesh.visible=true;
-    const wind=role==='archer'?f.siegeDraw:0;
-    mesh.position.y=f.ch.T.height*(role==='archer'?.85:1)+(actor.body.hover || 0);
+    const gun=role==='archer' || role==='battery';
+    const wind=gun?f.siegeDraw || 0:f.charge?.t<0?.9:0;
+    const height=gun?.85:role==='shield'?.55:role==='rider'?.62:1;
+    mesh.position.y=f.ch.T.height*height+(actor.body.hover || 0);
     mesh.position.z=reduced?0:-wind*.19;
-    mesh.scale.setScalar(overhead && role==='archer'?1.3:1);
-    const glint=role==='captain'?.275:role==='archer'?.11:0;
+    mesh.rotation.z=role==='shield' && f.shieldT>0?1.2:0;
+    mesh.position.x=mesh.rotation.z?-.56:0;
+    mesh.scale.setScalar(role==='battery'?1.75:overhead && gun?1.3:1);
+    const glint=f.inspired?.68:role==='captain'?.275:gun?.11:0;
     mesh.material.emissive.setRGB(wind+glint,.18*wind+.22*glint,.05*wind);
   };
 }

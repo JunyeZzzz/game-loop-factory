@@ -26,6 +26,7 @@ import { watchDress } from './hearth.js';
 import { dressFigure } from './gear.js';
 import { createQuad } from './quad.js';
 import { bodyOf, bodiesOf } from './bodies.js';
+import { dressedBody, dressBody } from './host-art.js';
 import { createMade } from './made.js';
 import { addMechMeshes } from './mechview.js';
 import { addModMeshes } from './modview.js';
@@ -436,7 +437,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // The transforms and overrides of an already mounted landscape are keyed
   // by the original solid objects. Keep those keys for newly selected looks.
   const scenery=level.solids.slice();
-  if(trails)for(const id of [trails.freight,trails.reunion,...(trails.tents||[]),...(trails.crystals||[])]) if(id)displays.add(id);
+  if(trails)for(const id of [trails.freight,trails.reunion,...(trails.ramparts||[]),...(trails.tents||[]),...(trails.crystals||[])]) if(id)displays.add(id);
   const localParts=[], parts=new Map(), assetIds=new Set();
   function addPart(s) {
     const [geo, y] = shapeGeo(s);
@@ -666,8 +667,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     // the body list (bodies.js) says what shape it is: a man with clips, or four legs drawn by code
     const body = bodyOf(f.def, bodies);
     // or one the game made of parts (made.js, SG.1)
+    const dressed=stream && body.frame==='made' && dressedBody(body);
     const m = body.frame === 'quad' ? createQuad(body, { color: look.color, scale: f.def.scale || 1 })
-      : body.frame === 'made' ? createMade(body, { color: look.color, scale: f.def.scale || 1, batch:!!f.lane && !f.pet })
+      : body.frame === 'made' ? createMade(dressed ? {...body,parts:[]} : body, { color: look.color, scale: f.def.scale || 1, batch:!!f.lane && !f.pet })
         : createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon, shield: !!look.shield, states: body.states });
     scene.add(m.root);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry((body.frame === 'quad' ? body.size.length * 0.5 : body.frame === 'made' ? body.collider.radius : 0.32) * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
@@ -676,8 +678,11 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const ward = f.def.rage?.arrowWard ? arrowWard(scene, f.ch.T.height) : null;
     if (watchActors) m.root.visible=bar.mesh.visible=shadow.visible=false;
     const actor={ f, m, shadow, bar, body, ward, hitT: 0 };
-    if(fitRaider)actor.armour=fitRaider(actor);
-    actor.gear=squadGear(actor);
+    if(dressed)actor.costume=dressBody(actor);
+    else {
+      if(fitRaider)actor.armour=fitRaider(actor);
+      actor.gear=squadGear(actor);
+    }
     foes.push(actor);
     actors.set(f,actor);
     return actor;
@@ -1234,6 +1239,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           v.m.tint(...cue(f, v.hitT));
           v.armour?.(land?.kit?.drawing==='cel',dt,performanceCues?.reduced,v.hitT);
           v.gear?.(performanceCues?.reduced,fromAbove);
+          v.costume?.(dt,performanceCues?.reduced);
           const below = Number.isFinite(f.ch.below) ? f.ch.below : 1e9;
           v.shadow.visible = !f.gone && !(fromAbove && f.obscured) && below < 30;
           v.shadow.position.set(p[0], p[1] - below + 0.02, p[2]);
