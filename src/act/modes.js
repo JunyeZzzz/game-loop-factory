@@ -2,16 +2,17 @@
 // the controls and the screen, declared together: the body (the hero himself, from behind or from his eyes) and,
 // first of the new ones, seen from above (the whole ground under the view, a click or a tap on a place puts
 // something there). A game has the body and every other mode something in it can be used with; it goes from one
-// to the other with one button (actions.js: mode), and nothing is lost on the way: the hero stands where he was,
+// to the other with one button (actions.js: mode), and nothing is lost on the way: the hero waits unless delegated,
 // the world goes on, the view comes back where it was.
 //
 // What can be pointed at from above is not listed here: any module that has places to act on from afar says so
 // (targets(): [{ id, at, name, word }], point(id): what F at it would do; MOD.point: { kinds, level } says which
 // pieces those are and what of the level they need, for the stage), so a new module with places is pointed at
-// from above in every game at once. A game can keep a mode out or start in one: level.modes { off?: [ids], start? }.
+// from above in every game at once. A game can keep a mode out or start in one: level.modes { off?: [ids], start?, assist? }.
 //
 // Pure data and pure functions: no three.js, no DOM. The runtime (main.js) draws and reads the input.
 
+import { createGuardPilot } from './hero-assist.js';
 import { edgeDistance } from './place.js';
 
 export const MODES = [
@@ -22,12 +23,13 @@ export const MODES = [
     uses: () => true,
   },
   {
-    id: 'top', name: '俯视', about: '从上面看整片地：点地上能摆、能建的地方，选摆什么；主角原地等着，世界照常走',
+    id: 'top', name: '俯视', about: '从上面看整片地：点地上能摆、能建的地方，选摆什么；主角默认等在原地，世界照常走',
     view: { kind: 'top', height: 20, min: 8, max: 45, pitch: 62, pan: 1.1, reach: 2.6 },
     // what a person does here and how (the words on the screen; the keys of the switch are the action table's)
     controls: [
       { do: 'point', name: '选地方', key: '点', touch: '点' },
       { do: 'pan', name: '挪镜头', key: 'WASD / 拖动', touch: '拖动' },
+      { do: 'orbit', name: '旋转和俯仰', key: '右键拖动', touch: '双指平移' },
       { do: 'zoom', name: '拉远拉近', key: '滚轮', touch: '双指' },
     ],
     // there is something to point at from above (places, or ground where things go anywhere)
@@ -48,6 +50,7 @@ export function modesOf(level, mods) {
 export function checkModes(modes) {
   if (modes == null) return [];
   const bad = [];
+  if(modes.assist!=null && typeof modes.assist!=='boolean')bad.push('主角托管必须是开关');
   for (const id of modes.off || []) if (!modeOf(id)) bad.push(`没有叫 ${id} 的操作模式（${MODES.map((m) => m.id).join('、')}）`);
   if (modes.off?.includes('body')) bad.push('身体模式不能关');
   if (modes.start && !modeOf(modes.start)) bad.push(`开始的模式 ${modes.start} 不存在`);
@@ -56,17 +59,24 @@ export function checkModes(modes) {
 
 /**
  * Which mode a scene is in (main.js, sim.js): the list it has, the one now; next() goes to the next one round (the
- * switch button). body(intent) is what the hero gets from the input: all of it in the body, nothing elsewhere (he
- * waits where he stands; the world goes on).
+ * switch button). body(intent) is what the hero gets from the input: manual in body view, idle or
+ * explicitly guarded from above. The camera never supplies combat input to the guard.
  */
-export function createModeState(level, mods) {
+export function createModeState(level, mods, cb) {
   const list = modesOf(level, mods);
   const start = list.find((m) => m.id === level.modes?.start) || list[0];
-  const st = { list, now: start, changed: 0 };
-  st.set = (id) => { const m = list.find((x) => x.id === id); if (m && m !== st.now) { st.now = m; st.changed++; } return st.now; };
+  const pilot = level.modes?.assist && cb && level.line?.guard && mods.some(m=>m.id==='line')
+    ? createGuardPilot(cb,mods,level.line.guard) : null;
+  const st = { list, now: start, changed: 0, canAssist:!!pilot, assist:false };
+  st.setAssist = on => {
+    const active=!!(on && pilot && st.now.id==='top');
+    if(active!==st.assist)pilot.reset();
+    return st.assist=active;
+  };
+  st.set = (id) => { const m = list.find((x) => x.id === id); if (m && m !== st.now) { st.setAssist(false); st.now = m; st.changed++; } return st.now; };
   st.next = () => st.set(list[(list.indexOf(st.now) + 1) % list.length].id);
   st.after = () => list[(list.indexOf(st.now) + 1) % list.length]; // where the switch would go
-  st.body = (it) => (st.now.id === 'body' ? it : { move: [0, 0], jump: false, crouch: false, sprint: false, walk: false, camYaw: it.camYaw, aim: it.aim, view: it.view });
+  st.body = (it) => (st.now.id === 'body' ? it : st.assist ? pilot.step() : { move: [0, 0], jump: false, crouch: false, sprint: false, walk: false, camYaw: it.camYaw, aim: it.aim, view: it.view });
   return st;
 }
 
@@ -110,10 +120,12 @@ export function pointAt(mods, t) {
  * camera: { pos, look }. The ground under the screen is the runtime's (a ray through the pixel).
  */
 export function createTopView(V = modeOf('top').view) {
-  const t = { focus: [0, 0, 0], height: V.height, yaw: 0, home: null };
-  t.start = (at, yaw) => { t.focus = [...at]; t.yaw = yaw; t.home = [...at]; };
+  const t = { focus: [0, 0, 0], height: V.height, pitch: V.pitch, yaw: 0, home: null };
+  t.start = (at, yaw) => { t.focus = [...at]; t.yaw = yaw; t.pitch = V.pitch; t.home = [...at]; };
   /** pan: [right, forward] in screen units (a stick, or a drag as a share of the screen); zoom: > 0 farther. */
-  t.step = (dt, { pan = [0, 0], drag = null, zoom = 0 } = {}) => {
+  t.step = (dt, { pan = [0, 0], drag = null, zoom = 0, turn = [0, 0] } = {}) => {
+    t.yaw += turn[0];
+    t.pitch = Math.max(22, Math.min(88, t.pitch + turn[1]*180/Math.PI));
     t.height = Math.min(V.max, Math.max(V.min, t.height * Math.exp(zoom)));
     const f = [Math.sin(t.yaw), Math.cos(t.yaw)]; const r = [-Math.cos(t.yaw), Math.sin(t.yaw)];
     // a stick pans as fast as the view is high; a drag moves the ground under the finger (a share of what is seen)
@@ -125,8 +137,11 @@ export function createTopView(V = modeOf('top').view) {
     if (L > max) t.focus = [t.home[0] + off[0] / L * max, t.focus[1], t.home[2] + off[1] / L * max];
   };
   t.where = () => {
-    const p = (V.pitch * Math.PI) / 180; const back = t.height / Math.tan(p);
-    return { pos: [t.focus[0] - Math.sin(t.yaw) * back, t.focus[1] + t.height, t.focus[2] - Math.cos(t.yaw) * back], look: [...t.focus], tooClose: false };
+    // Rotate about the same ground point at a constant distance, even close to the horizon.
+    const p = t.pitch * Math.PI / 180;
+    const radius = t.height / Math.sin(V.pitch * Math.PI / 180);
+    const back = radius * Math.cos(p);
+    return { pos: [t.focus[0] - Math.sin(t.yaw) * back, t.focus[1] + radius * Math.sin(p), t.focus[2] - Math.cos(t.yaw) * back], look: [...t.focus], tooClose: false };
   };
   return t;
 }

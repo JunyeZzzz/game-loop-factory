@@ -30,7 +30,7 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
   if (cb && mx) cb.strikables = mx.strikables;
   const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
   world.attach({ combat: cb, mechs: mx, mods });
-  const modes = createModeState(level, mods); // the ways of playing (modes.js): the body, from above…
+  const modes = createModeState(level, mods, cb); // the ways of playing (modes.js): the body, from above…
   // the gameplays (plays.js, SB.5): read the modules for the win, the loss and the phase. Headless, the mode a phase
   // asks for is only noted (sc.plays.wanted): a scripted player drives the body (main.js goes there)
   const plays = createPlays(level, mods, modes);
@@ -52,7 +52,7 @@ export function run(sc, seconds, input = () => ({})) {
     if (given.mode && !sc.prev.mode) sc.modes.next();
     const it = { move: [0, 0], jump: false, crouch: false, sprint: false, walk: false, ...sc.modes.body(given), point: given.point || null };
     it.jumpPressed = it.jump && !sc.prev.jump; it.crouchPressed = it.crouch && !sc.prev.crouch;
-    it.attackPressed = !!it.attack && !sc.prev.attack; it.rollPressed = !!it.roll && !sc.prev.roll; it.lockPressed = !!it.lock && !sc.prev.lock;
+    it.attackPressed = !!it.attackPressed || (!!it.attack && !sc.prev.attack); it.rollPressed = !!it.roll && !sc.prev.roll; it.lockPressed = !!it.lock && !sc.prev.lock;
     it.hookPressed = !!it.hook && !sc.prev.hook; it.hookHeld = !!it.hook; it.hookReleased = !it.hook && sc.prev.hook;
     it.talkPressed = !!it.talk && !sc.prev.talk;
     it.powerPressed = !!it.power && !sc.prev.power; it.slowPressed = !!it.slow && !sc.prev.slow;

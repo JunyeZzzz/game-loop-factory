@@ -30,6 +30,11 @@ const go=async(x,z)=>{await walkTo(p,false,x,z);await steps();};
 const click=(s,name)=>p.locator(s+' button:visible:not([data-peek])').filter({hasText:name}).first().click();
 const bar=name=>click('.modebar',name);
 const modal=name=>click('.choice',name);
+async function scroll(key,label){
+  await bar('元素');
+  await p.locator('.choice [data-buy="'+key+'"]').click();
+  await modal(label);await steps();
+}
 const top=async()=>{
   if(await p.evaluate(()=>__act.modes.now.id==='body')){await bar('俯视');await steps(10);}
 };
@@ -187,19 +192,20 @@ async function patrol(){
       await place([0,4.1],'火油阵');
       if((await sample()).gold>=39)await place('watch-3','远射重弩');
     }
-    await bar('元素');await modal('泼水');await steps();
+    await scroll('water','泼水');
     const water=[0,day===3?(dispatch?10.8:11.3):8.5];
     await aim(water);await steps(22);
     const wall=await shot('frozen-'+day);
     assert.ok(wall.pools.includes('ice'), JSON.stringify({water,patches:wall.patches,traps:wall.traps}));
     const at=wall.patches.find((_,i)=>wall.pools[i]==='ice');
     assert.ok(Math.hypot(at[0]-water[0],at[2]-water[1])<.3,'元素落点偏离鼠标');
-    if(dispatch && day===1){
+    // Pay for the extra two scrolls after the first night's spoils.
+    if(dispatch && day===2){
       await p.waitForFunction(()=>__act.mods.find(m=>m.id==='field').cooldown===0);
-      await bar('元素');await modal('引火');await steps();await aim(water);await steps(34);
+      await scroll('fire','引火');await aim(water);await steps(34);
       assert.ok((await shot('melt')).pools.includes('water'));
       await p.waitForFunction(()=>__act.mods.find(m=>m.id==='field').cooldown===0);
-      await bar('元素');await modal('落雷');await steps();await aim(water);await steps(3);
+      await scroll('thunder','落雷');await aim(water);await steps(3);
       assert.ok(await p.evaluate(()=>__act.mods.find(m=>m.id==='field').readout().pools.some(o=>o.charge>0)));
       await shot('thunder');
     }

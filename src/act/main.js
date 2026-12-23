@@ -197,7 +197,7 @@ async function startWatch(meta,prepare,restore,terrains=null) {
     cb.strikables = mx.strikables;
     const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
     world.attach({ combat: cb, mechs: mx, mods });
-    const modes = createModeState(level, mods);
+    const modes = createModeState(level, mods, cb);
     const plays = createPlays(level, mods, modes);
     return {level,phys,ch,cb,world,mx,mods,modes,plays,navigation};
   } catch(error) {
@@ -392,9 +392,9 @@ const wb = {
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.get('detail') === 'low';
 const hud = createHud(level, { reduced,
-  onBrowse: i => pets?.browse(i), preview: view.preview,
+  bindOrbit:input.bindOrbit, onBrowse: i => pets?.browse(i), preview: view.preview,
   onCollect: ok => { if (ok) audio.accent([523, 659, 784]); },
-  whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store && !spec.practice?.lessons ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: chooseOption, onOrder: orderFort, onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
+  whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store && !spec.practice?.lessons ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: chooseOption, onBuy: key=>{ if(chooser()===field)field.buy(key); }, onOrder: orderFort, onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
 // a bounty taken, done, turned in: said on screen
 let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
 const back = justSaid || BACK_TEXT[tripQ.get('back')];
@@ -502,7 +502,7 @@ const situation = () => ({
   hasOrders: !!command, hasField:!!level.field,
 });
 // going to the next way of playing (held F, or the bar's button): nothing is lost on the way; the hero waits where
-// he stands, the world goes on; back in the body the view is where it was
+// From above the world runs. The hero waits until the player delegates.
 let pendingPoint = null; let hoverT = null; let modeShown = '';
 let defendingLastFrame = false;
 const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.hero, portrait: view.portrait }));
@@ -575,6 +575,10 @@ function showMode() {
   if (modes.list.length < 2 && !extras.length) { hud.setMode(null); return; }
   const w = modeWords(modes.now, { touch: input.device === 'touch', next: modes.list.length > 1 ? modes.after() : null,
     point: modes.now.id === 'top' ? pointHint() : '' });
+  if(modes.canAssist && modes.now.id==='top' && !finished && !line.moving && !field?.armed)extras.push({
+    name:modes.assist?'停止托管':'AI 守卫',icon:'assist',active:modes.assist,
+    press:()=>modes.setAssist(!modes.assist)
+  });
   if(regroup && modes.now.id==='top' && line) {
     const move=line.moving;
     if(field?.armed) {
@@ -598,11 +602,11 @@ function showMode() {
       w.line=finished?'':'点设施整理 · 拖动平移';
     }
     if(level.waves.watch.focus)extras.push({name:'看'+(level.waves.watch.focusName || '营火'),press:centreCamp});
-    extras.push({name:'转视角',press:()=>{topView.yaw+=Math.PI/2;}});
+    extras.push({name:'转视角',icon:'orbit',press:()=>{topView.yaw+=Math.PI/2;}});
   }
   if(field?.held) w.go='';
   const m = { id: modes.now.id, ...w,
-    extras: extras.map((x) => ({ name: x.name, icon: x.icon, press: () => { if (!waiting() && !turning) x.press(); } })) };
+    extras: extras.map((x) => ({ name: x.name, icon: x.icon, active:x.active, press: () => { if (!waiting() && !turning) x.press(); } })) };
   const k = JSON.stringify(m); if (k !== modeShown) { modeShown = k; hud.setMode(m); }
 }
 function enterMode() {
@@ -622,13 +626,18 @@ function enterMode() {
     if (document.pointerLockElement) document.exitPointerLock();
   }
   else cam.reset({ target: ch.feet, yaw: cam.yaw, pitch: cam.first ? cam.pitch / 0.3 : cam.pitch, dist: cam.dist });
-  input.setMode(modes.now.id); hoverT = null; pendingPoint = null; showMode();
+  edge = { ...NO_EDGE }; input.setMode(modes.now.id); hoverT = null; pendingPoint = null; showMode();
 }
 function switchMode() {
   if (waiting()) return;
   if(field?.held)return hud.notify('先放下'+field.held.name,'toast');
-  const was = modes.now; if (modes.next() === was) return;
-  enterMode(); hud.modeHint(modes.now.id === 'body' ? '回到主角' : pointHint() || modes.now.name);
+  const was = modes.now, guarding=modes.assist;
+  if (modes.next() === was) return;
+  // A delegated fighter may have turned and run far from the old camera.
+  if(guarding)cam.yaw=ch.yaw;
+  enterMode();
+  const hint=input.device==='touch'?'双指平移转视角 · 捏合缩放':'右键拖动转视角 · 滚轮缩放';
+  hud.modeHint(modes.now.id === 'body' ? '回到主角' : regroup ? hint : pointHint() || modes.now.name);
 }
 // the ground under a point of the screen (from above): the first thing the line through it meets
 function groundAt(x, y) {
@@ -1130,7 +1139,7 @@ function frame(now) {
   // walked round, the view goes round the thing itself and nothing stops it (it may stand inside a wall)
   const ex = auto && staged.kind === 'look' ? staged.exhibits[lookAt] : null;
   if (ex) { orbit.yaw += turnBy[0]; orbit.pitch = Math.max(-0.1, Math.min(1.2, orbit.pitch + turnBy[1])); orbit.dist = Math.max(3, Math.min(40, orbit.dist * (1 + (inp.zoom || 0) * 0.1))); }
-  if (fromAbove) topView.step(dt, { pan: inp.stick, drag: inp.pointer ? [inp.pointer.drag[0] / innerHeight, inp.pointer.drag[1] / innerHeight] : null, zoom: inp.zoom });
+  if (fromAbove && !waiting()) topView.step(dt, { pan: inp.stick, turn:inp.look, drag: inp.pointer ? [inp.pointer.drag[0] / innerHeight, inp.pointer.drag[1] / innerHeight] : null, zoom: inp.zoom });
   const swordAim = cameraMelee && !auto && !fromAbove && !cb.hero.wpn.aim &&
     ['swing', 'charge'].includes(cb.hero.act?.kind);
   const room = roomAt(level.rooms, ch.feet);

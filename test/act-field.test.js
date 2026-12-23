@@ -216,7 +216,8 @@ test('阵法和伙伴的元素能接到已有地表。选中取消不施放，�
     assert.equal(m.readout().cargo.length,5);
     assert.equal(m.cooldown,0);
     const p=m.readout().pools[0].at;
-    m.open(true);m.choose(2);m.cancel();m.pointAt(p);run(sc,.1);
+    m.open(true);assert.ok(m.buy('fire'));m.choose(2);m.cancel();m.pointAt(p);run(sc,.1);
+    assert.equal(sc.world.bag.count('fire-scroll'),1);
     assert.equal(m.readout().pools[0].kind,'water');
     const skill=Object.values(spec.pets.kinds).find(k=>k.element==='冰').skills[0];
     sc.mods.find(o=>o.id==='pets').events.push({type:'skill',contact:skill.contact,at:p});
@@ -234,7 +235,8 @@ test('北路来敌被冻住，融冰后能定点雷击活动目标，待命敌�
   play((sc,m,l,at)=>{
     const waves=sc.mods.find(o=>o.id==='waves');
     const cast=(i,p)=>{
-      m.open(true);m.choose(i);m.pointAt(p);run(sc,.06);
+      m.open(true);assert.ok(m.buy(m.choice().options[i].spell));
+      m.choose(i);m.pointAt(p);run(sc,.06);
       assert.equal(m.armed,null);
     };
     const p=at(0,11);
@@ -308,6 +310,7 @@ test('俯视施法穿过方石取地面，普通点选仍命中方石。瞄准�
     assert.ok(solid.point[2]-4.1<4+2.3,'方石顶面在两阵重叠区');
     const ground=sc.phys.groundRay(from,dir,600);
     assert.ok(Math.abs(ground.point[2]-10.8)<.05);
+    assert.ok(field.buy('water'));
     field.open(true);
     field.choose(field.choice().options.findIndex(o=>o.mark==='water'));
     field.pointAt(ground.point);

@@ -60,7 +60,7 @@ const DEBUG_KEYS = [['数字键', '传送到锚点'], ['`', '控制台（测试�
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onOrder = null, onBrowse, preview, onCollect, reduced, onSkip = null, onPick = null, onLeave = null, onWipe = null, onChat = null, onMute = null, onMode = null, whitebox = null, device = () => 'key' } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onBuy = null, onOrder = null, onBrowse, preview, onCollect, reduced, onSkip = null, onPick = null, onLeave = null, onWipe = null, onChat = null, onMute = null, onMode = null, bindOrbit = null, whitebox = null, device = () => 'key' } = {}) {
   const ui = uiOf(level);
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -168,9 +168,11 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         [touch?'防御':'K / E','按住格挡，抓准时机弹开攻击，翻滚躲避。'],
         ['开战','按自己的节奏开始。每波结束可拾取、修整，再点下一波。'],
         [touch?'俯视':'俯视 / 长按 F','点空地布防，点设施升级或搬移。拒马可转向，战时可指定集火。'],
+        [touch?'双指拖动':'右键拖动','俯视时左右转方向，上下调俯仰。也可拖「转视角」，点按转 90°。'],
+        ...(level.modes?.assist?[['AI 守卫','用当前武器迎击来敌，出门只防身。回到主角即接手。']]:[]),
         [touch?'互动':'F','靠近搬起，再按放下。持续顶住可推，方石挡路，飞行敌人能越过。'],
         [touch?'倒水 / 泼油':'搬运时按 '+BUTTONS.power.show,'水箱和油箱能铺一条带。地上的油箱遇火会烧，水箱能灭火。'],
-        [touch?'元素':BUTTONS.power.show,'选择后按互动施放，或在俯视点地面。面板里可标记最近的箱子和石块。'],
+        [touch?'元素':BUTTONS.power.show,'先买卷轴，选中后按互动或俯视点地面施放。箱子和石块可免费标记。'],
         [touch?'武器':'Tab','点选类别，重复点同一格换同类武器，点中央确认。'],
         [touch?'背包':'B','查看装备、补给和材料。开补给箱时两边都能选。'],
         ...(level.waves.watch.places?[[touch?'地图':'M','选短途路线或标记途经点，点营地可以引路回家。']]:[]),
@@ -201,7 +203,18 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   document.body.classList.toggle('watch-story',campaign);
   const deployment = createDefenseView(choiceBox, { esc, icon:fortIcon, preview, coarse, ground:level.groundAt });
   const catalogue = createCollection(choiceBox, { esc, preview, onBrowse, onCollect, reduced });
+  function scrollCard(op,i) {
+    const key=esc(op.spell), label=esc(op.name), price=op.price+' 金';
+    const offer=op.unavailable ? esc(op.unavailable) : '购买 1 张';
+    return '<div class="scroll-card" data-mark="'+key+'">'+
+      '<button data-i="'+i+'" data-mark="'+key+'"'+(op.disabled?' disabled':'')+'>'+
+        fortIcon(key)+'<b>'+(coarse?'':(i+1)+'　')+label+' ×'+op.n+'</b><span>'+esc(op.text)+'</span></button>'+
+      '<button data-buy="'+key+'" aria-label="'+offer+' '+label+'卷轴 '+price+'"'+(op.unavailable?' disabled':'')+'>'+
+        offer+' · '+price+'</button></div>';
+  }
   choiceBox.addEventListener('click', (e) => {
+    const buy=e.target.closest('[data-buy]');
+    if(buy){onBuy?.(buy.dataset.buy);return;}
     if (e.target.closest('[data-skip]')) { onSkip?.(); return; }
     const order=e.target.closest('[data-order]');
     if(order) { onOrder?.(order.dataset.order); return; }
@@ -280,6 +293,12 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         b.className='extra'; b.dataset.key=key;
         if(b.textContent!==x.name)b.textContent=x.name;
         if(x.icon)b.dataset.icon=x.icon;
+        if(x.icon==='orbit' && !b.isConnected){
+          b.title='拖动调角度，点按转 90°';
+          bindOrbit?.(b);
+        }
+        if(x.active!=null)b.setAttribute('aria-pressed',String(x.active));
+        else b.removeAttribute('aria-pressed');
         b.onclick=e=>{e.stopPropagation();x.press();};
         if(prev.nextElementSibling!==b)prev.after(b);
         prev=b;
@@ -468,11 +487,12 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       const loads = cc?.options.map((op,i)=>op.cargo?
         `<button data-i="${i}" data-mark="${op.mark}" class="material">${fortIcon(op.mark)}<b>${esc(op.name)}</b><span>${esc(op.text)}</span></button>`:'').join('');
       const cargo = loads ? '<div class="supplies">标记搬运物 · 靠近搬起，持续顶住可推</div><div class="find">'+loads+'</div>' : '';
-      const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => op.cargo?'':`<button data-i="${i}" class="${op.short ? 'short' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${cargo}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
+      const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => op.cargo?'':op.spell?scrollCard(op,i):`<button data-i="${i}" class="${op.short ? 'short' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${cargo}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
       // the way out of a choice: a button, so a phone can leave it too (Esc on a keyboard); a module names it (skip)
       if (placing || cards?.choice?.collection) choiceShown = null;
       else if (cHtml !== choiceShown) {
-        choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; choiceBox.scrollTop = 0;
+        const offset=cc?.elemental && choiceShown ? choiceBox.scrollTop : 0;
+        choiceShown = cHtml; choiceBox.innerHTML = cHtml; choiceBox.hidden = !cHtml; choiceBox.scrollTop = offset;
         if(preview) cc?.options.forEach((option,i)=>{
           if(!option.model)return;
           const canvas=document.createElement('canvas');

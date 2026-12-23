@@ -1,13 +1,23 @@
 // Carryable cover on outdoor ground. Shares the controller's push contact,
 // collision queries, route veto, F arbitration and fixed step with other play.
 import { MECH, pushedBy } from './mechs.js';
+import { createShop } from './shop.js';
 import { elements, createSurfaces } from './surfaces.js';
 
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 const ahead=(a,yaw,d)=>[a[0]+d*Math.sin(yaw),a[1],a[2]+d*Math.cos(yaw)];
 const keys=Object.keys(elements);
 
-export function checkField(cfg) {
+export function checkField(cfg,items=[],pieces=[]) {
+  if(cfg.scrolls){
+    const ids=Object.values(cfg.scrolls);
+    if(ids.length!==keys.length || new Set(ids).size!==keys.length ||
+       keys.some(k=>!items.some(it=>it.id===cfg.scrolls[k] && it.kind==='material' && it.value>0)))
+      throw Error('每种手动元素需配置不同的可购买卷轴');
+    const stock=pieces.find(p=>p.kind==='person' && p.id===cfg.vendor)?.shop?.stock;
+    if(cfg.vendor && ids.some(id=>!stock?.some(o=>o.item===id && (o.n ?? 1)>0)))
+      throw Error('卷轴补给商人需要出售配置的全部卷轴');
+  }
   const ids=new Set();
   if(!Array.isArray(cfg.cargo) || cfg.cargo.length>32)throw Error('搬运物要用清单，最多 32 件');
   for(const m of cfg.cargo) {
@@ -20,12 +30,19 @@ export function checkField(cfg) {
     throw Error('元素距离与冷却时间要大于零');
 }
 
-export function createField({phys,level,hero,combat,react}) {
+export function createField({phys,level,hero,combat,react,world}) {
   const cfg=level.field, nav=combat?.nav;
   const events=[], cargo=cfg.cargo.map(m=>({
     ...m, key:'cargo:'+m.id, half:m.stone?[.63,.60,.63]:[.53,.56,.53],
     home:[m.at[0],level.groundAt(...m.at) ?? 0,m.at[1]], pushT:0, settle:0
   }));
+  // One inventory, one price, one stock ledger. A field order uses the
+  // actual merchant's shop. Standalone practices can supply a local shop.
+  const scrolls=cfg.scrolls;
+  let shop=scrolls && !cfg.vendor ? createShop({world,person:{
+    id:'field-supplies',name:'卷轴补给',shop:{stock:Object.values(scrolls).map(item=>({item,n:20}))}
+  }}) : null;
+  const count=k=>world.bag.count(scrolls[k]);
   let line, pets, tracked=null, held=null, choice=null, armed=null, pending=null, cooldown=0, initial=true;
   function tell(text,at,props){
     if(props?.kind) {
@@ -181,13 +198,37 @@ export function createField({phys,level,hero,combat,react}) {
     const t=aim(at);
     if(!t?.ok)return tell(t?.word || '请选择落点',hero.feet);
     const key=armed;
-    armed=null;cooldown=cfg.cooldown ?? 3;
+    // Aiming never reserves a slot. Recheck at the physical point of use.
+    armed=null;
+    if(!scrolls?.[key] || !world.bag.take(scrolls[key]))return tell('卷轴不足，请先购买',hero.feet);
+    world.emit('used',{item:scrolls[key]});
+    cooldown=cfg.cooldown ?? 3;
     if(key==='fire')release(t.at,t.r);
     surfaces.apply(key,t.at,t.r);
   }
+  function palette(top,notice=''){
+    const wallet=world.state.wallet.gold;
+    const cards=scrolls ? keys.map(k=>{
+      const id=scrolls[k], n=count(k), reason=shop?.whyNotBuy(id);
+      return {...elements[k],mark:k,spell:k,n,price:shop?.buyPrice(id),disabled:!n,
+        unavailable:!shop?'暂无补给':reason && (wallet<shop.buyPrice(id)?'金币不足':reason)};
+    }) : [];
+    return {elemental:true,top,title:scrolls?'元素卷轴　'+wallet+' 金':'沿途物资',
+      about:notice || (scrolls?(top?'选卷轴后点地面 · '+(cfg.range ?? 16)+' 米内':'选卷轴后朝向目标，按互动施放')+' · 每次 1 张':''),
+      options:[...cards,...supplies()],skip:'返回'};
+  }
+  function buy(key){
+    if(!shop || !keys.includes(key))return false;
+    const error=shop.buy(scrolls[key]);
+    if(choice)choice=palette(choice.top,error || '已购入'+world.bag.def(scrolls[key]).name+' · 背包 '+count(key)+' 张');
+    return !error;
+  }
   return {
-    events,
-    join(mods){line=mods.find(m=>m.id==='line');pets=mods.find(m=>m.id==='pets');},
+    events,buy,
+    join(mods){
+      line=mods.find(m=>m.id==='line');pets=mods.find(m=>m.id==='pets');
+      if(cfg.vendor)shop=mods.find(m=>m.id==='people')?.shop(cfg.vendor);
+    },
     guide(){
       return tracked?.collider && !held && !armed ? {at:tracked.pos,text:tracked.name+' · 靠近搬运',why:'cargo'} : null;
     },
@@ -217,14 +258,16 @@ export function createField({phys,level,hero,combat,react}) {
       if(armed){armed=null;return;}
       if(held){if(held.fill)pending={pour:true};return;}
       if(cooldown>0)return;
-      choice={elemental:true,title:'地表元素',about:(top?'选好后点地面 · 范围 '+(cfg.range ?? 16)+' 米':'选好后朝向目标，按互动施放')+' · '+(cfg.cooldown ?? 3)+' 秒恢复',
-        options:[...keys.map(k=>({...elements[k],mark:k})),...supplies()],skip:'返回'};
+      choice=palette(top);
     },
     choice:()=>choice,
     choose(i){
-      if(!choice?.options[i])return;
-      if(keys[i])armed=keys[i];
-      else track(cargo.find(m=>m.id===choice.options[i].cargo));
+      const op=choice?.options[i];
+      if(!op)return;
+      if(op.spell){
+        if(!count(op.spell)){choice=palette(choice.top,'还没有'+elements[op.spell].name+'卷轴，请先购买');return;}
+        armed=op.spell;
+      }else track(cargo.find(m=>m.id===op.cargo));
       choice=null;
     },
     cancel(){choice=null;armed=null;pending=null;},
@@ -254,7 +297,7 @@ export function createField({phys,level,hero,combat,react}) {
         }else tell(t.word,hero.feet);
       } else if(pending?.at && armed)cast(pending.at);
       else if(it.talkPressed){
-        if(armed)cast(facing(it.camYaw ?? hero.yaw).at);
+        if(armed)cast(facing(it.camYaw ?? hero.yaw)?.at);
         else liftOrDrop();
       }
       pending=null;

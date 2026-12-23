@@ -42,11 +42,16 @@ export function rehearsal(steps,{mods,ch,level,overhead,narrate}) {
     if(s.op==='station')ok=line.station(pets.readout().roster[0]?.id,s.spot);
     if(s.op==='top')overhead();
     if(s.op==='build')ok=line.build(s.spot,s.build);
+    if(s.op==='stock') {
+      for(const [key,n] of Object.entries(s.buy))
+        for(let i=0;i<n;i++)if(!field.buy(key))return stop('卷轴补给不足');
+    }
     if(s.op==='cast') {
       field.open(true);
       const i=field.choice()?.options.findIndex(o=>o.mark===s.element);
       if(i==null || i<0) { field.cancel();return stop('元素还在恢复'); }
       field.choose(i);
+      if(field.armed!==s.element){field.cancel();return stop('缺少对应卷轴');}
       const [x,z]=s.at;
       field.pointAt([x,level.groundAt(x,z)??0,z]);
     }
@@ -182,10 +187,10 @@ export function practiceGuide({config,current,params,scene,overhead}) {
     const {wave,of}=waves.readout();
     if(state==='fight'){
       title.textContent='守住'+scene.level.line.guard.name+' · '+wave+' / '+of;
-      words.textContent='试试「俯视」里的指定集火，或回到主角身边参战。';
+      words.textContent='俯视下右键或双指拖动调角度。可指定集火，或开启 AI 守卫。';
     }else if(state==='pause'){
       title.textContent='第'+(wave===1?'一':wave)+'波已守住';
-      words.textContent='点已驻守的伙伴换岗，点弩塔升级或搬移。准备好再点下一波。';
+      words.textContent='可升级、换岗，开启 AI 守卫再点下一波。回到主角就接手。';
     }else if(state==='won'||state==='lost'){
       words.hidden=false; toggle.textContent='收起';
       const hits=scene.mods.find(m=>m.id==='pets').readout().roster.reduce((n,u)=>n+u.hits,0);

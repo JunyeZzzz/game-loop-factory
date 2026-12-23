@@ -113,6 +113,7 @@ export function usedOf(levels) {
   levels = partsOn(levels);
   const out = new Set();
   for (const { spec } of levels) {
+    for(const id of Object.values(spec.field?.scrolls || {}))out.add(id);
     for (const p of spec.pieces || []) {
       if (p.kind === 'chest' && p.lock) out.add(p.lock);
       if (p.kind === 'cask') out.add(p.item || 'draught');

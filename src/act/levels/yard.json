@@ -7,12 +7,12 @@
     "lessons":[
       {"view":"start","name":"收服与驻守","hint":"靠近熟睡的雪团，按互动收服。在伙伴面板选派去驻守，再点空哨。点驻守的伙伴可换岗或召回。"},
       {"view":"block","name":"推搬与改道","hint":"向前持续顶住灰石可推。互动搬起，走到北路中央再按互动放下。地面敌人绕行，飞行敌人能越过。"},
-      {"view":"water","name":"水、冰与雷","hint":"搬起蓝箱，点倒水铺一条水带。切俯视，依次选凝冰、引火、落雷，每次点同一片水。霜冻阵也能冻水。"},
-      {"view":"oil","name":"油火与蒸汽","hint":"搬橙箱泼油或点燃整箱。火油阵能点燃油迹，往火里泼水可灭火并产生减速蒸汽。"},
+      {"view":"water","name":"水、冰与雷","hint":"搬起蓝箱，点倒水铺一条水带。切俯视，在元素面板购买并依次使用凝冰、引火、落雷卷轴，每次点同一片水。霜冻阵也能冻水。"},
+      {"view":"oil","name":"油火与蒸汽","hint":"搬橙箱泼油或用引火卷轴点燃整箱。火油阵能点燃油迹，往火里泼水可灭火并产生减速蒸汽。"},
       {"view":"wall","overhead":true,"name":"转向与搬移","hint":"俯视点空地，预览拒马，转向再付钱。点已建拒马可搬移、转动和拆除。给来敌留一条路。"},
       {"view":"range","name":"换武器与弹道","hint":"打开武器轮盘换远程，对准前方白靶。按攻击瞄准，再按发射。试着走到矮墙后，看弩箭会被什么挡住。"},
       {"view":"box","name":"双栏存取","hint":"互动开补给箱。左栏选物品拿取，右栏选背包物品存入。关箱重开，余物仍然在。"},
-      {"view":"line","overhead":true,"name":"多弩守两波","hint":"俯视放两座弩塔和地阵。点开战，指定集火再点敌人。波间可捡掉落、升级、换岗，点下一波才继续。"}
+      {"view":"line","overhead":true,"name":"多弩守两波","hint":"俯视放弩和地阵，右键或双指拖动调角度。可开 AI 守卫再开战，回到主角就接手。波间可换岗、升级。"}
     ],
     "demo":[
       {"name":"收服雪团","text":"熟睡的伙伴可直接互动收服。清醒的需要先打晕。","op":"talk","check":"caught","seconds":2.3},
@@ -25,6 +25,7 @@
       {"name":"布置连弩","text":"弩座会挡人，箭从高处射出。","op":"build","spot":"bow1","build":"light","seconds":1.6},
       {"name":"补一座重弩","text":"重弩发射慢，射程更远。","op":"build","spot":"bow2","build":"heavy","seconds":1.6},
       {"name":"靠路摆霜冻阵","text":"地阵可以走过，往范围内铺水会结冰。","op":"build","spot":"frost","build":"frost","seconds":1.6},
+      {"name":"备好卷轴","text":"从元素面板买两张泼水、两张引火和一张落雷。","op":"stock","buy":{"water":2,"fire":2,"thunder":1},"seconds":2.6},
       {"name":"水洼遇冷","text":"霜冻阵把水冻成冰。","op":"cast","element":"water","at":[0,10],"check":"ice","seconds":3.3},
       {"name":"接长冰面","text":"再泼一片水，让两处冰面相连。","op":"cast","element":"water","at":[0,13.3],"check":"ice","count":2,"seconds":3.3},
       {"name":"火融冰","text":"点燃近处，两片冰一起融化。","op":"cast","element":"fire","at":[0,10],"check":"water","count":2,"seconds":3.3},
@@ -33,14 +34,20 @@
       {"name":"守住第一波","text":"看敌人绕石，再看雪团和两侧弩塔。","op":"wave"}
     ]
   },
+  "modes":{"assist":true},
   "items":[
+    {"id":"water-scroll","name":"泼水卷轴","kind":"material","stack":20,"value":2,"text":"在元素面板选用，施放消耗一张。铺水导雷。"},
+    {"id":"ice-scroll","name":"凝冰卷轴","kind":"material","stack":20,"value":4,"text":"在元素面板选用，施放消耗一张。冻结水洼。"},
+    {"id":"fire-scroll","name":"引火卷轴","kind":"material","stack":20,"value":4,"text":"在元素面板选用，施放消耗一张。燃油或融冰。"},
+    {"id":"thunder-scroll","name":"落雷卷轴","kind":"material","stack":20,"value":6,"text":"在元素面板选用，施放消耗一张。沿水面传导。"},
+
     {"id":"blade","name":"练习剑","kind":"gear","slot":"weapon","value":4,"fight":{"weapon":"blade"}},
     {"id":"bow","name":"手弩","kind":"gear","slot":"weapon","value":8,"fight":{"weapon":"crossbow"}},
     {"id":"tonic","name":"回复药","kind":"consumable","stack":6,"value":3,"use":[{"heal":5}]},
     {"id":"ore","name":"强化晶石","kind":"material","stack":20,"value":3}
   ],
   "start":{"gold":240,"equip":{"weapon":"blade"},"bag":[{"item":"bow","n":1},{"item":"tonic","n":1}]},
-  "field":{"range":22,"cooldown":3,"cargo":[
+  "field":{"scrolls":{"water":"water-scroll","ice":"ice-scroll","fire":"fire-scroll","thunder":"thunder-scroll"},"range":22,"cooldown":3,"cargo":[
     {"id":"slab","name":"方石","at":[0,4.05],"stone":true},
     {"id":"block","name":"方石","at":[-6,6.5],"stone":true},
     {"id":"well","name":"水箱","at":[-7.5,4],"fill":"water"},

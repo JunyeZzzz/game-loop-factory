@@ -58,6 +58,7 @@ for(let day=1;day<=3;day++){
         assert.ok(line.buildAt(ground(0,4.1),'oil'));
         assert.ok(line.build('watch-3','ballista'));
     }
+    assert.ok(field.buy('water'));
     field.open(true);field.choose(field.choice().options.findIndex(o=>o.mark==='water'));
     field.pointAt(ground(0,day===3?10.8:8.5));run(sc,.5);
     assert.ok(field.readout().pools.some(p=>p.kind==='ice'));

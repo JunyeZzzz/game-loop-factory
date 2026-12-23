@@ -301,7 +301,15 @@ export function twilight(s) {
   for (const [id,solid,foot] of [['turret',1.34,.58],['ballista',1.56,.68],['longbow',1.1,.4]])
     Object.assign(s.line.builds.find(b=>b.id===id),{solid,foot,way:'around'});
   Object.assign(s.line.builds.find(b=>b.id==='barricade'),{solid:1.3,cover:1.3,span:[2.2,.7]});
-  s.field={
+  s.modes={...s.modes,assist:true};
+  const supplier=s.pieces.find(p=>p.id==='grove-shop-0-npc');
+  const scrolls={"water":"water-scroll","ice":"ice-scroll","fire":"fire-scroll","thunder":"thunder-scroll"};
+  const prices=[2,4,4,6], names=['泼水','凝冰','引火','落雷'];
+  Object.values(scrolls).forEach((id,i)=>{
+    s.items.push({id,name:names[i]+'卷轴',kind:'material',stack:20,value:prices[i],text:'在元素面板选用，施放消耗一张。'});
+    supplier.shop.stock.push({item:id,n:20});
+  });
+  s.field={scrolls, vendor:supplier.id,
     range:17, cooldown:3, cargo:[
       {id:'well',name:'水箱',at:[8.4,5.9],fill:'water'},
       {id:'lamp',name:'油箱',at:[-5.4,6],fill:'oil'},

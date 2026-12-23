@@ -43,12 +43,13 @@ try{
   if(mode==='demo' || mode==='narrow'){
     await tap('看联合演示');
     await loaded('yard');
-    for(const [name,word] of [['pet','派驻近石哨'],['stone','走到北路'],['wall','补一座重弩'],['ice','水洼遇冷'],['joined','接长冰面'],['melt','火融冰'],['thunder','水面导雷'],['fire','点燃油箱'],['attack','守住第一波'],['pause','第一波已守住']]){
+    for(const [name,word] of [['pet','派驻近石哨'],['stone','走到北路'],['wall','补一座重弩'],['stock','备好卷轴'],['ice','水洼遇冷'],['joined','接长冰面'],['melt','火融冰'],['thunder','水面导雷'],['fire','点燃油箱'],['attack','守住第一波'],['pause','第一波已守住']]){
       await p.waitForFunction(word=>document.querySelector('.practice strong')?.textContent.includes(word),word);
       if(name==='attack'){
         await steps(154);await shot('around');await steps(103);await shot('contact');await steps(74);
       }else await steps(name==='thunder'?4:19);
       const q=await shot(name);
+      if(name==='stock')assert.deepEqual(await p.evaluate(()=>['water','fire','thunder'].map(k=>__act.world.bag.count(k+'-scroll'))),[2,2,1]);
       if(name==='joined')assert.deepEqual(q.pools,['ice','ice']);
       if(name==='melt')assert.deepEqual(q.pools,['water','water']);
       if(name==='pause')assert.ok(q.units[0][1]>0 && q.towers.length===3);
@@ -60,6 +61,8 @@ try{
         assert.ok(feedback.rendered.some(q=>q.fx===fx),fx);
       assert.ok(feedback.events.some(q=>q.key==='react' && q.subject==='thunder' && q.via));
     }
+    await tap('AI 守卫','.modebar');
+    await p.waitForFunction(()=>__act.modes.assist);
     await tap('下一波','.modebar');
     await p.waitForFunction(()=>__act.mods.find(m=>m.id==='waves').held,null,{timeout:120000});
     assert.match((await shot('final')).label,/守住了.*2 波/);

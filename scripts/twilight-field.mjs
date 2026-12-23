@@ -47,6 +47,8 @@ try{
   await palette('元素');
   await p.locator('.elements .find').waitFor();
   await snap('elements');
+  for(const key of ['ice','fire','fire','thunder'])
+    await tap(p.locator('.elements [data-buy="'+key+'"]'));
   await pick('.elements','水箱');
   await steps();
   assert.match(await p.locator('.goal').innerText(),/水箱/);

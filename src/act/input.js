@@ -47,7 +47,13 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   let flickX = 0; let flickCool = 0; let lastRX = 0; let lastPad = [];
   // from above (modes.js, SB.2): the pointer is free, a click or a tap points at a place, a drag moves the view
   // along the ground, the wheel or two fingers zoom. pointer: { hover: [x, y], taps: [[x, y]], drag: [dx, dy] (css px) }
-  let top = false; let hover = null; let taps = []; let dragPx = [0, 0]; let pdown = null; let pinch = null;
+  let top = false; let hover = null; let taps = []; let dragPx = [0, 0]; let pdown = null; let pinch = null; let orbit = null;
+  function orbitBy(dx,dy) { look[0] -= dx * .008; look[1] += dy * .006; }
+  function clearPointer() {
+    pdown = pinch = orbit = hover = null;
+    drag = false; taps = []; dragPx = [0, 0]; look = [0, 0]; zoom = 0;
+    mouse.clear(); touch.move = null; touch.look = null;
+  }
 
   // keys typed into the page's own controls (the feel sliders) are not the hero's
   const ours = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
@@ -57,7 +63,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   });
   addEventListener('keyup', (e) => { keys.delete(e.code); released.add(e.code); });
-  addEventListener('blur', () => keys.clear());
+  addEventListener('blur', () => { keys.clear(); clearPointer(); });
   // mouse: click locks the pointer; where the page may not lock it (an embedded
   // frame), dragging with the button down turns the view instead
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -68,13 +74,20 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   });
   const locked = () => document.pointerLockElement === canvas;
   canvas.addEventListener('mousedown', (e) => {
-    if (top) { if (e.button === 0) pdown = { x: e.clientX, y: e.clientY, moved: 0 }; return; }
+    if (top) {
+      if (e.button === 2 || e.button === 1) {
+        e.preventDefault(); orbit = { x:e.clientX, y:e.clientY, button:e.button };
+        hover = pdown = null;
+      } else if (e.button === 0 && !orbit) pdown = { x: e.clientX, y: e.clientY, moved: 0 };
+      return;
+    }
     // with the pointer locked the buttons fight; without, the left button drags the view
     if (e.button === 0 && locked()) { mouse.add('Mouse0'); pressed.add('Mouse0'); } else if (e.button === 0) drag = true;
     if (e.button === 2) { mouse.add('Mouse2'); pressed.add('Mouse2'); }
     if (e.button === 1) { pressed.add('Mouse1'); e.preventDefault(); }
   });
   addEventListener('mouseup', (e) => {
+    if (orbit?.button === e.button) orbit = null;
     if (e.button === 0 && top && pdown) { if (pdown.moved < 6 && performance.now() - touchedAt > 1000) taps.push([e.clientX, e.clientY]); pdown = null; }
     if (e.button === 0) drag = false; mouse.delete(`Mouse${e.button}`);
   });
@@ -83,6 +96,10 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   canvas.addEventListener('mouseleave', () => { hover = null; });
   addEventListener('mousemove', (e) => {
     if (top) {
+      if (orbit) {
+        orbitBy(e.clientX - orbit.x, e.clientY - orbit.y);
+        orbit.x = e.clientX; orbit.y = e.clientY; return;
+      }
       hover = e.target === canvas ? [e.clientX, e.clientY] : null;
       if (pdown) { pdown.moved += Math.abs(e.movementX) + Math.abs(e.movementY); if (pdown.moved >= 6) { dragPx[0] += e.movementX; dragPx[1] += e.movementY; } }
       return;
@@ -158,10 +175,16 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   }, { passive: false });
   // from above, on a phone: one finger drags the ground (a tap that hardly moved points), two pinch
   function topTouch(e, what) {
-    const ts = [...e.touches];
+    if (e.type==='touchcancel') { pinch = pdown = null; return; }
+    const ts = [...e.targetTouches];
     if (ts.length >= 2) {
       const d = Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
-      if (pinch) zoom -= Math.log(d / pinch); pinch = d; pdown = null; return;
+      const x=(ts[0].clientX+ts[1].clientX)/2, y=(ts[0].clientY+ts[1].clientY)/2;
+      if (pinch && what==='move') {
+        if (d>1 && pinch.d>1) zoom -= Math.log(d / pinch.d);
+        orbitBy(x-pinch.x, y-pinch.y);
+      }
+      pinch = {d,x,y}; pdown = null; return;
     }
     pinch = null;
     const t = e.changedTouches[0];
@@ -204,8 +227,30 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     // Once an aimed action is confirmed, wait for the next pointer motion
     // before showing a different action under the same, stationary cursor.
     clearHover() { hover=null; },
+    // Same two axes on a small screen with only one free thumb. A drag
+    // owns the pointer until release and cannot click the quick-turn action.
+    bindOrbit(button) {
+      let start=null, dragged=false;
+      button.addEventListener('pointerdown', e=>{
+        if(!top || e.button!==0 || !e.isPrimary)return;
+        dragged=false; start={id:e.pointerId,x:e.clientX,y:e.clientY};
+        button.setPointerCapture(e.pointerId);
+      });
+      button.addEventListener('pointermove', e=>{
+        if(!top || start?.id!==e.pointerId)return;
+        const dx=e.clientX-start.x, dy=e.clientY-start.y;
+        if(!dragged && Math.hypot(dx,dy)<5)return;
+        dragged=true; orbitBy(dx,dy);
+        start.x=e.clientX; start.y=e.clientY;
+      });
+      button.addEventListener('lostpointercapture',()=>{start=null;});
+      button.addEventListener('click',e=>{
+        if(dragged && e.detail){e.stopImmediatePropagation();e.preventDefault();}
+        dragged=false;
+      },true);
+    },
     /** The way of playing (modes.js): from above ('top') the pointer points; anything else is the body's input. */
-    setMode(id) { top = id === 'top'; pdown = null; pinch = null; taps = []; dragPx = [0, 0]; touch.move = null; touch.look = null; hover = null; },
+    setMode(id) { top = id === 'top'; clearPointer(); },
     /** A gun is up (SR.2): a drag of the thumb on 攻击 turns the view, the crosshair with it. */
     setGunUp(on) { gunUp = !!on; },
     /** The attack button's word (攻击, 瞄准, 发射 or 装填 while it reloads). */
@@ -290,7 +335,11 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       for (const b of ['power', 'bag', 'wheel']) { down[b] = down[b] || touch[b]; hit[b] = hit[b] || touchHit.has(b); }
       touchHit.clear();
       const pointer = top ? { hover, taps, drag: dragPx } : null;
-      if (top) { taps = []; dragPx = [0, 0]; }
+      if (top) {
+        // In detached view the two idle combat bindings turn the orbit.
+        look[0] += (Number(down.lock) - Number(down.roll)) * dt * 2;
+        taps = []; dragPx = [0, 0];
+      }
       const out = { pointer, talkHeld: talk, stick: [sx, sy], look, zoom, jump, crouch, sprint, walk, attack, guard, lockHeld: lock, jumpPressed, crouchPressed, attackPressed, rollPressed, lockPressed, hook, hookPressed, hookReleased, talkPressed, flick, pressed, down, hit };
       look = [0, 0]; zoom = 0; pressed = new Set(); released = new Set();
       return out;
