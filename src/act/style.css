@@ -1563,3 +1563,65 @@ body.watch-story .z.status .siege-health:not([hidden]) {
     top:max(94px,17%) !important; margin-top:0;
   }
 }
+
+/* A watch can be rearranged without covering the placement itself. */
+.hud.choice.deploy .fort-row:has([data-order]) button[data-peek] { flex:1 1 128px; min-width:0; }
+.hud.choice.deploy button[data-order] { padding:6px 9px; min-height:38px; color:#b4f6e4; background:#21544f; border:1px solid #75b7a0; white-space:nowrap; }
+.hud.choice.deploy .fort-row:has([data-order]) .fort-model { width:39px; height:40px; margin:0; }
+.watch-target { position:fixed; left:0; top:0; z-index:3; pointer-events:none; }
+.watch-target::after { content:'集火'; position:absolute; top:-25px; left:-21px; background:#812e23; border:1px solid #ffd790; color:#fff4cb; border-radius:6px; font:700 12px/22px system-ui; width:40px; text-align:center; }
+.watch-target::before { content:''; position:absolute; top:-3px; left:-6px; border:6px solid transparent; border-top-color:#ffd790; }
+body.watch-story.mode-top .modebar { flex-wrap:wrap; width:max-content; max-width:calc(100vw - 22px); justify-content:center; }
+body.watch-story.mode-top .modebar button { white-space:nowrap; }
+body.watch-story .modebar button:is([data-icon=advance]) {background:#ffcf68;color:#302214}
+@media(max-width:1000px){
+  body.watch-story.mode-top .modebar .line { display:none; }
+}
+@media(max-width:620px){
+  body.watch-story.mode-top .modebar { gap:4px; padding:5px; }
+  body.watch-story.mode-top .modebar button { font-size:12px; min-height:34px; padding:5px 8px; }
+  .hud.choice.deploy .fort-row:has([data-order]) button[data-peek] small { display:none; }
+}
+/* The two columns stay side by side, including on a portrait phone. */
+body:has(.panel.exchange:not([hidden])) :is(.modebar,.touch-btn,.z,.artbar,.minimap,.fchip,.pchip) { visibility:hidden }
+body .hud.panel.exchange:not([hidden]) {
+  display:flex; flex-direction:column; width:min(740px,96vw); max-height:91dvh; color:#fff3d0;
+  background:linear-gradient(130deg,#153c41fa,#102a36fa); border:1px solid #daba79;
+  border-radius:18px; padding:16px; box-shadow:0 15px 60px #10252bad, 0 0 0 100vmax #091f2959;
+}
+.hud.panel.exchange .top { gap:10px; border-bottom:1px solid #deb97355; padding:0 0 12px; color:#ffe5ad; }
+.hud.panel.exchange .top b { font-size:19px; flex:1; }
+.hud.panel.exchange .top span { color:#ffda8d; font-size:14px; flex:none; }
+.hud.panel.exchange .top button,.hud.panel.exchange .acts button { border:1px solid #82bcb4; border-radius:9px; min-height:39px; font-size:14px; padding:6px 11px; background:#255156; color:#f7f2e3; }
+.hud.panel.exchange .top button[data-all],.hud.panel.exchange .acts button:first-child { background:linear-gradient(#ffdf95,#eebb67); border-color:#ffe2a5; color:#382617; font-weight:700; }
+.hud.panel.exchange .body { display:flex; flex-direction:column; align-items:stretch; min-height:0; gap:12px; }
+.hud.panel.exchange .cells { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto 1fr; gap:6px 14px; min-height:0; }
+.hud.panel.exchange .cells .sec { grid-row:1; color:#a9dece; font-size:14px; margin:0; }
+.hud.panel.exchange .cells .list { overflow:auto; display:flex; flex-direction:column; gap:5px; max-height:43dvh; min-height:min(180px,30dvh); border-radius:10px; padding:5px; background:#071e284a; }
+.hud.panel.exchange .cell { flex:none; display:flex; flex-direction:row; justify-content:flex-start; align-items:center; gap:10px; min-height:54px; background:#204750; color:#f7f2df; border:1px solid #56888e66; border-radius:8px; padding:7px; }
+.hud.panel.exchange .cell.on { background:#345d5b; border-color:#f7cf85; box-shadow:inset 0 0 0 1px #f7cf85; }
+.hud.panel.exchange .cell.empty b {color:#bed1ca;}
+.hud.panel.exchange .cell .pack-icon,.hud.panel.exchange .cell .coin { width:32px;height:32px;flex:none; }
+.hud.panel.exchange .cell .coin { text-align:center; background:#e9a93c; line-height:32px; box-shadow:inset 0 0 0 3px #fdda7b; border-radius:50%;color:#6c4316; }
+.hud.panel.exchange .cell i { position:static; margin-left:auto; }
+.hud.panel.exchange .cell i:first-child { margin-left:0; }
+.hud.panel.exchange .cell span { color:#b5dfdc; }
+.hud.panel.exchange .detail { flex:none; display:block; width:auto; min-height:75px; font-size:13px; padding:12px; line-height:1.5; background:#0c2429a6; border:1px solid #88b6ab40; }
+.hud.panel.exchange .detail .note { color:#a1f4bf; }
+.hud.panel.exchange .detail .acts { justify-content:flex-start; }
+@media(max-width:620px) {
+  body .hud.panel.exchange:not([hidden]) { padding:10px; }
+  .hud.panel.exchange .top { flex-wrap:wrap; gap:5px; }
+  .hud.panel.exchange .top b { font-size:15px; }
+  .hud.panel.exchange .top button { padding:5px 7px; font-size:12px; }
+  .hud.panel.exchange .cells { gap:4px; }
+  .hud.panel.exchange .cells .sec { font-size:12px; }
+  .hud.panel.exchange .cell { flex-wrap:wrap; padding:4px; gap:4px; }
+  .hud.panel.exchange .cell b { font-size:12px; }
+  .hud.panel.exchange .cell .pack-icon,.hud.panel.exchange .cell .coin { width:24px;height:24px;line-height:24px; }
+}
+@media(max-height:480px) and (orientation:landscape) {
+  .hud.panel.exchange .body { flex-direction:row; }
+  .hud.panel.exchange .detail { flex:0 0 34%; max-height:57dvh; overflow:auto; }
+  .hud.panel.exchange .cells .list {max-height:49dvh;}
+}

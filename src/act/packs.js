@@ -33,14 +33,18 @@ export async function unpack(url, pack, priority = 'auto', signal) {
 
 // Start known maps in parallel with physics. An imported work may have a
 // different name. In that case only fetch after matching actual geometry.
-export function prepareRoutes(library, name, cycle) {
+export function prepareRoutes(library, name, cycle, cache) {
   const chapter = atlas => atlas.chapters[Math.min(cycle,atlas.chapters.length-1)];
   function load(atlas) {
     const {routes,stamp} = chapter(atlas);
     const files = new Map();
     for (const {pack} of routes) if (!files.has(pack)) {
       const entry=atlas.packs[pack];
-      files.set(pack, unpack(published(entry.file),entry,'low',AbortSignal.timeout?.(8000)).catch(() => null));
+      // Share immutable navigation bytes only, never yesterday's crowd or roadblocks.
+      const load=cache?.get(entry.integrity) || unpack(published(entry.file),entry,'low',AbortSignal.timeout?.(8000))
+        .catch(() => { cache?.delete(entry.integrity);return null; });
+      cache?.set(entry.integrity,load);
+      files.set(pack,load);
     }
     return async hub => {
       const rows = await Promise.all(routes.map(async row => {

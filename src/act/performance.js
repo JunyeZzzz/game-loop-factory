@@ -114,21 +114,32 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
   // shader compilation, retaining lazy allocation elsewhere.
   const makeEffects = () => createEffects(view.scene, reduced, () => view.presentation.id, () => view.drawing?.active);
   let effects = context.warm ? makeEffects() : null;
-  const waves = combatOnly ? null : context.mods.find(m => m.id === 'waves');
+  let waves = combatOnly ? null : context.mods.find(m => m.id === 'waves');
   const marks = waves && approachMarks(view.scene, context.level, reduced);
-  const sample = bladeTrack(reduced);
+  let sample = bladeTrack(reduced);
   const queue = [];
   let framed = false;
-  const actions = observeActions(context, (key, subject, at, detail = {}) => {
+  const emit = (key, subject, at, detail = {}) => {
     if (queue.length >= 96) return;
     const seq = trace && trace.events.length < 1500 ? trace.events.length : null;
     if (seq != null) trace.events.push({ key, subject, target: detail.target ?? null, frame,
       ...(detail.projectile ? {projectile:detail.projectile, elapsed:detail.elapsed} : {}) });
     queue.push({ key, subject, ...detail, at: [...at], seq });
-  }, combatOnly);
+  };
+  let actions=observeActions(context, emit, combatOnly);
 
   return {
-    ...actions, trace, reduced,
+    buildings:()=>actions.buildings(), step:()=>actions.step(), trace, reduced,
+    rebind(next) {
+      context=next;
+      actions=observeActions(next,emit,combatOnly);
+      waves=combatOnly ? null : next.mods.find(m=>m.id==='waves');
+      previous=next.ch.yaw;
+      lean=recoil=landing=0;
+      queue.length=0;
+      sample=bladeTrack(reduced);
+      framed=false;
+    },
     // Several simulation steps can land in one draw. Don't hide a real sword
     // under the welcome close-up before its last strike has reached the screen.
     // Recruitment and the choice menu still happen on the committing step.

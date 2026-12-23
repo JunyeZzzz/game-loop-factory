@@ -27,6 +27,10 @@ const spec=twilight(workshop());
 const close=sc=>{sc.cb.nav.dispose();sc.phys.world.free();};
 const mod=(sc,id)=>sc.mods.find(m=>m.id===id);
 const use=sc=>run(sc,.1,t=>({talk:t<.025}));
+const collect=(things,id)=>{
+  const box=things.chest(id);
+  for(const d of box.list()) assert.ok(box.take(d,d.n || 1));
+};
 
 test('三夜各自等玩家开战。走完三夜进尾声，存读后留守设施仍在',async t=>{
   const builds=[
@@ -66,7 +70,21 @@ test('三夜各自等玩家开战。走完三夜进尾声，存读后留守设�
       } else {
         for(const [slot,id] of builds[i])assert.ok(l.build(slot,id),slot);
         assert.ok(w.call());
-        for(let j=0;j<150 && !l.lost && !w.held;j++)run(sc,1);
+        for(let j=0;j<150 && !l.lost && !w.held;j++) {
+          run(sc,1);
+          if(!w.intermission)continue;
+          if(!i && w.readout().wave===1){
+            const money=sc.world.state.wallet.gold;
+            run(sc,10);
+            assert.equal(w.readout().wave,1,'等玩家点下一波');
+            assert.equal(w.intermission,true);
+            l.point('post1');l.order('move');
+            assert.equal(l.moving.t.spot,'post1');
+            l.order('cancel');
+            assert.equal(sc.world.state.wallet.gold,money);
+          }
+          assert.ok(w.call());
+        }
       }
       assert.equal(w.held,true,'night '+(i+1));
       assert.equal(w.hour,'dawn');
@@ -94,6 +112,7 @@ function lastNight(sc,sites,plan){
   const breaks=[];
   let blocked=0,oil;
   for(let i=0;i<500 && !w.held && !l.lost;i++){
+    if(w.intermission) assert.ok(w.call());
     for(const {events,mods} of run(sc,.2,swing)){
       breaks.push(...events.filter(e=>e.type==='wardBreak').map(e=>e.by));
       blocked+=mods.filter(e=>e.type==='bounced' && e.ward).length;
@@ -134,6 +153,8 @@ test('侧面开晶矿箱也能收到金币。镇上能预览伙伴，返程面�
     const [x,y,z]=chest.at;
     sc.ch.teleport([x+1.25,y,z],0);
     run(sc,.12); use(sc);
+    assert.equal(wallet.gold,before-8-18,'开盖不转账');
+    collect(things,chest.id);
     assert.ok(things.readout().opened.includes(chest.id));
     assert.equal(wallet.gold,before-8-18+25);
     assert.equal(things.shapes().some(p=>p.id.startsWith('cache-3-d')),false);
@@ -199,7 +220,7 @@ test('失守说明回到清晨，营火熄灭不会点亮守灯或解锁商队',
     const w=mod(sc,'waves'), l=mod(sc,'line');
     run(sc,.2);
     assert.ok(w.call());
-    for(let i=0;i<70 && !l.lost;i++) run(sc,.5);
+    for(let i=0;i<70 && !l.lost;i++) {run(sc,.5);if(w.intermission)w.call();}
     assert.equal(l.next()?.why,'lost');
     assert.match(l.next().say,/营火.*清晨.*布防/);
     assert.equal(w.held,false);
@@ -235,7 +256,7 @@ test('雪岭引路走捷径会略过身后的路标。开箱前后能对得上�
   assert.equal(new Set(caches.map(row=>row[4])).size,13);
   for(const [name,,,,id] of caches){
     const box=level.spots.find(s=>s.id===id);
-    assert.ok(box?.collectOnOpen && box.name && box.drops?.length,name);
+    assert.ok(box?.inventory && box.name && box.drops?.length,name);
   }
   const sc=makeScene(R,spec,{combat:true});
   try{
@@ -247,6 +268,8 @@ test('雪岭引路走捷径会略过身后的路标。开箱前后能对得上�
       run(sc,.15);
       assert.ok(things.act().includes(box.name));
       use(sc);
+      assert.ok(!things.readout().opened.includes(box.id));
+      collect(things,box.id);
       assert.equal(sc.world.bag.count(item),i===0?1:3);
       assert.ok(things.readout().opened.includes(box.id));
       use(sc);
@@ -829,6 +852,7 @@ test('青篷车谢礼每档一次。领取后熄掉提示，读档和下一个�
       assert.equal(count('seal'),first?0:1);
       assert.equal(w.chips().some(c=>c.text.includes('地图选商队谢礼')),first);
       use(sc);
+      if(first)collect(things,id);
       assert.equal(count('seal'),1);
       assert.ok(things.readout().opened.includes(id));
       assert.ok(!w.chips().some(c=>c.text.includes('地图选商队谢礼')));
@@ -842,4 +866,150 @@ test('青篷车谢礼每档一次。领取后熄掉提示，读档和下一个�
   assert.ok(!next.world[spec.name].chests['cache-3']);
   visit(next,false);
   assert.ok(!nextRun(reloaded,spec,{to:spec}).meta.world?.[spec.name]?.chests?.[id]);
+});
+
+test('营地整理保留朝向、等级和花费。无效位置不扣款不清场，守夜锁定搬移',()=>{
+  const sc=makeScene(R,spec,{combat:true});
+  try{
+    run(sc,.18);
+    const l=mod(sc,'line'),w=mod(sc,'waves');
+    l.point('post5');l.order('turn');
+    const yaw=l.choice().deployment.yaw;
+    l.choose(1);
+    const [t]=l.placements();
+    assert.equal(t.yaw,yaw);
+    assert.ok(l.upgrade(t.id));
+    const gold=sc.world.state.wallet.gold,paid=t.paid;
+    l.point('post5');l.order('move');
+    assert.ok(l.moving);
+    assert.match(l.order('land',l.ground([0,2,0])),/太近/);
+    assert.ok(l.moving);
+    assert.equal(t.spot,'post5');
+    l.order('turn');
+    const dest=l.ground([0,2,6]);
+    assert.ok(dest.ok,dest.word);
+    assert.equal(l.order('land',dest),undefined);
+    assert.equal(t.lv,1);assert.equal(t.paid,paid);
+    assert.equal(gold,sc.world.state.wallet.gold);
+    assert.equal(l.moving,null);
+    assert.equal(t.yaw,dest.yaw);assert.notEqual(t.yaw,yaw);
+    assert.equal(l.shapes().find(s=>s.id===t.id).yaw,t.yaw);
+    const cover=[...sc.cb.projectileTargets].find(k=>k.id===t.id);
+    assert.deepEqual(cover.at,t.at);assert.equal(cover.yaw,t.yaw);
+    assert.equal(cover.span[0],2.2);
+    l.point(t.id);l.order('move');
+    assert.equal(l.ground(t.at).ok,true,'自己仍占着的地方也能转向');
+    l.order('cancel');
+    // The same input after dark cannot move the structure out of danger.
+    w.call();l.point(t.id);l.order('move');assert.equal(l.moving,null);
+    l.cancel();
+  } finally {close(sc);}
+});
+
+test('开盖、挑一件、存回、关箱和次日补给。背包装满不落地也不吞物品',()=>{
+  const id='area-0-0-provisions';
+  let meta;
+  for (let pass=0;pass<3;pass++){
+    const sc=makeScene(R,spec,{combat:true,meta});
+    try{
+      const things=mod(sc,'things'),b=sc.world.bag;
+      const {at:[x,y,z]}=sc.level.spots.find(p=>p.id===id);
+      sc.ch.teleport([x+1.25,y,z],0);run(sc,.18);use(sc);
+      const c=things.chest(id);
+      assert.ok(c);
+      if(!pass){
+        const initial=c.list().map(d=>d.item);
+        assert.ok(initial.includes('tonic'));
+        assert.equal(b.count('tonic'),0);
+        assert.equal(c.put('field-bow',-1),false);
+        assert.ok(c.put('field-bow',1));
+        const d=c.list().find(x=>x.item==='tonic');
+        const n=d.n || 1;
+        assert.ok(c.take(d,1));
+        assert.equal(b.count('tonic'),1);
+        use(sc);
+        const rows=things.chest(id).list();
+        assert.equal(rows.find(x=>x.item==='tonic')?.n || 0,n-1);
+        assert.ok(b.give('field-bow',b.free()));
+        const a=rows.find(d=>d.item==='amber');
+        assert.equal(c.take(a,1),null);
+        assert.ok(c.list().includes(a));
+        assert.ok(b.take('field-bow',b.count('field-bow')));
+        assert.ok(!things.readout().pickups.some(k=>k.startsWith(id)));
+      } else {
+        assert.equal(b.count('field-bow'),0,'寄存的初始武器不能补发');
+        assert.equal(c.list().filter(d=>d.stored).length,1);
+        const count=c.list().filter(d=>d.item==='tonic').reduce((n,d)=>n+(d.n || 1),0);
+        assert.equal(count,(sc.level.spots.find(p=>p.id===id).drops.find(d=>d.item==='tonic').n || 1)-(pass===1?1:0));
+        if(pass===2) {
+          assert.ok(c.take(c.list().find(d=>d.stored),1));
+          assert.equal(b.count('field-bow'),1);
+        }
+      }
+      meta=structuredClone(sc.world.meta());
+      if(pass===1)meta=nextRun(meta,spec,{rest:true}).meta;
+    }finally{close(sc)}
+  }
+});
+
+test('回营只收尚未拾取的战利品。金币同率结算，装不下的仍可找回',()=>{
+  const sc=makeScene(R,spec,{combat:true});
+  try {
+    const ground=sc.world.kept().ground;
+    const at=[4,0,1];
+    ground.push({at,id:'owned',item:'tonic',n:3},{at,id:'untouched',spoil:true,item:'amber',n:2},
+      {at,id:'cash',spoil:true,gold:11});
+    const save=()=>nextRun(sc.world.meta(),spec,{rest:true});
+    const auto=save();
+    assert.equal(auto.meta.bag.find(s=>s.item==='amber').n,2);
+    assert.ok(!auto.meta.bag.some(s=>s.item==='tonic'));
+    assert.ok(!auto.meta.world[spec.name].ground?.length);
+    assert.equal(ground.length,3);
+    ground.pop();
+    sc.world.state.wallet.gold+=11;
+    assert.deepEqual(save(),auto);
+    assert.ok(sc.world.bag.give('field-bow',sc.world.bag.free()));
+    const m=save().meta;
+    assert.deepEqual(m.world[spec.name].ground.map(p=>[p.at,p.item,p.n]),[[at,'amber',2]]);
+    assert.ok(!m.bag.some(p=>p.item==='amber'));
+    assert.ok(!nextRun(sc.world.meta(),spec,{to:spec}).meta.world[spec.name]?.ground?.length);
+  } finally{close(sc);}
+});
+
+test('从波间布防到下一夜，搬过的拒马保留真实方位与升级，原位不被占用',()=>{
+  const custom=structuredClone(spec);
+  custom.waves.watch.chapters[0].table=custom.waves.watch.chapters[0].table.slice(0,2);
+  custom.waves.watch.chapters[0].table.forEach(t=>t.budget=1);
+  const sc=makeScene(R,custom,{combat:true});
+  let saved,old;
+  try{
+    const w=mod(sc,'waves'),l=mod(sc,'line');
+    run(sc,.2);
+    assert.ok(l.build('post1','turret'));
+    assert.ok(w.call());
+    for(let i=0;i<80 && !w.intermission;i++)run(sc,.5);
+    assert.ok(w.intermission);
+    assert.ok(l.build('post5','barricade'));
+    const t=l.placer.onSpot('post5');
+    assert.ok(t);
+    assert.ok(l.upgrade(t.id));
+    l.point('post5');l.order('move');l.order('turn');
+    const at=[0,sc.level.groundAt(0,-6),-6];
+    assert.equal(l.order('land',l.ground(at)),undefined);
+    old={at:t.at,yaw:t.yaw,lv:t.lv,paid:t.paid};
+    assert.equal(t.spot,null);
+    assert.notEqual(old.yaw,0);
+    assert.ok(w.call());
+    for(let i=0;i<80 && !w.held;i++)run(sc,.5);
+    assert.ok(w.held);
+    saved=nextRun(sc.world.meta(),custom,{rest:true}).meta;
+  }finally{close(sc);}
+  const other=makeScene(R,custom,{combat:true,meta:saved});
+  try{
+    const l=mod(other,'line');
+    const t=l.placements().find(t=>t.def.span);
+    assert.ok(t);
+    assert.deepEqual({at:t.at,yaw:t.yaw,lv:t.lv,paid:t.paid},old);
+    assert.equal(l.placer.onSpot('post5'),null);
+  }finally{close(other);}
 });

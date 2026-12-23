@@ -12,6 +12,8 @@
 //
 // Pure data and pure functions: no three.js, no DOM. The runtime (main.js) draws and reads the input.
 
+import { edgeDistance } from './place.js';
+
 export const MODES = [
   {
     id: 'body', name: '身体', about: '控制主角本人：走、跑、跳、打、藏，第三人称或第一人称（部件“视角”选）',
@@ -80,7 +82,7 @@ export function nearestTarget(targets, at, reach) {
     const d = Math.hypot(t.at[0] - at[0], t.at[2] - at[2]);
     // Camera framing searches the entire scene. A ground click only selects
     // a structure within its footprint. Keep the assist radius on fixed maps.
-    if (reach !== Infinity && d > (t.pickRadius ?? reach)) continue;
+    if (reach !== Infinity && (t.span ? edgeDistance(at,t.at,t.span,t.yaw)>.12 : d > (t.pickRadius ?? reach))) continue;
     if (d < d0) { d0 = d; best = t; }
   }
   return best;

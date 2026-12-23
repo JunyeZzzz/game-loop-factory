@@ -225,7 +225,8 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
     if (finished()) return [];
     const out = (g.boons || []).filter((b) => !(b.max && (bought.get(b.id) || 0) >= b.max)).map((b) => ({ do: 'boon', id: b.id, name: b.name, cost: b.cost, text: b.about || '' }));
     const W = waves(); const c = W?.canCall?.();
-    if (c?.manual) out.push({ do: 'call', name: '开始守夜', gold: 0, text: '叫来第一波' });
+    if (c?.regroup) out.push({do:'call',name:'下一波',gold:0,text:'整备完毕，继续守夜'});
+    else if (c?.manual) out.push({ do: 'call', name: '开始守夜', gold: 0, text: '叫来第一波' });
     else if (c) out.push({ do: 'call', name: `提前叫下一波`, gold: c.gold, text: `早来 ${Math.round(c.secs)} 秒，多给 ${c.gold} 金` });
     return out;
   }
@@ -246,7 +247,7 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
     reset() {},
     /** Buy a boon at once, call the next wave (the tests, the headless player): true when it was done. */
     buy(id) { const b = (g.boons || []).find((x) => x.id === id); return !!(b && !(b.max && (bought.get(id) || 0) >= b.max) && boon(b)); },
-    call() { const W = waves(); const r = W?.requestCall?.(); if (r && !r.manual) events.push({ type: 'called', gold: r.gold, text: `提前叫来下一波，多给 ${r.gold} 金` }); return r || null; },
+    call() { const W = waves(); const r = W?.requestCall?.(); if (r && !r.manual && !r.regroup) events.push({ type: 'called', gold: r.gold, text: `提前叫来下一波，多给 ${r.gold} 金` }); return r || null; },
     reach() { return open ? 0 : !finished() && near() ? hyp(spot[0] - hero.feet[0], spot[2] - hero.feet[2]) : Infinity; },
     act() { return '强化'; },
     spot() { return spot ? { at: spot, h: 2.6 } : null; },

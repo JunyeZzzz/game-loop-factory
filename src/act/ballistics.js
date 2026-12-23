@@ -67,6 +67,23 @@ export function contact(pos, delta, base, radius, height) {
   return hi >= lo ? lo : Infinity;
 }
 
+// A low, directional obstacle. Clip the segment in its local frame so
+// arrows over the top pass even when aimed along the face of the wall.
+export function spanContact(p, d, o) {
+  const c=Math.cos(o.yaw || 0), s=Math.sin(o.yaw || 0), x=p[0]-o.at[0], z=p[2]-o.at[2];
+  const pos=[x*c-z*s,p[1]-o.at[1]-o.height/2,x*s+z*c];
+  const ray=[d[0]*c-d[2]*s,d[1],d[0]*s+d[2]*c];
+  const half=[o.span[0]/2,o.height/2,o.span[1]/2];
+  let lo=0, hi=1;
+  for(let i=0;i<3;i++){
+    if(Math.abs(ray[i])<1e-10){if(Math.abs(pos[i])>half[i])return Infinity; continue;}
+    const a=(-half[i]-pos[i])/ray[i], b=(half[i]-pos[i])/ray[i];
+    lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));
+    if(hi<lo)return Infinity;
+  }
+  return lo;
+}
+
 // Exact displacement for constant gravity. Sweep the tip across short
 // chords (under 4 mm sag at g=28) and resolve ONLY the first contact.
 export function advance(ar, dt, ray, targets, fighters, valid, land) {
@@ -82,7 +99,7 @@ export function advance(ar, dt, ray, targets, fighters, valid, land) {
     let t = wall ? wall.dist/len : Infinity, object, victim;
     for (const o of targets) {
       if (o.id === ar.from.id || o.active === false) continue;
-      const k = contact(p,d,o.at,o.radius,o.height);
+      const k = o.span ? spanContact(p,d,o) : contact(p,d,o.at,o.radius,o.height);
       if (k < t) { t = k; object = o; }
     }
     // Most of a large map is nowhere near this flight segment. Only

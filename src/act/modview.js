@@ -106,7 +106,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
     return hat;
   }
 
-  // The camp's batched structures and own their geometry
+  // The camp's batched structures own their geometry
   // and materials. Sell, destroy or rebuild without retaining invisible towers.
   function releaseFort(id, g) {
     g.removeFromParent();
@@ -238,6 +238,27 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
     } else if (s.type === 'post') {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.07, 8, 28), flat('#e8d27a')); ring.rotation.x = Math.PI / 2; ring.position.y = 0.06; g.add(ring);
       g.userData.ring = ring;
+      if (s.guide!=null) {
+        // A dark medallion keeps the plus legible even on bright paths. Both
+        // use the cursor material variant, without a new sprite or font atlas.
+        const pin=g.userData.pin=new THREE.Group();
+        const layer=(geometry,color,opacity,order)=>{
+          const m=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({
+            color,transparent:true,opacity,depthWrite:false,depthTest:false,side:THREE.DoubleSide
+          }));
+          m.rotation.x=-Math.PI/2;m.renderOrder=order;pin.add(m);
+        };
+        const rim=new THREE.Shape();
+        rim.absarc(0,0,.79,0,Math.PI*2,false);
+        const hole=new THREE.Path();
+        hole.absarc(0,0,.69,0,Math.PI*2,true);
+        rim.holes.push(hole);
+        const plus=new THREE.Shape([[-1,-4],[1,-4],[1,-1],[4,-1],[4,1],[1,1],
+          [1,4],[-1,4],[-1,1],[-4,1],[-4,-1],[-1,-1]].map(([x,y])=>new THREE.Vector2(x*.095,y*.095)));
+        layer(new THREE.CircleGeometry(.8,24),'#092d34',.76,12);
+        layer(new THREE.ShapeGeometry([rim,plus]),'#ffdfa1',.98,13);
+        g.add(pin);
+      }
     } else if (s.type === 'parts') {
       const fort=trails?.frontier && s.rank!=null && styled() ? s : null;
       const t = trails ? watchTower(s.parts,null,fort) : createThing(s.parts);
@@ -495,8 +516,13 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
           if(trails && !fromAbove && Math.hypot(s.at[0]-feet[0],s.at[2]-feet[2])>2.1){
             g.visible=false; continue;
           }
-          mount(g, kit()?.pad);
-          g.position.set(...s.at); const k = 1 + 0.06 * Math.sin(clock * 3); g.userData.ring.scale.set(k, k, k);
+          if(g.userData.pin) {
+            g.userData.pin.visible=fromAbove && s.guide;
+            g.userData.ring.visible=!fromAbove;
+            if(fromAbove && !s.guide){ g.visible=false;continue; }
+          }
+          mount(g, (trails?.frontier || g.userData.pin) && fromAbove ? null : kit()?.pad);
+          g.position.set(...s.at); const k = trails?.frontier && fromAbove ? .75 : 1 + 0.06 * Math.sin(clock * 3); g.userData.ring.scale.set(k, k, k);
         } else if (s.type === 'parts') {
           const u = g.userData; g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           const opacity = eye && !fromAbove ? structureOpacity(g, feet, eye) : 1;
@@ -546,10 +572,10 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
           for (const m of u.thing.mats) m.emissive?.setRGB(s.hit ? 0.8 : 0, 0, 0);
           u.bar.visible = s.hp != null && s.hp < s.hpMax; if (u.bar.visible) { u.fill.scale.x = Math.max(0.001, s.hp / s.hpMax); if (eye) u.bar.lookAt(eye); }
           if (u.band) {
-            u.band.visible = !!s.reach;
+            u.band.visible = !!s.reach && (!trails?.frontier || (fromAbove && !defending));
             if (s.reach) {
               u.band.scale.setScalar(s.reach);
-              u.band.material.opacity = fromAbove ? .62 : .24;
+              u.band.material.opacity = trails?.frontier ? .23 : fromAbove ? .62 : .24;
             }
           }
         } else if (s.type === 'gate') {
@@ -599,6 +625,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
       g.visible = false;
     }
   }
+  update.rebind=mods=>list.splice(0,list.length,...mods.filter(m=>m.shapes));
   update.people=()=>[...meshes].filter(([,g])=>g.userData.fig && g.visible && g.parent).map(([id])=>id);
   return update;
 }

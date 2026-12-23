@@ -200,3 +200,31 @@ test('resistances (SB.5b, T6): a plated foe shrugs off a bow but not a piercing 
   const walked = (withTar) => { const s = scene(spec(['walker'], [{ id: 't', at: [0, 5] }])); if (withTar) lineOf(s).build('t', 'tar'); const f = foe(s, 'walker-0'); run(s, 7); return f.ch.feet[2]; };
   assert.ok(walked(true) > walked(false) + 1, `slowed: ${walked(true).toFixed(1)} vs ${walked(false).toFixed(1)}`);
 });
+
+test('集火只改变可见且射程内的优先级。离弦后换目标不会拐弯，也不隔空扣血',()=>{
+  for(const scenario of ['normal','focus','far','shield','hidden']){
+    const sc=scene(yard(['walker','walker'],{posts:[{id:'high',at:[5,12]}]}));
+    try {
+      const l=lineOf(sc);
+      const [near,back]=sc.cb.foes;
+      if(scenario==='far')back.ch.teleport([0,0,35],0);
+      if(scenario==='shield')back.arrowWard='护盾';
+      if(scenario==='hidden')back.obscured=true;
+      if(scenario!=='normal')l.order('focus',back);
+      if(scenario==='hidden'){
+        assert.equal(l.marked,null);
+        assert.ok(!l.threats.includes(back));
+      }
+      assert.ok(l.build('high','bow'));
+      run(sc,.05);
+      const [bolt]=sc.cb.arrows;
+      assert.ok(bolt,scenario);
+      const target=scenario==='focus'?back:near;
+      assert.equal(bolt.anticipated.id,target.id,scenario);
+      assert.equal(target.hp,3);
+      l.order('focus');
+      assert.equal(l.marked,null);
+      assert.equal(bolt.anticipated.id,target.id);
+    } finally{sc.cb.nav.dispose();sc.phys.world.free();}
+  }
+});

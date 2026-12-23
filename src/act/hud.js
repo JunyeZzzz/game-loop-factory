@@ -54,7 +54,7 @@ const DEBUG_KEYS = [['数字键', '传送到锚点'], ['`', '控制台（测试�
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onBrowse, preview, onCollect, reduced, onSkip = null, onPick = null, onLeave = null, onWipe = null, onChat = null, onMute = null, onMode = null, whitebox = null, device = () => 'key' } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onOrder = null, onBrowse, preview, onCollect, reduced, onSkip = null, onPick = null, onLeave = null, onWipe = null, onChat = null, onMute = null, onMode = null, whitebox = null, device = () => 'key' } = {}) {
   const ui = uiOf(level);
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -176,6 +176,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const catalogue = createCollection(choiceBox, { esc, preview, onBrowse, onCollect, reduced });
   choiceBox.addEventListener('click', (e) => {
     if (e.target.closest('[data-skip]')) { onSkip?.(); return; }
+    const order=e.target.closest('[data-order]');
+    if(order) { onOrder?.(order.dataset.order); return; }
     const b = e.target.closest('[data-i]'); if (b) onChoose?.(Number(b.dataset.i));
   });
   const cross = el('div', 'crosshair'); cross.hidden = true; // the crosshair (the hook, aiming)
@@ -367,6 +369,9 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         }
         // The field guide lives in the companion panel. Keep changing field
         // hints in sight, including alternate wording of a route banner.
+        if(level.waves.watch.regroup && fromAbove) {
+          shown=shown.filter(c=>!['weapon','waves-route','grow'].includes(c.id));
+        }
         shown=shown.filter(c=>c.id!=='crew' && c.text!==n.banner?.text &&
           !(c.id==='waves-route' && (kind==='tall'||n.banner)) && !(kind==='tall' && c.id==='grow'));
       }

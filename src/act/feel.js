@@ -119,6 +119,7 @@ export function createFeelPanel({ T, C, B = { ...COMBAT }, bar, onOpen }) {
 
   return {
     toggle,
+    rebind(t,c,b) { T=t; C=c; B=b; apply(load()); samples.length=0; },
     get open() { return !panel.hidden; },
     /** One frame of the hero's motion, for the trace. */
     sample(dt, ch) {

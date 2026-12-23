@@ -4,7 +4,8 @@
 //        walked over: into the bag (gold: the wallet); a full bag leaves it lying there
 //   what the hero throws out of the bag lands at its feet as a pickup (taken again once the hero has
 //        stepped away and comes back); like what chests and foes drop, R clears it
-//   { kind: 'chest', id, at, yaw?, drops?: [{ item, n? } | { gold }], loot?: table, lock?: item }
+//   { kind: 'chest', id, at, yaw?, drops?: [{ item, n? } | { gold }], loot?: table, lock?: item, inventory?: true }
+//     inventory: inspect alongside the bag. Keep the rolled stock separate from player deposits.
 //        lock (样板关 SP.16): it opens only with that item in the bag (a lockpick), used up as it opens
 //        F in reach: opens, once; what it holds (drops, and what its loot table rolls: loot.js) falls out
 //        in front of it as pickups
@@ -96,10 +97,14 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   if (K) {
     K.chests ||= {}; K.taken ||= {}; K.ground ||= []; K.thrown ||= 0;
     for (const c of chests) if (K.chests[c.id] && (c.restock === 'never' || K.chests[c.id] === now)) c.opened = true;
+    for (const c of chests) if (c.inventory) {
+      if(c.opened) c.stock=K.contents?.[c.id] || [];
+      c.stored=K.stored?.[c.id] || [];
+    }
     for (const p of pickups) if (K.taken[p.id] && (p.restock !== 'period' || K.taken[p.id] === now)) p.taken = true;
     for (const g of K.ground) pickups.push({ ...g, kind: 'pickup', taken: false, placed: false });
   }
-  const lie = (p) => { if (K) K.ground.push({ id: p.id, at: p.at, ...(p.gold !== undefined ? { gold: p.gold } : { item: p.item, n: p.n || 1 }) }); };
+  const lie = (p) => { if (K) K.ground.push({ id: p.id, at: p.at, ...(p.spoil ? {spoil:true} : {}), ...(p.gold !== undefined ? { gold: p.gold } : { item: p.item, n: p.n || 1 }) }); };
   const gone = (p) => { if (!K) return; if (p.placed) K.taken[p.id] = now; else K.ground = K.ground.filter((g) => g.id !== p.id); };
 
   const travel = to => {
@@ -116,7 +121,8 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   }) : null;
   const mid = () => [hero.feet[0], hero.feet[1] + hero.T.height / 2, hero.feet[2]];
   const dist = (x, up = 0.5) => { const m = mid(); return Math.abs(m[1] - (x.at[1] + up)) > 1.6 ? Infinity : hyp(x.at[0] - m[0], x.at[2] - m[2]); };
-  // a chest or a board in reach (an opened chest is done with)
+  // A daily storage chest remains usable when empty. A one-off reward
+  // is retired only after both the stock and all deposits are taken.
   // An intentional harvest is an ordinary contextual action. Keep the
   // interaction on the player's side of a wall and below a high ledge.
   const canGather = p => {
@@ -125,7 +131,9 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     const len=Math.hypot(...ray);
     return len<.15 || !phys.ray(from,ray.map(v=>v/len),len-.1,hero.collider);
   };
-  const usable = () => [...deposits.filter(canGather), ...chests.filter((c) => !c.opened), ...boards, ...fires, ...(trips?.nearby() || [])];
+  const claimed=c=>c.opened && !c.stock?.length;
+  const cleared=c=>claimed(c) && !c.stored?.length;
+  const usable = () => [...deposits.filter(canGather), ...chests.filter(c=>!cleared(c) || (c.inventory && c.restock!=='never')), ...boards, ...fires, ...(trips?.nearby() || [])];
   const nearest = () => {
     let best = null; let bd = T.reach;
     for (const x of usable()) { const d = dist(x); if (d <= bd) { best = x; bd = d; } }
@@ -171,17 +179,58 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     // Keep overflow on the ground, including across a save and reload.
     if (collect) take(p);
   });
+  // The chest owns the rolled contents until taken. Keep player deposits
+  // separate so daily restocking can't eat or multiply the player's gear.
+  function inventory(c) {
+    c.stored ??= [];
+    c.stock ??= [];
+    if(K) {
+      (K.contents ??= {})[c.id]=c.stock;
+      (K.stored ??= {})[c.id]=c.stored;
+    }
+    const list=()=>[...c.stock,...c.stored];
+    return {
+      name:c.name || '物资箱', id:c.id, at:c.at, once:c.restock==='never',
+      list, stock:()=>c.stock,
+      put(item,n) {
+        if(!Number.isSafeInteger(n) || n<=0 || !bag.has(item) || bag.def(item).kind==='quest' || !bag.take(item,n)) return false;
+        const held=c.stored.find(p=>p.item===item);
+        if(held) held.n+=n;
+        else c.stored.push({item,n,stored:true});
+        return true;
+      },
+      take(d,n) {
+        const source=c.stock.includes(d) ? c.stock : c.stored;
+        if(!source.includes(d)) return null;
+        const count=d.n || 1;
+        if(!Number.isSafeInteger(n) || n<=0 || n>count) return null;
+        if(d.gold!=null) apply([{earn:d.gold}],env);
+        else if(!bag.give(d.item,n,{id:c.id,quiet:source===c.stored})) return null;
+        if(n<count) d.n=count-n;
+        else source.splice(source.indexOf(d),1);
+        return d.gold!=null ? {gold:d.gold} : {item:d.item,n,stored:source===c.stored};
+      }
+    };
+  }
   function open(c) {
+    if(c.opened && c.inventory) {
+      events.push({type:'inspect-chest',id:c.id});
+      return;
+    }
     c.opened = true;
     if (K) K.chests[c.id] = now;
     const drops = [...(c.drops || []), ...(c.loot !== undefined ? world.loot.roll(c.loot, c.id) : [])];
-    const receipt=K && c.collectOnOpen && c.restock==='never' && level.line?.keepSupplies && level.waves?.watch ? [] : null;
-    events.push({ type: 'chest', id: c.id, ...(receipt ? {receipt} : {}), text: drops.length
+    if (c.inventory) c.stock=structuredClone(drops);
+    const receipt=K && !c.inventory && c.collectOnOpen && c.restock==='never' && level.line?.keepSupplies && level.waves?.watch ? [] : null;
+    events.push({ type: 'chest', id: c.id, ...(receipt ? {receipt} : {}), text: c.inventory ? '' : drops.length
       ? (c.collectOnOpen && c.name ? c.name+' · 已开启' : '箱子打开了') : '箱子是空的' });
     // the lid creaks: guards near enough hear it (sense.js)
     combat?.noise?.(c.at, combat.sense?.loud.chest ?? 0, { hero: true });
     combat?.clue?.({ id: `chest:${c.id}`, at: c.at, kind: 'chest' }); // a chest left open: a guard that sees it grows sure
-    fall(c.id, drops, c.at, c.yaw, T.spread, c.collectOnOpen, receipt);
+    if (c.inventory) {
+      inventory(c);
+      events.push({type:'inspect-chest',id:c.id});
+    } else fall(c.id, drops, c.at, c.yaw, T.spread, c.collectOnOpen, receipt);
   }
   // foes with loot: what their table rolls lies where they fell
   const lootOf = new Map(level.foes.filter((f) => f.loot !== undefined).map((f) => [f.id, f.loot]));
@@ -196,7 +245,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     fall(id, world.loot.roll(lootOf.get(id), id), f.ch.feet, f.ch.yaw ?? 0, 0);
   }
   if (lootOf.size) world.on('foe-down', e => dropFor(e.id));
-  if (level.line?.keepSupplies) world.on('held', () => {
+  if (level.line?.keepSupplies && !level.waves?.watch?.regroup) world.on('held', () => {
     // Sweep only battle spoils, never unopened caches or dropped gear.
     for (const p of pickups) if (!p.taken && p.spoil) take(p);
   });
@@ -210,7 +259,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       const distance=p=>hyp(source.at[0]-p[1],source.at[2]-p[2]);
       return places.reduce((a,b)=>distance(a)<=distance(b)?a:b)[0];
     }
-    const cache=places.find(p=>p[4] && chests.some(c=>c.id===p[4] && !c.opened && c.drops?.some(d=>d.item===item)));
+    const cache=places.find(p=>p[4] && chests.some(c=>c.id===p[4] && !cleared(c) && (c.stock || c.drops)?.some(d=>d.item===item)));
     if(cache)return cache[0];
     const available=trips?.status();
     return outings.find(o=>o.item===item && available?.some(a=>a.id===o.id && !a.taken))?.name;
@@ -223,7 +272,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       ...(fires.length ? { lit:fires.filter(lit).map(b => b.id) } : {}),
       near: n ? { id: n.id, kind: n.kind, name: n.gather ? bag.def(n.item).name : n.kind === 'chest' ? '箱子' : n.name } : null,
       pickups: pickups.filter((p) => !p.taken).map((p) => p.id),
-      opened: chests.filter((c) => c.opened).map((c) => c.id),
+      opened: chests.filter(claimed).map((c) => c.id),
       gates: Object.fromEntries(gates.map((g) => [g.id, !g.when || test(g.when, env) ? 'open' : 'locked'])),
       gold: world.state.wallet.gold, bag: bag.slots.length, size: bag.size,
     };
@@ -231,6 +280,11 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
 
   return {
     events, readout, supplyPlace,
+    get spoils(){ return pickups.filter(p=>p.spoil && !p.taken); },
+    chest(id) {
+      const c=chests.find(c=>c.id===id && c.inventory && c.opened);
+      return c && inventory(c);
+    },
     ...(fires.length || trips ? {
       join(mods) { waves = mods.find(m => m.id === 'waves'); pets = mods.find(m => m.id === 'pets'); },
       ...(trips ? { guide:()=>trips.guide() } : {}),
@@ -256,12 +310,12 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     } : {}),
     /** How near the hero is to what F would work on here (0: something is open), Infinity: nothing. */
     reach() { const n = nearest(); return n ? dist(n) : Infinity; },
-    spot() { const n = nearest(); return n ? { at: n.at, h: n.kind === 'board' ? 2.3 : 1.3, ...((n.collectOnOpen || n.kind==='beacon' || n.kind==='stash') && n.name ? { name:n.name } : {}) } : null; },
+    spot() { const n = nearest(); return n ? { at: n.at, h: n.kind === 'board' ? 2.3 : 1.3, ...((n.inventory || n.collectOnOpen || n.kind==='beacon' || n.kind==='stash') && n.name ? { name:n.name } : {}) } : null; },
     /** F's word for the touch button: 开箱 by a chest, 悬赏 by a board (mods/index.js fAction). */
     act() {
       const n = nearest();
       if (n?.gather) return n.gather+bag.def(n.item).name+(n.n>1?' ×'+n.n:'');
-      return n ? (n.kind === 'stash' ? '领取'+world.bag.def(n.area.item).name : n.kind === 'beacon' ? lit(n) ? '借火远行' : '点亮驿火' : n.kind === 'board' ? '悬赏' : n.lock ? '撬锁' : n.collectOnOpen && n.name ? '打开'+n.name : '开箱') : null; },
+      return n ? (n.kind === 'stash' ? '领取'+world.bag.def(n.area.item).name : n.kind === 'beacon' ? lit(n) ? '借火远行' : '点亮驿火' : n.kind === 'board' ? '悬赏' : n.lock && !n.opened ? '撬锁' : n.inventory && cleared(n) ? '存放物品' : (n.inventory || n.collectOnOpen) && n.name ? '打开'+n.name : '开箱') : null; },
     step(dt, intent = {}) {
       events.splice(0, handed); // what came between steps (a throw from the bag panel) is this step's too
       trips?.step();
@@ -314,7 +368,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       looted.clear();
       for (let i = pickups.length - 1; i >= 0; i--) if (!pickups[i].placed) pickups.splice(i, 1);
       for (const p of pickups) p.taken = false;
-      for (const c of chests) c.opened = false;
+      for (const c of chests) { c.opened = false; delete c.stock; delete c.stored; }
       for (const g of gates) g.inside = false;
     },
     text() {
@@ -329,7 +383,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       const st = readout().gates;
       return [
         ...pickups.filter((p) => !p.taken || p.gather && p.form).map((p) => ({ id: p.id, ...(p.taken ? { spent:true } : {}), type: 'pickup', at: p.at, form: p.form, gold: p.gold !== undefined, kind: p.item && bag.has(p.item) ? bag.def(p.item).kind : null })),
-        ...chests.map((c) => ({ id: c.id, type: 'chest', at: c.at, yaw: c.yaw, size: T.chest, opened: c.opened })),
+        ...chests.map((c) => ({ id: c.id, type: 'chest', at: c.at, yaw: c.yaw, size: T.chest, opened: cleared(c) })),
         ...(trips?.shapes() || []),
         ...fires.map(b=>({id:b.id,type:'beacon',at:b.at,lit:lit(b)})),
         ...boards.map((b) => ({ id: b.id, type: 'board', at: b.at, yaw: b.yaw, size: T.board })),

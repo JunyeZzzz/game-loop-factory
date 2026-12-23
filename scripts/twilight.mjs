@@ -135,6 +135,7 @@ function fortifications(s) {
   Object.assign(heavy.shoots, { muzzle:[0,1.97,1.05], speed:23, grav:24 });
   Object.assign(guard.shoots, { muzzle:[-.25,1.23,1.17], speed:20, grav:21 });
   wall.cover=1.3;
+  wall.span=[2.2,.7]; // timber runs along local X, the brass heads face local +Z
   const timber='#964934';
   bow.parts=[drum(0,.092,0,1.536,.18,seam),drum(0,.207,0,1.379,.074,amber),
     drum(0,.75,0,.87,1.121,timber),drum(0,1.27,0,1.256,.19,pine),
@@ -270,7 +271,6 @@ export function twilight(s) {
     {key:'copse',item:'berry',form:'berry',gather:'采摘',n:2,at:[[-18.3,-30.5],[-20.9,30.6]]},
     {key:'seam',item:'amber',form:'ore',gather:'开采',n:3,at:[[-6.7,-32.05],[-63.3,4.5]]},
   ]));
-  for (const p of s.pieces) if (p.kind==='chest') p.collectOnOpen=true;
   for (const [i,name] of ['前线物资','猎人行囊'].entries())
     s.pieces.find(p=>p.id==='area-0-'+i+'-provisions').name=name;
   s.pets.fieldNotes={
@@ -299,12 +299,15 @@ export function twilight(s) {
   });
   s.line.builds.find(b=>b.id==='oil').about='灼烧岩甲兽和风刃 · 可破棘盾 · 半径 4 米';
   fortifications(s);
+  // Keep the plaza open. Pair the inner posts along the four verges.
+  const verges=[[3.5,7.5],[-3.5,7.5],[2.5,-7.5],[-7.5,7.5],[-2.5,-7.5],[7.5,-3.5],[-7.5,-3.5]];
+  for (const [i,[x,z]] of verges.entries()) s.pieces.find(p=>p.id==='post'+(i+1)).at=[x,0,z];
   s.line.lose='营火熄灭了 · 回到清晨，重新布防';
   // Keep the original three-way mix for free watches after the story.
   const [north,west,bridge,wood]=s.pieces.filter(p=>p.kind==='spawner').map(p=>p.id);
   const rush=(from,kinds,budget,boss)=>({from,kinds,budget,...(boss?{boss}:{})});
   const fire=['kind5'], wing=['kind6'], shell=['shell'];
-  Object.assign(s.waves.watch,{focus:s.line.guard.at, chart:[0,0,158],reunion:'caravan-gift', street:[106,2,39]});
+  Object.assign(s.waves.watch,{regroup:true,focus:s.line.guard.at, chart:[0,0,158],reunion:'caravan-gift', street:[106,2,39]});
   s.waves.watch.chapters=[
     {name:'初燃',brief:'北关与西峡 · 连弩守路口',end:'信火照亮山道，商队已经过了北关。明晚，敌人将从断桥和林中逼近。',
       table:[rush([north],fire,4),rush([west],fire,5),rush([west,north],fire,7)]},
@@ -361,5 +364,9 @@ export function twilight(s) {
     fight:{weapon:'crossbow'},about:'按攻击瞄准，再按一次向准星发射。自动装填，近战可以破盾。'});
   (s.start.bag ||= []).push({item:'field-bow',n:1,restore:true});
   shortTrips(s);
+  for (const p of s.pieces) if (p.kind==='chest') {
+    delete p.collectOnOpen;
+    p.inventory=true;
+  }
   return s;
 }

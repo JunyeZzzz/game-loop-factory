@@ -117,7 +117,11 @@ export function newCycle(meta, spec, keep = []) {
  */
 export function nextRun(meta, spec, { to = null, rest = false } = {}) {
   const m = newCycle(meta, to || spec, []); // to: the next run on another map (SB.5b T1, mods/grow.js nextMapOf): its start
-  const carried = Math.floor((meta.wallet?.gold || 0) * (spec.harder?.carry ?? HARDER.carry));
+  const cleanup=!to && spec.line?.keepSupplies && spec.waves?.watch?.regroup;
+  const spoils=cleanup ? (meta.world?.[spec.name]?.ground || []).filter(p=>p.spoil) : [];
+  // A coin is carried at the same rate whether picked up by hand or at dawn.
+  const purse=spoils.reduce((sum,p)=>sum+(p.gold ?? 0),meta.wallet?.gold || 0);
+  const carried = Math.floor(purse * (spec.harder?.carry ?? HARDER.carry));
   m.wallet.gold += carried;
   if (rest) m.stats.prepare = 1;
   // Opt-in shared supplies. Carry actual ownership instead of granting the
@@ -138,7 +142,22 @@ export function nextRun(meta, spec, { to = null, rest = false } = {}) {
       if (p.kind!=='chest' || p.restock!=='never' || !p.id || !Object.hasOwn(opened,p.id)) continue;
       const place=m.world[spec.name] ??= {};
       (place.chests ??= {})[p.id]=opened[p.id];
+      const stock=meta.world[spec.name].contents?.[p.id];
+      if(stock?.length) (place.contents ??= {})[p.id]=structuredClone(stock);
     }
+  }
+  if (cleanup) {
+    const before=meta.world?.[spec.name] || {};
+    const place=m.world[spec.name] ??= {};
+    // Picked loot is already in the pack. Only sweep outstanding enemy
+    // drops at the explicit end of the watch. Overflow remains recoverable.
+    const bag=createBag({state:m,items:itemTable(spec.items || [])});
+    for(const p of spoils) {
+      if(p.gold==null && !bag.give(p.item,p.n || 1,{quiet:true}))
+        (place.ground ??= []).push({...p,id:'carry-'+m.stats.cycle+'-'+place.ground.length});
+    }
+    for(const [id,rows] of Object.entries(before.stored || {}))
+      if(rows?.length) (place.stored ??= {})[id]=structuredClone(rows);
   }
   // Only visited fires survive dawn on this same watch. Do not carry
   // objective flags or export a shortcut to a different battlefield.
@@ -222,7 +241,8 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
   const missing = (start?.bag || []).filter(({item,restore})=>{
     const d=table.get(item);
     return restore && d?.kind==='gear' && !d.value && state.equip[d.slot]!==item && !bag.count(item)
-      && !state.world[place]?.ground?.some(p=>p.item===item);
+      && !state.world[place]?.ground?.some(p=>p.item===item)
+      && !Object.values(state.world[place]?.stored || {}).some(rows=>Array.isArray(rows) && rows.some(p=>p?.item===item));
   });
   const restoreGear=()=>{
     for(let i=missing.length-1;i>=0;i--) {

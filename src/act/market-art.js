@@ -251,7 +251,6 @@ export function marketArt(entry, level, kit, {stalls,boundaries}, people) {
       if (b?.shape==='box' && Math.abs(b.at[0]-r.at[0])<r.w/2 && Math.abs(b.at[2]-r.at[2])<r.d/2)
         entry.replacements.add(b);
     }
-    const shop=people?.shop(p.id);
     const layer = (reach, build) => {
       let mesh;
       layers.push(eye=>{
@@ -273,7 +272,8 @@ export function marketArt(entry, level, kit, {stalls,boundaries}, people) {
           entry.root.add(mesh);
         }
         if(mesh) mesh.visible=near;
-        if(near && shop) for (const child of mesh.children)
+        const shop=near && people?.shop(p.id);
+        if(shop) for (const child of mesh.children)
           child.visible=shop.inStock(child.userData.item);
       });
     };

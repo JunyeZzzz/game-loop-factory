@@ -104,7 +104,7 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
  * a piece's show condition reads (rules.js; a smithy there once it is paid for); phase: 'day' or 'night'
  * (a piece with phase is there only then). Kit pieces (kit.js: houses, towers, walls...) become plain ones.
  */
-export function buildLevel(spec, { meta = null, phase = null } = {}) {
+export function buildLevel(spec, { meta = null, phase = null, terrains = null } = {}) {
   const out = {
     name: spec.name || 'level', title: spec.title || null, spawn: spec.spawn || [0, 0, 0], spawnYaw: (spec.spawnYaw || 0) * DEG,
     solids: [], waters: [], movers: [], labels: [], foes: [], mechs: [], spots: [], views: {}, killY: spec.killY ?? -30,
@@ -153,7 +153,7 @@ export function buildLevel(spec, { meta = null, phase = null } = {}) {
   const swaps = (out.harder?.swap || []).filter((w) => out.cycle >= (w.at ?? 1));
   const swapType = (t) => swaps.reduce((k, w) => (w.from === k ? w.to : k), t);
   // the terrain first: the pieces standing on it need its heights
-  out.terrains = (spec.pieces || []).filter((p) => p.kind === 'terrain').map(makeTerrain);
+  out.terrains = terrains || (spec.pieces || []).filter((p) => p.kind === 'terrain').map(makeTerrain);
   out.groundAt = (x, z) => groundAt(out, x, z);
   out.phase = phase || spec.phase || 'day';
   const chapter=out.waves?.watch?.chapters?.[out.cycle];

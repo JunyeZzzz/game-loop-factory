@@ -111,6 +111,14 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const lanes = new Map((L.lanes || []).map((l) => [l.id, l]));
   const builds = new Map((L.builds || []).map((b) => [b.id, b]));
   const posts = level.spots.filter((s) => s.kind === 'post');
+  if (level.waves?.watch?.regroup && L.keepPosts) {
+    // Respect the occupied locations of camps laid out before the square changed.
+    for(const row of world.kept().forts || []) {
+      const post=posts.find(p=>p.id===row?.spot);
+      if(post && row.at?.length===3 && row.at.every(Number.isFinite) &&
+        hyp(post.at[0]-row.at[0],post.at[2]-row.at[2])<6) post.at=[...row.at];
+    }
+  }
   const events = [];
   // Combat runs before the line. Publish the contact in the same tick,
   // even when its shooter has been dismantled in the meantime.
@@ -140,6 +148,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       })))],
     routes: () => (L.lanes || []).filter((l) => l.path?.length).map((l) => ({ from: [l.path[0][0], gy(l.path[0][0], l.path[0][1]), l.path[0][1]], to: guard.at, name: l.name || null })),
   });
+  const bearing = at => Math.round(Math.atan2(at[0]-guard.at[0],at[2]-guard.at[2])*4/Math.PI)*Math.PI/4;
+  let moving = null, marked = null;
   const put = () => [...placer.things.values()].filter((t) => !t.unit && t.hp > 0);
   let sources = []; let waves, supplyPlace;
   const finished = () => !!lost || !!(level.plays?.includes('td') && waves?.held);
@@ -259,6 +269,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const near = (a, f, r) => hyp(f.ch.feet[0] - a[0], f.ch.feet[2] - a[2]) < r;
   const seen = (f) => !react.has(f, 'hidden') || (C.hero.hp > 0 && near(C.hero.ch.feet, f, N.see)) || put().some((o) => o.def.reveals && near(o.at, f, o.def.reveals));
   const canHit = (D, f) => !f.pet && seen(f) && !(D.shoots?.ground && react.has(f, 'flies'));
+  const visibleThreat=f=>up(f) && !f.pet && !f.obscured && seen(f);
   /** How hard a shot lands on a foe (T6): a plated one loses its plate of each, unless the shot pierces. */
   const shotDmg = (S, f) => (react.has(f, 'plated') && !S.pierce ? Math.max(0, S.dmg - (f.def.plate || 0)) : S.dmg);
 
@@ -266,6 +277,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   // only inform aim: a miss releases the target, never awards damage.
   const reservations = new Map();
   function priority(shot,f,range) {
+    if (f===marked && shotDmg(shot,f)>0 && !f.arrowWard) return -1;
     const remaining = f.hp - (reservations.get(f) || 0);
     const hazard = f.lane ? hyp(f.ch.feet[0]-guard.at[0], f.ch.feet[2]-guard.at[2]) : range;
     return hazard + range*.12 + (remaining <= 0 ? 1000 : 0) + (!shotDmg(shot,f) ? 2000 : 0);
@@ -328,7 +340,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     return best;
   };
   const wallet = () => purse.gold();
-  const placeOf = (p) => ({ at: [...p.at], spot: p.id, name: p.name || '布防位' });
+  const placeOf = (p) => ({ at: [...p.at], yaw:bearing(p.at), spot: p.id, name: p.name || '布防位' });
   const stock = L.upgradeMaterial;
   for (const item of [stock?.item, ...choices.map(b => b.contract)].filter(Boolean))
     if (!world?.bag.has(item)) throw new Error('防御设施没有对应的物品 ' + item);
@@ -345,6 +357,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     if (!place || finished()) return;
     const t = place.spot ? placer.onSpot(place.spot) : null;
     if (!t && !canFill()) return;
+    if (moving) return relocate(place);
+    if (!t) place.yaw ??= bearing(place.at);
     picking = t ? { thing: t } : { place };
   };
   function send(place, unit) {
@@ -364,7 +378,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const lightUp = t => {
     deactivate(t);
     if (t.def.cover) {
-      const shape = {id:t.id, at:t.at, radius:t.def.blocks || t.def.foot, height:t.def.cover};
+      const shape = {id:t.id, at:t.at, radius:t.def.blocks || t.def.foot, height:t.def.cover, span:t.def.span, yaw:t.yaw};
       cover.set(t,shape); C.projectileTargets.add(shape);
     }
     t.fire = t.def.fire ? react.source({ id: t.id, on: 'fire', at: t.at, r: t.def.fire.r, far: t.def.fire.lure || t.def.fire.r * 3, dps: t.def.fire.dps, by: t.id }) : null; };
@@ -374,6 +388,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     if (b.contract && !world.bag.count(b.contract)) {
       events.push({ type: 'cannot', text: '需要' + world.bag.def(b.contract).name }); return null;
     }
+    if (b.span) place.yaw ??= bearing(place.at);
     const r = placer.put(b, place);
     if (!r.ok) { events.push({ type: r.why[0]?.includes('金') ? 'poor' : 'cannot', text: r.why[0] }); return null; }
     if (b.contract) world.bag.take(b.contract);
@@ -391,6 +406,11 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     const place = p ? placeOf(p) : !row.spot && L.free && Array.isArray(row.at) && row.at.length === 3 &&
       row.at.every(Number.isFinite) ? placer.whereFor(row.at, 0) : null;
     if (!place || !b) continue;
+    // A tile rebuilt without yesterday's obstacles can report a slightly
+    // different floor. Preserve a verified placement on the same terrain.
+    if (!p && level.waves?.watch?.regroup && Math.abs(row.at[1]-place.at[1])<.2)
+      place.at[1]=row.at[1];
+    if (b.span) place.yaw=Number.isFinite(row.yaw) ? row.yaw : 0;
     const { thing: t } = placer.put(b, place, { restoring: true });
     if (!t) continue;
     for (let i = 0; i < row.lv && i < (b.upgrades?.length || 0); i++) {
@@ -401,6 +421,19 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     Object.assign(t, { cool: 0, hitT: 0, aim: 0, shotT: 0 });
     lightUp(t);
   }
+  const arranging=()=>level.waves?.watch?.regroup && L.free && !lost && (waves?.waitingForCall() || waves?.intermission);
+  const turn=yaw=>((yaw || 0)+Math.PI/4)%(Math.PI*2);
+  function relocate(place) {
+    if (!moving || !arranging()) return;
+    const {t,yaw}=moving;
+    const r=placer.move(t,{...place,yaw});
+    if (!r.ok) return r.why[0];
+    lightUp(t);
+    moving=null;
+  }
+  function markOf(t) {
+    return t?.def.span ? { span:t.def.span,yaw:t.yaw } : {};
+  }
   // While the menu is open the world waits. Check actual footprints and
   // paths once here. put/upgrade/station recheck before any money changes hands.
   function inspect(actions, builds, units) {
@@ -410,16 +443,47 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     const lanesShown = [...lanes.values()].filter(l => ids.has(l.id));
     return { deployment: inspectPost({ site: picking, actions, builds, units, placer, gold: wallet(),
       bag: world.bag, stock, lanes: lanesShown, guard, stop: (guard.r || N.guardR) + 0.5,
-      incoming: !!incoming, posts, supplyPlace }) };
+      incoming: !!incoming, posts, supplyPlace, arrange:arranging() }) };
   }
   let recorded = false;
   return {
     events, seen, shotDmg, placements: put,
+    get moving() {return moving;},
+    get marked() {return marked;},
+    get threats() {return walkers.filter(visibleThreat);},
+    order(key,place) {
+      if (key==='cancel') { moving=null; return; }
+      if (key==='focus') {
+        marked=place && walkers.includes(place) && visibleThreat(place) ? place : null;
+        return marked ? '射程内优先攻击 · '+marked.name : '已恢复自主射击';
+      }
+      if (moving) {
+        if (key==='turn') moving.yaw=turn(moving.yaw);
+        if (key==='land') return relocate(place);
+        return;
+      }
+      if (!picking || picking.confirm || finished()) return;
+      const t=picking.thing;
+      if (key==='move' && t && !t.unit && arranging()) {
+        moving={ t, yaw:t.yaw || 0 };
+        picking=null;
+      } else if (key==='turn') {
+        if (t) {
+          if (!arranging() || !t.def.span) return;
+          const r=placer.move(t,{...t,yaw:turn(t.yaw)});
+          if (!r.ok) return r.why[0];
+          lightUp(t);
+        } else picking.place.yaw=turn(picking.place.yaw);
+        picking.turned=true;
+        picking.menu=null;
+      }
+    },
     get canPointLater() { return posts.length > 0 && sources.length > 0; },
     // The opening notice and the persistent control describe the same places
     // as targets() and ground(). An occupied post no longer has a ring.
     pointHint() {
       if (finished()) return '';
+      if (moving) return '点新位置放下'+moving.t.def.name;
       if (canFill()) {
         if (L.free) return '点空地' + action + (L.showApproach && waves?.incoming?.size ? ' · 红箭头为下波来向' : '');
         if (posts.some(p => !placer.onSpot(p.id))) return '点金圈' + action;
@@ -452,6 +516,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     step(dt, intent = {}) {
       events.length = 0;
       if (impacts.length) { events.push(...impacts); impacts.length = 0; }
+      if (!arranging()) moving=null;
+      if (marked && !visibleThreat(marked)) marked=null;
       if (lost) { picking = null; return; }
       clock += dt;
       guard.hitT = Math.max(0, guard.hitT - dt);
@@ -465,7 +531,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       if (finished()) {
         if (L.keepPosts && waves?.held && !recorded && !lost) {
           world.kept().forts = put().map(t =>
-            ({ spot: t.spot, at: [...t.at], kind: t.base.id, lv: t.lv, way: t.way, paid: t.paid }));
+            ({ spot: t.spot, at: [...t.at], kind: t.base.id, lv: t.lv, way: t.way, paid: t.paid, ...(t.def.span ? {yaw:t.yaw} : {}) }));
           recorded = true;
         }
         picking = null; return;
@@ -484,10 +550,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     targets() {
       if (finished()) return [];
       const shown = canFill() ? posts : posts.filter(p => placer.onSpot(p.id));
-      const out = shown.map((p) => { const t = placer.onSpot(p.id); return { id: p.id, at: p.at, name: p.name || '布防位', word: t ? t.def.name : action,
+      const out = shown.map((p) => { const t = placer.onSpot(p.id); return { id: p.id, at: p.at, name: p.name || '布防位', word: t ? t.def.name : action, ...markOf(t),
         ...(L.free ? { pickRadius: t ? Math.max(.68, footOf(t.def)) : .98 } : {}) }; });
-      for (const t of placer.things.values()) if (!t.spot) out.push({ id: t.id, at: t.at, name: t.def.name, word: t.def.name, pickRadius: Math.max(.68, footOf(t.def)) });
-      return out;
+      for (const t of placer.things.values()) if (!t.spot) out.push({ id: t.id, at: t.at, name: t.def.name, word: t.def.name, ...markOf(t), pickRadius: Math.max(.68, footOf(t.def)) });
+      return moving ? out.filter(p=>posts.some(s=>s.id===p.id) && !placer.onSpot(p.id)) : out;
     },
     /** Pointed at from above: what F at it does (what to put, or what to do with the thing there). */
     point(id) {
@@ -498,9 +564,15 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     // where things go anywhere (line.free): the ground itself is pointed at too (modes.js groundTargetOf)
     ...(L.free ? {
       /** A piece of ground under the pointer, from above: where a thing would stand, and can one (why not). */
-      ground(at) {
+      ground(at, target) {
         if (finished() || !canFill()) return null;
-        const place = placer.whereFor(at, 0);
+        const post=target && posts.find(p=>p.id===target.id);
+        const place = post ? placeOf(post) : placer.whereFor(at, 0);
+        if (moving) {
+          const {t,yaw}=moving;
+          const c=placer.can(t.def,{...place,yaw},{pay:false,moving:t,preview:true});
+          return { ...place, yaw, span:t.def.span, r:footOf(t.def), ok:c.ok, word:c.ok?'放下'+t.def.name:c.why[0] };
+        }
         let foot = PLACE.foot;
         if (campaign) {
           foot = Infinity;
@@ -508,6 +580,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
           for (const m of sources) foot = Math.min(foot, m.deploymentFoot?.() ?? PLACE.foot);
         }
         const c = placer.can({ name: '', cost: 0, foot }, place, { pay: false });
+        if(!c.ok && campaign && choices.some(b=>b.span && unlocked(b) &&
+          [0,1,2,3].some(k=>placer.can(b,{...place,yaw:k*Math.PI/4},{pay:false,preview:true}).ok))) {
+          c.ok=true;
+        }
         return { at: place?.at || at, ok: c.ok, word: c.ok ? (builds.size ? '在这里摆' : action) : c.why[0], r: foot + PLACE.gap };
       },
       /** That ground pointed at: what to put there opens. */
@@ -586,8 +662,9 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     reset() {},
     shapes() {
       const out = [{ id: 'guard', type: 'parts', at: guard.at, parts: guard.parts || DEFAULT_GUARD, hp: guard.hp, hpMax: guard.hpMax, hit: guard.hitT > 0, lit: true }];
-      if (canFill()) for (const p of posts) if (!placer.onSpot(p.id)) out.push({ id: `post:${p.id}`, type: 'post', at: p.at });
-      for (const t of put()) out.push({ id: t.id, type: 'parts', at: t.at, parts: t.def.parts || DEFAULT_PUT[PROPS.find((k) => t.def[k])], hp: t.hp, hpMax: t.hpMax, hit: t.hitT > 0, aim: t.aim, lit: !!t.def.fire,
+      if (canFill() && !finished()) for (const p of posts) if (!placer.onSpot(p.id)) out.push({ id: `post:${p.id}`, type: 'post', at: p.at,
+        ...(level.waves?.watch?.regroup ? { guide:!!(waves?.waitingForCall() || waves?.intermission) } : {}) });
+      for (const t of put()) out.push({ id: t.id, type: 'parts', at: t.at, ...markOf(t), parts: t.def.parts || DEFAULT_PUT[PROPS.find((k) => t.def[k])], hp: t.hp, hpMax: t.hpMax, hit: t.hitT > 0, aim: t.aim, lit: !!t.def.fire,
         ranged: !!t.def.shoots, hire: !!t.def.contract,
         ...(campaign && t.def.shoots?.muzzle ? {muzzle:t.def.shoots.muzzle,
           load:1-Math.max(0,Math.min(1,t.cool/t.def.shoots.every))} : {}),
@@ -596,7 +673,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         rank: t.lv });
       return out;
     },
-    readout() { return { guard: { hp: guard.hp, hpMax: guard.hpMax }, put: put().map((b) => ({ id: b.id, kind: b.base.id, lv: b.lv, way: b.way ?? null, hp: b.hp, at: b.at })), lost: !!lost, picking: picking ? (picking.thing?.id || picking.place.spot || 'ground') : null, walkers: walkers.map((f) => ({ id: f.id, up: up(f), li: f.li, grow: f.grow })) }; },
+    readout() { return { guard: { hp: guard.hp, hpMax: guard.hpMax }, put: put().map((b) => ({ id: b.id, kind: b.base.id, lv: b.lv, way: b.way ?? null, hp: b.hp, at: b.at, ...markOf(b) })), lost: !!lost, picking: picking ? (picking.thing?.id || picking.place.spot || 'ground') : null, walkers: walkers.map((f) => ({ id: f.id, up: up(f), li: f.li, grow: f.grow })) }; },
     text() { return lost ? '' : `${guard.name}：${Math.ceil(guard.hp)}/${guard.hpMax}`; },
     // the thing kept, on the player's status line: red when it is near out
     chips() { return lost ? [] : [{ id: 'guard', text: `${guard.name} ${Math.ceil(guard.hp)}/${guard.hpMax}`, tone: guard.hp < guard.hpMax * 0.35 ? 'alert' : guard.hp < guard.hpMax * 0.7 ? 'warn' : null }]; },

@@ -47,7 +47,14 @@ export function createPanel({ coarse = false } = {}) {
       if (i >= 0) tab = i;
     }
     const secs = spec.sections(tabId());
-    if (select) {
+    if (spec.exchange && select?.source) {
+      // Inserting a stack on the left shifts every cell on the right. Keep
+      // selecting the source stack, or its neighbour in that same column.
+      const side=select.source.left ? 0 : 1;
+      const records=secs[side].cells;
+      const row=records.findIndex(c=>c.d===select.source.d);
+      at=(side ? secs[0].cells.length : 0)+(row<0 ? Math.min(records.length-1,select.row) : row);
+    } else if (select) {
       const i = secs.flatMap(s => s.cells).findIndex(c => select.slot ? c.slot === select.slot : c.item === select.item);
       if (i >= 0) at = i;
     }
@@ -74,24 +81,37 @@ export function createPanel({ coarse = false } = {}) {
     const aside = spec.aside?.(tabId(), cells[at]) || '';
     const trail=spec.progress ? '<div class="milestones">'+Array.from({length:spec.progress[1]},(_,i)=>
       '<i class="'+(i<spec.progress[0]?'lit':'')+'"></i>').join('')+'</div>' : '';
-    box.className = `hud panel${spec.full ? ' full' : ''}${spec.loadout ? ' loadout' : ''}${spec.fitting ? ' fitting' : ''}${spec.dawn ? ' dawn' : ''}${spec.supplies ? ' supplies' : ''}`;
-    box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span><button class="x" data-x="1">${coarse ? '' : '<kbd>B</kbd>'}${esc(spec.closeText || '关闭')}</button></div>${tabBar}
+    const collect = spec.exchange && spec.available() ? '<button data-all="1">'+(coarse?'':'<kbd>F</kbd>')+'全部拿取</button>' : '';
+    const offsets=spec.exchange && [...(box.querySelectorAll?.('.cells .list') || [])].map(o=>o.scrollTop);
+    box.className = `hud panel${spec.exchange ? ' exchange' : ''}${spec.full ? ' full' : ''}${spec.loadout ? ' loadout' : ''}${spec.fitting ? ' fitting' : ''}${spec.dawn ? ' dawn' : ''}${spec.supplies ? ' supplies' : ''}`;
+    box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span>${collect}<button class="x" data-x="1">${coarse ? '' : '<kbd>B</kbd>'}${esc(spec.closeText || '关闭')}</button></div>${tabBar}
       <div class="body">${aside ? `<div class="aside">${aside}</div>` : ''}<div class="cells">${parts.join('')}</div><div class="detail">${trail}${detail}${note ? `<div class="note">${esc(note)}</div>` : ''}</div></div>`;
     if (spec.portrait) spec.portrait(box.querySelector('.pack-portrait'), cells[at]);
     const stack = box.querySelector?.('.cells');
-    if (stack && stack.scrollHeight > stack.clientHeight) stack.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+    if(offsets) box.querySelectorAll?.('.cells .list').forEach((o,i)=>{o.scrollTop=offsets[i] || 0;});
+    if (stack && (offsets || stack.scrollHeight > stack.clientHeight)) stack.querySelector('.on')?.scrollIntoView?.({ block: 'nearest' });
+  }
+  function takeAll() {
+    if (!spec?.exchange || !spec.available()) return;
+    note=spec.collect(); at=0; draw();
   }
   function doAction(i) {
     const c = cells[at]; const a = c && spec.detail(c)?.actions?.[i];
     if (!a) return;
     if (a.confirm) { asking = { text: a.confirm, run: () => spec.act(c, a.id) }; draw(); return; }
-    note = spec.act(c, a.id) || ''; draw(a.select);
+    note = spec.act(c, a.id) || '';
+    draw(spec.exchange ? {source:c,row:at-layout[c.left ? 0 : 1][0]} : a.select);
   }
   function answer(yes) { const run = asking?.run; asking = null; note = yes && run ? run() || '' : ''; draw(); }
   function move(dir) {
     const sec = layout.findIndex(([from, n]) => at >= from && at < from + n);
     if (sec < 0) return;
     const [from, n, cols] = layout[sec];
+    if (spec.exchange && (dir==='left' || dir==='right')) {
+      const [start,count]=layout[dir==='left'?0:1];
+      at=start+Math.min(at-from,count-1);
+      note='';draw();return;
+    }
     if (dir === 'left') at = Math.max(0, at - 1);
     if (dir === 'right') at = Math.min(cells.length - 1, at + 1);
     if (dir === 'up') at = at - cols >= from ? at - cols : sec > 0 ? layout[sec - 1][0] + Math.min(at - from, layout[sec - 1][1] - 1) : at;
@@ -101,7 +121,8 @@ export function createPanel({ coarse = false } = {}) {
   box.addEventListener('click', (e) => {
     const t = e.target.closest('button'); if (!t) return;
     e.stopPropagation();
-    if (t.dataset.turn && spec.turn) { spec.turn(); draw(); }
+    if (t.dataset.all) takeAll();
+    else if (t.dataset.turn && spec.turn) { spec.turn(); draw(); }
     else if (t.dataset.x) panel.close();
     else if (t.dataset.t !== undefined) panel.toTab(Number(t.dataset.t));
     else if (t.dataset.yes) answer(true);
@@ -133,6 +154,7 @@ export function createPanel({ coarse = false } = {}) {
     key(k) {
       if (!spec) return;
       if (asking) { if (DO_KEYS.includes(k) || k === 'KeyY') answer(true); else if (CLOSE_KEYS.includes(k) || k === 'KeyN') answer(false); return; }
+      if (spec.exchange && k==='KeyF') { takeAll(); return; }
       if (k in TAB_KEYS && tabsOf()) { panel.toTab(tab + TAB_KEYS[k]); return; }
       for (const [dir, ks] of Object.entries(MOVE_KEYS)) if (ks.includes(k)) { move(dir); return; }
       if (DO_KEYS.includes(k)) doAction(0);
@@ -140,7 +162,7 @@ export function createPanel({ coarse = false } = {}) {
       else if (CLOSE_KEYS.includes(k)) panel.close();
     },
     /** A tap or click on cell i (as the page does): picks it, or on the one picked does its first action. */
-    tap(i) { if (!spec || asking) return; if (i === at && !spec.fitting) doAction(0); else { at = i; note = ''; draw(); } },
+    tap(i) { if (!spec || asking) return; if (i === at && !spec.fitting && !spec.exchange) doAction(0); else { at = i; note = ''; draw(); } },
     /** What it shows, for scripts and tests: the focused cell, the detail's actions, a question, the note. */
     readout() {
       if (!spec) return null;
@@ -168,6 +190,61 @@ const itemLines = (d, items, worth = d.value ? `价值 ${d.value} 金` : null, o
   KIND_NAMES[d.kind] + (d.slot ? ` · ${SLOT_NAMES[d.slot]}` : ''),
   ...describeChanges(d), ...describeEffects(d.use, items), setLine(d, on), d.text, worth,
 ].filter(Boolean);
+
+// Two live inventories in the same paused panel. Selection alone never
+// transfers anything. A full stack that cannot fit stays in its own chest.
+export function chestPanel(world,chest,receipt) {
+  const {bag,items,state}=world;
+  const cell=(d,left)=>({
+    left, d, item:d.item, n:d.n || 1,
+    name:d.gold!=null ? d.gold+' 金' : items.get(d.item)?.name || d.item,
+    sub:d.stored ? '已寄存' : ''
+  });
+  const section=(rows,title,left)=>({kind:'list',title,cells:rows.length ? rows.map(d=>cell(d,left)) :
+    [{empty:true,name:left?'已取空':'背包为空',left}]});
+  const take=(d,n)=>{
+    const got=chest.take(d,n);
+    if(got && !got.stored && chest.once) receipt?.(chest.id,[got],chest.stock());
+    return got;
+  };
+  return {
+    title:chest.name, exchange:true,
+    info:()=>state.wallet.gold+' 金',
+    available:()=>!!chest.list().length,
+    icon:c=>c.empty ? '' : c.d.gold!=null ? '<i class="coin" aria-hidden="true">金</i>' : itemIcon(items.get(c.item)),
+    sections:()=>[section(chest.list(),'箱中物品',true), section(bag.slots,'我的背包　'+bag.slots.length+' / '+bag.size,false)],
+    detail(c) {
+      const d=items.get(c.item);
+      const lines=c.empty ? [] : d ? itemLines(d,items).slice(0,3) : ['放入钱袋'];
+      const actions=[];
+      if(!c.left && d?.kind==='quest') lines.push('任务物品须随身携带');
+      else if(!c.empty) {
+        const verb=c.left?'拿取':'存入';
+        actions.push({id:'stack',label:verb+(c.n>1?' ×'+c.n:'')});
+        if(c.n>1) actions.push({id:'one',label:verb+' 1 个'});
+      }
+      lines.push(chest.once ? '剩余奖品保留在这里' : '每日补给 · 寄存物品回营后保留');
+      return {name:c.name,lines,actions};
+    },
+    act(c,id) {
+      const n=id==='one'?1:c.n;
+      if(c.left ? !take(c.d,n) : !chest.put(c.item,n)) return c.left ? '背包空间不足，物品留在箱内' : '无法存入';
+      return (c.left?'已拿取 ':'已存入 ')+c.name+(n>1?' ×'+n:'');
+    },
+    collect() {
+      for(const d of chest.list()) {
+        let n=d.n || 1;
+        if(d.item) {
+          const stack=bag.def(d.item).stack || 1;
+          const room=bag.free()*stack + bag.slots.reduce((n,s)=>n+(s.item===d.item?stack-s.n:0),0);
+          n=Math.min(n,room);
+        }
+        if(n) take(d,n);
+      }
+      return chest.list().length ? '背包已满，余下物品留在箱内' : '已取出全部物品';
+    }
+  };
+}
 
 /**
  * The bag (A4, A7; SC.8; redone SR.4 after the exemplar game, docs/26 §4): pages along the top. 身上 first: the
@@ -440,14 +517,14 @@ export function restartPanel(world, { keep = 3, go }) {
  * press away. title: '守住了第 1 夜'; info: a line under it (the best so far); next: the next run's name ('第 2 夜');
  * lines: what the next one brings (plays.js nextWords) after what is carried; go(): play it.
  */
-export function runPanel({ title, info = '', next, lines = [], go, tree = null, rest = false, chapter = null, finale = false, progress = null }) {
+export function runPanel({ title, info = '', next, lines = [], go, tree = null, rest = false, chapter = null, finale = false, progress = null, gathering = false }) {
   // tree (SB.5b T4, mods/grow.js): the points a run held gave, spent here on nodes that stay from run to run
   const cell = { name: next, sub: chapter ? (finale ? '山道的信灯全部点亮' : '返回白昼 · 自由整备') : lines[0] || '', go: true };
   const nodeCell = (n) => { const why = tree.why(n.id); return { name: n.name, sub: tree.has(n.id) ? '已点' : `${n.cost} 点${why && !/还差/.test(why) ? ` · ${why}` : ''}`, node: n.id }; };
   return {
     title,
     dawn: !!chapter, progress,
-    closeText: rest ? '关闭并整备' : '关闭',
+    closeText: gathering ? '继续拾取' : rest ? '关闭并整备' : '关闭',
     info: () => (tree ? `${info}　强化点数 ${tree.points()}` : info),
     sections: () => [{ title: rest ? '白昼整备' : '接着打', kind: 'list', cells: [cell] }, ...(tree?.nodes().length ? [{ title: '强化树（点数一直留着）', kind: 'list', cells: tree.nodes().map(nodeCell) }] : [])],
     detail: (c) => {

@@ -1,0 +1,488 @@
+{
+  "date": "2026-12-23",
+  "item": "SU.61",
+  "base": "4d08ef7",
+  "method": "Chromium + SwiftShader，独立浏览器进度。键盘、鼠标和模拟触控驱动。两轮三夜的场景在打开关卡后分别连续使用。中途没有改存档或战斗状态，结尾另行手动刷新验证。软件渲染的耗时不作为真机性能。",
+  "runs": [
+    {
+      "viewport": {
+        "width": 920,
+        "height": 560
+      },
+      "errors": [],
+      "level": "79a35a836fb9b26d02666fd977aeecada25f2d51a55b49bf5e787cfc9444b61a",
+      "version": "首次连打，战后关闭战报并重开，最后领取谢礼",
+      "nights": [
+        {
+          "night": 1,
+          "before": 2,
+          "dawn": 2,
+          "guardAtDawn": 34,
+          "peakShooters": 2,
+          "laterShaderLinks": 0,
+          "navigation": {
+            "restored": 4,
+            "generated": 0
+          }
+        },
+        {
+          "night": 2,
+          "before": 5,
+          "dawn": 5,
+          "guardAtDawn": 35.6,
+          "peakShooters": 5,
+          "laterShaderLinks": 0,
+          "navigation": {
+            "restored": 4,
+            "generated": 0
+          }
+        },
+        {
+          "night": 3,
+          "before": 7,
+          "dawn": 8,
+          "guardAtDawn": 47.6,
+          "peakShooters": 5,
+          "laterShaderLinks": 0,
+          "navigation": {
+            "restored": 5,
+            "generated": 0
+          }
+        }
+      ],
+      "receipt": {
+        "before": {
+          "opened": false,
+          "seal": 0,
+          "tonic": 0,
+          "prompt": true
+        },
+        "after": {
+          "opened": true,
+          "seal": 1,
+          "tonic": 2,
+          "prompt": false
+        },
+        "reloaded": true
+      },
+      "dawnAfterReload": {
+        "cycle": 3,
+        "hour": "day",
+        "wave": 0,
+        "gold": 198,
+        "towers": [
+          "turret",
+          "ballista",
+          "ballista",
+          "ballista",
+          "turret",
+          "ballista",
+          "ballista",
+          "oil"
+        ],
+        "bag": [
+          {
+            "item": "field-bow",
+            "n": 1
+          },
+          {
+            "item": "amber",
+            "n": 34
+          },
+          {
+            "item": "berry",
+            "n": 28
+          }
+        ]
+      },
+      "afterFirstReturn": [
+        {
+          "item": "field-bow",
+          "n": 1
+        },
+        {
+          "item": "amber",
+          "n": 6
+        },
+        {
+          "item": "berry",
+          "n": 10
+        }
+      ],
+      "checked": [
+        "九波，波间手动开始",
+        "三次回营的页面与场景身份",
+        "每夜结束等待 2.4 秒后面板仍关闭",
+        "回营后检查设施，通关后刷新并领取，刷新验证已领"
+      ]
+    },
+    {
+      "viewport": {
+        "width": 920,
+        "height": 560
+      },
+      "errors": [],
+      "level": "79a35a836fb9b26d02666fd977aeecada25f2d51a55b49bf5e787cfc9444b61a",
+      "version": "调整标记后重走，第一夜结束走近战利品，谢礼先取一瓶再开箱",
+      "nights": [
+        {
+          "night": 1,
+          "before": 2,
+          "dawn": 2,
+          "guardAtDawn": 34,
+          "peakShooters": 2,
+          "laterShaderLinks": 0,
+          "navigation": {
+            "restored": 4,
+            "generated": 0
+          }
+        },
+        {
+          "night": 2,
+          "before": 5,
+          "dawn": 5,
+          "guardAtDawn": 35.6,
+          "peakShooters": 5,
+          "laterShaderLinks": 0,
+          "navigation": {
+            "restored": 4,
+            "generated": 0
+          }
+        },
+        {
+          "night": 3,
+          "before": 7,
+          "dawn": 8,
+          "guardAtDawn": 47.6,
+          "peakShooters": 5,
+          "laterShaderLinks": 0,
+          "navigation": {
+            "restored": 5,
+            "generated": 0
+          }
+        }
+      ],
+      "receipt": {
+        "before": {
+          "opened": false,
+          "seal": 0,
+          "tonic": 0,
+          "prompt": true
+        },
+        "after": {
+          "opened": true,
+          "seal": 1,
+          "tonic": 2,
+          "prompt": false
+        },
+        "reloaded": true
+      },
+      "dawnAfterReload": {
+        "cycle": 3,
+        "hour": "day",
+        "wave": 0,
+        "gold": 198,
+        "towers": [
+          "turret",
+          "ballista",
+          "ballista",
+          "ballista",
+          "turret",
+          "ballista",
+          "ballista",
+          "oil"
+        ],
+        "bag": [
+          {
+            "item": "field-bow",
+            "n": 1
+          },
+          {
+            "item": "amber",
+            "n": 34
+          },
+          {
+            "item": "berry",
+            "n": 28
+          }
+        ]
+      },
+      "afterFirstReturn": [
+        {
+          "item": "field-bow",
+          "n": 1
+        },
+        {
+          "item": "amber",
+          "n": 6
+        },
+        {
+          "item": "berry",
+          "n": 10
+        }
+      ],
+      "cleanup": {
+        "before": 16,
+        "after": 13,
+        "pickedPack": [
+          {
+            "item": "field-bow",
+            "n": 1
+          },
+          {
+            "item": "amber",
+            "n": 2
+          },
+          {
+            "item": "berry",
+            "n": 1
+          }
+        ]
+      },
+      "checked": [
+        "九波，波间手动开始",
+        "三次回营的页面与场景身份",
+        "每夜结束等待 2.4 秒后面板仍关闭",
+        "回营后检查设施，通关后刷新并领取，刷新验证已领"
+      ]
+    }
+  ],
+  "desktop": {
+    "viewport": {
+      "width": 1080,
+      "height": 668
+    },
+    "errors": [],
+    "level": "79a35a836fb9b26d02666fd977aeecada25f2d51a55b49bf5e787cfc9444b61a",
+    "initial": {
+      "id": "post5-barricade",
+      "kind": "barricade",
+      "lv": 0,
+      "way": null,
+      "hp": 22,
+      "at": [
+        -2.5,
+        2.5769230127334595,
+        -7.5
+      ],
+      "span": [
+        2.2,
+        0.7
+      ],
+      "yaw": -2.356194490192345
+    },
+    "current": {
+      "id": "post5-barricade",
+      "kind": "barricade",
+      "lv": 0,
+      "way": null,
+      "hp": 22,
+      "at": [
+        0,
+        2.183333158493042,
+        6
+      ],
+      "span": [
+        2.2,
+        0.7
+      ],
+      "yaw": -0.7853981633974483
+    },
+    "previous": 0,
+    "after": 2,
+    "costs": [
+      74,
+      74,
+      74,
+      56,
+      56,
+      56,
+      26,
+      26,
+      26
+    ],
+    "focusThenCancel": "焰影"
+  },
+  "touch": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "errors": [],
+    "level": "79a35a836fb9b26d02666fd977aeecada25f2d51a55b49bf5e787cfc9444b61a",
+    "initial": {
+      "id": "post5-barricade",
+      "kind": "barricade",
+      "lv": 0,
+      "way": null,
+      "hp": 22,
+      "at": [
+        -2.5,
+        2.5769230127334595,
+        -7.5
+      ],
+      "span": [
+        2.2,
+        0.7
+      ],
+      "yaw": -2.356194490192345
+    },
+    "current": {
+      "id": "post5-barricade",
+      "kind": "barricade",
+      "lv": 0,
+      "way": null,
+      "hp": 22,
+      "at": [
+        0,
+        2.183333158493042,
+        6
+      ],
+      "span": [
+        2.2,
+        0.7
+      ],
+      "yaw": -0.7853981633974483
+    },
+    "previous": 0,
+    "after": 2,
+    "costs": [
+      74,
+      74,
+      74,
+      56,
+      56,
+      56,
+      26,
+      26
+    ]
+  },
+  "olderSave": {
+    "viewport": {
+      "width": 1080,
+      "height": 668
+    },
+    "errors": [],
+    "level": "79a35a836fb9b26d02666fd977aeecada25f2d51a55b49bf5e787cfc9444b61a",
+    "initial": {
+      "id": "post5-barricade",
+      "kind": "barricade",
+      "lv": 0,
+      "way": null,
+      "hp": 22,
+      "at": [
+        -2.5,
+        2.5769230127334595,
+        -7.5
+      ],
+      "span": [
+        2.2,
+        0.7
+      ],
+      "yaw": -2.356194490192345
+    },
+    "current": {
+      "id": "post5-barricade",
+      "kind": "barricade",
+      "lv": 0,
+      "way": null,
+      "hp": 22,
+      "at": [
+        0,
+        2.183333158493042,
+        6
+      ],
+      "span": [
+        2.2,
+        0.7
+      ],
+      "yaw": -0.7853981633974483
+    },
+    "previous": 8,
+    "after": 10,
+    "costs": [
+      198,
+      198,
+      198,
+      180,
+      180,
+      180,
+      150,
+      150
+    ]
+  },
+  "retry": {
+    "viewport": {
+      "width": 920,
+      "height": 560
+    },
+    "errors": [],
+    "level": "79a35a836fb9b26d02666fd977aeecada25f2d51a55b49bf5e787cfc9444b61a",
+    "sameScene": true,
+    "samePage": true,
+    "heading": 4.319689898685965,
+    "steps": [
+      {
+        "cycle": 0,
+        "hour": "day",
+        "wave": 0,
+        "gold": 74,
+        "towers": [],
+        "bag": [
+          {
+            "item": "field-bow",
+            "n": 1
+          }
+        ]
+      },
+      {
+        "cycle": 0,
+        "hour": "day",
+        "wave": 0,
+        "gold": 74,
+        "towers": [],
+        "bag": [
+          {
+            "item": "field-bow",
+            "n": 1
+          }
+        ]
+      },
+      {
+        "cycle": 0,
+        "hour": "day",
+        "wave": 0,
+        "gold": 44,
+        "towers": [
+          "turret"
+        ],
+        "bag": [
+          {
+            "item": "field-bow",
+            "n": 1
+          }
+        ]
+      }
+    ]
+  },
+  "phoneChest": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "input": "模拟触控",
+    "source": "此前第三夜正常通关的本机存档",
+    "actions": [
+      "触控走到谢礼前",
+      "先拿药剂 1 瓶，关闭再开",
+      "把琥珀晶从背包存入 1 个，关闭再开",
+      "全部取回，关闭刷新"
+    ],
+    "after": {
+      "amber": 41,
+      "tonic": 2,
+      "seal": 1
+    }
+  },
+  "scope": "镜头复位、分栏选中、跨夜高度与遮挡复核在两轮开始后继续修改。分项用失守、触控交易、集火和回归复查。未在最后的这些小改动后再连打三夜，没有本人验收结论。"
+}

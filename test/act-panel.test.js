@@ -148,3 +148,37 @@ test('gear against what is worn: green where more, red where less, with the numb
   assert.equal(BAG_CLASSES.length, 7);
   panel.close(); delete globalThis.document;
 });
+
+test('箱包分栏只有确认才转移。按左右切栏，存一件后选中原堆，不会变成取回',async()=>{
+  const {chestPanel,createPanel}=await import('../src/act/panel.js');
+  const sc=scene([{kind:'chest',at:[0,0,1.6],id:'cache',inventory:true,drops:[{item:'potion',n:2}]}]);
+  globalThis.document={createElement:()=>({addEventListener(){}}),body:{appendChild(){}}};
+  try {
+    const {world}=sc;
+    run(sc,.15);
+    run(sc,.1,t=>({talk:t<.03}));
+    const chest=sc.mods.find(m=>m.id==='things').chest('cache');
+    world.bag.give('pelt',4);
+    world.bag.give('seal');
+    const panel=createPanel();
+    panel.open(chestPanel(world,chest));
+    panel.tap(0);panel.tap(0);
+    assert.equal(world.bag.count('potion'),0);
+    panel.key('ArrowRight');
+    assert.equal(panel.readout().cell,'狼皮');
+    panel.key('Digit2');
+    assert.equal(panel.readout().cell,'狼皮');
+    assert.match(panel.readout().actions[0],/存入/);
+    assert.equal(world.bag.count('pelt'),3);
+    panel.key('ArrowDown');
+    assert.deepEqual(panel.readout().actions,[]);
+    panel.key('ArrowLeft');
+    assert.match(panel.readout().actions[0],/拿取/);
+    panel.key('KeyE');
+    assert.equal(world.bag.count('pelt'),4);
+    panel.key('KeyF');
+    assert.equal(world.bag.count('potion'),2);
+    assert.equal(chest.list().length,0);
+    panel.close();
+  }finally{delete globalThis.document;sc.cb.nav.dispose();sc.phys.world.free();}
+});

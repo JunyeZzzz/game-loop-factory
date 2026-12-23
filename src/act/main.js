@@ -44,7 +44,7 @@ import { createFeelPanel } from './feel.js';
 import { createConsole, consoleOn, wearIn } from './console.js';
 import { loadLibrary } from './clips.js';
 import { createMoveBench } from './bench.js';
-import { createPanel, bagPanel, shopPanel, questPanel, restartPanel, runPanel } from './panel.js';
+import { createPanel, bagPanel, chestPanel, shopPanel, questPanel, restartPanel, runPanel } from './panel.js';
 import { whyNotNode, buyNode, nextMapOf } from './mods/grow.js';
 import { createWheel, createWheelView, wheelOf, applyChoice } from './wheel.js';
 import { usedOf } from './sources.js';
@@ -147,8 +147,11 @@ const meta0 = staged ? startMeta(spec) : saved.meta || (trial ? trial.start(spec
 // still visible. Keep the full transition for a changed day/night title.
 const titleStart = spec.presentation?.trails?.frontier && spec.title && boot ? performance.now() : null;
 if (titleStart != null) boot.dataset.title = spec.title;
-const prepare = !staged && spec.presentation?.trails?.frontier && build?.routes &&
-  prepareRoutes(build.routes,handed ? null : levelName,meta0?.stats?.cycle || 0);
+const regroup=!!spec.waves?.watch?.regroup && !staged;
+const routeBytes=regroup ? new Map() : null;
+const routesFor=cycle=>!staged && spec.presentation?.trails?.frontier && build?.routes &&
+  prepareRoutes(build.routes,handed ? null : levelName,cycle,routeBytes);
+const prepare=routesFor(meta0?.stats?.cycle || 0);
 // Fetch only the selected look in parallel with physics and world creation.
 // Do not delay control for a slow or unavailable optional model.
 const direction = directionOf(spec, params.get('cues'));
@@ -177,31 +180,41 @@ const [animationData] = await Promise.all([
 ]);
 const lib = loadLibrary(animationData);
 
-const level = buildLevel(spec, { meta: meta0, phase: meta0?.stats?.raid ? 'night' : null });
-const phys = createPhysics(RAPIER, level);
-const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
-const cb = createCombat(phys, level, { hero: ch });
-const navigation = prepare && prepare(cb.nav);
-// Construction from a save may check routes during initialization. Fresh
-// starts can overlap the transfer with world, HUD and WebGL setup.
-if (saved.meta) await navigation;
-const world = createWorld({ ...(meta0 ? { meta: meta0 } : {}), start: spec.start, items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, place: level.name, phase: level.phase }); // the one event bus and the state (docs/21 3.1); conditions read it
-const mx = createMechs(phys, level, { hero: ch, combat: cb, world });
-cb.strikables = mx.strikables;
-const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
-world.attach({ combat: cb, mechs: mx, mods });
-// the ways of playing (modes.js, SB.2): the body and, where something can be put or built, the view from above
-const modes = createModeState(level, mods);
-// the gameplays the game is (plays.js, SB.5): they read the modules for the run's phase, the win and the loss, and ask
-// for the mode each phase starts in
-const plays = createPlays(level, mods, modes);
+// A watch reuses the browser, terrain and rendering resources. New rules,
+// bodies and nav crowds are made together from one clean dawn checkpoint.
+async function startWatch(meta,prepare,restore,terrains=null) {
+  let cb;
+  const level = buildLevel(spec, { meta, terrains, phase: meta?.stats?.raid ? 'night' : null });
+  const phys = createPhysics(RAPIER, level);
+  try {
+    const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
+    cb = createCombat(phys, level, { hero: ch });
+    const navigation = prepare && prepare(cb.nav);
+    if (restore) await navigation;
+    const world = createWorld({ ...(meta ? { meta } : {}), start: spec.start, items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, place: level.name, phase: level.phase });
+    const mx = createMechs(phys, level, { hero: ch, combat: cb, world });
+    cb.strikables = mx.strikables;
+    const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
+    world.attach({ combat: cb, mechs: mx, mods });
+    const modes = createModeState(level, mods);
+    const plays = createPlays(level, mods, modes);
+    return {level,phys,ch,cb,world,mx,mods,modes,plays,navigation};
+  } catch(error) {
+    cb?.nav?.dispose();
+    phys.world.free();
+    throw error;
+  }
+}
+let {level,phys,ch,cb,world,mx,mods,modes,plays,navigation}=await startWatch(meta0,prepare,saved.meta);
+const seamless=regroup && !level.mechs.length &&
+  !level.movers.length && !home && !staged && !spec.grow?.next;
 const topView = createTopView();
 // the view the game picked (parts.js: camp.parts.view; SU.20): the first person puts the eye in the hero's head
 const firstPerson = spec.parts?.view === 'first';
 const cameraMelee = direction.camera;
 const counters = new Set(level.spots.filter(p => p.counterRoom).map(p => p.counterRoom));
 const cabins = new Set(spec.presentation?.trails?.cabins || []);
-const cam = createFollowCamera(phys, { exclude: ch.collider, first: firstPerson });
+let cam = createFollowCamera(phys, { exclude: ch.collider, first: firstPerson });
 const canvas = document.getElementById('view');
 const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7)
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, presentation: spec.presentation,
@@ -210,7 +223,7 @@ const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, prese
   flowers: params.get('flowers') || spec.parts?.flowers,
   worn: () => wornLooks(world.state.equip, world.items, cb.weapon, wearLooks) });
 // B / I opens the bag where available, otherwise the active module's shortcut.
-const { hasBag, command } = management(world, mods);
+let { hasBag, command } = management(world, mods);
 const input = createInput(canvas, { hook: mods.some((m) => m.id === 'hook'), talk: mods.some((m) => m.reach), bag: hasBag });
 const panel = createPanel({ coarse: matchMedia('(pointer: coarse)').matches });
 const flags = { 慢放: false, 暂停: false, 碰撞体: false };
@@ -246,9 +259,16 @@ const levels = [
   { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' },
 ];
 const openLevel = (id) => leave(`level=${id}`);
-const saver = createSaver({ store: staged ? null : progress, game: saveSlot, world, canSave: () => plays.canSave });
+function watchSaver() {
+  return createSaver({ store:staged ? null : progress, game:saveSlot, world, canSave:()=>plays.canSave,
+    // A tab closed during cleanup resumes at dawn with uncollected spoils.
+    // Never save a winning wallet into the start of the same night.
+    checkpoint:meta=>seamless && mods.some(m=>m.id==='waves' && m.held)
+      ? nextRun(meta,spec,{rest:true}).meta : meta });
+}
+let saver=watchSaver();
 // where the hero goes next: a gate walked into, or (in a dungeon entered from the camp) the goal or a fall
-const trip = createTrip({ world, level: levelName, game, home });
+let trip = createTrip({ world, level: levelName, game, home });
 let leaving = false;
 // going (a gate, night falling, a fresh start): the screen goes black first, then the page loads the other place;
 // the next page comes up from black with that place's title card (ui.js, 质量 SQ.1)
@@ -274,7 +294,8 @@ function openNextRun(e) {
   resultOpened = true;
   const p = plays.list.find((x) => x.id === e.play); const unit = p?.loop.unit || '趟';
   const g = spec; const m = world.meta(); const run = e.run;
-  const carry = Math.floor((m.wallet.gold || 0) * (g.harder?.carry ?? HARDER.carry));
+  const carry = regroup && !g.grow?.next ? nextRun(m,g,{rest:true}).carried :
+    Math.floor((m.wallet.gold || 0) * (g.harder?.carry ?? HARDER.carry));
   const map = nextMapOf(g.grow, run); // the next run on another map (SB.5b T1)
   const there = map && campGame?.dungeons[map.to];
   const chapters=e.play==='td' && g.waves?.watch?.chapters;
@@ -288,24 +309,36 @@ function openNextRun(e) {
     if (supplies.length) lines.push('背包带回　' + supplies.join('、'));
     if (forts && !map) lines.push('留守设施　' + forts + ' 处 · 天亮后修复');
   }
-  const issue = lines.length + (e.play === 'td' ? 1 : 0);
-  const retry = (text) => { advancing = false; lines[issue] = text; if (!panel.isOpen()) panel.open(result, { onClose: () => result.act(null, 'go') }); else panel.refresh(); hud.notify(text, 'alert'); };
+  let issue;
+  const retry = (text) => { advancing = false; lines[issue] = text; if (!panel.isOpen()) panel.open(result, { onClose: regroup ? null : () => result.act(null, 'go') }); else panel.refresh(); hud.notify(text, 'alert'); };
   // the tree (SB.5b T4): the points held well gave, spent here; what is bought is in the kept stats (world.js newCycle)
   const st = world.state.stats;
   const tree = g.grow?.tree?.length ? { nodes: () => g.grow.tree, points: () => st.points || 0, has: (id) => (st.tree || []).includes(id), why: (id) => whyNotNode(g.grow, st, id), buy: (id) => { const no = buyNode(g.grow, st, id); return no || `点了${g.grow.tree.find((n) => n.id === id).name}`; } } : null;
   const rest = e.play === 'td';
+  const gathering=regroup && rest;
+  if (gathering) {
+    const count=thingsMod?.spoils.length || 0;
+    if(count) lines.unshift('尚有 '+count+' 份战利品 · 回营自动收取，背包满时留在原地');
+  }
   if (chapter) {
     lines.unshift(chapter.end);
     lines.push('回营自动存档 · 本夜等级重置，强化树保留');
   }
-  else if (rest) lines.unshift('天亮了。关闭结算后可以探索、补给、布防，点「开战」才入夜。');
-  const result = runPanel({ rest, chapter, finale, progress:chapter && [run,chapters.length], title: finale && chapter.closing ? chapter.closing : chapter ? `第 ${run} 夜 · ${chapter.name}　已守住` : `第 ${run} ${unit}赢了`, info: `最好：第 ${Math.max(m.stats?.best || 0, run)} ${unit}`, next: finale ? chapter.returnTo || '自由守夜' : chapters?.[run] ? `下一夜 · ${chapters[run].name}` : `第 ${run + 1} ${unit}${map ? `（${map.name}）` : ''}`, lines, tree, go: async () => {
+  else if (rest) lines.unshift(gathering ? '回营后可以探索、补给、布防，点「开战」才入夜。' : '天亮了。关闭结算后可以探索、补给、布防，点「开战」才入夜。');
+  issue=lines.length;
+  const result = runPanel({ rest, gathering, chapter, finale, progress:chapter && [run,chapters.length], title: finale && chapter.closing ? chapter.closing : chapter ? `第 ${run} 夜 · ${chapter.name}　已守住` : `第 ${run} ${unit}赢了`, info: `最好：第 ${Math.max(m.stats?.best || 0, run)} ${unit}`, next: finale ? chapter.returnTo || '自由守夜' : chapters?.[run] ? `下一夜 · ${chapters[run].name}` : `第 ${run + 1} ${unit}${map ? `（${map.name}）` : ''}`, lines, tree, go: async () => {
     if (leaving || advancing) return;
     advancing = true;
     let to;
     try { to = map ? withGame(there || await fromGame(game, map.to), campSpec || g) : null; }
     catch (err) { retry(`下一关没打开，可以重试。${err.message}`); return; }
-    if (!saver.advance(nextRun(world.meta(), g, { to, rest }).meta)) {
+    const meta=nextRun(world.meta(), g, { to, rest }).meta;
+    if (seamless && gathering && !to) {
+      try { await resumeWatch(meta,true); }
+      catch(err) { retry(err.message); }
+      return;
+    }
+    if (!saver.advance(meta)) {
       retry(`下一${unit}的进度没存下，仍在本次结算。请检查浏览器存储权限或空间后重试。`);
       return;
     }
@@ -314,9 +347,9 @@ function openNextRun(e) {
     if (map) { q.set('level', map.to); q.set('game', game); } // the same save (the game's), on the next map
     leave(q.toString());
   } });
-  // Leaving the report starts an unbounded preparation phase. Reuse the exact
-  // same durable checkpoint (including map changes) as the primary action.
-  panel.open(result, { onClose: rest ? () => result.act(null, 'go') : null });
+  // During cleanup, closing the report returns to the field. Only an
+  // explicit return to camp replaces this night's simulation.
+  panel.open(result, { onClose: rest && !gathering ? () => result.act(null, 'go') : null });
 }
 // with the model (remake.js, 样板关 SP.19): the whole game (every level behind the gates) changes; the key stays in this browser
 const keyStore = { get: () => { try { return store.getItem('glf-deepseek-key') || ''; } catch { return ''; } }, set: (k) => { try { if (k) store.setItem('glf-deepseek-key', k); else store.removeItem('glf-deepseek-key'); } catch { /* */ } } };
@@ -360,7 +393,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params
 const hud = createHud(level, { reduced,
   onBrowse: i => pets?.browse(i), preview: view.preview,
   onCollect: ok => { if (ok) audio.accent([523, 659, 784]); },
-  whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: chooseOption, onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
+  whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: chooseOption, onOrder: orderFort, onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
 // a bounty taken, done, turned in: said on screen
 let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
 const back = justSaid || BACK_TEXT[tripQ.get('back')];
@@ -376,15 +409,11 @@ const place = spec.title || null;
   const said = back || saved.note;
   if (said) setTimeout(() => hud.notify(said, 'banner'), (card.title ? hud.ui.fade.card + hud.ui.fade.in : 0.5) * 1000);
 }
-if (home) world.on('goal', () => hud.notify('走出地牢，回营地…', 'banner'));
-world.on('quest', (e) => { const n = world.quests.defs.get(e.id)?.name; const t = { active: `接了悬赏：${n}`, ready: `悬赏做完了，回去交：${n}`, done: `交了悬赏：${n}` }[e.state]; if (t) hud.notify(t, 'quest'); });
-world.on('setOn', (e) => hud.notify(`${e.name}穿齐了`, 'banner'));
 const feel = createFeelPanel({ T: ch.T, C: cam.C, B: cb.C, bar: hud.bar, onOpen: () => hud.fold(false) });
 // the test console (console.js, 12-14): every state of the game, seen and changed while it runs; the same panel on a
 // computer and a phone (the 台 button, or `). Off for players: on in a build without build.json, with the level's
 // debug, or with ?console in the address (kept in this browser until ?console=0)
 const recent = []; // what came over the bus lately, newest first
-world.on('*', (e) => { recent.unshift({ 时间: +(performance.now() / 1000).toFixed(1), ...e }); recent.length = Math.min(recent.length, 40); });
 const gearIds = () => [...world.items.values()].filter((d) => d.kind === 'gear').map((d) => [d.id, `${d.name}（${d.id}）`]);
 const con = consoleOn({ search: location.search, hash: location.hash, build, debug: hud.ui.debug, store }) ? createConsole({
   sources: [
@@ -461,7 +490,7 @@ if (staged?.none) hud.notify(staged.none, 'banner');
 let acc = 0; let steps = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
 const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0, optMove: 0, optPick: null };
 let edge = { ...NO_EDGE };
-const hookMod = mods.find((m) => m.id === 'hook');
+let hookMod = mods.find((m) => m.id === 'hook');
 // the situation the action table reads (actions.js FLAGS): worked out each frame from the modules
 const situation = () => ({
   hasThunder: !!powersMod?.has('thunder'), hasSlow: !!powersMod?.has('slow'), hasBag,
@@ -475,9 +504,38 @@ const situation = () => ({
 // he stands, the world goes on; back in the body the view is where it was
 let pendingPoint = null; let hoverT = null; let modeShown = '';
 const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.hero, portrait: view.portrait }));
+let line=mods.find(m=>m.id==='line');
+let focusingFire=false;
+const aimFlag=document.createElement('div');
+if(regroup){
+  aimFlag.className='watch-target'; aimFlag.hidden=true;
+  document.body.append(aimFlag);
+}
+function orderFort(key,arg) {
+  const issue=line?.order(key,arg);
+  if(issue) hud.notify(issue,'toast');
+  pausedBackdrop=null;
+}
+function centreCamp() {
+  const [x,z]=level.waves.watch.focus;
+  topView.start([x,level.groundAt(x,z) ?? 0,z],0);
+  topView.height=Math.min(45,Math.max(29,37*innerHeight/innerWidth));
+}
+function targetUnder(x,y) {
+  if(!focusingFire) return null;
+  let closest, reach=input.device==='touch'?38:25;
+  for (const f of line.threats) {
+    const [a,b,c]=f.ch.feet;
+    const p=view.project([a,b+f.ch.T.height*.55,c]);
+    if(!p)continue;
+    const d=Math.hypot(p[0]-x,p[1]-y);
+    if(d<reach){reach=d;closest=f;}
+  }
+  return closest && {at:closest.ch.feet,word:'集火 · '+closest.name, foe:closest};
+}
 const pointHint = () => mods.map(m => m.pointHint?.()).find(Boolean);
 function showMode() {
-  if (finished) {
+  if (finished && !regroup) {
     if (modeShown !== 'result/' + modes.now.id) {
       hud.setMode({ id: modes.now.id, go: '查看结算', line: '', press: () => openNextRun(finished) });
       modeShown = 'result/' + modes.now.id;
@@ -485,7 +543,8 @@ function showMode() {
     return;
   }
   const extras = mods.map((m) => m.extra?.()).filter(Boolean);
-  if (command) extras.unshift({ name: (!hasBag && input.device === 'key' ? 'B · ' : '') + command.shortcut, icon: command.id, press: () => command.open() });
+  if (finished && regroup) extras.unshift({name:'战报 · 回营',icon:'advance',press:()=>openNextRun(finished)});
+  if (command && !finished) extras.unshift({ name: (!hasBag && input.device === 'key' ? 'B · ' : '') + command.shortcut, icon: command.id, press: () => command.open() });
   // Hold for directional selection, or open the very same wheel by click.
   // Touch already has a 武器 button and the gamepad has LB.
   if (hasBag && input.device === 'key' && modes.now.id === 'body' && world.equip.spareWeapon())
@@ -496,11 +555,36 @@ function showMode() {
   if (modes.list.length < 2 && !extras.length) { hud.setMode(null); return; }
   const w = modeWords(modes.now, { touch: input.device === 'touch', next: modes.list.length > 1 ? modes.after() : null,
     point: modes.now.id === 'top' ? pointHint() : '' });
+  if(regroup && modes.now.id==='top' && line) {
+    const move=line.moving;
+    if(move) {
+      extras.length=0;
+      if(move.t.def.span)extras.push({name:'↻ 45°',press:()=>orderFort('turn')});
+      extras.push({name:'取消搬移',press:()=>orderFort('cancel')});
+      w.line='点空位放下 · 等级保留';
+    } else if(line.threats.length && !finished) {
+      extras.push({name:focusingFire?'取消指定':line.marked?'取消集火':'指定集火',press:()=>{
+        if(line.marked)orderFort('focus');
+        else {
+          focusingFire=!focusingFire;
+          if(focusingFire)hud.notify('点选来敌 · 射程内的弩塔优先攻击它','toast');
+        }
+      }});
+      w.line=focusingFire?'点选来敌':line.marked?'集火 · '+line.marked.name:'点空地布防';
+    } else {
+      focusingFire=false;
+      w.line=finished?'':'点设施整理 · 拖动平移';
+    }
+    if(level.waves.watch.focus)extras.push({name:'看营火',press:centreCamp});
+    extras.push({name:'转视角',press:()=>{topView.yaw+=Math.PI/2;}});
+  }
   const m = { id: modes.now.id, ...w,
     extras: extras.map((x) => ({ name: x.name, icon: x.icon, press: () => { if (!waiting() && !turning) x.press(); } })) };
   const k = JSON.stringify(m); if (k !== modeShown) { modeShown = k; hud.setMode(m); }
 }
 function enterMode() {
+  focusingFire=false;
+  line?.order('cancel');
   if (modes.now.id === 'top') {
     // over the hero, or, with nothing to point at near him, over the nearest place (it is the places it is for)
     // (between the two when it is a little way off: both are seen)
@@ -530,7 +614,7 @@ function groundAt(x, y) {
 }
 if (modes.now.id !== 'body') enterMode(); else showMode(); // a game (a stage) may start from above
 const presses = { bag: createPress(), power: createPress(), use: createPress() };
-const peopleMod = mods.find((m) => m.id === 'people');
+let peopleMod = mods.find((m) => m.id === 'people');
 let shownFocus = null; let pickTap = null; // use the option the player saw, even between physics steps
 // what something in the game uses up (a lock's pick, a wall's powder): the bag's 工具 page, against 货物 (SR.4)
 const usedItems = usedOf([spec, campGame?.camp, ...Object.values(campGame?.dungeons || {})].filter(Boolean).map((sp) => ({ spec: sp })));
@@ -553,10 +637,10 @@ const wheelView = hasBag ? createWheelView({
   },
 }) : null;
 const MOUSE_PX = 0.0024; // input.js: radians of view per pixel of mouse
-const cardsMod = mods.find((m) => m.id === 'cards');
-const powersMod = mods.find((m) => m.id === 'powers');
-const stormMod = mods.find((m) => m.id === 'storm');
-const thingsMod = mods.find((m) => m.id === 'things');
+let cardsMod = mods.find((m) => m.id === 'cards');
+let powersMod = mods.find((m) => m.id === 'powers');
+let stormMod = mods.find((m) => m.id === 'storm');
+let thingsMod = mods.find((m) => m.id === 'things');
 // the minimap, the map (M) and the next thing (样板关 SP.13): only where the level has ground to show
 const mapView = level.terrains?.length ? createMapView(level, { coarse: matchMedia('(pointer: coarse)').matches }) : null;
 if (mapView) { hud.adopt('minimap', mapView.mini); hud.adoptTask(mapView.goal); }
@@ -568,14 +652,61 @@ const cues = direction.cues;
 const performanceCues = direction.combat ? createPerformance({ cb, ch, mods, level, warm: !!(spec.presentation?.trails?.frontier && level.line) }, {
   audio, view, reduced, combatOnly: !cues, audit: params.get('trace') === 'cues',
 }) : null;
-const pets = mods.find(m => m.id === 'pets');
+let pets = mods.find(m => m.id === 'pets');
 pets?.useGallery(direction.gallery);
 if (cues) document.body.dataset.cues = reduced ? 'reduced' : 'full';
 for (const t of ['keydown', 'pointerdown', 'touchstart']) addEventListener(t, () => audio.unlock(), { passive: true });
-world.on('chest', () => audio.sfx('chest'));
-world.on('earned', () => audio.sfx('coin'));
-world.on('alarm', () => audio.sfx('bell'));
-world.on('bark', () => audio.sfx('bark'));
+function listen() {
+  if (home) world.on('goal', () => hud.notify('走出地牢，回营地…', 'banner'));
+  world.on('quest', (e) => { const n = world.quests.defs.get(e.id)?.name; const t = { active: `接了悬赏：${n}`, ready: `悬赏做完了，回去交：${n}`, done: `交了悬赏：${n}` }[e.state]; if (t) hud.notify(t, 'quest'); });
+  world.on('setOn', (e) => hud.notify(`${e.name}穿齐了`, 'banner'));
+  world.on('*', (e) => { recent.unshift({ 时间: +(performance.now() / 1000).toFixed(1), ...e }); recent.length = Math.min(recent.length, 40); });
+  world.on('chest', () => audio.sfx('chest'));
+  world.on('earned', () => audio.sfx('coin'));
+  world.on('alarm', () => audio.sfx('bell'));
+  world.on('bark', () => audio.sfx('bark'));
+}
+listen();
+
+function releaseWatch({phys,cb}) {
+  cb.nav.dispose();
+  phys.world.free();
+}
+async function resumeWatch(meta,won) {
+  const ready=await startWatch(meta,routesFor(meta.stats.cycle || 0),true,level.terrains);
+  if (won && !saver.advance(meta)) {
+    releaseWatch(ready);
+    throw Error('进度没有存下，请检查浏览器存储权限或空间后重试');
+  }
+  const previous={cb,phys};
+  ({level,phys,ch,cb,world,mx,mods,modes,plays}=ready);
+  cam=createFollowCamera(phys,{exclude:ch.collider,first:firstPerson});
+  cam.reset({target:ch.feet,yaw:ch.yaw});
+  ({hasBag,command}=management(world,mods));
+  const mod=id=>mods.find(m=>m.id===id);
+  hookMod=mod('hook');peopleMod=mod('people');cardsMod=mod('cards');powersMod=mod('powers');
+  line=mod('line');
+  stormMod=mod('storm');thingsMod=mod('things');pets=mod('pets');
+  pets?.useGallery(direction.gallery);
+  saver=watchSaver();
+  trip=createTrip({world,level:levelName,game,home});
+  listen();
+  view.rebind(ready);
+  mapView?.dawn(level);
+  feel.rebind(ch.T,cam.C,cb.C);
+  performanceCues?.rebind(ready);
+  prevFeet=[...ch.feet];prevOf.clear();
+  for(const f of cb.fighters)prevOf.set(f,[...f.ch.feet]);
+  edge={...NO_EDGE}; acc=stepT=nextAt=0; last=performance.now();
+  roomWas=shownFocus=pickTap=finished=next=pausedBackdrop=null;
+  wasSwim=advancing=turning=resultOpened=wheelPinned=false;
+  modeShown='';
+  panel.close();wheel.close();enterMode();
+  hud.dismiss(); // old damage, pickups and loss messages belong to the previous watch
+  hud.notify(won?'白昼整备 · 已保存':'回到清晨 · 重新布防','toast');
+  Object.assign(window.__act,{...ready,cam});
+  releaseWatch(previous);
+}
 let stepT = 0; let wasSwim = false;
 let turning = false; let roomWas = null;
 // a choice open (an altar's cards, what to put on a post: mods/line.js): the game waits; 1/2/3 (or a click, a tap)
@@ -592,7 +723,7 @@ function chooseOption(index) {
 const choosing = () => !!chooser();
 // the game waits while a choice or a panel is open (one rule for both): nothing pressed meanwhile carries over
 const dialog = () => choosing() || panel.isOpen() || !!chat?.isOpen();
-const waiting = () => dialog() || !!(level.waves?.watch?.places && mapView?.open);
+const waiting = () => (seamless && advancing) || dialog() || !!(level.waves?.watch?.places && mapView?.open);
 let pausedBackdrop = null;
 
 function frame(now) {
@@ -615,6 +746,14 @@ function frame(now) {
     if (mapView?.open && level.waves?.watch?.places) continue;
     if (k === 'KeyM' && mapView && !dialog()) { mapView.toggle(); continue; }
     if (k === 'KeyN' && !flags.暂停) { hud.notify(audio.toggleMute() ? '静音' : '声音开了'); continue; }
+    if(regroup && k==='Escape' && (line?.moving || focusingFire)) {
+      focusingFire=false; orderFort('cancel');continue;
+    }
+    if (regroup && k==='KeyR' && (modes.now.id==='top' || line?.choice()?.deployment)) {
+      if(line?.moving || line?.choice()?.deployment) orderFort('turn');
+      else topView.yaw+=Math.PI/2;
+      continue;
+    }
     if (k === 'KeyR') goHome();
     if (k === 'KeyT') flags.慢放 = !flags.慢放;
     if (k === 'KeyP') flags.暂停 = !flags.暂停;
@@ -683,13 +822,21 @@ function frame(now) {
     const at = ptr.hover && input.device !== 'pad' ? ptr.hover : input.device === 'pad' ? [innerWidth / 2, innerHeight / 2] : null;
     const g = at && !waiting() ? groundAt(at[0], at[1]) : null;
     // a place there, else the ground itself where things go anywhere (place.js): its word says why not, when not
-    const under = (p) => (p ? nearestTarget(ts, p, reach) || groundTargetOf(mods, p) : null);
-    hoverT = under(g);
-    for (const [x, y] of waiting() ? [] : ptr.taps) {
-      const t = under(groundAt(x, y));
-      if (t && t.ok !== false) pendingPoint = t; else hud.notify(t?.word || '这里没有能摆、能建的地方', 'toast');
-    }
-    if (inp.talkPressed && hoverT) { if (hoverT.ok !== false) pendingPoint = hoverT; else hud.notify(hoverT.word, 'toast'); }
+    const under = (p,xy) => {
+      if(focusingFire) return targetUnder(...xy);
+      if(!p) return null;
+      const target=nearestTarget(ts,p,reach);
+      return line?.moving ? line.ground(p,target) : target || groundTargetOf(mods,p);
+    };
+    const point=t=>{
+      if (!t || t.ok===false) return hud.notify(t?.word || (focusingFire?'点选可见的敌人':'这里没有能摆、能建的地方'),'toast');
+      if (t.foe) {orderFort('focus',t.foe);focusingFire=false;return;}
+      if (line?.moving) {orderFort('land',t);return;}
+      pendingPoint=t;
+    };
+    hoverT=at && !waiting() ? under(g,at) : null;
+    for (const xy of waiting() ? [] : ptr.taps) point(under(groundAt(...xy),xy));
+    if (inp.talkPressed && hoverT) point(hoverT);
     inp.talkPressed = false;
   }
   // edges of held buttons go to exactly one physics step
@@ -764,10 +911,24 @@ function frame(now) {
     // day goes over to night and back (样板关 SP.6/SP.9): said, saved, and the page loads the other half
     const turn = staged ? null : mods.map((m) => m.next?.()).find(Boolean);
     if (turn && !turning) {
-      turning = true; hud.notify(turn.say, 'phase');
+      turning = true;
+      if(seamless && turn.why==='lost') hud.dismiss();
+      hud.notify(turn.say, 'phase');
       // The iframe reloads on defeat. Keep one local snapshot on the studio's frame until it changes.
       if (turn.why === 'lost' && window.frameElement?.hasAttribute('data-keep-loss')) {
         window.frameElement.dispatchEvent(new CustomEvent('workshop-loss', { detail: sceneOf({ levelName, level, world, mods }) }));
+      }
+      if (seamless && turn.why==='lost') {
+        advancing=true;
+        setTimeout(async ()=>{
+          const opening=readSave(progress,saveSlot,{items:world.items,quests:level.quests.map(q=>q.id)}).meta;
+          try { await resumeWatch(opening || meta0 || startMeta(spec),false); }
+          catch(err) {
+            console.warn('无法原场重试',err);
+            leave(location.hash.slice(1));
+          }
+        },1200);
+        acc=0;break;
       }
       try { sessionStorage.setItem('glf-said', turn.say); } catch { /* */ }
       // the same level again (night, day, a building up): where the trip came in from no longer counts
@@ -825,6 +986,14 @@ function frame(now) {
     if (fromAbove) topView.start(ch.feet, topView.yaw);
   }
   // a merchant opens the shop (a panel: the game waits)
+  const inspect=mechEvents.find(e=>e.type==='inspect-chest');
+  if(inspect && !panel.isOpen()) {
+    const chest=thingsMod.chest(inspect.id);
+    if(chest) panel.open(chestPanel(world,chest,(id,grants,remaining)=>{
+      const drops=grants.map(d=>({...d,id:id+'-gift-'+remaining.length+'-'+(d.item || 'gold'),at:chest.at}));
+      if(!saver.claim(id,drops,remaining)) hud.notify('未能保存领取记录，请保留当前页面','alert');
+    }));
+  }
   const shopEv = mechEvents.find((e) => e.type === 'shop');
   if (shopEv && !panel.isOpen() && peopleMod?.shop(shopEv.id)) {
     const fitting = view.fit && level.spots.some(p => p.id === shopEv.id && p.fitting);
@@ -851,9 +1020,15 @@ function frame(now) {
   if (wonEv && !staged) {
     finished = wonEv;
     if(level.waves?.watch?.chapters)hud.dismiss('invasion');
-    setTimeout(() => { if (!resultOpened) openNextRun(wonEv); }, 1800); // the banner first
+    if (!regroup) setTimeout(() => { if (!resultOpened) openNextRun(wonEv); }, 1800);
+    else {
+      if(modes.now.id==='top') { modes.set('body'); enterMode(); }
+      saver.now();
+    }
   }
   for (const e of mechEvents) {
+    if (seamless && turning && (e.type==='lost' || e.type==='play-lost')) continue;
+    if (regroup && e.type==='wave-next' && e.n>1) continue; // the persistent intermission chip already lists the approach
     const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type] || e.text;
     if (cues && pets && ['spotted-wild', 'escaped', 'caught'].includes(e.type)) {
       const group = 'wild:' + e.id;
@@ -922,8 +1097,17 @@ function frame(now) {
   // the phone's bag and power buttons: what a tap and a hold do now (actions.js), lit when a power is ready
   input.showButtons(available(sit), { power: !!powersMod && (powersMod.ready('thunder') || powersMod.ready('slow')) });
   const act = panel.isOpen() || chat?.isOpen() || cardsOut?.choice || fromAbove ? null : fAction(mods);
-  hud.pointing(fromAbove && hoverT ? { ...hoverT, h: 1.4 } : null, view.project); showMode();
-  view.setPick(fromAbove && hoverT?.at && !waiting() ? { at: hoverT.at, ok: hoverT.ok !== false, r: hoverT.r } : null); // green or red under the pointer
+  // A click on a foe leaves the pointer resting on its feet. Do not draw
+  // the empty-ground building prompt over the target or its health bar.
+  const focus=fromAbove && line?.marked;
+  const hint=fromAbove && !(focus && hoverT?.ground && !line.moving) && hoverT;
+  hud.pointing(hint ? { ...hint, h: 1.4 } : null, view.project); showMode();
+  view.setPick(hint?.at && !waiting() ? { ...hint, ok:hint.ok!==false } : null);
+  if(regroup){
+    const pos=focus && !waiting() && view.project(focus.ch.feet.map((x,i)=>i===1?x+focus.ch.T.height+1.25:x));
+    aimFlag.hidden=!pos;
+    if(pos) aimFlag.style.transform='translate('+pos[0]+'px,'+pos[1]+'px)';
+  } // green or red under the pointer
   // The destination picker pauses play. If an interaction takes over,
   // close the map so one dismissal goes straight back to the scene.
   const paused = dialog();

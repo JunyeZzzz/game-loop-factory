@@ -52,16 +52,16 @@ const radius = d => d.shoots?.r || d.slows?.r || d.fire?.r || d.range || 0;
 
 // Each row describes an outcome. Its buttons still address the original
 // ordered actions, including the material alternative and keyboard bindings.
-export function inspectPost({ site, actions, builds, units, placer, gold, bag, stock, lanes, guard, stop, incoming, posts, supplyPlace }) {
+export function inspectPost({ site, actions, builds, units, placer, gold, bag, stock, lanes, guard, stop, incoming, posts, supplyPlace, arrange }) {
   const t = site.thing, at = t?.at || site.place.at;
   const rows = [];
-  const plan = { at, rows, gold, incoming, ground: !t, confirm: !!site.confirm,
+  const plan = { at, rows, gold, incoming, arrange, yaw:t?.yaw ?? site.place?.yaw ?? 0, turned:site.turned, ground: !t, confirm: !!site.confirm,
     title: t ? t.def.name : site.place.name,
     post: t && posts.find(p => p.id === t.spot)?.name,
     health: t ? `${t.lv + 1} 级 · 耐久 ${Math.ceil(t.hp)}/${t.hpMax}` : '' };
   const row = (d, prev, unit = false) => {
     const r = radius(d);
-    const result = { name: d.name, parts: d.parts, model: unit ? d.model : null, r, prev: prev && radius(prev), foot: footOf(d), mark: unit ? 'paw' : fortMark(d),
+    const result = { name: d.name, span:d.span, parts: d.parts, model: unit ? d.model : null, r, prev: prev && radius(prev), foot: footOf(d), mark: unit ? 'paw' : fortMark(d),
       effect: unit ? d.about : effect(d, prev), pay: [],
       roads: r ? coveredRoads(lanes, guard.at, stop, at, r) : [] };
     return result;

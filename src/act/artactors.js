@@ -150,8 +150,8 @@ function softBody(actor) {
 }
 
 export function companions(actors, mods, scene, makeLabel, play) {
-  const pets = mods.find((m) => m.id === 'pets');
-  const catching = mods.find((m) => m.id === 'catch');
+  let pets = mods.find((m) => m.id === 'pets');
+  let catching = mods.find((m) => m.id === 'catch');
   if (!pets) return null;
   const views = [];
   function add(actor) {
@@ -174,6 +174,11 @@ export function companions(actors, mods, scene, makeLabel, play) {
   }
   return {
     add,
+    rebind(mods) {
+      pets=mods.find(m=>m.id==='pets');
+      catching=mods.find(m=>m.id==='catch');
+      for(const v of views) {badge(v,null);v.state=null;v.nod=0;}
+    },
     set(s) {
       theme = s;
       for (const v of views) {

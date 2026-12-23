@@ -174,3 +174,35 @@ test('旧档先空地后哨位的两笔购买都加载，新建按实际占地�
   assert.equal(placer.things.size, 2);
   assert.equal(gold, 50);
 });
+
+test('长条的朝向决定绕路、点选和挡箭。搬动失败恢复原障碍，腾空后的旧哨位仍可购买',async()=>{
+  const {spanContact}=await import('../src/act/ballistics.js');
+  const {nearestTarget}=await import('../src/act/modes.js');
+  const spec=yard();
+  const wall={...fence,span:[4.5,.6],cover:1.4};
+  spec.line.builds=[wall,bow];
+  spec.pieces.push({kind:'post',id:'yard-post',at:[0,0,12]});
+  const sc=scene(spec);
+  try {
+    run(sc,.1);
+    const l=sc.mods.find(m=>m.id==='line'),P=l.placer;
+    assert.ok(l.build('yard-post','fence'));
+    const t=l.placements()[0],check=()=>l.targets().find(p=>p.id===t.id || p.id===t.spot);
+    assert.ok(nearestTarget([check()],[2,0,12],2.6));
+    assert.equal(nearestTarget([check()],[0,0,12.9],2.6),null);
+    const blocked=()=>spanContact([2,.8,8],[0,0,8],{...t,span:wall.span,height:wall.cover})<1;
+    assert.equal(blocked(),true);
+    const move=(at,yaw)=>P.move(t,{...P.whereFor(at,0),yaw});
+    assert.match(move([0,0,5],0).why.join(),/堵死/);
+    assert.equal(t.spot,'yard-post');
+    assert.ok(blocked());
+    assert.ok(move([0,0,12],Math.PI/2).ok);
+    assert.equal(blocked(),false);
+    assert.ok(nearestTarget([check()],[0,0,14],2.6));
+    assert.ok(move([0,0,5],Math.PI/2).ok);
+    assert.equal(sc.world.state.wallet.gold,90);
+    assert.ok(l.build('yard-post','fence'));
+    assert.equal(l.placements().length,2);
+    assert.equal(new Set(l.placements().map(t=>t.id)).size,2);
+  } finally {sc.cb.nav.dispose();sc.phys.world.free();}
+});

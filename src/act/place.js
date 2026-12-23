@@ -44,6 +44,8 @@ export function checkPlaceable(b, where = '') {
   if (!(b?.hp > 0)) bad.push(`${w}：血要大于 0`);
   if (b?.foot != null && !(b.foot > 0 && b.foot < 10)) bad.push(`${w}：占地（foot）是半径，0 到 10 米`);
   if (!WAYS.includes(b?.way)) bad.push(`${w}：挡路的方式（way）只能是 chew（被啃）或 around（绕开）`);
+  if (b?.span != null && (!Array.isArray(b.span) || b.span.length !== 2 || !b.span.every(n=>Number.isFinite(n) && n>0 && n<20)))
+    bad.push(w+'：长条占地要写两条边的长度');
   if (b?.way && !b.blocks && !b.foot) bad.push(`${w}：挡路的东西要写占地（foot）或挡多大（blocks）`);
   const ups = b?.upgrades || [];
   for (const [i, u] of ups.entries()) {
@@ -72,6 +74,30 @@ export function withChange(def, change) {
   return out;
 }
 
+// span: [width, depth] in metres. Local +Z faces forward, yaw is in radians.
+// A rectangular footprint has one orientation in the placement preview,
+// steering mesh and projectile sweep. Legacy round towers keep their radii.
+export function localXZ(at, centre, yaw = 0) {
+  const x=at[0]-centre[0], z=at[2]-centre[2], c=Math.cos(yaw), s=Math.sin(yaw);
+  return [x*c-z*s, x*s+z*c];
+}
+export function edgeDistance(at, centre, span, yaw) {
+  const [x,z]=localXZ(at,centre,yaw);
+  return Math.hypot(Math.max(0,Math.abs(x)-span[0]/2),Math.max(0,Math.abs(z)-span[1]/2));
+}
+function crowded(d, p, t, gap) {
+  const a=d.span, b=t.def.span;
+  if (!a && !b) return hyp(t.at[0]-p.at[0], t.at[2]-p.at[2]) < footOf(t.def)+footOf(d)+gap;
+  if (!a) return edgeDistance(p.at,t.at,b,t.yaw) < footOf(d)+gap;
+  if (!b) return edgeDistance(t.at,p.at,a,p.yaw) < footOf(t.def)+gap;
+  // Separating axes of both rectangles, including their required clearance.
+  const delta=(p.yaw || 0)-(t.yaw || 0), c=Math.abs(Math.cos(delta)), s=Math.abs(Math.sin(delta));
+  function overlaps([x,z], a,b) {
+    return Math.abs(x)<(a[0]+b[0]*c+b[1]*s)/2+gap-1e-6 &&
+      Math.abs(z)<(a[1]+b[1]*c+b[0]*s)/2+gap-1e-6;
+  }
+  return overlaps(localXZ(p.at,t.at,t.yaw),b,a) && overlaps(localXZ(t.at,p.at,p.yaw),a,b);
+}
 export const footOf = (def) => def.foot ?? def.blocks ?? PLACE.foot;
 
 /**
@@ -99,34 +125,48 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
     return { at: [x, node ? node.y : at[1], z], spot: null, name: '空地' };
   }
 
+  function block(key,def,place) {
+    if (!hub || def.way !== 'around') return;
+    const [w,d]=def.span || [];
+    const box=w ? { half:[w/2,def.cover || P.tall,d/2], yaw:place.yaw || 0 } : null;
+    hub.block(key,place.at,footOf(def),box);
+  }
+
   /** Can def go at a place (from whereFor)? { ok, why: [words for a person] }. pay: false leaves the gold out. */
-  function can(def, place, { pay = true, restoring = false } = {}) {
+  function can(def, place, { pay = true, restoring = false, moving = null, preview = false } = {}) {
     const why = [];
     if (!place) return { ok: false, why: [free ? '这里站不住东西' : '只能摆在布防位上'] };
     if (pay && purse.gold() < def.cost) why.push(`${def.name}要 ${def.cost} 金，还差 ${def.cost - purse.gold()} 金`);
-    if (place.spot) { const t = onSpot(place.spot); if (t) why.push(`这里已经有${nameOf(t)}了`); }
+    if (place.spot) { const t = onSpot(place.spot); if (t && t!==moving) why.push(`这里已经有${nameOf(t)}了`); }
     const at = place.at; const foot = footOf(def);
     // A hand-placed object can overlap a post in either order. Authored
     // posts keep their original spacing relative to each other.
     for (const t of things.values()) {
       // Legacy saves could buy a fixed post after a nearby free build.
       // Do not silently discard the second purchase when the next day loads.
-      if (place.spot && (t.spot || restoring)) continue;
-      if (hyp(t.at[0] - at[0], t.at[2] - at[2]) < footOf(t.def) + foot + P.gap) { why.push(`离${nameOf(t)}太近`); break; }
+      if (t===moving || (place.spot && (restoring || (t.spot && !def.span && !t.def.span)))) continue;
+      if (crowded(def,place,t,P.gap)) { why.push(`离${nameOf(t)}太近`); break; }
     }
-    if (!place.spot) {
+    if (!place.spot || (def.span && !restoring)) {
       // its own ground: a body could stand there (the map), nothing else on it, no wall, no body in it
       const node = map?.nodeAt(at);
-      if (map && (!node || Math.abs(node.y - at[1]) > 0.5 || hyp(node.x - at[0], node.z - at[2]) > 0.5)) why.push('这里站不住东西（不平、是水、或太靠墙）');
-      for (const k of keep) if (hyp(k.at[0] - at[0], k.at[2] - at[2]) < (k.r || 0) + foot + P.gap) { why.push(`离${k.name}太近`); break; }
-      const hit = phys?.overlaps([at[0], at[1] + 0.1, at[2]], [foot * 0.8, P.tall / 2, foot * 0.8]) || [];
+      // The preview still sees its own obstacle on the navmesh. The commit
+      // always rechecks after removing that obstacle, including on a turn.
+      const overOld=preview && moving?.def.way==='around' && (moving.def.span
+        ? edgeDistance(at,moving.at,moving.def.span,moving.yaw)<.45
+        : hyp(at[0]-moving.at[0],at[2]-moving.at[2])<footOf(moving.def)+.45);
+      if (!place.spot && !overOld && map && (!node || Math.abs(node.y - at[1]) > 0.5 || hyp(node.x - at[0], node.z - at[2]) > 0.5)) why.push('这里站不住东西（不平、是水、或太靠墙）');
+      for (const k of keep) if ((def.span ? edgeDistance(k.at,at,def.span,place.yaw) :
+          hyp(k.at[0]-at[0],k.at[2]-at[2])-foot) < (k.r || 0) + P.gap) { why.push(`离${k.name}太近`); break; }
+      const hit = phys?.overlaps([at[0], at[1] + 0.1, at[2]], def.span
+        ? [def.span[0]/2, P.tall/2, def.span[1]/2] : [foot * 0.8, P.tall / 2, foot * 0.8],def.span ? place.yaw || 0 : 0) || [];
       if (hit.some((o) => o.body)) why.push('有人站在这里');
       else if (hit.some((o) => o.tag !== 'ground')) why.push('压着别的东西');
     }
-    if (!why.length && def.way === 'around' && hub) {
+    if (!preview && !why.length && def.way === 'around' && hub) {
       // tried on the map: is every way kept open still open?
       const key = `place:try`;
-      hub.block(key, at, foot);
+      block(key,def,place);
       try {
         for (const r of routes()) if (!map?.path(r.from, r.to)?.reached) { why.push(`会把${r.name ? `从${r.name}过来` : ''}的路堵死`); break; }
       } finally { hub.unblock(key); }
@@ -134,14 +174,29 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
     return { ok: !why.length, why };
   }
 
+  // Validate against the destination with the old obstacle temporarily out
+  // of the mesh. No new purchase or refund, including a cancelled move.
+  function move(t, place) {
+    if (!t || t.unit || things.get(t.id)!==t) return {ok:false,why:['设施不在这里']};
+    if (t.def.way==='around') hub?.unblock(t.id);
+    try {
+      const c=can(t.def,place,{pay:false,moving:t});
+      if (c.ok) Object.assign(t,{at:[...place.at],spot:place.spot,yaw:t.def.span ? place.yaw || 0 : 0});
+      return c;
+    } finally { block(t.id,t.def,t); }
+  }
+
   function put(def, place, { restoring = false } = {}) {
     const c = can(def, place, { pay: !restoring, restoring });
     if (!c.ok) return c;
     if (!restoring) purse.spend(def.cost, def.id, 'build');
     const id = place.spot ? `${place.spot}-${def.id}` : `put-${def.id}-${++n}`; // (on a post: the post's and the thing's, as before)
-    const t = { id, def, base: def, lv: 0, at: [...place.at], hp: def.hp, hpMax: def.hp, paid: def.cost, spot: place.spot };
-    things.set(id, t);
-    if (def.way === 'around' && hub) hub.block(id, t.at, footOf(def));
+    // A moved tower retains its identity. Its original post can be reused.
+    let unique=id;
+    while (things.has(unique)) unique=id+'-'+(++n);
+    const t = { id:unique, def, base: def, ...(def.span ? {yaw:place.yaw || 0} : {}), lv: 0, at: [...place.at], hp: def.hp, hpMax: def.hp, paid: def.cost, spot: place.spot };
+    things.set(t.id, t);
+    block(t.id,def,t);
     return { ok: true, why: [], thing: t };
   }
 
@@ -203,7 +258,7 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
   }
 
   return {
-    things, whereFor, can, put, station, upgrade, remove, drop, menu, nextOf, waysOf, onSpot,
+    things, whereFor, can, put, move, station, upgrade, remove, drop, menu, nextOf, waysOf, onSpot,
     get free() { return free; },
     reset() { for (const id of [...things.keys()]) drop(id); n = 0; },
   };

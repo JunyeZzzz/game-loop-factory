@@ -228,7 +228,11 @@ test('营地没有过路物资。四个采集点可达，收获跨存档保留�
       run(sc,.18);
       assert.ok(sc.ch.grounded);
       assert.equal(t.readout().near?.id,id);
-      use(sc); use(sc);
+      use(sc);use(sc);
+      assert.equal(sc.world.bag.count(item),before);
+      const box=t.chest(id);
+      assert.equal(box.list().length,1,'重复开启不刷新');
+      assert.ok(box.take(box.list()[0],n));
       assert.equal(sc.world.bag.count(item),before+n);
     }
     save=sc.world.meta();

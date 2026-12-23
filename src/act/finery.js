@@ -264,7 +264,7 @@ export function actorWardrobe(actors) {
         const tip=new T.Group(); joint.add(tip);
         tip.scale.set(side*w,w,w);
         tip.position.x=piece.position.x-side*w*.5;
-        attached.push({f,mount:tip,kind:'wing'});
+        attached.push({pet:!!f.pet || f.side==='ally',mount:tip,kind:'wing'});
       }
       rig.lift.add(mount);
     } else if(m.quad) {
@@ -279,7 +279,7 @@ export function actorWardrobe(actors) {
       mount.scale.multiplyScalar(.171);mount.position.y+=.058;
       bone.add(mount);
     } else return;
-    attached.push({f,mount,kind});
+    attached.push({pet:!!f.pet || f.side==='ally',mount,kind});
   }
   actors.forEach(add);
   let count=0;
@@ -289,8 +289,8 @@ export function actorWardrobe(actors) {
     set(drawing,pin){
       count=0;
       for(const item of attached){
-        const {f,mount,kind}=item;
-        const fixed=pin && (f.pet || f.side==='ally');
+        const {pet,mount,kind}=item;
+        const fixed=pin && pet;
         if (!fixed) item.pinned=undefined;
         else if (item.pinned===undefined) item.pinned=item.active || null;
         const selected=artSet(drawing) && fixed ? item.pinned : drawing;

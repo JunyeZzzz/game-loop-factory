@@ -69,5 +69,5 @@ export function createHealthBar(f, hover = 0, cap = Infinity) {
     mesh.scale.set(w * pixel, h * pixel, 1);
     mesh.quaternion.copy(camera.quaternion);
   }
-  return { mesh, update };
+  return { mesh, update, bind(actor) { f=actor; mesh.visible=false; } };
 }

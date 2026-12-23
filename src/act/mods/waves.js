@@ -3,6 +3,7 @@
 // comes within r of the place: the next wave a few seconds after the last foe of this one is down. The
 // last wave down: held. Its flag is set (a gate, a bounty, a building may wait on it) and gold paid.
 //   level.waves: { at: [x, z], r?: 12, gap?: 4, prep?: 0, flag?, gold?, name? }
+//   watch.regroup: keep the field open until the player calls the next wave or returns at dawn.
 //   prep: s to get ready once the hero is there, before the first wave (SG.1: to put things on a line, mods/line.js)
 //   events: { type: 'waves-start', of, text }, { type: 'wave', n, of, text }, { type: 'held', flag, gold, text },
 //     { type: 'wave-next', n, what, text } (what is coming next and from where: before the first wave, between waves)
@@ -110,7 +111,9 @@ export function createWaves({ level, hero, combat, world }) {
     if (w.manual && i < 0) return { secs: 0, gold: 0, manual: true };
     let secs = null;
     if (i < 0) { if (ready != null && ready > 0) secs = ready; } else if (i < ns.length - 1 && down(ns[i])) secs = Math.max(0, lull() - gap);
-    if (secs == null || secs < 1) return null;
+    if (secs == null) return null;
+    if (w.watch?.regroup && i>=0 && next) return {secs:0,gold:0,regroup:true};
+    if (secs < 1) return null;
     return { secs, gold: Math.round(secs * (w.early ?? WAVES.early)) };
   };
   return {
@@ -122,7 +125,11 @@ export function createWaves({ level, hero, combat, world }) {
     get incoming() { return next && !away && !done ? approaching : null; },
     get hour() { return hour(); },
     waitingForCall() { return !!w.manual && i < 0 && !done && !away; },
-    extra() { return this.waitingForCall() ? { name: '开战', press: () => this.requestCall() } : null; },
+    get intermission() { return !!w.watch?.regroup && !done && i>=0 && !!next; },
+    extra() {
+      if (this.intermission) return { name:'下一波', icon:'advance', press:()=>this.call() };
+      return this.waitingForCall() ? { name: '开战', press: () => this.requestCall() } : null;
+    },
     // The mode bar, companions and beacon all ask the same question. A
     // scripted call() is already a decision, as is '原地开战' below.
     requestCall() {
@@ -180,6 +187,7 @@ export function createWaves({ level, hero, combat, world }) {
         return;
       }
       if (!next) tell(i + 1);
+      if (w.watch?.regroup) return;
       gap += dt;
       if (gap >= lull()) { gap = 0; start(i + 1); }
     },
@@ -190,6 +198,12 @@ export function createWaves({ level, hero, combat, world }) {
     // and what comes next, from where, while there is time to get ready
     chips() {
       if (away) return [{ id: 'waves', text: '镇上整备 · 返程已付' }];
+      if (w.watch?.regroup && (done || this.intermission)) {
+        const n=things?.spoils?.length || 0;
+        return [{id:'waves',tone:'good',text:done?'天亮了 · 守住了':'第 '+(i+1)+'/'+of+' 波已清退'},
+          {id:'waves-loot',text:(n ? '战利品 '+n+' 份 · ' : '')+(done ? '拾取后再回营' : '整备好再叫下一波')},
+          ...(!done && next ? [{id:'waves-next',text:'下一波 · '+next}] : [])];
+      }
       if (done) return [{ id: 'waves', text: w.watch ? '天亮了 · 守住了' : '守住了', tone: 'good' }];
       const ahead = next ? [{ id: 'waves-next', text: `下一波：${next}` }] : [];
       if (chapters && this.waitingForCall()) return [

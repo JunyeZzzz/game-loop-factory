@@ -157,3 +157,26 @@ test('一次性开箱只把奖品与领取记录写回清晨，不能保存未�
     assert.equal(readSave(store,'gym').meta,null);
   }finally{sc.phys.world.free();}
 });
+
+test('一次性箱子的分次领取与清晨进度一起写入，剩余奖励只可再领一次',()=>{
+  const store=memory();
+  const one={item:'potion',n:1},other={item:'blade'};
+  let meta;
+  for (let i=0;i<3;i++) {
+    const sc=makeScene(R,SPEC,{meta});
+    try{
+      const {world}=sc;
+      const saver=createSaver({store,game:'gym',world,canSave:()=>false});
+      world.bag.give('pelt',1);
+      if(!i) assert.ok(saver.claim('gift',[one],[one,other]));
+      else if(i===1) {
+        assert.deepEqual(world.kept().contents.gift,[one,other]);
+        assert.ok(saver.claim('gift',[one],[other]));
+        assert.ok(saver.claim('gift',[other],[]));
+      } else assert.equal(saver.claim('gift',[other],[]),false);
+      meta=readSave(store,'gym',{items:world.items}).meta;
+      assert.deepEqual(meta.bag,i?[{item:'potion',n:2},{item:'blade',n:1}]:[one]);
+      assert.deepEqual(meta.world[world.place].contents.gift,i?[]:[one,other]);
+    }finally{sc.phys.world.free();}
+  }
+});

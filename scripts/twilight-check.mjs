@@ -15,19 +15,19 @@ import { digest } from './review-receipt.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const [base,out,device='desktop']=process.argv.slice(2);
 const url=new URL(base);
-assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out && ['desktop','touch','story','forest','retry','hover','render','sortie','revisit','armory','recovery','sight','intercept','gift'].includes(device));
+assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out && ['desktop','touch','story','forest','retry','hover','render','sortie','revisit','armory','recovery','sight','intercept','gift','arrange','arrange-touch'].includes(device));
 url.searchParams.set('level','twilight');
 const spec=twilight(workshop());
 const level=await (await fetch(new URL('levels/twilight.json',url))).json();
 assert.equal(digest(level),digest(spec));
-const touch=device==='touch', compact=['story','forest','retry','hover','sortie','revisit','armory','recovery','sight','intercept'].includes(device);
+const touch=device==='touch'||device==='arrange-touch', compact=['story','forest','retry','hover','sortie','revisit','armory','recovery','sight','intercept'].includes(device);
 const viewport=device==='render'?{width:960,height:600}:touch?{width:390,height:844}:compact?{width:920,height:560}:{width:1080,height:668};
 const checks={device,viewport,level:digest(level),shots:[],errors:[]};
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
   // Continue a real, local epilogue recorded by the revisit route.
-  const storageState=device==='gift' ? JSON.parse(await fs.readFile(process.argv[5],'utf8')) : undefined;
+  const storageState=device==='gift' || (device.startsWith('arrange') && process.argv[5]) ? JSON.parse(await fs.readFile(process.argv[5],'utf8')) : undefined;
   if(storageState){
     assert.equal(storageState.cookies.length,0);
     assert.deepEqual(storageState.origins.map(o=>o.origin),[url.origin]);
@@ -140,7 +140,19 @@ try{
     for(const [x,z] of [[3.8,2.8],[0,2.61],[-4,2.62],[-7.94,3.86]])await walkTo(p,false,x,z);
     await steps(8);
     await shot('caravan');
-    await talk();await steps(18);
+    await talk();
+    const box='.panel.exchange';
+    await pick(box,'松蜜药剂');
+    await pick(box,'拿取 1 个');
+    await shot('choose');
+    await pick(box,'关闭');
+    await steps(8);
+    const partial=await receipt();
+    assert.equal(partial.tonic,before.tonic+1);
+    assert.equal(partial.seal,before.seal);
+    assert.equal(partial.opened,false);
+    await talk();await pick(box,'全部拿取');await pick(box,'关闭');
+    await steps(18);
     const after=await receipt();
     assert.deepEqual(after,{opened:true,seal:before.seal+1,tonic:before.tonic+2,prompt:false});
     await shot('claimed');
@@ -151,6 +163,68 @@ try{
   if(device==='gift'){
     assert.equal(start.cycle,spec.waves.watch.chapters.length);
     await claimGift();
+  }else if(device.startsWith('arrange')){
+    // The same path works from an empty plot and a previous three-night save.
+    const button=t=>pick('.modebar',t);
+    const order=k=>tap(p.locator('.choice [data-order="'+k+'"]'));
+    const walls=()=>p.evaluate(()=>__act.mods.find(m=>m.id==='line').readout().put.filter(t=>t.span));
+    await button('俯视');
+    await steps(12);
+    await shot('map');
+    await choosePost('post5');
+    await order('turn');
+    await shot('aim');
+    await pick('.choice','拒马');
+    await steps(8);
+    const placed=await shot('built');
+    assert.equal(placed.gold,start.gold-18);
+    const [initial]=await walls();
+    await choosePost('post5');
+    await order('turn');
+    await shot('turn');
+    assert.notEqual((await walls())[0].yaw,initial.yaw);
+    await order('move');await steps();
+    await button('45°');
+    const [x,y]=await p.evaluate(()=>__act.view.project([0,__act.level.groundAt(0,6),6]));
+    if(touch)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);
+    await steps();
+    const moved=await shot('moved');
+    const [current]=await walls();
+    assert.equal(moved.gold,placed.gold);
+    assert.deepEqual([current.at[0],current.at[2]],[0,6]);
+    assert.equal(current.id,initial.id);
+    await choosePost('post5');
+    await pick('.choice','松木连弩');
+    await steps();
+    const reused=await shot('reused');
+    assert.equal(reused.towers.length,start.towers.length+2);
+    await button('转视角');
+    await steps();
+    await shot('orbit');
+    await button('看营火');
+    await steps();
+    checks.arranged={initial,current,previous:start.towers.length};
+    if(!touch && !storageState) {
+      await button('开战');await steps(15);
+      await button('俯视');await steps();
+      await button('指定集火');
+      const target=await p.waitForFunction(()=>{
+        const {view,mods}=__act;
+        for(const f of mods.find(m=>m.id==='line').threats) {
+          const [x,y,z]=f.ch.feet;
+          const a=view.project([x,y+f.ch.T.height*.55,z]);
+          if(a && a[1]>innerHeight*.26 && a[1]<innerHeight*.8)return a;
+        }
+      });
+      await p.mouse.click(...await target.jsonValue());
+      await p.waitForFunction(()=>!document.querySelector('.watch-target').hidden);
+      checks.marked=await p.evaluate(()=>__act.mods.find(m=>m.id==='line').marked.name);
+      await shot('marked');
+      assert.ok(!await p.locator('.pchip').filter({hasText:'空地'}).isVisible());
+      await button('取消集火');
+      await steps();
+      assert.equal(await p.evaluate(()=>__act.mods.find(m=>m.id==='line').marked),null);
+    }
   }else if(device==='intercept'){
     // Turn to face the northern road with a camera drag. No tower or
     // companion can account for the damage observed in this encounter.
@@ -301,11 +375,25 @@ try{
     await steps();
     assert.deepEqual((await shot('retained')).towers,['ballista','turret']);
   } else if (device==='retry') {
+    const doc=await p.evaluate(()=>{
+      window.lastScene=__act.view.scene;
+      return {origin:performance.timeOrigin,yaw:__act.cam.yaw};
+    });
     await pick('.modebar','开战');
-    await p.waitForFunction(()=>__act.mods.find(m=>m.id==='line').lost,null,{timeout:225000});
+    for(let i=0;i<3;i++){
+      await p.waitForFunction(()=>__act.mods.some(m=>m.lost || m.intermission),null,{timeout:225000});
+      if(await p.evaluate(()=>__act.mods.some(m=>m.lost)))break;
+      await pick('.modebar','下一波');
+    }
     await p.waitForFunction(()=>window.__act?.mods.find(m=>m.id==='waves').waitingForCall(),null,{timeout:90000});
     await opened();
+    const resumed=await p.evaluate(()=>({origin:performance.timeOrigin,yaw:__act.cam.yaw}));
+    assert.deepEqual(resumed,doc);
+    assert.ok(await p.evaluate(()=>window.lastScene===__act.view.scene));
+    checks.resumed={sameScene:true,samePage:true,heading:resumed.yaw};
     const retry=await shot('morning');
+    const notices=await p.locator('body').innerText();
+    assert.doesNotMatch(notices,/营火熄灭了/,'回到清晨不残留上一夜的失守提示');
     assert.equal(retry.cycle,0);
     assert.equal(retry.hour,'day');
     assert.equal(retry.wave,0);
@@ -478,6 +566,7 @@ try{
   } else if (device==='story' || device==='revisit') {
     // Run with or without exploration. Build only via projected
     // sites, let the towers fight and use both exits from the dawn report.
+    const doc=await p.evaluate(()=>{window.lastScene=__act.view.scene;return performance.timeOrigin;});
     const nights=[
       [['post1','松木连弩'],['post6','远射重弩']],
       [['post3','远射重弩'],['post2','远射重弩'],['watch-0','松木连弩']],
@@ -514,7 +603,13 @@ try{
         await steps(55);
         await pick('.modebar','俯视');
       }
-      await p.waitForFunction(()=>__act.mods.find(m=>m.id==='waves').readout().wave===3,null,{timeout:device==='revisit'?540000:300000});
+      for(let w=1;w<=2;w++){
+        await p.waitForFunction(w=>__act.mods.some(m=>m.id==='waves' && m.intermission && m.readout().wave===w),w,{timeout:300000});
+        await steps(12);
+        if(w===1)await shot('intermission-'+(i+1));
+        await pick('.modebar','下一波');
+      }
+      await p.waitForFunction(()=>__act.mods.find(m=>m.id==='waves').readout().wave===3);
       await shot('last-wave-'+(i+1));
       if(i===2) {
         // Start with the same seven bows as the failed run. Once the ward
@@ -545,7 +640,28 @@ try{
         assert.equal(await p.locator('.siege-health.ward:visible').count(),0);
         assert.ok(oil.towers.includes('oil'));
       }
-      await p.locator('.hud.panel [data-x]').waitFor({state:'visible',timeout:300000});
+      await p.locator('.modebar button').filter({hasText:'战报'}).waitFor({state:'visible',timeout:300000});
+      await p.waitForTimeout(2400);
+      assert.equal(await p.evaluate(()=>__act.panel.isOpen()),false,'守完不弹窗');
+      await shot('field-'+(i+1));
+      if(i===0){
+        const loot=()=>p.evaluate(()=>{
+          const {ch,mods}=__act;
+          const distance=d=>Math.hypot(ch.feet[0]-d.at[0],ch.feet[2]-d.at[2]);
+          return mods.find(m=>m.id==='things').spoils.sort((a,b)=>distance(a)-distance(b)).map(({id,at})=>({id,at}));
+        });
+        const before=await loot();
+        assert.ok(before.length,'战报出现后仍有战利品等候捡取');
+        const {id,at}=before[0];
+        await walkTo(p,false,at[0],at[2]);
+        await steps(8);
+        const after=await loot();
+        assert.ok(!after.some(s=>s.id===id) && after.length<before.length);
+        checks.cleanup={before:before.length,after:after.length};
+        await shot('picked');
+      }
+      await pick('.modebar','战报');
+      await p.locator('.hud.panel [data-x]').waitFor({state:'visible'});
       const trace=await endTrace(p);
       Object.assign(trace,await p.evaluate(()=>({latePrograms:window.latePrograms, navigation:__act.cb.nav.stats})));
       await fs.writeFile(path.join(out,'night-'+(i+1)+'.json'),JSON.stringify(trace));
@@ -557,8 +673,18 @@ try{
       const dawn=await shot('dawn-'+(i+1));
       assert.equal(dawn.hour,'dawn');
       assert.equal(dawn.wave,3);
-      await pick('.hud.panel',i===0?'关闭并整备':'回营整备');
+      if(i===0){
+        await pick('.hud.panel','继续拾取');
+        await steps(12);
+        assert.equal(await p.evaluate(()=>__act.level.cycle),i);
+        await pick('.modebar','战报');
+      }
+      await pick('.hud.panel','回营整备');
       await p.waitForFunction(n=>window.__act?.level?.cycle===n,i+1);
+      await steps(10);
+      assert.equal(await p.evaluate(()=>performance.timeOrigin),doc);
+      assert.ok(await p.evaluate(()=>window.lastScene===__act.view.scene));
+      assert.ok(await p.evaluate(()=>Math.abs(__act.cam.yaw-__act.level.spawnYaw)<1e-4));
       await opened();
       // Save the fresh, isolated local profile for debugging a later day's inputs.
       if(device==='revisit') await p.context().storageState({path:path.join(out,'dawn-'+(i+1)+'.json')});
@@ -686,7 +812,7 @@ try{
     await shot('upgrade');
     await tap(p.locator('.choice [data-skip]'));
     await steps();
-    const [x,y]=await p.evaluate(()=>__act.view.project([-3.47,__act.level.groundAt(-3.47,-6.25),-6.25]));
+    const [x,y]=await p.evaluate(()=>__act.view.project([-5,__act.level.groundAt(-5,-7.5),-7.5]));
     if(touch)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);
     await pick('.choice','霜冻阵');
     await steps();

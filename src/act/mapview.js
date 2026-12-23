@@ -78,18 +78,23 @@ export function createMapView(level, { coarse = false } = {}) {
   // A named route is optional. Follow the chosen destination through its
   // approach paths, and retire it on arrival or travel to a different map.
   const watch = level.waves?.watch;
-  const places = watch?.places && [...watch.places];
-  if(places && watch.reunion){
-    const present=level.spots.find(s=>s.id===watch.reunion);
-    if(present) {
-      const loot=(present.drops || []).map(p=>level.items.find(d=>d.id===p.item)?.name).filter(Boolean);
-      places.push([present.name,present.at[0],present.at[2],loot.join(' · ') || '抵达后领取',present.id]);
+  function destinations() {
+    const places=watch?.places && [...watch.places];
+    if(places && watch.reunion){
+      const present=level.spots.find(s=>s.id===watch.reunion);
+      if(present){
+        const loot=(present.drops || []).map(p=>level.items.find(d=>d.id===p.item)?.name).filter(Boolean);
+        places.push([present.name,present.at[0],present.at[2],loot.join(' · ') || '抵达后领取',present.id]);
+      }
     }
+    return places;
   }
-  const day = outingsToday(level);
-  const local = day.length ? day.map(a=>[a.name,...a.steps[0],a.action,a.id]) : null;
+  let places=destinations();
+  let day=outingsToday(level);
+  const short=()=>day.length ? day.map(a=>[a.name,...a.steps[0],a.action,a.id]) : null;
+  let local=short();
   const homePoint=watch?.focus || [level.spawn[0],level.spawn[2]];
-  const localBounds=local && outingBounds(day,homePoint);
+  let localBounds=local && outingBounds(day,homePoint);
   const ride=level.spots.find(s=>s.ride)?.ride;
   const townName=ride?.name || '小镇';
   const fieldName=level.line?.guard?.name || level.title || '野外';
@@ -426,6 +431,13 @@ export function createMapView(level, { coarse = false } = {}) {
   return {
     mini, goal, // the minimap and the next-thing line, placed by the hud's zones (ui.js)
     get open() { return !panel.hidden; },
+    dawn(next) {
+      toggle(false);clearTrail();
+      level=next;
+      places=destinations();day=outingsToday(level);local=short();
+      localBounds=local && outingBounds(day,homePoint);
+      expanded=false; region=null; last=null; names=[]; plotted=[];
+    },
     clearTrail,
     guideHome() {
       if (!last || !watch?.focus || !outdoors()) return false;

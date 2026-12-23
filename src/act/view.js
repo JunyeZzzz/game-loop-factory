@@ -329,7 +329,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const baseDay = SKY.day.value; const baseFog = SKY.fogColor.value.clone();
   scene.background = SKY.fogColor.value.clone();
   const lampsAll = level.lamps || [];
-  const watch = !night && !storm && level.waves?.watch && mods.find(m => m.id === 'waves');
+  let watch = !night && !storm && level.waves?.watch && mods.find(m => m.id === 'waves');
   let litAtDusk = false;
   // the lamps nearest the hero go to the shader (it has room for LAMPS of them)
   const feedLamps = (p) => {
@@ -353,6 +353,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   let lampT = 0;
   const watchLight = watch && watchLighting(scene, ambient, sun, glow);
   const markMeshes = [];
+  let pickSpan=null;
   let pickRing = null; // where a thing would go, from above (setPick)
   // the rain: drops in a box that follows the camera, falling and slanting with the wind
   let rain = null;
@@ -402,6 +403,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const displays = new Set(Array.isArray(presentation?.stalls) ? presentation.stalls.flatMap(s => s?.covers || []) : []);
   const trails=presentation?.trails;
   const stream=!!trails?.frontier;
+  const watchActors=stream || !!level.waves?.watch?.regroup;
+  // The transforms and overrides of an already mounted landscape are keyed
+  // by the original solid objects. Keep those keys for newly selected looks.
+  const scenery=level.solids.slice();
   if(trails)for(const id of [trails.freight,trails.reunion,...(trails.tents||[]),...(trails.crystals||[])]) if(id)displays.add(id);
   const localParts=[], parts=new Map(), assetIds=new Set();
   function addPart(s) {
@@ -640,14 +645,14 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
     const bar = createHealthBar(f, (body.hover || 0) * (f.def.scale || 1), trails ? 88 : Infinity); scene.add(bar.mesh);
     const ward = f.def.rage?.arrowWard ? arrowWard(scene, f.ch.T.height) : null;
-    if (stream) m.root.visible=bar.mesh.visible=shadow.visible=false;
+    if (watchActors) m.root.visible=bar.mesh.visible=shadow.visible=false;
     const actor={ f, m, shadow, bar, body, ward, hitT: 0 };
     if(fitRaider)actor.armour=fitRaider(actor);
     foes.push(actor);
     actors.set(f,actor);
     return actor;
   }
-  if (!stream) roster.forEach(makeActor);
+  if (!watchActors) roster.forEach(makeActor);
   const lockMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#e8402f', depthTest: false }));
   lockMark.renderOrder = 22; lockMark.visible = false; scene.add(lockMark);
   const paintArrows = arrowView(scene,level.terrains?.length ? level.groundAt : null);
@@ -724,6 +729,44 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const v3 = new THREE.Vector3();
   return {
     camera, scene, labels, lines,
+    // A new watch changes the simulation. The landscape, WebGL programs,
+    // selected drawing, rigs and town stay in the same renderer. Reuse a
+    // rig only for the same body, side and role. Never retain an old body.
+    rebind(next) {
+      const arrival=trails?.reunion && !scenery.some(p=>p.id===trails.reunion) &&
+        next.level.solids.find(s=>s.id===trails.reunion);
+      if(arrival) {
+        scenery.push(arrival);
+        localParts.push({s:arrival,r:Math.hypot(...arrival.half)});
+      }
+      for(const entry of seasons.values()) entry.camp?.dawn?.(next.level,arrival);
+      lastArea=null;
+      level=next.level; combat=next.cb; mods=next.mods; mechs=next.mx;
+      watch=mods.find(m=>m.id==='waves');
+      updateMods?.rebind(mods);
+      team?.rebind(mods);
+      roster.splice(0,roster.length,...combat.foes,...combat.allies);
+      actors.clear();
+      const role=f=>[f.type,f.side,!!f.pet,!!f.lane].join('/');
+      const pool=new Map();
+      for(const f of roster) {
+        const key=role(f);
+        if(!pool.has(key))pool.set(key,[]);
+        pool.get(key).push(f);
+      }
+      for(const v of foes) {
+        const f=pool.get(role(v.f))?.shift();
+        v.hitT=0; v.away=true;
+        v.m.root.visible=v.bar.mesh.visible=v.shadow.visible=false;
+        scene.remove(v.m.root,v.shadow);
+        v.ward?.(v.m.root,false,0,true);
+        if(f) actors.set(f,v);
+        const {type,side,pet,lane}=v.f;
+        v.f=f || {type,side,pet:!!pet,lane:!!lane,gone:true};
+        v.bar.bind(v.f);
+      }
+      heroHitT=0;
+    },
     residency() {
       return { roster:roster.length, bodies:roster.filter(f=>f.ch.hasBody).length, created:foes.map(v=>v.f.id),
         active:foes.filter(v=>v.m.root.visible).map(v=>v.f.id),
@@ -805,14 +848,15 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       const kit = combine(pack?.kit);
       const key = kit || s;
       if (s && !seasons.has(key)) {
-        const entry = landscape(level, s, presentation?.pieces, kit);
+        const stage={...level,solids:scenery};
+        const entry = landscape(stage, s, presentation?.pieces, kit);
         entry.stream=stream;
         if(stream && kit?.drawing==='cel')entry.signals=trails.signals;
         if(trails?.snowTrees)entry.snowTrees=new Set(trails.snowTrees);
         if (kit) {
-          valley(entry, kit, level, presentation?.pieces, grounds, sun, low, s.edition);
-          if (trails) entry.camp=campArt(entry, level, trails);
-          if (Array.isArray(presentation?.stalls)) entry.market = marketArt(entry, level, kit, presentation, mods.find(m => m.id === 'people'));
+          valley(entry, kit, stage, presentation?.pieces, grounds, sun, low, s.edition);
+          if (trails) entry.camp=campArt(entry, stage, trails);
+          if (Array.isArray(presentation?.stalls)) entry.market = marketArt(entry, stage, kit, presentation, { shop:id=>mods.find(m=>m.id==='people')?.shop(id) });
           if (entry.flowerBeds?.length) entry.field = flowerField(entry, low, path => loadModel(published(path)));
           entry.hiddenRoofs = new Set([...entry.replacements].filter(o => o.fn === 'roof').map(o => o.id));
           for (const slot of Object.keys(SLOTS)) {
@@ -940,6 +984,22 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     /** Where a thing would go, pointed at from above (modes.js, place.js): a ring on the ground, green when it can
      * go there, red when not (the reason is the word beside it); null: none. p: { at, ok, r? } */
     setPick(p) {
+      if (pickSpan) pickSpan.visible=false;
+      if(p?.span) {
+        if(pickRing) pickRing.visible=false;
+        if(!pickSpan) {
+          const shape=new THREE.Shape();
+          shape.moveTo(-.5,-.5);shape.lineTo(-.5,.5);shape.lineTo(.5,.5);shape.lineTo(.5,-.5);
+          shape.lineTo(.24,-.5);shape.lineTo(0,-1.5);shape.lineTo(-.24,-.5);shape.closePath();
+          pickSpan=new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI/2),
+            new THREE.MeshBasicMaterial({transparent:true,opacity:.8,depthWrite:false,depthTest:false,side:THREE.DoubleSide}));
+          pickSpan.renderOrder=16;scene.add(pickSpan);
+        }
+        pickSpan.visible=true;pickSpan.position.fromArray(p.at);pickSpan.rotation.y=p.yaw;
+        pickSpan.scale.set(p.span[0],1,p.span[1]);
+        pickSpan.material.color.set(p.ok?'#7eefaf':'#ff5a4d');
+        return;
+      }
       if (!p) { if (pickRing) pickRing.visible = false; return; }
       if (!pickRing) { pickRing = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 40), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); pickRing.rotation.x = -Math.PI / 2; pickRing.renderOrder = 16; scene.add(pickRing); }
       pickRing.visible = true; pickRing.position.set(p.at[0], (p.at[1] ?? 0) + 0.07, p.at[2]); pickRing.scale.setScalar(p.r || 0.9);
@@ -988,10 +1048,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       updateWaves(clock);
       camera.position.set(...cam.pos);
       const reach=67+(fromAbove ? Math.max(0,camera.position.y-feet[1]-6) : 0);
-      if(stream) {
-        showActors(camera.position,reach+4,arrival);
-        showParts(camera.position,reach);
-      }
+      if(watchActors) showActors(camera.position,reach+4,arrival);
+      if(stream) showParts(camera.position,reach);
       // a name close to the camera keeps the size it has at 9 m, so it does not fill the screen (SU.23: a stage's watched foe)
       for (const l of labels.children) {
         // Ground rings still identify each site. Keep distant names off the
@@ -1092,7 +1150,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         const ground2 = phys ? (fch) => (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, fch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : () => null;
         for (const v of foes) {
           const f = v.f;
-          if (trails && (f.dormant || f.gone || v.away)) {
+          if ((trails || watchActors) && (f.dormant || f.gone || v.away)) {
             v.ward?.(v.m.root,false,dt,true);
             v.m.root.visible=v.shadow.visible=v.bar.mesh.visible=false;
             continue;
@@ -1194,7 +1252,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       if(trails)heroCentre.set(feet[0],feet[1]+.93,feet[2]).applyMatrix4(camera.matrixWorldInverse);
       for (const v of foes) {
-        if(trails && (v.f.dormant || v.f.gone || v.away)) continue;
+        if((trails || watchActors) && (v.f.dormant || v.f.gone || v.away)) continue;
         v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio());
         if(trails && v.f===arrival) v.bar.mesh.visible=false;
         // A follower can enter the short indoor camera boom. Cull the near

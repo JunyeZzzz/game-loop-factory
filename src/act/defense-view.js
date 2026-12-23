@@ -24,6 +24,16 @@ function trace(plan, row, project, ground) {
     }
   }
   const dot = xy(x, z);
+  if (dot && row.span) {
+    const c=Math.cos(plan.yaw),s=Math.sin(plan.yaw);
+    const corner=(u,v)=>xy(x+c*u+s*v,z-s*u+c*v);
+    const w=row.span[0]/2,d=row.span[1]/2;
+    const invalid=row.pay.some(p=>p.reason && !p.reason.startsWith('差 '));
+    html+='<path d="'+path([corner(-w,-d),corner(w,-d),corner(w,d),corner(-w,d)],true)+
+      '" fill="'+(invalid?'#ef6259':color)+'" fill-opacity=".76" stroke="white" stroke-width="2"/>'+
+      '<path d="'+path([corner(-.56,d+.22),corner(0,d+1.1),corner(.56,d+.22)],true)+'" fill="#ffe393" stroke="#213e45" stroke-width="1.5"/>';
+    return html;
+  }
   if (dot && plan.ground) html += `<path d="${path(ring(row.foot),true)}" fill="${color}" fill-opacity=".45" stroke="white" stroke-width="2"/>`;
   if (dot) html += `<g transform="translate(${dot}) translate(0 ${plan.ground ? 0 : -18})" stroke="#fff2b1" stroke-width="2" fill="#143539">
     <path d="M0 -12 L-11 -26 0 -37 11 -26 Z"/><circle cy="-26" r="3" fill="#ffda76"/></g>`;
@@ -31,6 +41,7 @@ function trace(plan, row, project, ground) {
 }
 
 function coverage(plan, row) {
+  if (row.span) return row.span.join(" × ")+" 米 · 朝"+["北","西北","西","西南","南","东南","东","东北"][(Math.round(plan.yaw*4/Math.PI)+8)%8];
   if (!row.r) return '占地直径 ' + row.foot * 2 + ' 米 · 须留通路';
   const dist = (row.prev && row.prev !== row.r ? row.prev + ' → ' : '') + row.r + ' 米';
   const roads = row.roads.map(s => s.name).join('、');
@@ -54,6 +65,7 @@ export function createDefenseView(box, { esc, icon, preview, coarse, ground }) {
       <button data-peek="${i}" aria-label="预览${esc(r.name)}">
         ${icon(r.mark)}<div><strong>${esc(r.name)}</strong><small>${esc(r.effect)}</small></div>
       </button>
+      ${r.span && plan.ground ? '<button data-order="turn" aria-label="旋转方向">↻ 45°</button>' : ''}
       <div class="fort-pay">${payment}</div>
       ${why ? '<div class="fort-short">' + esc(why) + '</div>' : ''}
     </div>`;
@@ -75,7 +87,9 @@ export function createDefenseView(box, { esc, icon, preview, coarse, ground }) {
       <div class="fort-hint">${esc(hint + info)}</div>
       <section>${!plan.confirm && plan.rows.length ? plan.rows.map(card).join('') : '<p>' + esc(plan.current.effect) + '</p>'}</section>
       ${refund ? `<footer>
-        ${plan.confirm ? '' : '<small>拆除返还 ' + refund.back + ' 金</small>'}
+        ${!plan.confirm && plan.arrange && fromAbove ? '<button data-order="move">搬移</button>' : ''}
+        ${!plan.confirm && plan.arrange && plan.current.span ? '<button data-order="turn">↻ 45°</button>' : ''}
+        ${plan.confirm ? '' : '<small>退 ' + refund.back + ' 金</small>'}
         <button data-i="${refund.i}">${icon('sell')}${plan.confirm ? '确认拆除 · 退 ' + refund.back + ' 金' : '拆除'}</button>
         ${plan.confirm ? '<button data-skip>保留</button>' : ''}
       </footer>` : ''}`;
@@ -94,6 +108,7 @@ export function createDefenseView(box, { esc, icon, preview, coarse, ground }) {
     }
     selected = plan.rows.find(r => r.pay.some(p => !p.reason)) || plan.rows[0] || plan.current;
     if (plan.confirm) selected = plan.current;
+    else if(plan.turned) selected=plan.rows.find(r=>r.span) || plan.current || selected;
   }
   function paint() {
     const at = project?.(plan.at);
@@ -135,7 +150,11 @@ export function createDefenseView(box, { esc, icon, preview, coarse, ground }) {
       document.body.append(overlay);
     }
     width = innerWidth; height = innerHeight; fromAbove = overhead; project = projection;
-    if (plan !== next) { plan = next; install(); }
+    if (plan !== next) {
+      const scroll=next.turned && box.querySelector('section')?.scrollTop;
+      plan = next; install();
+      if(scroll)box.querySelector('section').scrollTop=scroll;
+    }
     paint();
     return true;
   };

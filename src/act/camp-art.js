@@ -543,8 +543,11 @@ export function campArt(entry,level,art) {
   const material=new T.MeshLambertMaterial({vertexColors:true});
   // The level stores the bottom of a solid at at[1], not its centre.
   const groups=[], solids=new Map(level.solids.map(s=>[s.id,s]));
+  const daily=[];
   function site(at,angle,range,bake,clearance=0,awning=null,spin=0) {
-    groups.push({at,angle,range,bake,clearance,awning,spin,mesh:null,idle:0});
+    const s={at,angle,range,bake,clearance,awning,spin,mesh:null,idle:0};
+    groups.push(s);
+    return s;
   }
   if(art.frontier) {
     frontierArt(art.frontier,level,site);
@@ -556,7 +559,7 @@ export function campArt(entry,level,art) {
     for(let i=0;i<art.signals?.length;i+=2){
       const [x,z]=art.signals[i], b=art.signals[i+1];
       if(!b || b[1]!==z) continue;
-      site([(x+b[0])/2,level.groundAt(x,z)??0,z],0,46,()=>gateCord(Math.abs(b[0]-x),level.cycle));
+      daily.push(site([(x+b[0])/2,level.groundAt(x,z)??0,z],0,46,()=>gateCord(Math.abs(b[0]-x),level.cycle)));
     }
   }
   const planks=(art.bridge || []).map(id=>level.ghosts?.find(p=>p.id===id)).filter(Boolean);
@@ -617,13 +620,13 @@ export function campArt(entry,level,art) {
     if(gate)site(gate.at,Math.atan2(-gate.at[0],-gate.at[2]),83,()=>pass(i));
   }
   for(const [i,[x,z,angle]] of (art.signals || []).entries()){
-    site([x,level.groundAt(x,z)??0,z],angle,54,()=>sign(i%2?cloth:blue,Math.min(level.cycle,3)),1.42);
+    daily.push(site([x,level.groundAt(x,z)??0,z],angle,54,()=>sign(i%2?cloth:blue,Math.min(level.cycle,3)),1.42));
   }
   // Keep the skyline. Small interiors drop out first. Hysteresis prevents
   // a camera at the edge of a district from repeatedly baking its meshes.
   const sparks=level.line?.guard && embers(entry,level);
   const town=level.spots.find(p=>p.ride?.returnFocus)?.ride;
-  return (eye,dt,feet,top,reduced,room)=>{
+  const update=(eye,dt,feet,top,reduced,room)=>{
     if(distant && forest.visible) for(const part of forest.children){
       const {center,radius}=part.boundingSphere;
       const d=Math.hypot(eye.x-center.x,eye.z-center.z)-radius;
@@ -662,6 +665,18 @@ export function campArt(entry,level,art) {
       }
     }
   };
+  update.dawn=(next,arrival)=>{
+    level=next;
+    for(const s of daily) if(s.mesh) {
+      s.mesh.geometry.dispose();
+      s.mesh.geometry=s.bake();
+    }
+    if(arrival){
+      entry.replacements.add(arrival);
+      site(arrival.at,arrival.yaw,68,()=>coach(blue));
+    }
+  };
+  return update;
 }
 
 // The colour and silhouette of a loose drop distinguish it from a growing

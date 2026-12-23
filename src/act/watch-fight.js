@@ -63,7 +63,8 @@ function shell(kind){
 
 export function raiders(){
   const shapes=new Map();
-  return ({f,body,m})=>{
+  return actor=>{
+    const {f,body,m}=actor;
     if(!f.lane || f.pet || !m.made)return null;
     const kind=f.def.rage?.arrowWard?'crown':body.move;
     if(!['roll','fly','scuttle','crown'].includes(kind))return null;
@@ -78,6 +79,7 @@ export function raiders(){
     let last=0,impact=0;
     return (show,dt,reduced,hit)=>{
       mesh.visible=show;
+      const {f}=actor;
       const bite=f.gnawT || 0;
       if(bite<last && last>.8 && f.steerOut?.gnaw) impact=.14;
       last=bite;

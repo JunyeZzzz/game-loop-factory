@@ -79,7 +79,7 @@ export function wipeSave(store, game) { try { store.removeItem(saveKey(game)); }
  * Keeps the world's meta saved: tick() every frame writes it when it has changed (looked at every
  * `every` ticks), now() writes it at once (the page going away).
  */
-export function createSaver({ store, game, world, every = 30, canSave = () => true }) {
+export function createSaver({ store, game, world, every = 30, canSave = () => true, checkpoint = meta=>meta }) {
   let last = JSON.stringify(world.meta());
   let advanced = false;
   let receipt = null;
@@ -92,7 +92,7 @@ export function createSaver({ store, game, world, every = 30, canSave = () => tr
       receipt=null;
       return true;
     }
-    const text = JSON.stringify(world.meta());
+    const text = JSON.stringify(checkpoint(world.meta()));
     if (text === last) return false;
     if (!writeSave(store, game, JSON.parse(text))) return false;
     last = text;
@@ -104,13 +104,14 @@ export function createSaver({ store, game, world, every = 30, canSave = () => tr
     // Replaying a failed night restores the opening wallet, equipment and
     // defences together. Write only an irrevocable grant to that snapshot.
     // The awarded items and the chest receipt commit in the same store write.
-    claim(id, drops) {
+    claim(id, drops, remaining) {
       if (advanced) return false;
       if (canSave()) return now();
       const state=receipt || JSON.parse(last);
       const place=state.world[world.place] ??= {};
       const chests=place.chests ??= {};
-      if (Object.hasOwn(chests,id)) return false;
+      if (Object.hasOwn(chests,id) && !(remaining && place.contents?.[id]?.length)) return false;
+      if (remaining) (place.contents ??= {})[id]=structuredClone(remaining);
       const bag=createBag({state,items:world.items});
       for (const d of drops) {
         if (d.gold!=null) state.wallet.gold+=d.gold;
@@ -120,7 +121,7 @@ export function createSaver({ store, game, world, every = 30, canSave = () => tr
       receipt=state;
       return now();
     },
-    // A new run loads a new page. Save it before leaving the result screen. Neither the
+    // The new run owns its save. Save it before leaving the result screen. Neither the
     // fade-out nor a late pagehide on the old map may overwrite that checkpoint.
     advance(meta) {
       if (advanced || !canSave() || !writeSave(store, game, meta)) return false;
