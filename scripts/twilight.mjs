@@ -1,5 +1,6 @@
 // The authored campaign. Its map, night order, route names and cast belong
 // to this work. The old morning-market and fitting studies stay playable.
+import { frontier } from './twilight-frontier.mjs';
 const amber='#ffb843', bone='#fff0c6', seam='#392946', pine='#12695a', scale='#3b5661';
 const sides=[-1,1];
 const part=(shape,at,size,color,turn,role,off)=>({shape,at,size,color,
@@ -337,5 +338,6 @@ export function twilight(s) {
     signals:[[3.5,13.5,0],[-3.5,13.5,0],[16,5.1,1.57],[13.4,-3.5,1.57],[3.8,-10,3.14],[-3.8,-10,3.14]],
     freight:'supply-cart', reunion:'return-coach',
   };
+  frontier(s);
   return s;
 }

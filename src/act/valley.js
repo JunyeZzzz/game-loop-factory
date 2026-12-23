@@ -220,7 +220,12 @@ const ground = common + `
     #else
       c=mix(c,vec3(.22,.46,.63)+dab*.15,smoothstep(28.,58.,dist)*.77);
     #endif
-    c=mix(c,vec3(.87,.94,1.),smoothstep(snowLine,snowLine+.84,p.y)*smoothstep(.45,.95,norm.y));
+    // Wind-blown snow leaves the worn surface, terrain contours and
+    // contact shadows legible on the approach to a mountain pass.
+    float cap=smoothstep(snowLine,snowLine+.84,p.y)*smoothstep(.45,.95,norm.y);
+    vec3 crust=mix(vec3(.54,.69,.81),vec3(.89,.96,1.),.49*broad+.51*dab);
+    crust*=mix(vec3(1.),vec3(.5,.67,.84),shadow);
+    c=mix(c,crust,cap*(1.-.74*trail));
     gl_FragColor=vec4(atHour(haze(c,dist)),1.);
   }`;
 const water = common + `
@@ -337,13 +342,10 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
     return new T.ShaderMaterial({ vertexShader: vertex, fragmentShader, uniforms, ...extra });
   };
   entry.sky.material = shader(sky, { side: T.BackSide, depthWrite: false, defines: snow ? { ...style, SNOW: 1 } : style });
-  entry.grounds = grounds.map(({ s, geo }) => {
+  entry.grounds = grounds.map(({ s }) => {
     const t = s.terrain;
     const sheet = field(t, level);
     const local = { ...uniforms, snowLine: { value: t.snowLine ?? 1e4 }, stamps: { value: sheet.map }, area: { value: sheet.area } };
-    const trail = new Float32Array(t.h.length * 2);
-    if (t.paint) t.h.forEach((_, i) => trail.set([t.paint.path[i], t.paint.stone[i]], i * 2));
-    geo.setAttribute('trail', new T.BufferAttribute(trail, 2));
     if (!snow) scatter(entry, t, sheet, low);
     if (grounds.length === 1) entry.lagoon = shader(water, { defines: style, uniforms: local, transparent: true, depthWrite: false, side: T.FrontSide });
     if (!low) {

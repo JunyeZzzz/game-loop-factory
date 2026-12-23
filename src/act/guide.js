@@ -117,6 +117,7 @@ export function mapPicture(level, { size = 256 } = {}) {
   const toWorld = (px, py) => [mx - (px / w - 0.5) * span, mz - (py / h - 0.5) * span];
   const data = new Uint8ClampedArray(w * h * 4);
   const top = new Float32Array(w * h).fill(-1e9);
+  const relief = !!level.waves?.watch?.trails;
   const sea = Math.max(-1e9, ...level.waters.map((wt) => wt.max[1]));
   for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
     const [x, z] = toWorld(px + 0.5, py + 0.5); const i = py * w + px;
@@ -128,6 +129,11 @@ export function mapPicture(level, { size = 256 } = {}) {
       const up = 2 * e / Math.hypot(dx, 2 * e, dz);
       col = y < sea - 0.3 ? mix(C.sea, C.deep, Math.min(1, (sea - y) / 6)) : y < sea + 0.9 ? C.sand : C.grass;
       if (y >= sea - 0.3 && up < 0.8) col = mix(col, C.rock, Math.min(1, (0.8 - up) / 0.2));
+      if(relief && y>=sea-.3) {
+        const rise=Math.min(1,Math.max(0,(y-1)/9));
+        col=mix(col,[78,129,112],rise*.8);
+        if(y>T.snowLine) col=mix(col,[219,225,210],Math.min(.88,(y-T.snowLine)/3));
+      }
       const pt = T.paintAt?.(x, z); if (pt && y >= sea - 0.3) { if (pt.stone > 0) col = mix(col, C.stone, pt.stone); if (pt.path > 0) col = mix(col, C.path, pt.path * 0.9); }
       // a little light from the north-west on the slopes
       col = col.map((v) => v * (1 + Math.max(-0.25, Math.min(0.25, (dx - dz) * -0.08))));

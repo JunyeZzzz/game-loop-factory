@@ -524,6 +524,13 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   }
   const over = () => !!(line?.lost || (level.plays?.includes('td') && waves?.held));
   return {
+    travelWithHero() {
+      for (const u of team()) if (!u.waiting && !u.at && activeActor(u.f)) {
+        u.target = null;
+        combat.order([u.f.id], null);
+        moveTo(u.f, here(u.n));
+      }
+    },
     events, step, recruit, adopt, welcome, canDeploy, deployables, deploymentFoot, train, equip, recall, focus, readout, guide,
     actor(id) { const u = units.get(id); return u?.record ? u.f : null; },
     companions() { return team().map(u => [u.id, u.f]); },

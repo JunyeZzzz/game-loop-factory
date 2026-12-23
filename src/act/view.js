@@ -44,6 +44,13 @@ function terrainGeometry(s, theme = null) {
   g.setIndex(new THREE.BufferAttribute(s.indices, 1));
   g.computeVertexNormals();
   g.setAttribute('vcolor', new THREE.BufferAttribute(terrainColors(g, s, theme), 3));
+  // All ground tiles share the original buffers. Set the trail before
+  // districtGround copies the attribute references, even on a cold load.
+  const { h, paint } = s.terrain, trail = new Float32Array(h.length * 2);
+  if (paint) for (let i=0; i<h.length; i++) {
+    trail[2*i]=paint.path[i]; trail[2*i+1]=paint.stone[i];
+  }
+  g.setAttribute('trail', new THREE.BufferAttribute(trail, 2));
   return g;
 }
 const snowCap = new THREE.Color('#e8f5ff');
@@ -381,6 +388,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const grounds = [], bound = new Map();
   const displays = new Set(Array.isArray(presentation?.stalls) ? presentation.stalls.flatMap(s => s?.covers || []) : []);
   const trails=presentation?.trails;
+  const outerIds=new Set(trails?.structures), structures=[];
   if(trails)for(const id of [trails.freight,trails.reunion,...(trails.crystals||[])]) if(id)displays.add(id);
   for (const s of level.solids) {
     if (s.shape === 'mesh') {
@@ -399,6 +407,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     place(m, s, y);
     if (displays.has(s.id) || presentation?.pieces?.[s.id] || s.fn === 'roof' || s.fn === 'wall') bound.set(s, m);
     if (fades) roomParts.set(s.id, m);
+    if (outerIds.has(s.id)) {
+      geo.computeBoundingSphere();
+      structures.push([m,geo.boundingSphere.radius]);
+    }
   }
   // volumes walked through (a bush, a canopy of cloth): see-through, so what is behind and inside shows
   for (const s of level.ghosts || []) {
@@ -998,6 +1010,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         SKY.fogNear.value=12+lift;SKY.fogFar.value=67+lift;
         if(land?.raisedView)land.raisedView.value=lift;
       }
+      // These whitebox surfaces use the radial distance in gridMaterial.
+      // Keep the entire silhouette until its nearest point is in full fog.
+      for (const [m,r] of structures) m.visible=!scene.fog ||
+        camera.position.distanceTo(m.position) <= SKY.fogFar.value+r+6;
       land?.frame(camera, dt);
       land?.spin?.(performanceCues?.reduced ? 0 : dt);
       land?.feet?.value.copy(blob.position);

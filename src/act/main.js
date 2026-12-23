@@ -753,6 +753,7 @@ function frame(now) {
   }
   if (mechEvents.some(e => e.type === 'ride')) {
     hud.dismiss('mode'); hud.dismiss('pet-search');
+    if (mechEvents.some(e => e.beacon)) mapView?.clearTrail();
     prevFeet = [...ch.feet];
     cb.lock = null;
     cam.reset({ target: ch.feet, yaw: ch.yaw });
@@ -884,7 +885,7 @@ function frame(now) {
     const tr = thingsMod?.readout?.() || {}; const opened = new Set(tr.opened || []); const gates = tr.gates || {};
     const spots = level.spots.map((s) => ({ id:s.id, kind: s.kind, at: s.at, opened: opened.has(s.id), open: s.kind === 'gate' ? gates[s.id] === 'open' : undefined }));
     const foes = actorsForMap(cb, ch.feet);
-    mapView.update({ feet, yaw: ch.yaw, camYaw: fromAbove ? topView.yaw : cam.viewYaw, next, spots, foes,
+    mapView.update({ feet, lit: tr.lit, yaw: ch.yaw, camYaw: fromAbove ? topView.yaw : cam.viewYaw, next, spots, foes,
       defending: level.waves?.watch && mods.some(m => m.id==='waves' && m.hour==='night') });
   }
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);

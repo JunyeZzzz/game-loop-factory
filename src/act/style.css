@@ -1352,7 +1352,10 @@ body:is([data-drawn=pixel],[data-drawn=retro]) {
 .atlas .destinations button.claimed { border-color:#549486; background:#143837; }
 .atlas .destinations .claimed b { color:#82cbb5; }
 .atlas .destinations button strong { margin-left:auto; color:#93f1d1; font-size:12px; white-space:nowrap; }
-.atlas .clear-route { margin-top:8px; align-self:flex-end; }
+.atlas .map-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:8px; }
+.atlas .via { margin-right:auto; color:#ffda89; }
+.atlas .via.selecting { background:#f6c06e; color:#143b47; }
+.atlas .hint { text-align:center; font-size:clamp(11px,2.9vw,14px); }
 body:has(.atlas:not([hidden])) :is(.touch-btn,.z,.artbar,.modebar,.views) { visibility:hidden }
 .hud.panel.dawn { width:min(865px,96vw); background:linear-gradient(150deg,#3b5660,#153849 37%,#291c35); border:1px solid #eab977; }
 .hud.panel.dawn .detail { flex:1 0 46%; max-height:63vh; overflow:auto; }

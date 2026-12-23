@@ -126,7 +126,7 @@ export function exhibit(canvas, drawing) {
 
 // Keep the original projection, targets, icons and discovered area. Cache only
 // the last cartographic treatment. Never use a canvas readback on a game frame.
-export function chart({data,w,h}, drawing) {
+export function chart({data,w,h}, drawing, relief=false) {
   const out=new Uint8ClampedArray(data);
   const palette={
     cel:  [0x247c9e,0x6ed4dc,0xfde5a2,0x99d397,0x4d8576,0xb98b58],
@@ -137,8 +137,8 @@ export function chart({data,w,h}, drawing) {
   for(let y=0;y<h;y++) for(let x=0;x<w;x++){
     const i=(y*w+x)*4, r=data[i], g=data[i+1], b=data[i+2];
     const slot=b>r+23?(g<126?0:1):g>r+8?3:r>g+10?(g>177?2:5):4;
-    const col=palette[slot];
-    const shade=drawing==='ink'?(x+y)%6===0?.73:1:drawing==='retro'?((x>>2)+(y>>2))%2?.95:1:(r+g+b)/660+.26;
+    const col=relief && r>=185 && g>=r && b>=r-13 && b<=g ? 0xe1f1ef : palette[slot];
+    const shade=col===0xe1f1ef ? Math.min(.95,(r+g+b)/820+.1) : drawing==='ink'?(x+y)%6===0?.73:1:drawing==='retro'?((x>>2)+(y>>2))%2?.95:1:(r+g+b)/660+.26;
     out[i]=(col>>16)*shade;out[i+1]=((col>>8)&255)*shade;out[i+2]=(col&255)*shade;
   }
   return new ImageData(out,w,h);

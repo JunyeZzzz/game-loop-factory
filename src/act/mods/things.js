@@ -47,6 +47,12 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   const chests = spots('chest').map((c) => ({ ...c, opened: false }));
   const boards = spots('board').map((b) => ({ ...b, name: b.name || '悬赏板', quests: b.quests || [] }));
   const gates = spots('gate').map((g) => ({ ...g, name: g.name || `通往${g.to}`, inside: false }));
+  // A fire must be visited on foot the first time. This is a journey
+  // within the current field, independent of the town's return ticket.
+  const fires = (level.waves?.watch?.beacons || []).map(b => ({ ...b, kind:'beacon',
+    at:[b.at[0], level.groundAt(...b.at), b.at[1]] }));
+  const lit = b => b.home || !!world.state.flags[b.id];
+  let journey = null, waves, pets;
   const env = envOf({ world, combat });
   const foes = combat ? new Set(combat.foes.map((f) => f.id)) : undefined;
   const items = new Set(world.items.keys());
@@ -94,7 +100,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   const mid = () => [hero.feet[0], hero.feet[1] + hero.T.height / 2, hero.feet[2]];
   const dist = (x, up = 0.5) => { const m = mid(); return Math.abs(m[1] - (x.at[1] + up)) > 1.6 ? Infinity : hyp(x.at[0] - m[0], x.at[2] - m[2]); };
   // a chest or a board in reach (an opened chest is done with)
-  const usable = () => [...chests.filter((c) => !c.opened), ...boards];
+  const usable = () => [...chests.filter((c) => !c.opened), ...boards, ...fires];
   const nearest = () => {
     let best = null; let bd = T.reach;
     for (const x of usable()) { const d = dist(x); if (d <= bd) { best = x; bd = d; } }
@@ -171,7 +177,8 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   function readout() {
     const n = nearest();
     return {
-      near: n ? { id: n.id, kind: n.kind, name: n.kind === 'board' ? n.name : '箱子' } : null,
+      ...(fires.length ? { lit:fires.filter(lit).map(b => b.id) } : {}),
+      near: n ? { id: n.id, kind: n.kind, name: n.kind === 'chest' ? '箱子' : n.name } : null,
       pickups: pickups.filter((p) => !p.taken).map((p) => p.id),
       opened: chests.filter((c) => c.opened).map((c) => c.id),
       gates: Object.fromEntries(gates.map((g) => [g.id, !g.when || test(g.when, env) ? 'open' : 'locked'])),
@@ -181,11 +188,35 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
 
   return {
     events, readout,
+    ...(fires.length ? {
+      join(mods) { waves = mods.find(m => m.id === 'waves'); pets = mods.find(m => m.id === 'pets'); },
+      choice() {
+        if (!journey) return null;
+        const from = journey;
+        const others = fires.filter(b => b !== from && lit(b));
+        const danger = !waves?.waitingForCall();
+        const about = danger ? '守夜中不能借火远行。' : others.length
+          ? '带跟随中的伙伴同行。驻守和原地等候的伙伴会留在原处。'
+          : '先到潮火灯塔或星环观台点亮驿火，以后就能从这里往返。';
+        return {title:from.name + ' · 已点亮',about,skip:'留在这里',
+          options:danger ? [] : others.map(b=>({name:'前往'+b.name,text:'驿火相连 · 免费'}))};
+      },
+      cancel() { journey = null; },
+      choose(i) {
+        const to = fires.filter(b=>b!==journey && lit(b))[i];
+        if (!journey || !to || !waves?.waitingForCall() || dist(journey)>T.reach) return;
+        const [x,z] = to.land;
+        hero.teleport([x,level.groundAt(x,z)+.08,z],Math.atan2(x-to.at[0],z-to.at[2]));
+        pets?.travelWithHero?.();
+        journey = null;
+        events.push({type:'ride',text:'抵达'+to.name+' · 驿火已接通',beacon:to.id});
+      },
+    } : {}),
     /** How near the hero is to what F would work on here (0: something is open), Infinity: nothing. */
     reach() { const n = nearest(); return n ? dist(n) : Infinity; },
-    spot() { const n = nearest(); return n ? { at: n.at, h: n.kind === 'board' ? 2.3 : 1.3, ...(n.collectOnOpen && n.name ? { name:n.name } : {}) } : null; },
+    spot() { const n = nearest(); return n ? { at: n.at, h: n.kind === 'board' ? 2.3 : 1.3, ...((n.collectOnOpen || n.kind==='beacon') && n.name ? { name:n.name } : {}) } : null; },
     /** F's word for the touch button: 开箱 by a chest, 悬赏 by a board (mods/index.js fAction). */
-    act() { const n = nearest(); return n ? (n.kind === 'board' ? '悬赏' : n.lock ? '撬锁' : n.collectOnOpen && n.name ? '打开'+n.name : '开箱') : null; },
+    act() { const n = nearest(); return n ? (n.kind === 'beacon' ? lit(n) ? '借火远行' : '点亮驿火' : n.kind === 'board' ? '悬赏' : n.lock ? '撬锁' : n.collectOnOpen && n.name ? '打开'+n.name : '开箱') : null; },
     step(dt, intent = {}) {
       events.splice(0, handed); // what came between steps (a throw from the bag panel) is this step's too
       for (const e of combat?.events || []) {
@@ -209,7 +240,12 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       if (full && !pickups.some((p) => p.id === full && !p.taken && dist(p, 0.2) <= T.pick)) full = null;
       if (intent.talkPressed) {
         const n = nearest();
-        if (n?.kind === 'chest' && n.lock && !n.opened) {
+        if (n?.kind === 'beacon') {
+          if (!lit(n)) {
+            world.state.flags[n.id] = true;
+            events.push({type:'lit',id:n.id,text:n.name+'已点亮 · 营地驿火可以往返'});
+          } else journey=n;
+        } else if (n?.kind === 'chest' && n.lock && !n.opened) {
           if (bag.count(n.lock) < 1) events.push({ type: 'locked', id: n.id, item: n.lock, text: `箱子锁着，要${bag.def(n.lock).name}` });
           else { bag.take(n.lock, 1); events.push({ type: 'picklock', id: n.id, item: n.lock, text: `用掉一个${bag.def(n.lock).name}，锁开了` }); open(n); }
         } else if (n?.kind === 'chest') open(n);
@@ -225,7 +261,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       handed = events.length;
     },
     reset() {
-      events.length = 0; handed = 0; full = null;
+      events.length = 0; handed = 0; full = journey = null;
       if (K) return; // a kept world stays as it was left
       looted.clear();
       for (let i = pickups.length - 1; i >= 0; i--) if (!pickups[i].placed) pickups.splice(i, 1);
@@ -237,7 +273,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       const r = readout();
       const purse = `钱 <b>${r.gold}</b> · 背包 ${r.bag}/${r.size}`;
       if (full) return `${purse} · 背包满了，捡不起来`;
-      if (r.near) return `${purse} · ${r.near.name}：按 F ${r.near.kind === 'board' ? '看悬赏' : '打开'}`;
+      if (r.near) return `${purse} · ${r.near.name}：按 F ${r.near.kind === 'board' ? '看悬赏' : r.near.kind === 'beacon' ? this.act() : '打开'}`;
       return purse;
     },
     /** What the view draws: pickups (bobbing), chests (lid up once opened), boards, gates (lit while open). */
@@ -246,6 +282,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       return [
         ...pickups.filter((p) => !p.taken).map((p) => ({ id: p.id, type: 'pickup', at: p.at, form: p.form, gold: p.gold !== undefined, kind: p.item && bag.has(p.item) ? bag.def(p.item).kind : null })),
         ...chests.map((c) => ({ id: c.id, type: 'chest', at: c.at, yaw: c.yaw, size: T.chest, opened: c.opened })),
+        ...fires.map(b=>({id:b.id,type:'beacon',at:b.at,lit:lit(b)})),
         ...boards.map((b) => ({ id: b.id, type: 'board', at: b.at, yaw: b.yaw, size: T.board })),
         ...gates.map((g) => ({ id: g.id, type: 'gate', at: g.at, yaw: g.yaw, gate: G, open: st[g.id] === 'open' })),
       ];

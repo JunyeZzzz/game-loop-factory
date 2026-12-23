@@ -103,7 +103,19 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
   }
   function make(s) {
     const g = new THREE.Group(); scene.add(g);
-    if (s.type === 'ring') {
+    if (s.type === 'beacon') {
+      const basin = new THREE.Mesh(new THREE.CylinderGeometry(.84,.4,.53,8),flat('#ad6136'));
+      basin.position.y=.765;g.add(basin);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(.78,.088,6,16),flat('#ffca66'));
+      rim.rotation.x=Math.PI/2;rim.position.y=1.04;g.add(rim);
+      const fire = new THREE.Mesh(new THREE.OctahedronGeometry(.61),new THREE.MeshBasicMaterial({color:'#ff9a38'}));
+      fire.position.y=1.55;g.add(fire);
+      const heart=new THREE.Mesh(new THREE.OctahedronGeometry(.36),new THREE.MeshBasicMaterial({color:'#fff196'}));
+      heart.position.y=1.92;g.add(heart);
+      const spark=new THREE.Mesh(new THREE.OctahedronGeometry(.23),new THREE.MeshBasicMaterial({color:'#6df9fa'}));
+      spark.position.y=2.75;g.add(spark);
+      Object.assign(g.userData,{fire,heart,spark});
+    } else if (s.type === 'ring') {
       const h = s.ring[1] - s.at[1];
       if (!s.air) { const pole = new THREE.Mesh(new THREE.BoxGeometry(0.08, h - 0.3, 0.08), mat(COLORS.pole)); pole.position.y = (h - 0.3) / 2; g.add(pole); }
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 8, 20), ringMat); ring.position.y = h; g.add(ring);
@@ -270,10 +282,23 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
       for (const s of m.shapes()) {
         const id = `${m.id}:${s.id}`; seen.add(id);
         const old = meshes.get(id);
+        if (trails?.frontier && !fromAbove && (s.type==='pickup' || s.type==='chest' || s.type==='beacon')) {
+          // Keep small props on the atlas. Defer their mesh and animation
+          // outside the local view, with a margin for returning travellers.
+          const d=Math.hypot(s.at[0]-feet[0],s.at[2]-feet[2]);
+          if(d>(old?.visible?51:46)) { if(old)old.visible=false;continue; }
+        }
         if (old?.userData.fort && old.userData.fort !== s.parts) releaseFort(id, old);
         if (!meshes.has(id)) meshes.set(id, make(s));
         const g = meshes.get(id); g.visible = true;
-        if (s.type === 'ring') {
+        if (s.type === 'beacon') {
+          g.position.set(...s.at);
+          const {fire,heart,spark}=g.userData;
+          fire.visible=heart.visible=s.lit;
+          fire.scale.y=1.54+.23*Math.sin(clock*7);heart.scale.y=1.64+.27*Math.sin(clock*11);
+          spark.position.y=(s.lit?2.84:1.71)+.106*Math.sin(clock*2);
+          spark.rotation.y=clock; spark.scale.y=1.84;
+        } else if (s.type === 'ring') {
           g.position.set(...s.at);
           if (eye && Math.hypot(eye.x - s.at[0], eye.z - s.at[2]) < 1.8 && eye.y > Math.min(s.at[1], s.ring[1] - 1) - 0.5 && eye.y < s.ring[1] + 1) g.visible = false;
           g.userData.ring.material = s.hot ? hotMat : ringMat;

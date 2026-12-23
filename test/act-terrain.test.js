@@ -67,3 +67,20 @@ test('a steep bank is a wall on its own, but a blocked slide between it and anot
   run(corner, 0.75, () => ({ move: [1, 0] }));
   assert.ok(!corner.ch.braced && corner.ch.feet[0] > 1.5, 'clear the end of the wall');
 });
+
+test('裁剪覆盖斜路、噪声过渡、旋转铺地和不规则山缘，长路的坡度取改造前的端点',()=>{
+  const input={size:[80,60],cell:.5,base:0,features:[
+    {type:'plateau',at:[-34,-23],r:6,wobble:.8,h:4,edge:1},
+    {type:'plateau',at:[28,20],r:8,h:12,edge:2},
+    {type:'flat',at:[-12,9],yaw:45,size:[24,4],edge:1,paint:'stone',h:6},
+    {type:'road',from:[-34,-23],to:[28,20],w:3,edge:8}
+  ]};
+  const land=makeTerrain({...input,noise:{amp:1,scale:4}});
+  assert.equal(land.heightAt(-3,-1.5),8);
+  assert.equal(land.paintAt(-3,-1.5).path,1);
+  assert.equal(land.heightAt(-19,16),6);
+  assert.equal(land.paintAt(-19,16).stone,1);
+  assert.ok(land.paintAt(-21,18).stone>0);
+  assert.equal(land.paintAt(-24,21).stone,0);
+  assert.ok(land.heightAt(-2,-1.5)>8);
+});

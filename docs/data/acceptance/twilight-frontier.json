@@ -1,0 +1,496 @@
+{
+  "scope": "SU.61 暮光营地整作。以 625de85 为起点，阶段内走查，未做拆分和生成验收。",
+  "level": "act/?level=twilight",
+  "atlas": {
+    "before": [
+      148,
+      180
+    ],
+    "after": [
+      176,
+      248
+    ],
+    "unit": "m",
+    "nodes": 51,
+    "links": 72,
+    "locations": 19,
+    "dailyChests": 13
+  },
+  "browser": "本地 Chromium、SwiftShader，分次新档。模拟按键、点击和触控，读取场景位置和背包。坐标为 x、高度、z。旧版和迭代期截图仅说明对应阶段。",
+  "oldMineWest": {
+    "pass": {
+      "at": [
+        18.31,
+        4.0,
+        -54.27
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "amber": 4
+      }
+    },
+    "blank": {
+      "at": [
+        48.7,
+        0.0,
+        -61.19
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "amber": 4
+      }
+    }
+  },
+  "firstTideRoundTrip": {
+    "fire": {
+      "at": [
+        51.93,
+        5.62,
+        -88.47
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "berry": 1,
+        "amber": 1
+      }
+    },
+    "hub": {
+      "at": [
+        8.4,
+        2.17,
+        1
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "berry": 1,
+        "amber": 1
+      }
+    },
+    "again": {
+      "at": [
+        52,
+        5.61,
+        -88.3
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "berry": 1,
+        "amber": 1
+      }
+    }
+  },
+  "portAndMill": {
+    "cache": {
+      "at": [
+        53.18,
+        1.6,
+        -40.09
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "berry": 1
+      }
+    },
+    "cache-open": {
+      "at": [
+        53.18,
+        1.6,
+        -40.09
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "berry": 4,
+        "tonic": 3
+      }
+    },
+    "returnDeck": {
+      "at": [
+        52.08,
+        1.6,
+        -64.01
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "berry": 4,
+        "tonic": 3,
+        "amber": 1
+      }
+    },
+    "shop": {
+      "at": [
+        51.13,
+        6.0,
+        39.95
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "berry": 4,
+        "tonic": 3,
+        "amber": 1
+      }
+    },
+    "purchase": {
+      "at": [
+        51.13,
+        6.0,
+        39.95
+      ],
+      "gold": 43,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "berry": 4,
+        "tonic": 4,
+        "amber": 1
+      }
+    }
+  },
+  "fishingPier": {
+    "pier": {
+      "at": [
+        57.84,
+        1.66,
+        -49.6
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "berry": 1
+      }
+    },
+    "cargo": {
+      "at": [
+        58.49,
+        1.66,
+        -53.2
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "berry": 1,
+        "amber": 3
+      }
+    }
+  },
+  "inlandToObservatory": {
+    "team": {
+      "at": [
+        8.31,
+        2.08,
+        3.44
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {}
+    },
+    "fork": {
+      "at": [
+        17.84,
+        1.01,
+        -18.84
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {}
+    },
+    "pass": {
+      "at": [
+        19.57,
+        5.97,
+        -79.77
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {}
+    },
+    "ridge": {
+      "at": [
+        30.61,
+        8.32,
+        -101.79
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {}
+    },
+    "stair": {
+      "at": [
+        25.04,
+        14.0,
+        -116.29
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {}
+    },
+    "wall": {
+      "at": [
+        8.92,
+        18.35,
+        -115.43
+      ],
+      "gold": 48,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "amber": 3
+      }
+    },
+    "vault-open": {
+      "at": [
+        10.54,
+        14.0,
+        -120.86
+      ],
+      "gold": 66,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "amber": 3,
+        "seal": 1
+      }
+    },
+    "stars": {
+      "at": [
+        -27.75,
+        8.48,
+        -106.99
+      ],
+      "gold": 66,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "amber": 4,
+        "seal": 1
+      }
+    },
+    "far": {
+      "at": [
+        -38.59,
+        9.0,
+        -104.2
+      ],
+      "gold": 66,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "amber": 4,
+        "seal": 1
+      }
+    },
+    "home": {
+      "at": [
+        8.4,
+        2.17,
+        1
+      ],
+      "gold": 66,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "amber": 4,
+        "seal": 1
+      }
+    },
+    "reforge": {
+      "at": [
+        8.4,
+        2.17,
+        1
+      ],
+      "gold": 36,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "amber": 4,
+        "seal": 1
+      }
+    },
+    "improved": {
+      "at": [
+        8.4,
+        2.17,
+        1
+      ],
+      "gold": 36,
+      "team": [
+        "sprig"
+      ],
+      "bag": {
+        "amber": 1,
+        "seal": 1
+      }
+    }
+  },
+  "revisions": [
+    "初次走正门与守军交战时倒下，后续调整门高和守军位置。",
+    "逐段实走发现树石与城梯堵路。楼梯改向，补测两向和离开路心的坡肩。",
+    "场景分块遗漏路径属性。将路面数据提前到分块前，保留雪地上的路迹。",
+    "登墙实走后补了踏面与城楼细节，未改碰撞。"
+  ],
+  "touch": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "ground": {
+      "count": 47,
+      "shared": true,
+      "paint": true
+    },
+    "shots": [
+      "touch-camp.jpg",
+      "touch-atlas.jpg",
+      "touch-detour.jpg",
+      "touch-flag.jpg",
+      "touch-route.jpg",
+      "touch-town.jpg",
+      "touch-adopt.jpg",
+      "touch-return.jpg",
+      "touch-book.jpg",
+      "touch-overhead.jpg",
+      "touch-build.jpg",
+      "touch-wall.jpg",
+      "touch-upgrade.jpg",
+      "touch-adjacent.jpg"
+    ],
+    "final": {
+      "file": "touch-adjacent.jpg",
+      "feet": [
+        8.310000005375926,
+        2.076544999438047,
+        3.440000734785374
+      ],
+      "cycle": 0,
+      "hour": "day",
+      "wave": 0,
+      "gold": 15,
+      "roster": [
+        {
+          "id": "sprig",
+          "type": "kind1",
+          "xp": 0,
+          "training": 0,
+          "learned": [],
+          "skill": "move1"
+        }
+      ],
+      "bag": [],
+      "towers": [
+        "barricade",
+        "tar"
+      ]
+    },
+    "errors": []
+  },
+  "render": {
+    "method": "同一 Chromium，960 × 600，DPR 0.75，软件渲染，逐次运行。营地站立和切俯视各 40 帧，记录每帧提交次数、三角形和帧间隔中位值及 p95 毫秒。机时只作诊断。",
+    "before": {
+      "camp": {
+        "samples": 40,
+        "calls": 270,
+        "tri": 265438,
+        "ms": 209,
+        "p95": 282
+      },
+      "overhead": {
+        "samples": 40,
+        "calls": 198,
+        "tri": 291916,
+        "ms": 211,
+        "p95": 294
+      }
+    },
+    "after": {
+      "camp": {
+        "samples": 40,
+        "calls": 313,
+        "tri": 278108,
+        "ms": 201,
+        "p95": 255
+      },
+      "overhead": {
+        "samples": 40,
+        "calls": 206,
+        "tri": 235528,
+        "ms": 199,
+        "p95": 375
+      }
+    }
+  },
+  "terrain": {
+    "method": "同一份扩图数据，在 Node 内依次用 625de85 与本轮算法生成。各轮逐点比对高度、道路和铺地，附 26 份小样。milliseconds 各行是优化前后的耗时，不含纹理、寻路、网络和渲染。",
+    "vertices": 44073,
+    "features": 223,
+    "milliseconds": [
+      [
+        3443,
+        64
+      ],
+      [
+        3580,
+        66
+      ],
+      [
+        3999,
+        129
+      ]
+    ],
+    "additional": 26
+  },
+  "tests": {
+    "files": "act-{twilight,daybreak,terrain,mapview,guide,pets,things,world,defence-options,place}.test.js",
+    "pass": 85,
+    "fail": 0,
+    "coverage": "含三夜、结算、38 条出发路线、72 段每段双向、两侧绕行、楼梯、码头、驿火状态、伙伴指令和远林恢复。路测使用控制器与静态碰撞，不含动态战斗。"
+  },
+  "pending": "未逐一在浏览器用每种画风、每个方向和每个后续清晨走遍。真机帧时间和手感待体验。"
+}

@@ -65,6 +65,19 @@ try{
   await opened();
   const start=await shot('camp');
   assert.deepEqual(start.roster,[]);
+  // A missing trail attribute reads as zero in the shader. The atlas
+  // still shows every road in that case, so check the drawn tiles.
+  const ground=await p.evaluate(()=>{
+    const tiles=[];
+    __act.view.scene.traverse(m=>{
+      const a=m.geometry?.attributes;
+      if(a?.vcolor && m.geometry.index?.count>2000) tiles.push(a.trail);
+    });
+    return {count:tiles.length,shared:tiles.every(t=>t && t===tiles[0]),
+      paint:tiles[0]?.array.some(x=>x>0)};
+  });
+  assert.ok(ground.count>1 && ground.shared && ground.paint);
+  checks.ground=ground;
   if(device==='render'){
     // Include the shadow pass. Compare identical inputs using the same
     // build of Chromium, viewport and renderer, without a second client.
@@ -260,8 +273,36 @@ try{
   } else {
     await tap(p.locator('canvas.minimap'));
     await p.locator('.atlas').waitFor({state:'visible'});
-    assert.match(await p.locator('.found-caches').innerText(),/0 *\/ *10/);
+    assert.match(await p.locator('.found-caches').innerText(),/0 *\/ *13/);
     await shot('atlas');
+    await pick('.atlas','加途经点');
+    await pick('.destinations','芦湾渡口');
+    assert.match(await p.locator('.atlas .hint').innerText(),/先到芦湾渡口/);
+    await pick('.destinations','赤石关');
+    await steps();
+    assert.match(await p.locator('.goal').innerText(),/芦湾渡口.*赤石关/);
+    await tap(p.locator('canvas.minimap'));
+    await shot('detour');
+    const rect=await p.locator('.atlas canvas').boundingBox();
+    const mark=async(u,v)=>{
+      const x=rect.x+rect.width*u,y=rect.y+rect.height*v;
+      if(touch) await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);
+    };
+    await mark(.08,.27);
+    assert.match(await p.locator('.atlas .hint').innerText(),/陆地/);
+    await mark(.5,.11);
+    await steps();
+    assert.match(await p.locator('.goal').innerText(),/我的标记/);
+    const metres=parseFloat(await p.locator('.goal .far').innerText());
+    const [cx,cz,span]=spec.waves.watch.chart;
+    const straight=Math.hypot(start.feet[0]-cx,start.feet[2]-cz-.39*span);
+    assert.ok(Math.abs(metres-straight)<2);
+    await shot('flag');
+    await tap(p.locator('canvas.minimap'));
+    await pick('.atlas','取消引路');
+    await steps();
+    if(await p.locator('.goal').isVisible()) assert.doesNotMatch(await p.locator('.goal').textContent(),/我的标记/);
+    await tap(p.locator('canvas.minimap'));
     await pick('.atlas','晶矿');
     await steps();
     await shot('route');

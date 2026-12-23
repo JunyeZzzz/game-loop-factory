@@ -116,7 +116,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   };
   const placer = createPlacer({
     map: C.nav ? C.nav.for(body) : null, hub: C.nav || null, phys: C.phys || null, purse, spots: posts, free: !!L.free,
-    keep: [{ at: guard.at, r: guard.r ?? LINE.guardR, name: guard.name || '守的东西' }], // nothing on the kept thing itself
+    keep: [{ at: guard.at, r: guard.r ?? LINE.guardR, name: guard.name || '守的东西' },
+      ...(level.waves?.watch?.beacons || []).flatMap(b => [b.at,b.land].map(([x,z]) => ({
+        at:[x,gy(x,z),z], r:1.05, name:b.name,
+      })))],
     routes: () => (L.lanes || []).filter((l) => l.path?.length).map((l) => ({ from: [l.path[0][0], gy(l.path[0][0], l.path[0][1]), l.path[0][1]], to: guard.at, name: l.name || null })),
   });
   const put = () => [...placer.things.values()].filter((t) => !t.unit && t.hp > 0);

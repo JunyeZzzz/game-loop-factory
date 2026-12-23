@@ -55,51 +55,51 @@ export function makeTerrain(p) {
   const feats = p.features || [];
   for (const f of feats) if (!['island', 'plateau', 'flat', 'dig', 'road'].includes(f.type)) throw new Error(`terrain ${p.id || ''}: unknown feature ${f.type}`);
   const at0 = (x, z) => sample({ x0, z0, cell, nx, nz, h }, x, z);
+  // Visit each footprint once, in authoring order. Include the largest
+  // feather (paint or noise suppression) beyond the actual earthworks.
+  const path = new Float32Array(h.length), stone = new Float32Array(h.length);
+  const calm = p.noise?.amp ? new Float64Array(h.length) : null;
   for (const f of feats) {
-    const edge = f.edge ?? (f.type === 'road' ? 3 : 4);
-    if (f.type === 'road') {
-      // a road follows a straight line from the height at one end to the height at the other
-      const ha = at0(f.from[0], f.from[1]); const hb = at0(f.to[0], f.to[1]);
-      const next = new Float32Array(h);
-      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-        const x = x0 + i * cell; const z = z0 + j * cell; const { t, d } = roadAlong(f, x, z);
+    const road = f.type === 'road', edge = f.edge ?? (road ? 3 : 4);
+    const [ax, az] = road ? f.from : f.at, [bx, bz] = road ? f.to : f.at;
+    const pad = road ? f.w / 2 + Math.max(4, edge)
+      : f.r != null ? f.r * (1 + Math.abs(f.wobble || 0)) + 4
+      : Math.hypot(f.size[0] / 2 + 4, f.size[1] / 2 + 4);
+    const left = Math.max(0, Math.floor((Math.min(ax, bx) - pad - x0) / cell));
+    const right = Math.min(nx - 1, Math.ceil((Math.max(ax, bx) + pad - x0) / cell));
+    const top = Math.max(0, Math.floor((Math.min(az, bz) - pad - z0) / cell));
+    const bottom = Math.min(nz - 1, Math.ceil((Math.max(az, bz) + pad - z0) / cell));
+    // Snapshot both endpoints before grading. No other vertex depends on its neighbours.
+    const ha = road && at0(ax, az), hb = road && at0(bx, bz);
+    for (let j = top; j <= bottom; j++) for (let i = left; i <= right; i++) {
+      const x = x0 + i * cell, z = z0 + j * cell, n = j * nx + i;
+      if (road) {
+        const { t, d } = roadAlong(f, x, z);
         const k = 1 - smooth(f.w / 2, f.w / 2 + edge, d);
-        if (k > 0) next[j * nx + i] = h[j * nx + i] * (1 - k) + (ha + (hb - ha) * t) * k;
+        if (k > 0) h[n] = h[n] * (1 - k) + (ha + (hb - ha) * t) * k;
+        if (calm) calm[n] = Math.max(calm[n], 1 - smooth(f.w / 2, f.w / 2 + 4, d));
+        path[n] = Math.max(path[n], 1 - smooth(f.w / 2 - 0.6, f.w / 2 + 0.8, d));
+        continue;
       }
-      h.set(next);
-      continue;
-    }
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const x = x0 + i * cell; const z = z0 + j * cell;
-      const k = smooth(0, edge, inside(f, x, z, seed));
+      const d = inside(f, x, z, seed);
+      if (calm && f.type === 'flat') calm[n] = Math.max(calm[n], smooth(-4, 0, d));
+      if (f.paint) {
+        const paint = f.paint === 'path' ? path : stone;
+        paint[n] = Math.max(paint[n], smooth(-1.5, 0, d));
+      }
+      const k = smooth(0, edge, d);
       if (k <= 0) continue;
-      const n = j * nx + i; const was = h[n]; const to = f.h;
+      const was = h[n], to = f.h;
       if (f.type === 'island' || f.type === 'plateau') h[n] = Math.max(was, was + (to - was) * k);
       else if (f.type === 'dig') h[n] = Math.min(was, was + (to - was) * k);
       else h[n] = was + (to - was) * k;
     }
   }
-  if (p.noise?.amp) {
-    // roughness on land only (above the base), none on flats and roads
+  if (calm) {
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const x = x0 + i * cell; const z = z0 + j * cell; const n = j * nx + i;
-      let calm = 0;
-      for (const f of feats) {
-        if (f.type === 'flat') calm = Math.max(calm, smooth(-4, 0, inside(f, x, z, seed)));
-        if (f.type === 'road') calm = Math.max(calm, 1 - smooth(f.w / 2, f.w / 2 + 4, roadAlong(f, x, z).d));
-      }
+      const x = x0 + i * cell, z = z0 + j * cell, n = j * nx + i;
       const land = smooth(base, base + 3, h[n]);
-      h[n] += (fbm(x / p.noise.scale, z / p.noise.scale, seed) - 0.5) * 2 * p.noise.amp * land * (1 - calm);
-    }
-  }
-  // paint: how much each grid point is a dirt path (roads) or paving (a feature with paint: 'stone'), 0..1, for the view's colours
-  const path = new Float32Array(nx * nz); const stone = new Float32Array(nx * nz);
-  for (const f of feats) {
-    if (f.type !== 'road' && !f.paint) continue;
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      const x = x0 + i * cell; const z = z0 + j * cell; const n = j * nx + i;
-      const k = f.type === 'road' ? 1 - smooth(f.w / 2 - 0.6, f.w / 2 + 0.8, roadAlong(f, x, z).d) : smooth(-1.5, 0, inside(f, x, z, seed));
-      if (f.type === 'road' || f.paint === 'path') path[n] = Math.max(path[n], k); else stone[n] = Math.max(stone[n], k);
+      h[n] += (fbm(x / p.noise.scale, z / p.noise.scale, seed) - 0.5) * 2 * p.noise.amp * land * (1 - calm[n]);
     }
   }
   const t = { id: p.id || 'terrain', at, cell, nx, nz, x0, z0, h, base, colors: p.colors || null, ...(Number.isFinite(p.snowLine) ? { snowLine:p.snowLine } : {}), paint: { path, stone } };

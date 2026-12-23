@@ -2,6 +2,7 @@
 // (guide.js mapPicture) drawn once, then each frame the hero, the people, the chests, the gates and boats,
 // and where the next thing is. The line under the health bars says what to do next, how far it is and
 // which way (an arrow turned as the camera is). M (or the map button) opens the whole map with its names.
+import { canMark, fieldTrail } from './trails.js';
 import { mapPicture } from './guide.js';
 import { artSet } from './art-set.js';
 import { chart } from './field-art.js';
@@ -57,7 +58,7 @@ export function createMapView(level, { coarse = false } = {}) {
     const id=document.body.dataset?.drawn;
     if(lastStyle===id)return;
     if(artSet(id)||lastStyle){
-      const image=artSet(id) ? chart(pic,id) : new ImageData(pic.data,pic.w,pic.h);
+      const image=artSet(id) ? chart(pic,id,!!level.waves?.watch?.trails) : new ImageData(pic.data,pic.w,pic.h);
       base.getContext('2d').putImageData(image,0,0);
     }
     lastStyle=id;
@@ -82,12 +83,34 @@ export function createMapView(level, { coarse = false } = {}) {
     if(present)places.push([present.name,present.at[0],present.at[2],'青篷车旁 · 坠饰与药剂',present.id]);
   }
   let region, route, stops = [], list, subtitle, tally, plotted = [];
-  let cacheTarget;
-  function choose(index) {
-    route = region[index];
+  let cacheTarget, waypoint, picking=false, viaButton, unproject;
+  // Keep the two legs separate. A path that loops back towards its
+  // starting point must not finish just because we are near the end.
+  let leg, anchor, invalidUntil=0, names=[];
+  const outdoors=()=>watch?.trails && region===places;
+  const departure=()=>[last.feet[0],last.feet[2]];
+  const beaconAt=([,x,z])=>watch.beacons?.find(b=>b.at[0]===x && b.at[1]===z);
+  const where=place=>place.slice(1,3);
+  // Named destinations follow the roads. An off-road flag is only a
+  // compass bearing, so taking a shortcut never pulls you back to a road.
+  const pathTo=(from,target)=>region.includes(target)
+    ? fieldTrail(watch.trails,from,where(target)) : [where(target)];
+  function plot(from) {
+    anchor=from;
+    stops=pathTo(from,leg||route);
+  }
+  function choose(index, target=region[index]) {
+    if (last.defending && outdoors()) {toggle(false);return;}
+    if (picking && target) {
+      waypoint=target; picking=false; drawBig(); return;
+    }
+    leg=target && target!==waypoint && waypoint;
+    route=target;
     stops = [];
     cacheTarget=null;
     if (route) {
+      cacheTarget=last.spots.find(p=>p.id===route[4] && !p.opened && p.kind==='chest');
+      if(outdoors()) { plot(departure()); toggle(false); return; }
       const [,x,z,,,via=[]] = route;
       const distance = ([a,b]) => Math.hypot(last.feet[0]-a,last.feet[2]-b);
       const path = [...via,[x,z]];
@@ -95,13 +118,20 @@ export function createMapView(level, { coarse = false } = {}) {
       const home = watch.focus;
       stops = region === places && watch.chapters && home && x === home[0] && z === home[1]
         ? homeTrail(region, last.feet, home) : path.slice(closest);
-      cacheTarget=last.spots.find(p=>p.id===route[4] && !p.opened && p.kind==='chest');
     }
     toggle(false);
   }
   function updateList() {
     const opened = new Set(last.spots.filter(p=>p.opened).map(p=>p.id));
-    const sum = region.map(([name,,,,cache])=>name+(opened.has(cache)?'+':'')).join();
+    if(viaButton){
+      viaButton.hidden=!outdoors() || last.defending;
+      viaButton.textContent=picking?'取消选择':waypoint?'修改途经点':'加途经点';
+      viaButton.classList.toggle('selecting',picking||!!waypoint);
+      if(performance.now()>=invalidUntil) hint.textContent=last.defending?'守夜中 · 引路优先显示来敌':!outdoors()?'选商铺引路 · 进店找店主':picking?'选一个途经点 · 地图和列表都可以选'
+        :waypoint?'先到'+waypoint[0]+' · 再选终点':route?'引路中　'+(leg?leg[0]+' → ':'')+route[0]+'　·　点地图改道'
+        :'点地点沿路走　·　点空地直指旗标　·　金色野生　青色伙伴';
+    }
+    const sum = last.lit.join() + region.map(([name,,,,cache])=>name+(opened.has(cache)?'+':'')).join();
     if (list.dataset.key === sum) return;
     list.dataset.key = sum;
     const caches=region.filter(r=>r[4]);
@@ -112,10 +142,12 @@ export function createMapView(level, { coarse = false } = {}) {
       const item=el('button','',list), n=el('b','',item);
       n.textContent=String(i+1).padStart(2,'0');
       const claimed=cache && opened.has(cache);
-      if(claimed) item.classList.add('claimed');
+      const beacon=beaconAt(region[i]), active=beacon && last.lit.includes(beacon.id);
+      if(claimed || active) item.classList.add('claimed');
       const label=el('span','',item);
       label.textContent=name;
-      el('small','',label).textContent=about;
+      el('small','',label).textContent=active && !beacon.home ? '驿火已通 · 可带伙伴往返' : about;
+      if(beacon) el('strong','',item).textContent=active?'◆ 已点亮':'◇ 未点亮';
       if(claimed) el('strong','',item).textContent='✓ 已开';
       item.addEventListener('click',()=>choose(i));
     });
@@ -131,26 +163,39 @@ export function createMapView(level, { coarse = false } = {}) {
     exit.onclick=()=>toggle(false);
     tally=el('div','found-caches',side);
     list=el('div','destinations',side);
-    const clear=el('button','clear-route',side);
+    const actions=el('div','map-actions',side);
+    if(watch.trails){
+      viaButton=el('button','via',actions);
+      viaButton.onclick=()=>{picking=!picking;waypoint=null;drawBig();};
+    }
+    const clear=el('button','clear-route',actions);
     clear.textContent='取消引路';
     clear.onclick=()=>choose(-1);
     big.addEventListener('click',e=>{
       const rect=big.getBoundingClientRect();
       let hit=-1, nearest=19;
+      for(const [i,l,r,y] of names) if(e.clientX-rect.left>=l && e.clientX-rect.left<=r && Math.abs(e.clientY-rect.top-y)<12) {
+        choose(i);return;
+      }
       plotted.forEach(([x,y],i)=>{
         const d=Math.hypot(x-(e.clientX-rect.left),y-(e.clientY-rect.top));
         if (d<nearest) { nearest=d; hit=i; }
       });
       if(hit>=0)choose(hit);
+      else if(outdoors()){
+        const at=unproject((e.clientX-rect.left)/rect.width,(e.clientY-rect.top)/rect.height);
+        if(canMark(level,at)) choose(-1,['我的标记',...at]);
+        else {invalidUntil=performance.now()+1600;hint.textContent='请选择陆地上的位置';}
+      }
     });
     hint.textContent='选地点引路　·　金色野生　青色伙伴　红色来敌';
   }
   panel.addEventListener('click', e => { if(!list || e.target===panel || e.target===hint) toggle(false); });
 
   function pin(ctx,toCanvas,s) {
-    plotted=[];
+    plotted=[]; names=[];
     const size=ctx.canvas.width/s;
-    const spread=region.length>4?12:14;
+    const spread=region.length>4?Math.max(9,Math.min(12,size/36)):14;
     const claimed=new Set(last.spots.filter(spot=>spot.opened).map(spot=>spot.id));
     const hero=toCanvas(last.feet).map(n=>n/s);
     const actors=last.foes.map(f=>toCanvas(f.at).map(n=>n/s));
@@ -170,12 +215,31 @@ export function createMapView(level, { coarse = false } = {}) {
       ctx.strokeStyle='#163541'; ctx.lineWidth=2*s;
       ctx.beginPath();ctx.moveTo(a*s,b*s);ctx.lineTo(u*s,v*s);ctx.stroke();
     }
+    // Use the margins for names, keeping important action markers visible.
+    if(outdoors() && size>=310) {
+      const em=size>440?13:11;
+      ctx.font='bold '+(em*s)+'px system-ui';
+      ctx.textAlign='center';
+      for(const [i,[u,v]] of plotted.entries()){
+        const [name,x,z]=region[i];
+        if(Math.abs(x)<43 && z<52 && z>-81)continue;
+        const w=em*name.length+14;
+        const left=u<size/2;
+        const l=left?u-spread-w+3:u+spread-3,r=l+w;
+        if(l<0||r>size||plotted.some(([p,q],j)=>i!==j && p>l-14 && p<r+14 && Math.abs(q-v)<25))continue;
+        names.push([i,l,r,v]);
+        ctx.fillStyle='#102c3fee';
+        ctx.beginPath();ctx.roundRect(l*s,(v-10)*s,w*s,20*s,6*s);ctx.fill();
+        ctx.fillStyle='#ffedc6';ctx.fillText(name,((l+r)/2+(left?-1.5:1.5))*s,(v+em*.35)*s);
+      }
+    }
     // Draw badges last so neither a chest dot nor a leader line hides the number.
     for(const [i,[u,v]] of plotted.entries()){
       ctx.beginPath();ctx.arc(u*s,v*s,spread*s,0,2*Math.PI);
-      ctx.fillStyle=region[i]===route?'#fac066':claimed.has(region[i][4])?'#207761':'#123443';ctx.fill();
+      const selected=region[i]===(waypoint||leg||route),fire=beaconAt(region[i]);
+      ctx.fillStyle=selected?'#fac066':claimed.has(region[i][4]) || fire && last.lit.includes(fire.id)?'#207761':'#123443';ctx.fill();
       ctx.strokeStyle='#ffe09d';ctx.lineWidth=1.4*s;ctx.stroke();
-      ctx.fillStyle=region[i]===route?'#123443':'#fff0c9';ctx.font='bold '+(12*s)+'px system-ui';
+      ctx.fillStyle=selected?'#123443':'#fff0c9';ctx.font='bold '+(12*s)+'px system-ui';
       ctx.textAlign='center';ctx.fillText(i+1,u*s,(v+4)*s);
     }
   }
@@ -194,11 +258,26 @@ export function createMapView(level, { coarse = false } = {}) {
       const [x,z]=toCanvas(feet);
       ctx.beginPath();ctx.moveTo(x,z);
       for(const [u,v] of stops)ctx.lineTo(...toCanvas([u,0,v]));
+      if(names && leg) for(const [u,v] of pathTo(where(leg),route))
+        ctx.lineTo(...toCanvas([u,0,v]));
       ctx.lineCap='round';ctx.lineJoin='round';
       ctx.strokeStyle='#193343a8';ctx.lineWidth=4*s;ctx.stroke();
       ctx.setLineDash([s*2,s*5]);ctx.lineWidth=2*s;ctx.strokeStyle='#fff2a8';ctx.stroke();ctx.restore();
     }
+    if(list && outdoors()) {
+      for(const b of watch.beacons) if(!names)
+        dot([b.at[0],0,b.at[1]],4,last.lit.includes(b.id)?'#ffb138':'#34455a','#ffeb9b');
+      for(const point of [waypoint,leg,route]) if(point && !region.includes(point)){
+        const [x,y]=toCanvas([point[1],0,point[2]]);
+        ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+        ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-18);ctx.lineTo(14,-13);ctx.lineTo(0,-8);
+        ctx.fillStyle='#ffab45';ctx.fill();ctx.strokeStyle='#183745';ctx.lineWidth=2;ctx.stroke();
+        ctx.restore();
+        dot([point[1],0,point[2]],3,'#ffab45','#fff7cc');
+      }
+    }
     for (const sp of spots) {
+      if(names && list && outdoors() && sp.at[0] > level.terrains[0].x0+(level.terrains[0].nx-1)*level.terrains[0].cell)continue;
       if (sp.kind === 'person') dot(sp.at, 3, '#b48ad8');
       else if (sp.kind === 'chest' && !sp.opened) dot(sp.at, 2.5, '#8a5a2b');
       else if (sp.kind === 'gate' || sp.kind === 'boat') dot(sp.at, 3, sp.open === false ? '#6c7a86' : '#2b8fd8');
@@ -269,16 +348,30 @@ export function createMapView(level, { coarse = false } = {}) {
     const span=px ? scale*bounds[2] : pic.w;
     const left = px ? px[0]-span/2 : 0, top = px ? px[1]-span/2 : 0;
     ctx.fillStyle='#184759';ctx.fillRect(0,0,W,W);
+    unproject=(x,y)=>pic.toWorld(left+x*span,top+y*span);
     ctx.drawImage(base,left,top,span,span,0,0,W,W);
+    if(outdoors()){
+      const t=level.terrains[0];
+      // The detached town has its own chart. Don't show half a street in the margin.
+      const edge=(pic.toPx(t.x0+(t.nx-1)*t.cell,0)[0]-left)*W/span;
+      ctx.fillStyle='#19485a';ctx.fillRect(0,0,edge,W);
+      ctx.fillStyle='#ffeda8';ctx.textAlign='center';ctx.font='bold '+14*s+'px system-ui';
+      ctx.fillText('↑',edge/2,23*s);ctx.fillText('北',edge/2,41*s);
+    }
     const toCanvas=p=>{const [x,y]=pic.toPx(p[0],p[2]);return [(x-left)*W/span,(y-top)*W/span];};
     marks(ctx, toCanvas, s * Math.max(1, size / 420), { names: true });
     if (list) {updateList(); pin(ctx,toCanvas,s);}
   }
-  function toggle(on = panel.hidden) { panel.hidden = !on; if (on && last) drawBig(); }
+  function toggle(on = panel.hidden) {
+    panel.hidden = !on; picking=false; waypoint=null; invalidUntil=0;
+    if (on && last) drawBig();
+  }
+  function clearTrail() { route = cacheTarget = leg = waypoint = null; stops = []; picking=false; }
 
   return {
     mini, goal, // the minimap and the next-thing line, placed by the hud's zones (ui.js)
     get open() { return !panel.hidden; },
+    clearTrail,
     guideHome() {
       if (!last || !watch?.focus || region !== places) return false;
       const index = places.findIndex(([,x,z]) => x === watch.focus[0] && z === watch.focus[1]);
@@ -288,16 +381,25 @@ export function createMapView(level, { coarse = false } = {}) {
     },
     toggle,
     /** Each frame: feet, yaw (the hero's), camYaw, next (guide.js nextThing), spots and foes as they are now. */
-    update({ feet, yaw, camYaw, next, spots = [], foes = [], defending = false }) {
+    update({ feet, yaw, camYaw, next, spots = [], foes = [], lit = [], defending = false }) {
       if (list) {
         const town=watch.town?.some(([,x,z])=>Math.hypot(feet[0]-x,feet[2]-z)<18);
         const here=town?watch.town:places;
         if (region!==here) {
-          region=here; route=null; stops=[];
+          region=here; clearTrail();
           subtitle.textContent=town?'杉木镇 · 商街':'暮光营地 · 路线';
         }
+        const first=stops[0];
         advanceTrail(stops,feet,!!town);
-        if(route && cacheTarget){
+        if(route && outdoors()){
+          const now=[feet[0],feet[2]];
+          if(leg && !stops.length) { leg=null;plot(now); }
+          else if(first!==stops[0]) anchor=now;
+          // Rejoin from a different fork after a detour. Never pull
+          // the player back out of a clearing to collect a nearby chest.
+          if(stops.length && region.includes(leg||route) && Math.hypot(now[0]-anchor[0],now[1]-anchor[1])>9) plot(now);
+        }
+        if(route && cacheTarget && !leg){
           const [x,,z]=cacheTarget.at;
           // Once inside the clearing the chest may be behind a bend or
           // downhill from the guardian. Do not point back to its entrance.
@@ -306,19 +408,19 @@ export function createMapView(level, { coarse = false } = {}) {
           } else if(!stops.length || Math.hypot(x-feet[0],z-feet[2])<5.5){
             stops=[[x,z]];
           }
-        } else if(!stops.length) route=null;
+        } else if(route && !stops.length) {route=null;leg=null;}
         if (defending) {
-          route=null; stops=[];
+          clearTrail();
           const threat=foes.filter(f=>f.invader).sort((a,b)=>a.range-b.range)[0];
           if (threat) next={text:'来敌',at:threat.at};
         }
         if(route) {
           const [x,z]=stops[0];
           const chest=cacheTarget && x===cacheTarget.at[0] && z===cacheTarget.at[2];
-          next={text:route[0]+(chest?' · 补给箱':stops.length>1?' · 途经点':''),at:[x,0,z]};
+          next={text:leg?leg[0]+' → '+route[0]:route[0]+(chest?' · 补给箱':stops.length>1?' · 途经点':''),at:[x,0,z]};
         }
       }
-      last = { feet, yaw, next, spots, foes };
+      last = { feet, yaw, next, spots, foes, lit, defending };
       paintMap();
       if(!list || panel.hidden)drawMini();
       if(!panel.hidden)drawBig();

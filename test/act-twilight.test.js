@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import { coveredRoads } from '../src/act/defense.js';
 import { addModMeshes } from '../src/act/modview.js';
+import { fieldTrail, canMark } from '../src/act/trails.js';
 import { advanceTrail, homeTrail } from '../src/act/mapview.js';
 import { itemIcon } from '../src/act/loadout.js';
 import { PerspectiveCamera, Vector3, Group, Matrix4, InstancedMesh, MeshLambertMaterial, PlaneGeometry, SphereGeometry } from 'three';
@@ -164,19 +165,19 @@ test('近身血条限制屏幕宽度，弩臂围绕同一根轴转，模型卸�
   assert.equal(entry.root.children.length,count);
 });
 
-test('从车夫和营火沿引路走到十二处地点。直奔林地和白果林时别撞到低树冠',()=>{
+test('从车夫和营火沿引路走到十九处地点。直奔林地和白果林时别撞到低树冠',()=>{
   // Only permanent obstructions here. NPCs, combat and a player's own
   // placements are checked separately in the live game.
   const level=buildLevel(spec), phys=createPhysics(R,level);
   const hero=createCharacter(phys,{pos:level.spawn,yaw:level.spawnYaw});
   try {
     for(const start of [level.spawn,[0,level.groundAt(0,0),0]]) {
-      for(const [name,x,z,,,via=[]] of level.waves.watch.places) {
+      for(const [name,x,z] of level.waves.watch.places) {
         hero.teleport(start,0);
-        const path=[...via,[x,z]];
+        const path=fieldTrail(level.waves.watch.trails,[start[0],start[2]],[x,z]);
         const distance=([a,b])=>Math.hypot(hero.feet[0]-a,hero.feet[2]-b);
-        let i=path.reduce((best,p,j)=>distance(p)<distance(path[best])?j:best,0);
-        for(let step=0;step<1200 && i<path.length;step++){
+        let i=0;
+        for(let step=0;step<2100 && i<path.length;step++){
           const d=distance(path[i]);
           if(d<(i===path.length-1?1.8:2.3)){i++;continue;}
           const [a,b]=path[i];
@@ -217,10 +218,10 @@ test('人在行会门框外时先引到正门，走进店才能结束指路',()=
   }
 });
 
-test('雪岭引路走捷径会略过身后的路标。开箱前后能对得上十处补给',()=>{
+test('雪岭引路走捷径会略过身后的路标。开箱前后能对得上十三处补给',()=>{
   const level=buildLevel(spec);
   const places=level.waves.watch.places;
-  assert.equal(places.length,12);
+  assert.equal(places.length,19);
   const [,x,z,,,via]=places.find(row=>row[0]==='雪岭');
   const path=[...via,[x,z]];
   advanceTrail(path,[-34,2,-22]);
@@ -228,7 +229,7 @@ test('雪岭引路走捷径会略过身后的路标。开箱前后能对得上�
   advanceTrail(path,[x,6,z]);
   assert.equal(path.length,0);
   const caches=places.filter(row=>row[4]);
-  assert.equal(new Set(caches.map(row=>row[4])).size,10);
+  assert.equal(new Set(caches.map(row=>row[4])).size,13);
   for(const [name,,,,id] of caches){
     const box=level.spots.find(s=>s.id===id);
     assert.ok(box?.collectOnOpen && box.name && box.drops?.length,name);
@@ -483,10 +484,11 @@ test('野外不误开战，回营沿原路过桥，取消、引路、原地开�
   try {
     run(sc,.18);
     const w=mod(sc,'waves'),{places,focus}=sc.level.waves.watch;
-    const pos=[-56,6,0];
+    const pos=[-56,sc.level.groundAt(-56,0),0];
     assert.deepEqual(homeTrail(places,pos,focus),[[-50,-6],[-34,-22],[-28,-28],focus]);
     assert.deepEqual(homeTrail(places,[-38,2,-18],focus),[[-34,-22],[-28,-28],focus]);
     sc.ch.teleport(pos,0);
+    const settled=[...sc.ch.feet];
     w.extra().press();
     assert.match(w.choice().title,/56 米/);
     w.cancel();
@@ -494,13 +496,13 @@ test('野外不误开战，回营沿原路过桥，取消、引路、原地开�
     w.extra().press();
     assert.deepEqual(w.choose(0),{guideHome:true});
     assert.equal(w.hour,'day');
-    assert.deepEqual(sc.ch.feet,pos);
+    assert.deepEqual(sc.ch.feet,settled);
     w.visit(true);
     assert.equal(w.extra(),null);
     w.visit(false);
     w.requestCall();w.choose(1);
     assert.equal(w.readout().wave,1);
-    assert.deepEqual(sc.ch.feet,pos);
+    assert.deepEqual(sc.ch.feet,settled);
     assert.equal(w.choice(),null);
   } finally {close(sc)}
 });
@@ -533,4 +535,112 @@ test('改造换实物，一根轴转动，拆掉时释放旧模型和飞矢，�
       assert.equal(scene.children.length,0);
     }
   }
+});
+
+test('外圈每条支路可双向通行，城门可穿过，城墙能沿楼梯登上',()=>{
+  const level=buildLevel(spec), phys=createPhysics(R,level);
+  const hero=createCharacter(phys,{pos:level.spawn,yaw:level.spawnYaw});
+  const {nodes,links}=level.waves.watch.trails;
+  const failures=[];
+  function walk([x,z],points,name) {
+    hero.teleport([x,level.groundAt(x,z)+.05,z],0);
+    for(const [a,b] of points) {
+      let n=0;
+      for(;n<700;n++){
+        const dx=a-hero.feet[0],dz=b-hero.feet[2],d=Math.hypot(dx,dz);
+        if(d<1.25) break;
+        phys.step(1/60);
+        hero.step({move:[dx/d,dz/d],sprint:true},1/60);
+      }
+      if(n===700){failures.push([name,a,b,...hero.feet.map(c=>+c.toFixed(2))]);break;}
+    }
+  }
+  try {
+    for(const [a,b] of links)for(const [i,j] of [[a,b],[b,a]])walk(nodes[i],[nodes[j]],i+'→'+j);
+    walk([58.3,-45],[[58.3,-53]],'pier');
+    assert.ok(hero.feet[1]>=1.6);
+    walk([26,-109],[[25,-115]],'stair shoulder');
+    walk([25,-115],[[10,-115]],'stairs');
+    assert.deepEqual(failures,[]);
+    assert.ok(hero.feet[1]>18);
+  }finally{phys.world.free();}
+});
+
+test('从渡口可选跨海或内陆，从霜松谷到关口无需绕营地。旗点排除水面、城镇和地图外',()=>{
+  const l=buildLevel(spec),g=l.waves.watch.trails, n=g.nodes;
+  assert.deepEqual(fieldTrail(g,n.port,n.light),[n.jetty,n.strand,n.light]);
+  const inland=[...fieldTrail(g,n.port,n.bend),...fieldTrail(g,n.bend,n.fort)];
+  assert.ok(inland.includes(n.pass) && !inland.includes(n.camp) && !inland.includes(n.jetty));
+  assert.ok(!fieldTrail(g,n.pine,n.fort).includes(n.camp));
+  assert.deepEqual(fieldTrail(g,[52,-62],n.port),[n.jetty,n.port]);
+  assert.deepEqual(fieldTrail(g,[-38,-18],n.camp),[n.bank,n.grass,n.camp]);
+  for(const p of [[52,-63],n.mill,n.fort,n.pine])assert.ok(canMark(l,p));
+  for(const p of [[42,-63],[106,3],[-120,-75]])assert.ok(!canMark(l,p));
+});
+
+
+test('首访点火才能往返。只带跟随者，留守和等候不动。开战禁用，次日保留驿火',()=>{
+  const sc=makeScene(R,spec,{combat:true});
+  const t=mod(sc,'things'),w=mod(sc,'waves'),pets=mod(sc,'pets');
+  const [base,light,star]=sc.level.waves.watch.beacons;
+  const land=b=>[b.land[0],sc.level.groundAt(...b.land),b.land[1]];
+  const arrive=b=>{sc.ch.teleport(land(b),0);run(sc,.08);};
+  try{
+    arrive(base);use(sc);
+    assert.deepEqual(t.choice()?.options,[]);
+    t.cancel();
+    pets.adopt('sprig');pets.adopt('agate');run(sc,.2);
+    const friend=pets.actor('sprig'),other=pets.actor('agate');
+    const post=sc.level.spots.find(s=>s.id==='post2');
+    pets.deployables().find(p=>p.id==='agate').station(post,()=>{});
+    arrive(light);
+    assert.equal(t.act(),'点亮驿火');
+    use(sc);
+    assert.deepEqual(t.readout().lit,[base.id,light.id]);
+    use(sc);
+    assert.equal(t.choice().options.length,1);
+    const gold=sc.world.state.wallet.gold;
+    t.choose(0);run(sc,.12);
+    const near=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2])<2.4;
+    assert.ok(near(sc.ch.feet,land(base)) && near(friend.ch.feet,sc.ch.feet));
+    assert.ok(near(other.ch.feet,post.at));
+    assert.equal(sc.world.state.wallet.gold,gold);
+    pets.useGallery(true);pets.open();pets.browse(0);
+    const stay=pets.choice().options.findIndex(o=>o.name==='留在原地');
+    assert.ok(stay>=0);pets.choose(stay);
+    const feet=[...friend.ch.feet];
+    use(sc);t.choose(0);run(sc,.15);
+    assert.ok(near(sc.ch.feet,land(light)) && near(friend.ch.feet,feet));
+    const save=cleanMeta(JSON.parse(JSON.stringify(sc.world.meta())),{items:sc.world.items}).meta;
+    assert.equal(nextRun(save,spec,{rest:true}).meta.flags[light.id],true);
+    assert.ok(!nextRun(save,spec,{rest:true}).meta.flags[star.id]);
+    assert.ok(!nextRun(save,spec,{to:workshop()}).meta.flags[light.id]);
+    arrive(base);
+    assert.ok(w.call());use(sc);
+    assert.equal(t.choice().options.length,0);
+    t.choose(0);assert.ok(near(sc.ch.feet,land(base)));
+  }finally{close(sc);}
+});
+
+test('远林沿用原有实例，往返只切换网格，切到近处或俯视可恢复',()=>{
+  const root=new Group(),geometry=new SphereGeometry(1,32,24);
+  const source=new InstancedMesh(geometry,new MeshLambertMaterial(),12);
+  for(let i=0;i<12;i++) source.setMatrixAt(i,new Matrix4().makeTranslation(i%2?150:0,1,0));
+  root.add(source);
+  const broadleaf={geometry},batch={group:source};
+  const frame=campArt({root,kit:{drawing:'cel',broadleaf},batches:new Map([[broadleaf,batch]])},
+    buildLevel(spec),{frontier:{}});
+  const near=batch.group.children.find(m=>m.boundingSphere.center.x<1);
+  const view=(x,top=false)=>frame(new Vector3(x,4,0),.1,[x,2,0],top);
+  view(0);
+  assert.equal(near.geometry,geometry);
+  assert.equal(near.count,6);
+  view(65);const proxy=near.geometry;
+  assert.ok(proxy.attributes.position.count<geometry.index.count);
+  view(41);assert.equal(near.geometry,proxy);
+  view(20);assert.equal(near.geometry,geometry);
+  view(120);assert.ok(!near.visible);
+  view(120,true);assert.ok(near.visible);
+  view(0);assert.equal(near.geometry,geometry);
+  assert.equal(near.count,6);
 });

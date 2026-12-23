@@ -130,6 +130,10 @@ export function nextRun(meta, spec, { to = null, rest = false } = {}) {
   }
   if (!to && spec.line?.keepPosts && meta.world?.[spec.name]?.forts)
     m.world[spec.name] = { forts: structuredClone(meta.world[spec.name].forts) };
+  // Only visited fires survive dawn on this same watch. Do not carry
+  // objective flags or export a shortcut to a different battlefield.
+  if (!to) for (const b of spec.waves?.watch?.beacons || [])
+    if (!b.home && meta.flags?.[b.id] === true) m.flags[b.id] = true;
   return { meta: m, carried };
 }
 

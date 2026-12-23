@@ -1,6 +1,7 @@
 // Local scenery for the watch. Decorations read the real sockets, rooms,
 // elevations and cleared nights. A single vertex-colour batch per landmark.
 import * as T from 'three';
+import { frontierArt, distantCrown } from './frontier-art.js';
 import { craft } from './finery.js';
 import { createThing, geometryOf } from './made.js';
 
@@ -493,12 +494,19 @@ export function districtGround(geometry,material) {
 
 export function campArt(entry,level,art) {
   districtProps(entry);
+  // Limit this LOD to the authored cel kit. Keep replacement models,
+  // ink and both pixel silhouettes intact. Culling still uses each tile's
+  // original (conservative) bounds for both camera and shadows.
+  const tree=art.frontier && entry.kit?.drawing==='cel' && entry.kit.broadleaf;
+  const forest=tree && entry.batches?.get(tree)?.group;
+  const distant=forest?.isGroup && distantCrown();
   const material=new T.MeshLambertMaterial({vertexColors:true});
   // The level stores the bottom of a solid at at[1], not its centre.
   const groups=[], solids=new Map(level.solids.map(s=>[s.id,s]));
-  function site(at,angle,range,bake,clearance=0,awning=null) {
-    groups.push({at,angle,range,bake,clearance,awning,mesh:null,idle:0});
+  function site(at,angle,range,bake,clearance=0,awning=null,spin=0) {
+    groups.push({at,angle,range,bake,clearance,awning,spin,mesh:null,idle:0});
   }
+  if(art.frontier) frontierArt(art.frontier,level,site);
   const planks=(art.bridge || []).map(id=>level.ghosts?.find(p=>p.id===id)).filter(Boolean);
   if(planks.length>1) {
     const origin=planks[Math.floor(planks.length/2)].at;
@@ -550,6 +558,13 @@ export function campArt(entry,level,art) {
   const sparks=level.line?.guard && embers(entry,level);
   const town=level.spots.find(p=>p.ride?.returnFocus)?.ride;
   return (eye,dt,feet,top,reduced,room)=>{
+    if(distant && forest.visible) for(const part of forest.children){
+      const {center,radius}=part.boundingSphere;
+      const d=Math.hypot(eye.x-center.x,eye.z-center.z)-radius;
+      part.visible=top || d<84;
+      if(d>43) part.geometry=distant;
+      else if(d<36) part.geometry=tree.geometry;
+    }
     if(sparks) sparks(eye,reduced ? 0 : dt);
     const away=town && Math.hypot(feet[0]-town.to[0],feet[2]-town.to[2])<town.mapRadius;
     const dx=feet[0]-eye.x, dz=feet[2]-eye.z;
@@ -571,6 +586,7 @@ export function campArt(entry,level,art) {
         const t=(x*dx+z*dz)/length;
         blocked=t>0 && t<1 && Math.hypot(x-dx*t,z-dz*t)<s.clearance;
       }
+      if(near && s.spin && !reduced) s.mesh.rotation.z += s.spin*dt;
       s.mesh.visible=near && !blocked && (!s.awning || s.awning!==room);
       if(near)s.idle=0;
       else if((s.idle+=dt)>15 && (away || d>s.range+12)){
