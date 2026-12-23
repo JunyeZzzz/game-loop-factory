@@ -88,3 +88,18 @@ test('in the first person the body faces the view at full speed, and a third-per
   assert.ok(first.speed > T.strafe + 0.5, `and running at a run, not a strafe (${first.speed.toFixed(2)} m/s)`);
   assert.ok(Math.abs(Math.abs(third.yaw) - Math.PI / 2) < 0.2, `third person: turned to where it runs (${third.yaw.toFixed(2)})`);
 });
+
+test('锁定瞄准时第一和第三人称都指向目标的实际高度，松开后恢复自由视线', t=>{
+  const phys=createPhysics(R,buildLevel(flat));
+  t.after(()=>phys.world.free());
+  for(const first of [true,false]){
+    const cam=createFollowCamera(phys,{first}),target=[0,0,0], lockAt=[2,3,10];
+    cam.reset({target,yaw:0});
+    const frame=cam.update(.02,{target,lockAt,aim:true,aimHeight:1.2});
+    assert.deepEqual(frame.look,[2,4.2,10]);
+    const ray=cam.aimRay();
+    const dist=Math.hypot(...frame.look.map((v,i)=>v-ray.from[i]));
+    for(let i=0;i<3;i++) assert.ok(Math.abs(ray.from[i]+dist*ray.dir[i]-frame.look[i])<1e-6);
+    assert.notDeepEqual(cam.update(.02,{target,aim:true}).look,frame.look);
+  }
+});

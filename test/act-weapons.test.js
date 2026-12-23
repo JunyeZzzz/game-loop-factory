@@ -335,3 +335,16 @@ test('adjusting aim while picking a second target keeps the weapon raised, then 
     assert.ok(fired(tr) && landed(tr));
   } finally { sc.cb.nav.dispose(); sc.phys.world.free(); }
 });
+
+test('普通瞄准射击都受远程护盾阻挡，换成短铳也不能绕开', t=>{
+  const sc=makeScene(R,level(9),{combat:true});
+  t.after(()=>{sc.cb.nav.dispose();sc.phys.world.free();});
+  sc.world.equip.put('pistol');
+  const foe=dummy(sc), hp=foe.hp;
+  foe.arrowWard='挡远程';
+  const tr=twoPress(sc);
+  assert.ok(fired(tr) && landed(tr));
+  assert.equal(foe.hp,hp);
+  assert.equal(foe.arrowWard,'挡远程');
+  assert.ok(tr.some(s=>s.events.some(e=>e.type==='bounced' && e.to===foe.id)));
+});

@@ -979,6 +979,47 @@
         "recovery-returned.jpg"
       ],
       "errors": []
+    },
+    "sight2": {
+      "viewport": {
+        "width": 920,
+        "height": 560
+      },
+      "level": "5e180bfae0e38ac1b6f215404cd65c33d760765992140c4434623f5d738fbc75",
+      "captures": [
+        "sight-camp.jpg",
+        "sight-reload.jpg",
+        "sight-ticket.jpg"
+      ],
+      "errors": []
+    },
+    "touch2": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "level": "5e180bfae0e38ac1b6f215404cd65c33d760765992140c4434623f5d738fbc75",
+      "captures": [
+        "touch-camp.jpg",
+        "touch-nearby.jpg",
+        "touch-wheel.jpg",
+        "touch-raise.jpg",
+        "touch-shot.jpg",
+        "touch-atlas.jpg",
+        "touch-detour.jpg",
+        "touch-flag.jpg",
+        "touch-route.jpg",
+        "touch-town.jpg",
+        "touch-adopt.jpg",
+        "touch-return.jpg",
+        "touch-book.jpg",
+        "touch-overhead.jpg",
+        "touch-build.jpg",
+        "touch-wall.jpg",
+        "touch-upgrade.jpg",
+        "touch-adjacent.jpg"
+      ],
+      "errors": []
     }
   },
   "finalData": {
@@ -1357,5 +1398,6 @@
       ]
     }
   },
-  "mineNote": "矿道经过主动攻击的岩兽，改前第三次回程未到达。改后第二次回营前生命从 2 回到 10，有复活迹象。这组早期探路记录只看实际到达点，不作无中断性能对照。北关走查另有逐帧位移和血量检查。"
+  "mineNote": "矿道经过主动攻击的岩兽，改前第三次回程未到达。改后第二次回营前生命从 2 回到 10，有复活迹象。这组早期探路记录只看实际到达点，不作无中断性能对照。北关走查另有逐帧位移和血量检查。",
+  "afterRuns": "三夜和往返在 61f51d9 之前分批走查。最后还改了锁定高度、普通弹体受盾阻挡和交互提示让位。补跑瞄准、菜单、手机和三夜模拟，完整浏览器通关与性能数据未再采集。"
 }

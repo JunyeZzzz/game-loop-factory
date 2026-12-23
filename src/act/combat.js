@@ -1407,7 +1407,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function arrowLands(ar,g,from) {
     let result;
     if (ar.impact) result = ar.impact(g,from,ar);
-    else if (g.arrowWard && ar.spec.bolt) {
+    // The ward stops ordinary shots independently of their appearance.
+    // A hurled weapon still lands as a physical weapon and can be recovered.
+    else if (g.arrowWard && !ar.spec.thrown) {
       result = 'block';
       emit('bounced',{ by:ar.from.id, to:g.id, ward:g.arrowWard, text:g.arrowWard+' · 用近战破除' });
     } else result = land(ar.from,g,ar.spec,from,{arrow:true});

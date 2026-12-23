@@ -5,7 +5,7 @@
 // The debug numbers (pose, speed, height…) and the places list are the test field's: in a game they wait
 // behind the menu button.
 import { reading } from './loadout.js';
-import { uiOf, screenKind, zones, flowBelow, chip, keyify, promptHtml, createNotices, statusChips, kindOf, KEYS, markOf, noiseStep } from './ui.js';
+import { uiOf, screenKind, zones, flowBelow, chip, keyify, promptHtml, promptPoint, createNotices, statusChips, kindOf, KEYS, markOf, noiseStep } from './ui.js';
 import { createDefenseView } from './defense-view.js';
 import { createCollection } from './collection.js';
 
@@ -182,12 +182,13 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     e.style.display = ''; Object.assign(e.style, { left: `${b.x}px`, top: `${b.y}px`, width: `${b.w}px`, right: 'auto', bottom: 'auto', transform: 'none' });
     e.style.maxHeight = `${b.h}px`;
   };
-  let kind = null;
+  let kind = null, statusArea = null;
   const adopted = {}; // zones whose element another module makes (the minimap: mapview.js)
   function layout() {
     kind = screenKind({ coarse, W: innerWidth });
     // the zones under the status flow down when it has grown (many chips), so nothing sits over them
     const z = flowBelow(zones(ui, kind, innerWidth, innerHeight), statusH);
+    statusArea = z.prompt && z.status && { ...z.status, h: Math.max(z.status.h, statusH) };
     place(status, z.status); place(task, z.task); place(notice, z.notice); place(toastsEl, z.toasts); place(prompt, z.prompt); place(talkBox, z.talk); place(focusBox, z.focus);
     // the menu hangs from its zone's top right corner: closed, the button; open, the list grows left and down
     if (z.menu) Object.assign(views.style, { left: 'auto', right: `${innerWidth - z.menu.x - z.menu.w}px`, top: `${z.menu.y}px`, width: 'auto', maxHeight: `${innerHeight - z.menu.y - 10}px`, display: '' });
@@ -372,7 +373,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       if (html !== talkShown) { talkShown = html; talkBox.innerHTML = html; talkBox.hidden = !html; talkBox.classList.toggle('sign', o?.kind === 'sign'); }
       // On touch the target is named on the button itself. A second floating
       // prompt would compete with the objective when the player approaches it.
-      const sp = !coarse && !o && !fo && act && spot && project ? project([spot.at[0], spot.at[1] + spot.h, spot.at[2]]) : null;
+      const anchor = !coarse && !o && !fo && act && spot && project ? project([spot.at[0], spot.at[1] + spot.h, spot.at[2]]) : null;
+      const sp = promptPoint(anchor, statusArea, act);
       const nearName = spot?.name || cards?.near?.name || null;
       const ph = !coarse && act && !o && !fo ? promptHtml(act, sp ? null : nearName, d) : ''; // a focus shows its own list
       if (sp) { fchip.hidden = false; fchip.style.left = `${sp[0]}px`; fchip.style.top = `${sp[1]}px`; if (fchip.dataset.h !== ph) { fchip.dataset.h = ph; fchip.innerHTML = ph; } } else fchip.hidden = true;

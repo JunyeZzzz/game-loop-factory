@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { UI, uiOf, screenKind, zones, chip, keyify, promptHtml, createNotices, statusChips, roomAt, titleCard, kindOf } from '../src/act/ui.js';
+import { UI, uiOf, screenKind, zones, chip, keyify, promptHtml, promptPoint, createNotices, statusChips, roomAt, titleCard, kindOf } from '../src/act/ui.js';
 import { buildLevel } from '../src/act/level.js';
 
 const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -163,4 +163,13 @@ test('a status grown past its box (many chips) pushes the zones under it down, o
     }
     if (kind !== 'desk') assert.ok(grown.minimap.y > zs.minimap.y, `${kind}: the minimap moved down`);
   }
+});
+
+test('镜头移近后，物件交互提示避开状态栏。离开遮挡范围仍在物件头顶',()=>{
+  const area={x:12,y:12,w:300,h:189};
+  assert.equal(promptPoint([176,92],area,'乘车'),null);
+  assert.equal(promptPoint([330,183],area,'查看物品'),null);
+  assert.deepEqual(promptPoint([356,156],area,'乘车'),[356,156]);
+  assert.deepEqual(promptPoint([172,250],area,'乘车'),[172,250]);
+  assert.deepEqual(promptPoint([176,92],null,'乘车'),[176,92]);
 });

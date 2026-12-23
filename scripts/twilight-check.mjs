@@ -15,12 +15,12 @@ import { digest } from './review-receipt.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const [base,out,device='desktop']=process.argv.slice(2);
 const url=new URL(base);
-assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out && ['desktop','touch','story','forest','retry','hover','render','sortie','revisit','armory','recovery'].includes(device));
+assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out && ['desktop','touch','story','forest','retry','hover','render','sortie','revisit','armory','recovery','sight'].includes(device));
 url.searchParams.set('level','twilight');
 const spec=twilight(workshop());
 const level=await (await fetch(new URL('levels/twilight.json',url))).json();
 assert.equal(digest(level),digest(spec));
-const touch=device==='touch', compact=['story','forest','retry','hover','sortie','revisit','armory','recovery'].includes(device);
+const touch=device==='touch', compact=['story','forest','retry','hover','sortie','revisit','armory','recovery','sight'].includes(device);
 const viewport=device==='render'?{width:960,height:600}:touch?{width:390,height:844}:compact?{width:920,height:560}:{width:1080,height:668};
 const checks={device,viewport,level:digest(level),shots:[],errors:[]};
 await fs.mkdir(out,{recursive:true});
@@ -305,6 +305,29 @@ try{
     await walkTo(p,false,x,z);
     const end=await shot('arrive');
     assert.ok(Math.hypot(end.feet[0]-x,end.feet[2]-z)<2.3);
+  } else if(device==='sight') {
+    // Shooting next to the driver moves the head prompt over the
+    // expanded weapon & reload row. The interaction must stay usable.
+    await tap(p.locator('canvas.minimap'));
+    await pick('.destinations','晶矿');
+    await equip('远程');
+    await p.keyboard.press('j',{delay:150});
+    await p.waitForFunction(()=>__act.cb.readout().aiming);
+    await steps(15);
+    await p.keyboard.press('j',{delay:150});
+    await p.waitForFunction(()=>__act.cb.hero.reloadT>0);
+    const action=p.locator('.fchip:visible, .z.prompt:visible').filter({hasText:'乘车'});
+    const key=await action.boundingBox(), status=await p.locator('.z.status').boundingBox();
+    assert.ok(key && status);
+    assert.ok(key.x>=status.x+status.width || key.x+key.width<=status.x ||
+      key.y>=status.y+status.height || key.y+key.height<=status.y);
+    await shot('reload');
+    await talk();
+    await p.locator('.choice button').filter({hasText:'往返'}).first().waitFor({state:'visible'});
+    assert.equal(await action.count(),0);
+    await shot('ticket');
+    await p.keyboard.press('Escape');
+    await action.waitFor({state:'visible'});
   } else if(device==='recovery') {
     // Take the same hazardous road, this time staying in the wild
     // fighter's reach to distinguish a return on foot from respawning.

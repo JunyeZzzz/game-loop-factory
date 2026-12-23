@@ -139,6 +139,17 @@ export function chip(action, device = 'key') {
 /** Text with "按 F …" in it, as the device shows it: the key becomes its chip ("按 F 打开" → [F] 打开). */
 export const keyify = (text, device = 'key') => String(text ?? '').replace(/按\s*([A-Z]|Esc|Tab|空格|Ctrl|Shift)\s*/g, (m, k) => (BY_KEY[k] ? `${chip(BY_KEY[k], device)} ` : m));
 
+// A projected key chip is anchored at bottom centre. Reserve the expanded
+// status column without forcing a synchronous DOM measurement on every pan.
+// If it would cover the bars, keep the action in the named prompt zone.
+export function promptPoint(point, status, action) {
+  if (!point || !status) return point;
+  const [x,y]=point;
+  const half=(52+16*action.length)/2;
+  return x+half>status.x && x-half<status.x+status.w &&
+    y>status.y && y-34<status.y+status.h ? null : point;
+}
+
 /** A prompt: the chip, then what it does ("[F] 说话 · 镇长"). */
 export const promptHtml = (word, name, device = 'key') => `${chip('talk', device)}<span>${esc(word)}${name ? ` · ${esc(name)}` : ''}</span>`;
 

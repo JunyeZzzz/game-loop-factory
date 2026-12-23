@@ -103,6 +103,9 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
   };
 
   cam.update = (dt, { target, indoors = false, counter = false, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null, aimHeight = null, framePair = false, aim = false, fighting = false }) => {
+    // Both views must aim from the actual eye at the same point, even
+    // on a slope or after a collision pulled the camera forward.
+    const sight = aim && lockAt && aimHeight != null ? [lockAt[0], lockAt[1]+aimHeight, lockAt[2]] : null;
     if (cam.first) {
       // first person: the eye turns as the player turns it (a lock turns it to the foe) and rides on the head
       if (lockAt) cam.yaw += angleTo(cam.yaw, Math.atan2(lockAt[0] - target[0], lockAt[2] - target[2])) * (1 - Math.exp(-C.lockTurn * dt));
@@ -113,6 +116,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
       const ky = 1 - Math.exp(-(want[1] < cam.focus[1] ? C.eyeDown : C.eyeUp) * dt);
       cam.focus = [want[0], cam.focus[1] + (want[1] - cam.focus[1]) * ky, want[2]];
       place(false);
+      if (sight) cam.look=sight;
       return { pos: cam.pos, look: cam.look, tooClose: true };
     }
     const visit = indoors && counter && !aim && !lockAt && !fighting;
@@ -155,10 +159,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
     cam.cur = Math.min(out, cam.cur + (out - cam.cur) * (1 - Math.exp(-C.outRate * dt)));
     if (visit) cam.cur = Math.min(cam.cur, 1.72);
     place(false);
-    // Shoulder offset and a collision pull-in both shift the actual eye.
-    // A locked sight and the rendered reticle must use that same eye.
-    if (aim && lockAt && aimHeight!=null)
-      cam.look=[lockAt[0],lockAt[1]+aimHeight,lockAt[2]];
+    if (sight) cam.look=sight;
     return { pos: cam.pos, look: cam.look, tooClose: cam.cur < C.nearHero };
   };
 
