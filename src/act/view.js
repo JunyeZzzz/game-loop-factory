@@ -20,6 +20,8 @@ import { createFigure } from './figure.js';
 import { createHealthBar } from './healthbar.js';
 import { actorWardrobe } from './finery.js';
 import { arrowView } from './arrow-view.js';
+import { raiders, fragments } from './watch-fight.js';
+import { watchDress } from './hearth.js';
 import { dressFigure } from './gear.js';
 import { createQuad } from './quad.js';
 import { bodyOf, bodiesOf } from './bodies.js';
@@ -208,7 +210,7 @@ export function fitLabel(label, eye, at = label.position) {
 
 // A still of the same body and sockets for a menu, using the game's one
 // renderer. Draw only after changing looks, never once per frame or tab.
-function makePortrait(renderer, lib, states) {
+function makePortrait(renderer, lib, states, camp) {
   const width = 216, height = 288;
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-0.8, 0.8, 1.067, -1.067, 0.05, 12);
@@ -220,6 +222,7 @@ function makePortrait(renderer, lib, states) {
   const model = createFigure(lib, { weapon: null, states });
   const outfit = dressFigure(model.rig);
   const change = costume(model.rig);
+  const mantle=camp && watchDress(model.rig);
   const blade = pixelWeapon(model.rig);
   scene.add(model.root);
   const target = new THREE.WebGLRenderTarget(width, height);
@@ -231,6 +234,7 @@ function makePortrait(renderer, lib, states) {
     const id = JSON.stringify([looks, !!kit, kit?.drawing, back, drawWeapon]);
     if (previous !== id || previousKit !== kit) {
       const fit = change(kit) ? clearance : undefined;
+      if(mantle)mantle.visible=!!fit && kit?.drawing==='cel';
       camera.position.y = kit ? 1.725 : 1.65;
       camera.zoom = kit ? 0.91 : 1;
       camera.updateProjectionMatrix();
@@ -398,7 +402,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const displays = new Set(Array.isArray(presentation?.stalls) ? presentation.stalls.flatMap(s => s?.covers || []) : []);
   const trails=presentation?.trails;
   const stream=!!trails?.frontier;
-  if(trails)for(const id of [trails.freight,trails.reunion,...(trails.crystals||[])]) if(id)displays.add(id);
+  if(trails)for(const id of [trails.freight,trails.reunion,...(trails.tents||[]),...(trails.crystals||[])]) if(id)displays.add(id);
   const localParts=[], parts=new Map(), assetIds=new Set();
   function addPart(s) {
     const [geo, y] = shapeGeo(s);
@@ -552,11 +556,18 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const updateMechs = mechs ? addMechMeshes(scene, mechs, mat) : null;
   // the body list as this game has it (bodies.js bodiesOf, SU.7): each figure plays its body's clips
   const bodies = bodiesOf(level.bodies);
-  const updateMods = addModMeshes(scene, mods, mat, { lib, trails, states: bodies.man.states, styled: () => SKY.styled.value, kit: () => land?.kit });
+  const debris=stream && fragments(scene);
+  const updateMods = addModMeshes(scene, mods, mat, { lib, trails, debris, states: bodies.man.states, styled: () => SKY.styled.value, kit: () => land?.kit });
   let clock = 0;
   const worldText = new THREE.Group(); scene.add(worldText);
   const labels = new THREE.Group(); worldText.add(labels);
-  for (const l of level.labels) { const s = labelSprite(l.text); if (l.post) s.userData.post = l.post; s.position.set(...l.at); labels.add(s); }
+  for (const l of level.labels) {
+    const s = labelSprite(l.text);
+    if (l.post) s.userData.post = l.post;
+    if (stream && l.resident) s.userData.resident=l.resident;
+    s.position.set(...l.at);
+    labels.add(s);
+  }
 
   const hero = createFigure(lib, { weapon: combat ? 'blade' : null, states: bodies.man.states }); scene.add(hero.root);
   // what the hero wears shows on the body (SC.8, looks.js): worn() says what is on now, each frame
@@ -571,7 +582,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     if (existing && existing.drawing === drawing) return existing;
     const canvas = document.createElement('canvas');
     const icon = {canvas,drawing};
-    const m = watchTower(parts, iconMaterial);
+    const def=stream && drawing && level.line?.builds?.find(b=>b.parts===parts);
+    const fort=def && {ranged:!!def.shoots,pierced:!!def.shoots?.pierce,hire:!!def.contract,
+      lit:!!def.fire,frost:!!def.slows};
+    const m = watchTower(parts,iconMaterial,fort);
     try {
       preview ??= modelPreview(renderer, low);
       const done = preview(canvas,{m,fort:true},{icon:true,t:0,pulse:0,yaw:.58,drawing,deferred});
@@ -611,6 +625,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // needs no skeleton, equipment, shadow, health bar or portrait in the scene.
   const roster = [...(combat?.foes || []), ...(combat?.allies || [])];
   const actors = new Map(), foes = [];
+  const fitRaider=stream && raiders();
   function makeActor(f) {
     const own = level.foeKinds?.[f.type]; // a level's own kind looks like its base unless it says
     const look = { ...(FOE_LOOK[own?.base || f.type] || {}), ...(own?.look || {}) };
@@ -627,6 +642,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const ward = f.def.rage?.arrowWard ? arrowWard(scene, f.ch.T.height) : null;
     if (stream) m.root.visible=bar.mesh.visible=shadow.visible=false;
     const actor={ f, m, shadow, bar, body, ward, hitT: 0 };
+    if(fitRaider)actor.armour=fitRaider(actor);
     foes.push(actor);
     actors.set(f,actor);
     return actor;
@@ -653,6 +669,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // Decorations are built lazily, at most once per declared style. This view owns the overrides.
   const dressHero = traveller(hero.rig);
   const outfit = costume(hero.rig);
+  const mantle=stream && watchDress(hero.rig);
   let fitGear;
   const blade = dress && pixelWeapon(hero.rig);
   const actorArt = pixelActors(foes);
@@ -790,6 +807,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (s && !seasons.has(key)) {
         const entry = landscape(level, s, presentation?.pieces, kit);
         entry.stream=stream;
+        if(stream && kit?.drawing==='cel')entry.signals=trails.signals;
         if(trails?.snowTrees)entry.snowTrees=new Set(trails.snowTrees);
         if (kit) {
           valley(entry, kit, level, presentation?.pieces, grounds, sun, low, s.edition);
@@ -854,6 +872,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       if (flakes) flakes.pts.material = s?.edition ? flakes.soft : flakes.original;
       const equipped = outfit(kit);
+      if(mantle)mantle.visible=equipped && kit?.drawing==='cel';
       fitGear = equipped ? clearance : undefined;
       dressHero(equipped ? null : s);
       team ??= companions(foes, mods, worldText, labelSprite, play);
@@ -894,12 +913,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       preview(canvas, actor, { ...pose, drawing: land?.kit?.drawing });
     },
     fit: dress ? (out, looks, back, weapon) => {
-      portrait ??= makePortrait(renderer, lib, bodies.man.states);
+      portrait ??= makePortrait(renderer, lib, bodies.man.states, stream);
       out.refit = () => portrait(out, looks, land?.kit, back, weapon);
       out.refit();
     } : null,
     portrait: dress ? (out) => {
-      portrait ??= makePortrait(renderer, lib, bodies.man.states);
+      portrait ??= makePortrait(renderer, lib, bodies.man.states, stream);
       portrait(out, worn(), land?.kit);
     } : null,
     /** Where a point in the world is on the screen (css px), or null: behind the camera or off it (the F chip, SQ.1). */
@@ -977,8 +996,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       for (const l of labels.children) {
         // Ground rings still identify each site. Keep distant names off the
         // shoulder view and leave the overhead plan unobstructed in free mode.
+        if(l.userData.resident){
+          const d=Math.hypot(l.position.x-feet[0],l.position.z-feet[2]);
+          l.visible=!fromAbove && watch?.hour!=='night' && d<16;
+          if(!l.visible)continue;
+        }
         if (l.userData.post && level.line?.free) {
-          l.visible = !fromAbove && Math.hypot(l.position.x - feet[0], l.position.z - feet[2]) <= 4;
+          l.visible = !fromAbove && (!stream || watch?.hour!=='night') && Math.hypot(l.position.x - feet[0], l.position.z - feet[2]) <= 4;
           if (!l.visible) continue;
         }
         fitLabel(l, camera.position);
@@ -1052,6 +1076,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           return ['#000000', 0];
         };
         for (const e of events || combat.events) {
+          if(debris && (e.type==='down' || e.type==='wardBreak')){
+            const v=foes.find(v=>v.f.id===e.to);
+            if(v?.f.lane && !v.away && !v.f.obscured){
+              const h=v.f.ch.T.height*.59+(v.body.hover || 0);
+              debris.burst(v.f.ch.feet,h,e.type==='down'?'shell':'ward');
+            }
+          }
           if (e.type !== 'hit') continue;
           if (e.to === 'hero') heroHitT = 0.18;
           const v = foes.find((x) => x.f.id === e.to); if (v) v.hitT = 0.18;
@@ -1078,6 +1109,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           v.hitT = Math.max(0, v.hitT - dt);
           dyeCoat(v);
           v.m.tint(...cue(f, v.hitT));
+          v.armour?.(land?.kit?.drawing==='cel',dt,performanceCues?.reduced,v.hitT);
           const below = Number.isFinite(f.ch.below) ? f.ch.below : 1e9;
           v.shadow.visible = !f.gone && !(fromAbove && f.obscured) && below < 30;
           v.shadow.position.set(p[0], p[1] - below + 0.02, p[2]);
@@ -1140,7 +1172,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       // Pickup visibility uses this frame's final camera, including the
       // offset used while a tactical sheet is open.
-      updateMods?.(feet, camera.position, dt, fromAbove, camera);
+      updateMods?.(feet, camera.position, dt, fromAbove, camera, performanceCues?.reduced, watch?.hour==='night');
+      if(debris)debris.step(dt,land?.kit?.drawing==='cel' && !performanceCues?.reduced);
       // Lift the scenery fog by the same amount as the ground shader in
       // the planning view. Reset it on leaving, including after a zoom.
       if(trails && scene.fog) {

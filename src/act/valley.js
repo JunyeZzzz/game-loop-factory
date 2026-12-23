@@ -5,7 +5,7 @@ import * as T from 'three';
 import { furnish } from './artkit.js';
 import { scatter } from './wildflowers.js';
 
-function field(t, level) {
+function field(t, level, signals) {
   const n = 384, data = new Uint8Array(n * n * 4);
   const w = (t.nx - 1) * t.cell, d = (t.nz - 1) * t.cell;
   const area = new T.Vector4(t.x0, t.z0, 1 / w, 1 / d);
@@ -42,8 +42,17 @@ function field(t, level) {
     const [x, z] = level.line.guard.at;
     shade(x, z, 5.5, 5.5, 1, 3);
   }
+  // The light already stored in the terrain atlas can also describe
+  // the lanterns along a road. These are not additional point lights.
+  if(signals)for(const [x,z,yaw] of signals){
+    shade(x+.694*Math.cos(yaw),z-.694*Math.sin(yaw),2.55,2.55,.91,3);
+  }
   for (const r of level.rooms || []) {
     shade(r.at[0] - 1, r.at[2] - 0.81, r.w, r.d, 0.85);
+    if(signals){
+      const yaw=r.yaw*Math.PI/180;
+      shade(r.at[0]-Math.sin(yaw)*2.42,r.at[2]-Math.cos(yaw)*2.42,3.34,3.34,.83,3);
+    }
   }
   for (const s of level.solids) {
     if (s.prop || s.shape === 'mesh' || s.fn) continue;
@@ -106,6 +115,9 @@ const common = `
 // Art-directed sRGB ramp in the display shader. World-space brush marks follow sloped paths.
 const ground = common + `
   varying vec2 paint;
+  #ifdef FIRE_COURT
+    uniform vec2 hearth;
+  #endif
   #ifdef SHADOWS
   uniform highp sampler2DShadow depth;
   uniform mat4 sunlight;
@@ -226,7 +238,16 @@ const ground = common + `
     vec3 crust=mix(vec3(.54,.69,.81),vec3(.89,.96,1.),.49*broad+.51*dab);
     crust*=mix(vec3(1.),vec3(.5,.67,.84),shadow);
     c=mix(c,crust,cap*(1.-.74*trail));
-    gl_FragColor=vec4(atHour(haze(c,dist)),1.);
+    c=atHour(haze(c,dist));
+    #ifdef FIRE_COURT
+      float r=length(x-hearth);
+      float apron=1.-smoothstep(4.7,6.45,r+(dab-.5)*1.1);
+      vec3 clay=mix(vec3(.55,.34,.265),vec3(.93,.681,.442),.76*dab+.24*flakes);
+      c=mix(c,atHour(haze(clay,dist)),apron*.81);
+      c+=vec3(.61,.262,.033)*(1.-smoothstep(2.,7.7,r))*watch*.5*(.94+.06*sin(time*5.));
+      c+=vec3(.24,.11,.018)*pool*smoothstep(4.5,6.5,r)*watch*.5;
+    #endif
+    gl_FragColor=vec4(c,1.);
   }`;
 const water = common + `
   void main(){
@@ -318,6 +339,12 @@ const sky = common + `
       vec3 deep=mix(vec3(.38,.4,.65),vec3(.055,.082,.24),smoothstep(-.1,.41,dir.y));
       float glow=.27*exp(-7.*moon) + 1.-smoothstep(.046,.05,moon);
       deep+=vec3(.75,.81,1.)*glow + vec3(.09,.08,.13)*smoothstep(.5,.59,a);
+      #ifdef WATCH_SKY
+        vec2 star=dir.xz/max(.15,dir.y+.27)*33.;
+        vec2 pt=fract(star)-.5;
+        deep+=vec3(.84,.95,1.)*(1.-smoothstep(.019,.086,length(pt)))*
+           step(.921,hash(floor(star)))*smoothstep(.012,.28,dir.y);
+      #endif
       c=mix(atHour(c),deep,max(0.,watch-1.));
     }
     gl_FragColor=vec4(c,1.);
@@ -328,6 +355,7 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
   entry.edition = edition;
   const style = edition === 'lunar' ? { LUNAR: 1 } : edition === 'coast' ? { COAST: 1 } : {};
   if (kit.drawing) style[kit.drawing.toUpperCase() + '_FIELD'] = 1;
+  if(kit.drawing==='cel' && level.waves?.watch?.chapters)style.WATCH_SKY=1;
   furnish(entry, kit, level, pieces);
   if (!entry.sky.visible) return;
   const snow = level.theme?.weather === 'snow';
@@ -344,7 +372,7 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
   entry.sky.material = shader(sky, { side: T.BackSide, depthWrite: false, defines: snow ? { ...style, SNOW: 1 } : style });
   entry.grounds = grounds.map(({ s }) => {
     const t = s.terrain;
-    const sheet = field(t, level);
+    const sheet = field(t, level, entry.signals);
     const local = { ...uniforms, snowLine: { value: t.snowLine ?? 1e4 }, stamps: { value: sheet.map }, area: { value: sheet.area } };
     if (!snow) scatter(entry, t, sheet, low);
     if (grounds.length === 1) entry.lagoon = shader(water, { defines: style, uniforms: local, transparent: true, depthWrite: false, side: T.FrontSide });
@@ -354,6 +382,10 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
       entry.shadows = true;
     }
     const defines = { GROUND: 1, ...style };
+    if(kit.drawing==='cel' && level.waves?.watch?.chapters && level.line?.guard){
+      defines.FIRE_COURT=1;
+      local.hearth={value:new T.Vector2(...level.line.guard.at)};
+    }
     if (!low) defines.SHADOWS = 1;
     if (snow) defines.SNOW = 1;
     const material = shader(ground, { defines, uniforms: local });

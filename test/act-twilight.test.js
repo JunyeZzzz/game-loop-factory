@@ -18,6 +18,8 @@ import { nextRun } from '../src/act/world.js';
 import { makeScene, run } from '../src/act/sim.js';
 import { cleanMeta } from '../src/act/save.js';
 import { createHealthBar } from '../src/act/healthbar.js';
+import { hearthFire, fireCourt, cabinTrim, caravanTent, signalLamp } from '../src/act/hearth.js';
+import { raiders, fragments } from '../src/act/watch-fight.js';
 import { campArt, watchTower, districtProps, districtGround } from '../src/act/camp-art.js';
 
 await R.init();
@@ -726,4 +728,118 @@ test('林区往返只建近处实例，退出释放实例缓冲，重进保留�
   assert.ok(freed>=4);
   entry.districts(new Vector3(-900,0,0),65);
   assert.equal(tiles.length,0);
+});
+
+test('灯庭的铺地向上，火舌根部不动。营帐与白模用同一处位置',()=>{
+  const level=buildLevel(spec);
+  const [x,z]=level.line.guard.at;
+  const court=fireCourt(level,x,level.groundAt(x,z),z);
+  assert.ok(court.attributes.normal.getY(0)>.9);
+  const fire=hearthFire();
+  const p=fire.mesh.geometry.attributes.position;
+  const before=p.array.slice();
+  fire.step(.431,.45);
+  assert.deepEqual(p.array.slice(0,18),before.slice(0,18));
+  assert.notDeepEqual(p.array,before);
+  const entry={root:new Group(),replacements:new Set()};
+  campArt(entry,level,spec.presentation.trails)(new Vector3(8,4,3),.1,[8,2,3],false);
+  for(const id of spec.presentation.trails.tents){
+    const solid=level.solids.find(s=>s.id===id);
+    assert.ok(entry.replacements.has(solid));
+    const model=entry.root.children.find(m=>m.position.equals(new Vector3(...solid.at)));
+    assert.ok(model?.visible);
+    assert.equal(model.rotation.y,solid.yaw);
+  }
+  for(const geo of [court,fire.mesh.geometry,cabinTrim(0),caravanTent(1),signalLamp()]){
+    assert.ok(geo.attributes.position.array.every(Number.isFinite));
+    assert.equal(geo.attributes.color.count,geo.attributes.position.count);
+  }
+});
+
+test('守夜弩车随装填拉栓，切回白模不带挂件，变装不改弹道出口',()=>{
+  const tower=spec.line.builds.find(b=>b.id==='turret');
+  const muzzle=Object.freeze([...tower.shoots.muzzle]);
+  const shape={id:'post',type:'parts',parts:tower.parts,at:[0,0,0],muzzle,
+    hp:30,hpMax:30,aim:.48,load:0,ranged:true,rank:0};
+  const scene=new Group();
+  let styled=true;
+  const frame=addModMeshes(scene,[{id:'line',shapes:()=>[shape]}],null,
+    {trails:spec.presentation.trails,styled:()=>styled});
+  const arm=()=>{
+    frame([0,0,0]);
+    return scene.children.find(m=>m.userData.fort).userData.thing.aims[0];
+  };
+  const first=arm();
+  const z=first.children[0].position.z;
+  shape.load=1;
+  assert.ok(arm().children[0].position.z<z);
+  assert.equal(first.rotation.y,shape.aim);
+  styled=false;
+  assert.equal(arm().children.length,0);
+  styled=true;
+  assert.equal(arm().children.length,1);
+  assert.deepEqual(shape.muzzle,tower.shoots.muzzle);
+});
+
+test('敌人蓄力和扑咬只动挂点，破盾和倒地碎片共用有上限的批次',()=>{
+  const scene=new Group(),fx=fragments(scene);
+  for(let i=0;i<30;i++)fx.burst([i,0,0],1,i%2?'ward':'shell');
+  fx.step(.1,true);
+  const [batch]=scene.children;
+  assert.ok(batch.visible && batch.geometry.drawRange.count<=128*12);
+  assert.ok(batch.geometry.attributes.position.array.every(Number.isFinite));
+  fx.step(1,true);
+  assert.equal(batch.visible,false);
+  fx.burst([0,0,0],1,'wood');
+  fx.step(.01,false);
+  assert.equal(batch.visible,false);
+  const fit=raiders();
+  const sizes=new Set();
+  for(const key of ['kind5','kind6','shell','monarch']){
+    const def=spec.foeKinds[key],lift=new Group(),m={made:true,rig:{lift}};
+    const body=spec.bodies[def.body];
+    const f={hp:10,def,lane:{},gnawT:.94,steerOut:{gnaw:true}};
+    const step=fit({f,body,m});
+    step(true,.016,false,0);
+    sizes.add(lift.children[0].geometry.attributes.position.count);
+    assert.ok(lift.position.z<0);
+    f.gnawT=0;
+    step(true,.016,false,0);
+    assert.ok(lift.position.z>0);
+    step(false,.016,true,0);
+    assert.equal(lift.children[0].visible,false);
+    assert.equal(lift.position.z,0);
+    assert.equal(f.hp,10);
+    assert.equal(fit({f:{...f,pet:true},body,m}),null);
+  }
+  assert.equal(sizes.size,4);
+});
+
+test('青篷车谢礼每档一次。领取后熄掉提示，读档和下一个自由守夜均不重发',()=>{
+  const meta={stats:{cycle:3}};
+  const id=spec.waves.watch.reunion;
+  function visit(meta,first){
+    const sc=makeScene(R,spec,{combat:true,meta});
+    try{
+      const w=mod(sc,'waves'), things=mod(sc,'things');
+      const [x,y,z]=sc.level.spots.find(p=>p.id===id).at;
+      sc.ch.teleport([x+.6,y,z],0);run(sc,.15);
+      assert.equal(things.readout().opened.includes(id),!first);
+      const count=item=>sc.world.bag.count(item);
+      assert.equal(count('seal'),first?0:1);
+      assert.equal(w.chips().some(c=>c.text.includes('地图选商队谢礼')),first);
+      use(sc);
+      assert.equal(count('seal'),1);
+      assert.ok(things.readout().opened.includes(id));
+      assert.ok(!w.chips().some(c=>c.text.includes('地图选商队谢礼')));
+      return cleanMeta(JSON.parse(JSON.stringify(sc.world.meta())),{items:sc.world.items}).meta;
+    }finally{close(sc);}
+  }
+  const saved=visit(meta,true);
+  const reloaded=visit(saved,false);
+  reloaded.world[spec.name].chests['cache-3']='day:3';
+  const next=nextRun(reloaded,spec,{rest:true}).meta;
+  assert.ok(!next.world[spec.name].chests['cache-3']);
+  visit(next,false);
+  assert.ok(!nextRun(reloaded,spec,{to:spec}).meta.world?.[spec.name]?.chests?.[id]);
 });

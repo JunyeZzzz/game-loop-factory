@@ -743,7 +743,10 @@ function frame(now) {
     const point = pendingPoint; pendingPoint = null; // a place pointed at from above, to this step (modes.js)
     stepMods(mods, DT, auto ? { camYaw: cam.yaw, aim: cam.aimRay() } : fromAbove ? { camYaw: cam.yaw, aim: cam.aimRay(), point } : { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, optMove: edge.optMove, optPick: edge.optPick });
     events.push(...cb.events); // include real blows from the modules (towers, companions, world effects)
-    for (const m of mods) mechEvents.push(...m.events);
+    for (const m of mods) {
+      mechEvents.push(...m.events);
+      if(m.id==='things')for(const e of m.events)if(e.type==='chest' && e.receipt)saver.claim(e.id,e.receipt);
+    }
     performanceCues?.step();
     plays.step(); mechEvents.push(...plays.events);
     if (plays.wantMode && plays.wantMode !== modes.now.id && !auto && modes.set(plays.wantMode)) {

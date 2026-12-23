@@ -127,3 +127,33 @@ test('wiping the save: the next page starts fresh', () => {
   saver.wipe();
   assert.equal(readSave(store, 'gym', ctx).meta, null);
 });
+
+test('一次性开箱只把奖品与领取记录写回清晨，不能保存未结算的钱和装备',()=>{
+  const store=memory();
+  const sc=makeScene(R,SPEC);
+  try{
+    const {world}=sc;
+    world.state.wallet.gold=74;
+    const saver=createSaver({store,game:'gym',world,canSave:()=>false,every:1});
+    world.state.wallet.gold=5; // two defences were bought in this attempt
+    world.bag.give('pelt',3);
+    const grants=[{item:'blade'},{item:'potion',n:2}];
+    const write=store.setItem;
+    store.setItem=()=>{throw new Error('quota')};
+    assert.equal(saver.claim('cache',grants),false);
+    assert.equal(readSave(store,'gym').meta,null);
+    store.setItem=write;
+    assert.ok(saver.tick());
+    assert.equal(saver.claim('cache',grants),false);
+    const saved=readSave(store,'gym',{items:world.items}).meta;
+    assert.equal(saved.wallet.gold,74);
+    assert.deepEqual(saved.bag,[{item:'blade',n:1},{item:'potion',n:2}]);
+    assert.equal(saved.world[world.place].chests.cache,world.period());
+    assert.equal(world.state.wallet.gold,5);
+    assert.equal(world.bag.count('blade'),0);
+    assert.equal(saver.now(),false);
+    saver.wipe();
+    assert.equal(saver.now(),false);
+    assert.equal(readSave(store,'gym').meta,null);
+  }finally{sc.phys.world.free();}
+});

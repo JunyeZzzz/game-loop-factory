@@ -1,0 +1,277 @@
+{
+  "date": "2026-12-23",
+  "item": "SU.61",
+  "base": "961495b",
+  "scope": "Chromium + SwiftShader。不同阶段的实际输入回放，部分浏览器同时运行。只核对流程和事件，不作帧率对照。两轮三夜停在地图谢礼，另用此前完成三夜的存档验证开箱。",
+  "runs": [
+    {
+      "version": "营火、角色、守军与护盾初版",
+      "level": "4f30e4334600c11e39beea035a54d546764defe820ec8ed10d64d5282f67d988",
+      "errors": [],
+      "viewport": {
+        "width": 920,
+        "height": 560
+      },
+      "nights": [
+        {
+          "night": 1,
+          "defences": 2,
+          "waves": 3,
+          "defencesAtDawn": 2,
+          "guardAtDawn": 10,
+          "peakShooters": 2,
+          "lateLinks": 0,
+          "navigation": {
+            "restored": 4,
+            "generated": 0
+          }
+        },
+        {
+          "night": 2,
+          "defences": 5,
+          "waves": 3,
+          "defencesAtDawn": 5,
+          "guardAtDawn": 35.6,
+          "peakShooters": 4,
+          "lateLinks": 0,
+          "navigation": {
+            "restored": 4,
+            "generated": 0
+          }
+        },
+        {
+          "night": 3,
+          "defences": 7,
+          "waves": 3,
+          "defencesAtDawn": 8,
+          "guardAtDawn": 47.6,
+          "peakShooters": 5,
+          "lateLinks": 0,
+          "navigation": {
+            "restored": 5,
+            "generated": 0
+          }
+        }
+      ],
+      "afterReload": {
+        "cycle": 3,
+        "gold": 198,
+        "towers": [
+          "turret",
+          "ballista",
+          "ballista",
+          "ballista",
+          "turret",
+          "ballista",
+          "ballista",
+          "oil"
+        ]
+      }
+    },
+    {
+      "version": "添加帐篷、灯楼、命中碎片和护盾读数核对",
+      "level": "81c62a8647decc0d9c5ce67996b4db1d50bb1b1939485279f53eaf018ce40cf0",
+      "errors": [],
+      "viewport": {
+        "width": 920,
+        "height": 560
+      },
+      "nights": [
+        {
+          "night": 1,
+          "defences": 2,
+          "waves": 3,
+          "defencesAtDawn": 2,
+          "guardAtDawn": 10,
+          "peakShooters": 2,
+          "lateLinks": 0,
+          "navigation": {
+            "restored": 4,
+            "generated": 0
+          }
+        },
+        {
+          "night": 2,
+          "defences": 5,
+          "waves": 3,
+          "defencesAtDawn": 5,
+          "guardAtDawn": 35.6,
+          "peakShooters": 5,
+          "lateLinks": 0,
+          "navigation": {
+            "restored": 4,
+            "generated": 0
+          }
+        },
+        {
+          "night": 3,
+          "defences": 7,
+          "waves": 3,
+          "defencesAtDawn": 8,
+          "guardAtDawn": 47.6,
+          "peakShooters": 5,
+          "lateLinks": 0,
+          "navigation": {
+            "restored": 5,
+            "generated": 0
+          }
+        }
+      ],
+      "boss": {
+        "name": "铁棘王",
+        "hp": 41,
+        "max": 89,
+        "shown": true,
+        "text": "铁棘王41 / 89棘盾 · 挥剑、伙伴或火油破盾",
+        "hint": "棘盾",
+        "fill": "scaleX(0.460674)"
+      },
+      "afterReload": {
+        "cycle": 3,
+        "gold": 198,
+        "towers": [
+          "turret",
+          "ballista",
+          "ballista",
+          "ballista",
+          "turret",
+          "ballista",
+          "ballista",
+          "oil"
+        ]
+      }
+    }
+  ],
+  "melee": {
+    "viewport": {
+      "width": 920,
+      "height": 560
+    },
+    "level": "81c62a8647decc0d9c5ce67996b4db1d50bb1b1939485279f53eaf018ce40cf0",
+    "errors": [],
+    "steps": [
+      "intercept-camp.jpg",
+      "intercept-road.jpg",
+      "intercept-incoming.jpg",
+      "intercept-cut-1.jpg",
+      "intercept-cut-5.jpg",
+      "intercept-after.jpg"
+    ],
+    "defences": [],
+    "opponents": [
+      {
+        "id": "w1-kind5-0",
+        "hp": 7,
+        "max": 11
+      },
+      {
+        "id": "w1-kind5-1",
+        "hp": 5,
+        "max": 11
+      },
+      {
+        "id": "w1-kind5-2",
+        "hp": 11,
+        "max": 11
+      },
+      {
+        "id": "w1-kind5-3",
+        "hp": 7,
+        "max": 11
+      }
+    ]
+  },
+  "touch": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "level": "81c62a8647decc0d9c5ce67996b4db1d50bb1b1939485279f53eaf018ce40cf0",
+    "errors": [],
+    "steps": [
+      "touch-camp.jpg",
+      "touch-nearby.jpg",
+      "touch-wheel.jpg",
+      "touch-raise.jpg",
+      "touch-shot.jpg",
+      "touch-atlas.jpg",
+      "touch-detour.jpg",
+      "touch-flag.jpg",
+      "touch-route.jpg",
+      "touch-town.jpg",
+      "touch-adopt.jpg",
+      "touch-return.jpg",
+      "touch-book.jpg",
+      "touch-overhead.jpg",
+      "touch-build.jpg",
+      "touch-wall.jpg",
+      "touch-upgrade.jpg",
+      "touch-adjacent.jpg"
+    ],
+    "defences": [
+      "barricade",
+      "tar"
+    ],
+    "roster": [
+      "kind1"
+    ]
+  },
+  "gift": {
+    "viewport": {
+      "width": 1080,
+      "height": 668
+    },
+    "level": "9d512b18115d06611672a31971622e5749ed0d4b1fad276053405cfbc32e793c",
+    "errors": [],
+    "steps": [
+      "gift-camp.jpg",
+      "gift-caravan.jpg",
+      "gift-claimed.jpg"
+    ],
+    "defences": [
+      "turret",
+      "ballista",
+      "ballista",
+      "ballista",
+      "turret",
+      "ballista",
+      "ballista",
+      "oil"
+    ],
+    "replay": "读取同一台浏览器此前 revisit 实玩第三夜结束的存档。首次开启后刷新时奖励回滚，修复后再开同一档并刷新。",
+    "receipt": {
+      "before": {
+        "opened": false,
+        "seal": 0,
+        "tonic": 0,
+        "prompt": true
+      },
+      "after": {
+        "opened": true,
+        "seal": 1,
+        "tonic": 2,
+        "prompt": false
+      },
+      "reloaded": true
+    }
+  },
+  "road": {
+    "art": "cel",
+    "issues": [],
+    "navigation": {
+      "restored": 4,
+      "generated": 0
+    },
+    "links": {
+      "enter": 48,
+      "walk": 0,
+      "plan": 0,
+      "post1": 0,
+      "post1-build": 0,
+      "post6": 0,
+      "post6-build": 0,
+      "attack": 0,
+      "battle": 0
+    }
+  }
+}

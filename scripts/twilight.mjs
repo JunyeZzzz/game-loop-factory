@@ -331,11 +331,18 @@ export function twilight(s) {
   coach.ride.returnFocus=s.line.guard.at;
   for (const p of s.pieces) if (p.adopt) p.displayCompanions=true;
   s.pieces.push({kind:'box',id:'supply-cart',at:[-9.6,0,1.65],size:[1.96,2.42,3.1],ground:true,color:'#a24336'});
+  // Camp off the actual foraging paths. Closed tents have the same
+  // footprint in the playable blockout, navigation and placement checks.
+  const tents=[[-16,5.54,104],[-8.65,-15.8,9]].map(([x,z,yaw],i)=>{
+    const id='watch-tent-'+i;
+    s.pieces.push({kind:'box',id,at:[x,0,z],size:[3.77,2.46,2.91],yaw,ground:true,color:i?pine:'#b64835'});
+    return id;
+  });
   // The wagon and thank-you chest arrive in the playable epilogue.
   // Use the same kept cycle as the three lamps, including on reload.
   const show={stat:'cycle',n:s.waves.watch.chapters.length};
   s.pieces.push({id:'return-coach',kind:'box',at:[-10.3,0,5.3],size:[1.96,2.42,3.1],yaw:30,ground:true,color:pine,show},
-    {id:'caravan-gift',kind:'chest',name:'商队谢礼',at:[-8.43,0,4.35],ground:true,yaw:66,
+    {id:'caravan-gift',kind:'chest',name:'商队谢礼',restock:'never',at:[-8.43,0,4.35],ground:true,yaw:66,
       drops:[{item:'seal'},{item:'tonic',n:2}],collectOnOpen:true,show});
   s.presentation.trails={
     seal:[0,-67],
@@ -347,7 +354,7 @@ export function twilight(s) {
     passages:s.pieces.filter(p=>p.kind==='spawner').map(p=>p.id),
     crystals:s.pieces.filter(p=>p.id?.startsWith('area-3-')).map(p=>p.id),
     signals:[[3.5,13.5,0],[-3.5,13.5,0],[16,5.1,1.57],[13.4,-3.5,1.57],[3.8,-10,3.14],[-3.8,-10,3.14]],
-    freight:'supply-cart', reunion:'return-coach',
+    tents,freight:'supply-cart', reunion:'return-coach',
   };
   frontier(s);
   s.items.push({id:'field-bow',name:'猎手弩',kind:'gear',slot:'weapon',value:0,

@@ -15,18 +15,25 @@ import { digest } from './review-receipt.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const [base,out,device='desktop']=process.argv.slice(2);
 const url=new URL(base);
-assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out && ['desktop','touch','story','forest','retry','hover','render','sortie','revisit','armory','recovery','sight'].includes(device));
+assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out && ['desktop','touch','story','forest','retry','hover','render','sortie','revisit','armory','recovery','sight','intercept','gift'].includes(device));
 url.searchParams.set('level','twilight');
 const spec=twilight(workshop());
 const level=await (await fetch(new URL('levels/twilight.json',url))).json();
 assert.equal(digest(level),digest(spec));
-const touch=device==='touch', compact=['story','forest','retry','hover','sortie','revisit','armory','recovery','sight'].includes(device);
+const touch=device==='touch', compact=['story','forest','retry','hover','sortie','revisit','armory','recovery','sight','intercept'].includes(device);
 const viewport=device==='render'?{width:960,height:600}:touch?{width:390,height:844}:compact?{width:920,height:560}:{width:1080,height:668};
 const checks={device,viewport,level:digest(level),shots:[],errors:[]};
 await fs.mkdir(out,{recursive:true});
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 try{
-  const p=await browser.newPage({viewport,deviceScaleFactor:device==='render'?.75:compact ? .7 : 1,hasTouch:touch,isMobile:touch});
+  // Continue a real, local epilogue recorded by the revisit route.
+  const storageState=device==='gift' ? JSON.parse(await fs.readFile(process.argv[5],'utf8')) : undefined;
+  if(storageState){
+    assert.equal(storageState.cookies.length,0);
+    assert.deepEqual(storageState.origins.map(o=>o.origin),[url.origin]);
+    assert.deepEqual(storageState.origins[0].localStorage.map(k=>k.name),['glf-save:twilight']);
+  }
+  const p=await browser.newPage({viewport,storageState,deviceScaleFactor:device==='render'?.75:compact ? .7 : 1,hasTouch:touch,isMobile:touch});
   p.on('pageerror',e=>checks.errors.push(e.message));
   p.setDefaultTimeout(75000);
   if (device==='story' || device==='revisit') await p.addInitScript(()=>{
@@ -121,7 +128,73 @@ try{
   });
   assert.ok(ground.count>1 && ground.shared && ground.paint);
   checks.ground=ground;
-  if(device==='render'){
+  const claimGift=async()=>{
+    const receipt=()=>p.evaluate(()=>{
+      const a=__act, name=a.level.waves.watch.reunion;
+      return {opened:a.mods.find(m=>m.id==='things').readout().opened.includes(name),
+        seal:a.world.bag.count('seal'),tonic:a.world.bag.count('tonic'),
+        prompt:a.mods.find(m=>m.id==='waves').chips().some(c=>c.text.includes('地图选商队谢礼'))};
+    });
+    const before=await receipt();
+    assert.equal(before.opened,false);
+    for(const [x,z] of [[3.8,2.8],[0,2.61],[-4,2.62],[-7.94,3.86]])await walkTo(p,false,x,z);
+    await steps(8);
+    await shot('caravan');
+    await talk();await steps(18);
+    const after=await receipt();
+    assert.deepEqual(after,{opened:true,seal:before.seal+1,tonic:before.tonic+2,prompt:false});
+    await shot('claimed');
+    await p.reload();await opened();await steps(14);
+    assert.deepEqual(await receipt(),after,'刷新保留奖品和开启状态');
+    checks.gift={before,after,reloaded:true};
+  };
+  if(device==='gift'){
+    assert.equal(start.cycle,spec.waves.watch.chapters.length);
+    await claimGift();
+  }else if(device==='intercept'){
+    // Turn to face the northern road with a camera drag. No tower or
+    // companion can account for the damage observed in this encounter.
+    await walkTo(p,false,6.3,7);
+    await walkTo(p,false,.32,8.5);
+    for(let i=0;i<2;i++){
+      await p.evaluate(()=>{
+        const {cam}=__act, yaw=Math.atan2(Math.sin(cam.yaw),Math.cos(cam.yaw));
+        document.querySelector('#view').dispatchEvent(new MouseEvent('mousedown',{bubbles:true,button:0}));
+        window.dispatchEvent(new MouseEvent('mousemove',{bubbles:true,
+          movementX:Math.round(yaw/.0024),movementY:Math.round((.29-cam.pitch)/.0024)}));
+        window.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,button:0}));
+      });
+      await steps(8);
+    }
+    await shot('road');
+    const markers=()=>p.evaluate(()=>__act.view.labels.children.filter(m=>
+      m.visible && (m.userData.post || m.userData.resident)).map(m=>m.userData.post || m.userData.resident));
+    assert.ok((await markers()).length,'白昼仍显示路标');
+    await pick('.modebar','开战');
+    const near=d=>p.waitForFunction(limit=>__act.cb.foes.some(f=>
+      f.lane && !f.dormant && !f.gone && f.hp>0 &&
+      Math.hypot(f.ch.feet[0]-__act.ch.feet[0],f.ch.feet[2]-__act.ch.feet[2])<limit),d);
+    await near(12);
+    await shot('incoming');
+    assert.deepEqual(await markers(),[],'防守时隐藏路牌和居民名牌');
+    await near(4.3);
+    await p.keyboard.press('q',{delay:180});
+    const duel=()=>p.evaluate(()=>__act.cb.foes.filter(f=>f.lane && !f.dormant)
+      .map(f=>({id:f.id,hp:f.hp,max:f.hpMax,d:Math.hypot(f.ch.feet[0]-__act.ch.feet[0],f.ch.feet[2]-__act.ch.feet[2])})));
+    checks.duel=[];
+    for(let i=0;i<10;i++){
+      await p.keyboard.down('j');
+      await steps(5);
+      await p.keyboard.up('j');
+      await steps(7);
+      const group=await duel();
+      checks.duel.push(group);
+      if(i===1 || i===5)await shot('cut-'+i);
+    }
+    assert.ok(checks.duel.flat().some(f=>f.hp<f.max),'没有其他守军时由主角近战命中');
+    const after=await shot('after');
+    assert.equal(after.towers.length,0);
+  }else if(device==='render'){
     // Include the shadow pass. Compare identical inputs using the same
     // build of Chromium, viewport and renderer, without a second client.
     checks.frames=[];
@@ -448,6 +521,20 @@ try{
         // actually appears the player can still add a trap in front of camp.
         await p.waitForFunction(()=>__act.cb.foes.some(f=>f.arrowWard),null,{timeout:240000});
         await shot('ward');
+        const gauge=await p.evaluate(()=>{
+          const b=__act.mods.find(m=>m.id==='waves').readout().boss;
+          const el=document.querySelector('.siege-health');
+          return {
+            name:b.name,hp:b.hp,max:b.hpMax,
+            shown:el?.getBoundingClientRect().width>0 && el.classList.contains('ward'),
+            text:el?.textContent, hint:__act.cb.foes.find(f=>f.id===b.id)?.arrowWard,
+            fill:el?.querySelector('i')?.style.transform
+          };
+        });
+        assert.ok(gauge.shown && gauge.text.includes(gauge.name) && gauge.text.includes(gauge.hint));
+        const k=Number(gauge.fill.match(/^scaleX\(([0-9.]+)\)$/)?.[1]);
+        assert.ok(Math.abs(k-gauge.hp/gauge.max)<.0001);
+        checks.siege=gauge;
         if (await p.locator('.modebar button').filter({hasText:'俯视'}).first().isVisible()) await pick('.modebar','俯视');
         await steps(8);
         const [x,y]=await p.evaluate(()=>__act.view.project([-1.4,__act.level.groundAt(-1.4,4.05),4.05]));
@@ -455,6 +542,7 @@ try{
         await pick('.choice','火油阵');
         await p.waitForFunction(()=>__act.cb.foes.some(f=>f.type==='monarch' && f.raged && !f.arrowWard));
         const oil=await shot('oil');
+        assert.equal(await p.locator('.siege-health.ward:visible').count(),0);
         assert.ok(oil.towers.includes('oil'));
       }
       await p.locator('.hud.panel [data-x]').waitFor({state:'visible',timeout:300000});
@@ -489,6 +577,9 @@ try{
     await pick('.atlas','全部地点');
     await p.locator('.atlas button').filter({hasText:'商队谢礼'}).first().waitFor({state:'visible'});
     await shot('gift');
+    await p.keyboard.press('Escape',{delay:160});
+    await p.locator('.atlas').waitFor({state:'hidden'});
+    await claimGift();
   } else {
     await tap(p.locator('canvas.minimap'));
     await p.locator('.atlas').waitFor({state:'visible'});

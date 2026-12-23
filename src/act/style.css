@@ -1425,6 +1425,8 @@ body.watch-story[data-screen=tall]:has(.modebar) .z.notice {
 }
 body.watch-story[data-screen=tall]:has(.modebar) .z.notice span { font-size:12px; padding:6px 10px; }
 body.watch-story[data-screen=desk] .z.notice:not(.alert) {top:17% !important;}
+body.watch-story[data-screen=desk] .z.notice.alert {top:11% !important;}
+body.watch-story[data-screen=desk] .z.notice.alert span {max-width:39vw; font-size:15px; padding:6px 12px;}
 .watch-story .choice.fort .about { grid-column:1/-1; font-size:14px; }
 
 /* Three nights. Leave the selected site and the announced roads on screen. */
@@ -1532,3 +1534,32 @@ body[data-deploy] :is(.z, .touch-btn, .stick, .crosshair, .mark, .minimap, .fchi
 @media(max-width:355px){.hud.wheel .ring{transform:scale(.86)}}
 @media(max-height:410px){.hud.wheel .ring{transform:scale(.76)}}
 body:has(.hud.wheel:not([hidden])) :is(.z,.touch-btn,.views,.minimap,.stick,.crosshair,.fchip) {visibility:hidden}
+
+/* Keep the siege gauge with vitals. A shrinking red bar always means HP,
+   including while the cyan ward is stopping tower bolts. */
+body.watch-story .z.status .siege-health:not([hidden]) {
+  position:relative; width:min(225px,45vw); box-sizing:border-box; margin-top:6px;
+  padding:6px 10px 8px; border-radius:4px 13px 4px 13px; color:#fff3ce;
+  background:linear-gradient(108deg,#321827ef,#251d30ee); border:1px solid #ffc579;
+  box-shadow:0 3px 9px #241e3477; font-size:13px; pointer-events:none;
+}
+.siege-health div { display:flex; justify-content:space-between; align-items:center; gap:7px }
+.siege-health b::before { content:'♛'; color:#ffca62; margin-right:5px }
+.siege-health span { font:700 12px system-ui; font-variant-numeric:tabular-nums }
+.siege-health em,.siege-health i { display:block; height:7px; border-radius:3px; overflow:hidden }
+.siege-health em { margin-top:4px; background:#140e1d }
+.siege-health i { background:linear-gradient(#ffb77c,#f8503d 51%,#d83136); transform-origin:left }
+.siege-health.ward { outline:2px solid #6ff5ff }
+.siege-health small:not(:empty) { display:block; margin-top:4px; color:#93faff; font-size:12px; white-space:normal }
+@media (prefers-reduced-motion:no-preference) { .siege-health i { transition:transform .13s ease-out } }
+
+/* Leave the lateral approaches visible when a chief and its escorts arrive. */
+@media(min-width:820px) {
+  body.watch-story[data-screen=desk] .z.status .siege-health:not([hidden]) {
+    position:fixed; left:50%; transform:translateX(-50%); top:12px;
+    margin:0; width:clamp(228px,32vw,370px);
+  }
+  body.watch-story[data-screen=desk]:has(.siege-health:not([hidden])) .z.notice {
+    top:max(94px,17%) !important; margin-top:0;
+  }
+}

@@ -26,6 +26,8 @@ import * as THREE from 'three';
 import { fieldSign } from './outing-art.js';
 import { createFigure } from './figure.js';
 import { fitLabel, labelSprite } from './view.js';
+import { winch } from './watch-fight.js';
+import { watchDress, hearthFire, fireGlow, signalLamp } from './hearth.js';
 import { harvest, watchTower, spoils } from './camp-art.js';
 import { createThing } from './made.js';
 import { costume } from './artkit.js';
@@ -34,7 +36,7 @@ const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f4
   gold: '#e0b840', consumable: '#e05a6a', gear: '#8fb3d9', material: '#b09a7a', quest: '#c78ae0', chest: '#8a5a2b', lid: '#6e4520',
   wood: '#9a7a4e', note: '#efe6cf', stone: '#7d7a74', gateOpen: '#5b8fd6', gateShut: '#3a3d42' };
 
-export function addModMeshes(scene, mods, mat, { lib = null, states = null, trails = null, styled = () => false, kit = () => null } = {}) {
+export function addModMeshes(scene, mods, mat, { lib = null, states = null, trails = null, debris = null, styled = () => false, kit = () => null } = {}) {
   const list = mods.filter((m) => m.shapes);
   if (!list.length) return null;
   const meshes = new Map();
@@ -125,7 +127,15 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
       heart.position.y=1.92;g.add(heart);
       const spark=new THREE.Mesh(new THREE.OctahedronGeometry(.23),new THREE.MeshBasicMaterial({color:'#6df9fa'}));
       spark.position.y=2.75;g.add(spark);
-      Object.assign(g.userData,{fire,heart,spark});
+      Object.assign(g.userData,{basin,rim,fire,heart,spark});
+      if(trails?.frontier){
+        const cage=new THREE.Mesh(signalLamp(),new THREE.MeshLambertMaterial({vertexColors:true}));
+        const wick=hearthFire(), halo=fireGlow();
+        wick.mesh.scale.set(.337,.375,.337);wick.mesh.position.y=.688;
+        halo.scale.setScalar(.96);halo.position.y=1.304;
+        g.add(cage,wick.mesh,halo);
+        Object.assign(g.userData,{cage,wick,halo});
+      }
     } else if (s.type === 'ring') {
       const h = s.ring[1] - s.at[1];
       if (!s.air) { const pole = new THREE.Mesh(new THREE.BoxGeometry(0.08, h - 0.3, 0.08), mat(COLORS.pole)); pole.position.y = (h - 0.3) / 2; g.add(pole); }
@@ -158,6 +168,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
       const fig = createFigure(lib, { color: COLORS.person, weapon: null, states }); g.add(fig.root); // the game's own clips (SU.7)
       g.userData.fig = fig;
       g.userData.dress = costume(fig.rig, true);
+      if (s.attire && trails?.frontier)g.userData.uniform=watchDress(fig.rig,s.attire);
       if (s.attire) g.userData.hat = headwear(fig.rig, s.attire);
       if (s.name) { const l = labelSprite(s.name); l.position.y = 2.25; g.add(l); g.userData.label = l; } // one on its rounds: its name goes with it
     } else if (s.type === 'sign') {
@@ -228,10 +239,19 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.07, 8, 28), flat('#e8d27a')); ring.rotation.x = Math.PI / 2; ring.position.y = 0.06; g.add(ring);
       g.userData.ring = ring;
     } else if (s.type === 'parts') {
-      const t = trails ? watchTower(s.parts) : createThing(s.parts); g.add(t.root); g.userData.thing = t;
+      const fort=trails?.frontier && s.rank!=null && styled() ? s : null;
+      const t = trails ? watchTower(s.parts,null,fort) : createThing(s.parts);
+      g.add(t.root); g.userData.thing = t;
       g.userData.bounds = new THREE.Box3().setFromObject(t.root);
+      if(trails?.frontier && s.id==='guard' && t.flames.length){
+        const fire=g.userData.fire=hearthFire();
+        const halo=g.userData.halo=fireGlow();
+        halo.scale.setScalar(2.381);halo.position.y=1.796;
+        t.root.add(fire.mesh,halo);
+      }
       if (trails && s.rank != null) {
         g.userData.fort = s.parts;
+        g.userData.detailed = !!fort;
         if (s.ranged && t.aims.length) {
           // The forward end of the rotating weapon, in its axle coordinates.
           // Average a row of equal-length bolts on a repeating crossbow.
@@ -242,6 +262,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
           for (let i = 0; i < pos.count; i++) if (pos.getZ(i) > front - .02)
             tip.expandByPoint(new THREE.Vector3().fromBufferAttribute(pos, i));
           g.userData.tip = tip.getCenter(new THREE.Vector3());
+          if(fort && s.muzzle && !s.hire)g.userData.winch=winch(t.aims[0],s);
         }
       }
       if (s.lit && !lamps.length) { const l = new THREE.PointLight('#ffb060', 2.2, 9, 1.6); l.position.y = 1.4; g.add(l); g.userData.light = l; }
@@ -285,7 +306,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
   const piles=new Map(), propPose=new THREE.Object3D();
   const focus=new THREE.Frustum(), projection=new THREE.Matrix4();
   const region=new THREE.Sphere(new THREE.Vector3(),2);
-  function pile(s) {
+  function pile(s,reduced) {
     const fixed=s.form==='ore' || s.form==='berry';
     const key=fixed ? s.form+(s.spent?':spent':':ripe') : s.kind || 'material';
     let bin=piles.get(key);
@@ -299,12 +320,12 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
       bin.groups.push(group); scene.add(group);
     }
     propPose.position.fromArray(s.at);
-    if(!fixed) propPose.position.y+=.35+.08*Math.sin(clock*3+s.at[0]);
-    propPose.rotation.y=fixed ? 0 : clock*2;
+    if(!fixed) propPose.position.y+=.263;
+    propPose.rotation.y=fixed || reduced ? 0 : clock*.78;
     propPose.updateMatrix();
     group.setMatrixAt(group.count++,propPose.matrix);
   }
-  function update(feet, eye = null, dt = 0, fromAbove = false, camera = null) {
+  function update(feet, eye = null, dt = 0, fromAbove = false, camera = null, reduced = false, defending = false) {
     clock += dt;
     for(const bin of piles.values()){
       bin.count=0;
@@ -314,6 +335,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
     const packs=trails && styled();
     const seen = new Set();
     sources.length = 0;
+    let hearth;
     for (const m of list) {
       for (const s of m.shapes()) {
         const id = `${m.id}:${s.id}`; seen.add(id);
@@ -336,10 +358,11 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
         if (s.type==='pickup' && packs && !s.gold) {
           if(old)old.visible=false;
           region.center.fromArray(s.at);
-          if(!camera || focus.intersectsSphere(region))pile(s);
+          if(!camera || focus.intersectsSphere(region))pile(s,reduced);
           continue;
         }
-        if (old?.userData.fort && old.userData.fort !== s.parts) releaseFort(id, old);
+        if (old?.userData.fort && (old.userData.fort !== s.parts ||
+          old.userData.detailed !== !!(trails?.frontier && styled())))releaseFort(id,old);
         if (!meshes.has(id)) meshes.set(id, make(s));
         const g = meshes.get(id);
         if(!g.parent)scene.add(g);
@@ -355,8 +378,25 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
           }
         } else if (s.type === 'beacon') {
           g.position.set(...s.at);
-          const {fire,heart,spark}=g.userData;
+          const {basin,rim,cage,fire,heart,spark,wick,halo}=g.userData;
+          const lantern=cage && styled();
+          if(cage)cage.visible=lantern;
+          basin.visible=rim.visible=!lantern;
           fire.visible=heart.visible=s.lit;
+          if(wick)wick.mesh.visible=halo.visible=!!lantern && s.lit;
+          if(lantern){
+            fire.visible=heart.visible=false;
+            if(s.lit){
+              wick.step(reduced?0:clock,1);
+              if(eye)halo.lookAt(eye);
+            }
+            spark.position.y=s.lit ? .853 : 1.336;
+            spark.scale.setScalar(s.lit ? .27 : 1.136);
+            spark.rotation.y=reduced?0:clock;
+            continue;
+          }
+          fire.position.y=1.55;heart.position.y=1.92;
+          fire.scale.setScalar(1);heart.scale.setScalar(1);spark.scale.setScalar(1);
           fire.scale.y=1.54+.23*Math.sin(clock*7);heart.scale.y=1.64+.27*Math.sin(clock*11);
           spark.position.y=(s.lit?2.84:1.71)+.106*Math.sin(clock*2);
           spark.rotation.y=clock; spark.scale.y=1.84;
@@ -479,8 +519,29 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
               a.position.set(Math.sin(a.rotation.y) * recoil, 0, Math.cos(a.rotation.y) * recoil);
             }
           }
+          u.winch?.(s.load,styled());
+          if(u.fort && debris){
+            if(s.hp<u.health && s.hit)debris.burst(s.at,s.ranged ? 1.2 : .65,'wood');
+            if(s.hpMax>0 && (s.hp!==u.health || styled()!==u.coloured)){
+              u.health=s.hp;
+              u.coloured=styled();
+              const wear=u.coloured ? 1-s.hp/s.hpMax : 0;
+              for(const material of u.thing.mats)if(material.vertexColors)material.color.setRGB(1-.31*wear,1-.61*wear,1-.71*wear);
+            }
+          }
+          if(u.fire){
+            const show=styled() && opacity===1;
+            u.fire.mesh.visible=u.halo.visible=show;
+            if(show && eye){
+              u.halo.lookAt(eye);
+              u.halo.material.opacity=(.31+(reduced?0:.036*Math.sin(clock*7)))*(.55+.45*s.hp/s.hpMax);
+            }
+            for(const f of u.thing.flames) f.visible=!show;
+            if(show)u.fire.step(reduced?0:clock,s.hp/s.hpMax);
+          }
           for (const f of u.thing.flames) { const k = 0.85 + 0.25 * Math.sin(clock * 17 + f.id) * Math.sin(clock * 7.3); f.scale.set(1, k, 1); }
           if (s.lit && lamps.length) sources.push(s.at);
+          if (u.fire) hearth=s.at;
           if (u.light) u.light.intensity = 2 + 0.5 * Math.sin(clock * 11);
           for (const m of u.thing.mats) m.emissive?.setRGB(s.hit ? 0.8 : 0, 0, 0);
           u.bar.visible = s.hp != null && s.hp < s.hpMax; if (u.bar.visible) { u.fill.scale.x = Math.max(0.001, s.hp / s.hpMax); if (eye) u.bar.lookAt(eye); }
@@ -497,12 +558,20 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
         } else if (s.type === 'person' || s.type === 'sign') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           if (g.userData.hat) g.userData.hat.visible = styled();
+          if (g.userData.uniform) {
+            g.userData.uniform.visible=kit()?.drawing==='cel';
+            const dx=feet[0]-s.at[0],dz=feet[2]-s.at[2];
+            const look=(s.talking || (!s.doing || s.doing==='idle') && dx*dx+dz*dz<12) &&
+              dx*dx+dz*dz>.09 ? Math.atan2(dx,dz) : s.yaw||0;
+            const prev=g.userData.facing ?? look;
+            g.rotation.y=g.userData.facing=prev+Math.atan2(Math.sin(look-prev),Math.cos(look-prev))*(1-Math.exp(-8*dt));
+          }
           if (g.userData.dress && g.userData.style !== kit()) {
             g.userData.style = kit(); g.userData.dress(g.userData.style);
           }
           if (eye && g.userData.label) {
             fitLabel(g.userData.label, eye, g.position);
-            if(trails)g.userData.label.visible=!fromAbove && eye.distanceTo(g.position)>2.3 && eye.distanceTo(g.position)<18;
+            if(trails)g.userData.label.visible=!fromAbove && !defending && eye.distanceTo(g.position)>2.3 && eye.distanceTo(g.position)<18;
           }
           // on its rounds (people.js): walking (carrying), at its work, sitting, talking with the hero, or standing
           const pose = s.doing === 'walk' ? (s.carry ? 'carry' : s.speed > 2.5 ? 'run' : 'walk') : s.doing === 'work' ? 'work'
@@ -516,7 +585,8 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
       if (sources.length>lamps.length) sources.sort((a,b)=>distance(a)-distance(b));
       for (const [i,lamp] of lamps.entries()) {
         const at = sources[i];
-        lamp.intensity = at ? 2+0.5*Math.sin(clock*11) : 0;
+        const fire=at && trails.frontier && styled() && at===hearth;
+        lamp.intensity = at ? (fire?15:2)+(reduced?0:Math.sin(clock*11)*(fire?1.3:.5)) : 0;
         if (at) lamp.position.set(at[0],at[1]+1.4,at[2]);
       }
     }

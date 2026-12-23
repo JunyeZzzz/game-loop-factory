@@ -163,10 +163,11 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     } else if (p.gather || full !== p.id) { full = p.id; events.push({ type: 'full', id: p.id, item: p.item, text: p.gather ? '背包已满，腾出空位后再来' : '背包满了，捡不起来' }); }
   }
   // what falls out: in a row across `at` (facing yaw), `ahead` m in front
-  const fall = (id, drops, at, yaw, ahead, collect = false) => drops.forEach((d, i) => {
+  const fall = (id, drops, at, yaw, ahead, collect = false, receipt = null) => drops.forEach((d, i) => {
     const x = (i - (drops.length - 1) / 2) * 0.6;
     const p = { ...d, spoil: lootOf.has(id), kind: 'pickup', id: `${id}-d${i}${K ? `-${now}` : ''}`, at: local({ at, yaw }, x, ahead), taken: false, placed: false };
     pickups.push(p); lie(p);
+    if (receipt) receipt.push({ id:p.id, at:p.at, ...d });
     // Keep overflow on the ground, including across a save and reload.
     if (collect) take(p);
   });
@@ -174,12 +175,13 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     c.opened = true;
     if (K) K.chests[c.id] = now;
     const drops = [...(c.drops || []), ...(c.loot !== undefined ? world.loot.roll(c.loot, c.id) : [])];
-    events.push({ type: 'chest', id: c.id, text: drops.length
+    const receipt=K && c.collectOnOpen && c.restock==='never' && level.line?.keepSupplies && level.waves?.watch ? [] : null;
+    events.push({ type: 'chest', id: c.id, ...(receipt ? {receipt} : {}), text: drops.length
       ? (c.collectOnOpen && c.name ? c.name+' · 已开启' : '箱子打开了') : '箱子是空的' });
     // the lid creaks: guards near enough hear it (sense.js)
     combat?.noise?.(c.at, combat.sense?.loud.chest ?? 0, { hero: true });
     combat?.clue?.({ id: `chest:${c.id}`, at: c.at, kind: 'chest' }); // a chest left open: a guard that sees it grows sure
-    fall(c.id, drops, c.at, c.yaw, T.spread, c.collectOnOpen);
+    fall(c.id, drops, c.at, c.yaw, T.spread, c.collectOnOpen, receipt);
   }
   // foes with loot: what their table rolls lies where they fell
   const lootOf = new Map(level.foes.filter((f) => f.loot !== undefined).map((f) => [f.id, f.loot]));

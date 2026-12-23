@@ -589,6 +589,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       if (canFill()) for (const p of posts) if (!placer.onSpot(p.id)) out.push({ id: `post:${p.id}`, type: 'post', at: p.at });
       for (const t of put()) out.push({ id: t.id, type: 'parts', at: t.at, parts: t.def.parts || DEFAULT_PUT[PROPS.find((k) => t.def[k])], hp: t.hp, hpMax: t.hpMax, hit: t.hitT > 0, aim: t.aim, lit: !!t.def.fire,
         ranged: !!t.def.shoots, hire: !!t.def.contract,
+        ...(campaign && t.def.shoots?.muzzle ? {muzzle:t.def.shoots.muzzle,
+          load:1-Math.max(0,Math.min(1,t.cool/t.def.shoots.every))} : {}),
         reach: t.def.slows?.r || t.def.fire?.r || (!campaign && t === picking?.thing ? t.def.shoots?.r : 0),
         frost: !!t.def.slows, flash: t.shotT / .15, pierced: !!t.def.shoots?.pierce,
         rank: t.lv });

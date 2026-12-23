@@ -9,6 +9,7 @@
 //   - another version, or unreadable: nothing is read, and note says to start again
 //   - things the game no longer has (an item gone from the table, a bounty gone from the list, gear in
 //     the wrong slot): left out, and note names how many
+import { createBag } from './items.js';
 import { emptyMeta } from './world.js';
 import { cleanCrew } from './crew.js';
 
@@ -81,17 +82,44 @@ export function wipeSave(store, game) { try { store.removeItem(saveKey(game)); }
 export function createSaver({ store, game, world, every = 30, canSave = () => true }) {
   let last = JSON.stringify(world.meta());
   let advanced = false;
+  let receipt = null;
   let t = 0;
   const now = () => {
-    if (advanced || !canSave()) return false;
+    if (advanced) return false;
+    if (!canSave()) {
+      if (!receipt || !writeSave(store, game, receipt)) return false;
+      last=JSON.stringify(receipt);
+      receipt=null;
+      return true;
+    }
     const text = JSON.stringify(world.meta());
     if (text === last) return false;
     if (!writeSave(store, game, JSON.parse(text))) return false;
     last = text;
+    receipt=null;
     return true;
   };
   return {
     now,
+    // Replaying a failed night restores the opening wallet, equipment and
+    // defences together. Write only an irrevocable grant to that snapshot.
+    // The awarded items and the chest receipt commit in the same store write.
+    claim(id, drops) {
+      if (advanced) return false;
+      if (canSave()) return now();
+      const state=receipt || JSON.parse(last);
+      const place=state.world[world.place] ??= {};
+      const chests=place.chests ??= {};
+      if (Object.hasOwn(chests,id)) return false;
+      const bag=createBag({state,items:world.items});
+      for (const d of drops) {
+        if (d.gold!=null) state.wallet.gold+=d.gold;
+        else if (!bag.give(d.item,d.n || 1)) (place.ground ??= []).push(d);
+      }
+      chests[id]=world.period();
+      receipt=state;
+      return now();
+    },
     // A new run loads a new page. Save it before leaving the result screen. Neither the
     // fade-out nor a late pagehide on the old map may overwrite that checkpoint.
     advance(meta) {
@@ -101,6 +129,6 @@ export function createSaver({ store, game, world, every = 30, canSave = () => tr
     },
     tick() { if (++t >= every) { t = 0; return now(); } return false; },
     /** forget the save (a fresh start); the page reloads after */
-    wipe() { wipeSave(store, game); last = JSON.stringify(world.meta()); },
+    wipe() { wipeSave(store, game); receipt=null; last = JSON.stringify(world.meta()); },
   };
 }

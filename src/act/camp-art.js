@@ -2,17 +2,20 @@
 // elevations and cleared nights. A single vertex-colour batch per landmark.
 import * as T from 'three';
 import { frontierArt, distantCrown } from './frontier-art.js';
+import { prop, festivalLine, caravanTent, fireCourt, gateCord, cabinTrim } from './hearth.js';
+import { revetment } from './watch-fight.js';
 import { craft } from './finery.js';
 import { createThing, geometryOf } from './made.js';
 
 // One fixed batch and a turret rotating around a common axle. Off-centre
 // bow tips must turn with the stock. Flames keep their individual joints.
-export function watchTower(parts, shared = null) {
+export function watchTower(parts, shared = null, fort = null) {
   const result=createThing(parts.filter(p=>p.role==='flame'));
   for(const aim of [false,true]) {
     const group=parts.filter(p=>p.role!=='flame' && (p.role==='aim')===aim);
     if(!group.length) continue;
-    const {part,finish}=craft();
+    const c=craft(), {part,finish}=c;
+    if(fort && !aim)revetment(c,fort);
     for(const p of group){
       const g=geometryOf(p);
       if(p.off)g.translate(...p.off);
@@ -81,7 +84,15 @@ export function harvest(form, spent=false) {
 }
 
 function coach(canopy=cloth){
-  const {part,box,pillar,lamp,cask,gem,finish}=tools();
+  const c=tools(), {part,box,pillar,lamp,cask,gem,finish}=c;
+  prop(c,'log_stack',-.38,.8,-.386,.542,0,[wood,ivory]);
+  pillar(timber,0,3.594,-1.24,.061,2.128);
+  pillar(brass,0,4.518,-1.24,.119,.118);
+  gem(honey,0,4.711,-1.24,.208,.451,.215);
+  box(canopy,0,3.748,-.574,.066,1.046,1.229);
+  box(brass,0,3.748,-.034,.081,1.053,.062);
+  gem(honey,0,3.748,-.574,.103,.734,.67);
+  gem(canopy,0,3.748,-.574,.114,.497,.431);
   box(iron,0,.617,0,1.78,.343,3.12);
   for(const side of pair){
     for(const z of [-1.04,1.04]){
@@ -535,7 +546,19 @@ export function campArt(entry,level,art) {
   function site(at,angle,range,bake,clearance=0,awning=null,spin=0) {
     groups.push({at,angle,range,bake,clearance,awning,spin,mesh:null,idle:0});
   }
-  if(art.frontier) frontierArt(art.frontier,level,site);
+  if(art.frontier) {
+    frontierArt(art.frontier,level,site);
+    if(level.line?.guard){
+      const [x,z]=level.line.guard.at, y=level.groundAt(x,z)??0;
+      site([x,y,z],0,49,()=>fireCourt(level,x,y,z));
+    }
+    // Tie only pairs of facing posts on the same road.
+    for(let i=0;i<art.signals?.length;i+=2){
+      const [x,z]=art.signals[i], b=art.signals[i+1];
+      if(!b || b[1]!==z) continue;
+      site([(x+b[0])/2,level.groundAt(x,z)??0,z],0,46,()=>gateCord(Math.abs(b[0]-x),level.cycle));
+    }
+  }
   const planks=(art.bridge || []).map(id=>level.ghosts?.find(p=>p.id===id)).filter(Boolean);
   if(planks.length>1) {
     const origin=planks[Math.floor(planks.length/2)].at;
@@ -562,16 +585,30 @@ export function campArt(entry,level,art) {
     entry.replacements.add(p);
     site(p.at,p.yaw,75,()=>vein(2*p.half[1]));
   }
+  for(const [i,key] of (art.tents || []).entries()){
+    const tent=solids.get(key);
+    if(!tent)continue;
+    entry.replacements.add(tent);
+    site(tent.at,tent.yaw,66,()=>caravanTent(i),1.74);
+  }
   for(const key of [art.freight,art.reunion]){
     const cart=solids.get(key);
     if(!cart) continue;
     entry.replacements.add(cart);
     site(cart.at,cart.yaw,68,()=>coach(key===art.reunion?blue:cloth));
+    if(key===art.freight && art.signals?.length){
+      const [x,y,z]=cart.at;
+      const [tx,tz]=art.signals.at(-1);
+      const dx=tx-x,dz=tz-(z-1.24);
+      const span=Math.hypot(dx,dz), rise=(level.groundAt(tx,tz)??y)-y;
+      site([x,y,z-1.24],Math.atan2(-dz,dx),46,()=>festivalLine(span,rise));
+    }
   }
   for(const [i,key] of (art.cabins || []).entries()){
     const r=level.rooms.find(r=>r.id===key);
     if(r){
       site(r.at,r.yaw*Math.PI/180,30,()=>hut(i));
+      if(art.frontier)site(r.at,r.yaw*Math.PI/180,58,()=>cabinTrim(i),0,r.id);
       site(r.at,r.yaw*Math.PI/180,42,()=>canopy(i),0,r.id);
     }
   }
@@ -631,6 +668,11 @@ export function campArt(entry,level,art) {
 // deposit. Only the prop revolves. Its little pool of light stays put.
 export function spoils(kind){
   const {box,gem,pillar,petal,finish}=tools();
+  // A low cut-stone glint sits at the foot of the object. It shares
+  // the pickup's instance and cannot survive collection on its own.
+  pillar('#6e4139',0,-.231,0,.284,.037);
+  pillar(honey,0,-.206,0,.266,.019);
+  pillar('#6d4636',0,-.194,0,.207,.012);
   if(kind==='gear'){
     box(ivory,0,.11,0,.105,.459,.078,.66);
     gem(honey,-.191,.37,0,.126,.237,.104,.653);
@@ -643,10 +685,11 @@ export function spoils(kind){
     box(honey,0,.01,.16,.174,.047,.011);
     box(honey,0,.01,.16,.047,.174,.011);
   } else {
-    petal(blue,0,0,0,.409,.421,.398);
-    pillar(brass,0,.149,0,.127,.063);
-    pillar(blue,0,.236,0,.107,.101,1.47);
-    for(const s of pair)gem(honey,0,-.016,s*.195,.134,.23,.057);
+    petal('#bd7136',0,-.022,0,.348,.322,.35);
+    pillar(brass,0,.098,0,.102,.049);
+    pillar('#8b4425',0,.155,0,.086,.064,1.43);
+    for(const s of pair)gem(honey,0,-.021,s*.167,.14,.177,.033);
+    gem(ivory,0,.276,0,.063,.159,.063);
   }
   return finish();
 }

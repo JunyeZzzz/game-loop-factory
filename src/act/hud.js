@@ -165,6 +165,11 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const choiceBox = el('div', 'hud choice'); choiceBox.hidden = true;
   let choiceShown = '';
   const campaign=!!level.waves?.watch?.chapters;
+  const bossBar=el('div','hud siege-health',status);
+  bossBar.hidden=true;
+  bossBar.innerHTML='<div><b></b><span></span></div><em><i></i></em><small></small>';
+  const [bossName,bossValue,bossFill,bossHint]=bossBar.querySelectorAll('b,span,i,small');
+  let lastBoss='';
   if(campaign)status.classList.add('campaign');
   document.body.classList.toggle('watch-story',campaign);
   const deployment = createDefenseView(choiceBox, { esc, icon:fortIcon, preview, coarse, ground:level.groundAt });
@@ -342,9 +347,28 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         if (lost > 1e-6) { edgeK = Math.max(edgeK, ui.edge.hurt * Math.min(1, lost / 4 + 0.4)); edgeTone = 'hurt'; }
         lastHp = fight.hp; lastHpMax = fight.hpMax;
       }
+      const n = notices.step(dt);
       let shown = statusChips(st);
-      if(campaign && kind==='tall'){
-        shown=shown.filter(c=>!['crew','waves-route','grow'].includes(c.id));
+      if(campaign){
+        const entry=st.chips?.find(c=>c?.boss && c.id==='waves-boss');
+        const b=entry?.boss;
+        bossBar.hidden=!b;
+        if(b){
+          const key=entry.text+'|'+b.hp;
+          if(key!==lastBoss){
+            bossName.textContent=b.name;
+            bossValue.textContent=Math.ceil(b.hp)+' / '+b.max;
+            bossFill.style.transform='scaleX('+Math.max(0,Math.min(1,b.hp/b.max))+')';
+            bossHint.textContent=b.ward ? entry.text : '';
+            bossBar.classList.toggle('ward',!!b.ward);
+            lastBoss=key;
+          }
+          shown=shown.filter(c=>c.id!=='waves-boss');
+        }
+        // The field guide lives in the companion panel. Keep changing field
+        // hints in sight, including alternate wording of a route banner.
+        shown=shown.filter(c=>c.id!=='crew' && c.text!==n.banner?.text &&
+          !(c.id==='waves-route' && (kind==='tall'||n.banner)) && !(kind==='tall' && c.id==='grow'));
       }
       if (document.body.dataset.art === 'valley' && !task.hidden) {
         const active = task.querySelector('.goal:not([hidden]) .text')?.textContent;
@@ -356,7 +380,6 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       const tl = tasks.map((t) => `<div>${keyify(t, d)}</div>`).join('');
       if (taskList.innerHTML !== tl) taskList.innerHTML = tl;
       // news
-      const n = notices.step(dt);
       if (n.banner?.id !== bannerShown?.id || n.banner?.times !== bannerShown?.times) {
         bannerShown = n.banner && { ...n.banner };
         notice.hidden = !n.banner;

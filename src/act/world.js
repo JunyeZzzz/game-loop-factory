@@ -130,6 +130,16 @@ export function nextRun(meta, spec, { to = null, rest = false } = {}) {
   }
   if (!to && spec.line?.keepPosts && meta.world?.[spec.name]?.forts)
     m.world[spec.name] = { forts: structuredClone(meta.world[spec.name].forts) };
+  // A watch carrying its supplies into another night must also carry
+  // receipts for one-off chests. Ordinary daily caches still refill.
+  if (!to && spec.line?.keepSupplies && spec.waves?.watch) {
+    const opened=meta.world?.[spec.name]?.chests;
+    if (opened) for (const p of spec.pieces || []) {
+      if (p.kind!=='chest' || p.restock!=='never' || !p.id || !Object.hasOwn(opened,p.id)) continue;
+      const place=m.world[spec.name] ??= {};
+      (place.chests ??= {})[p.id]=opened[p.id];
+    }
+  }
   // Only visited fires survive dawn on this same watch. Do not carry
   // objective flags or export a shortcut to a different battlefield.
   if (!to) for (const b of spec.waves?.watch?.beacons || [])

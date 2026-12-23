@@ -30,6 +30,7 @@ export function createWaves({ level, hero, combat, world }) {
   const chapters=w.watch?.chapters, chapter=chapters?.[level.cycle];
   let away = false, departure = null;
   const focus = chapters && w.watch.focus;
+  const reunion=w.watch?.reunion && level.spots.find(p=>p.id===w.watch.reunion);
   // The companion guide already points out nearby caches in combined play.
   // A lone defender still needs a way to find the optional supply trip.
   const supplies=!level.pets && combat.foes.some(f=>f.def?.assault)
@@ -193,13 +194,16 @@ export function createWaves({ level, hero, combat, world }) {
       const ahead = next ? [{ id: 'waves-next', text: `下一波：${next}` }] : [];
       if (chapters && this.waitingForCall()) return [
         {id:'waves',text:chapter ? `第${level.cycle+1}夜 · ${chapter.name}` : '已守住'+name+' · 自由守夜'},
-        {id:'waves-next',text:chapter?.brief || (w.watch.reunion && level.spots.some(p=>p.id===w.watch.reunion) && level.cycle===chapters.length ? '青篷车已抵达 · 地图选商队谢礼' : next)},
+        {id:'waves-next',text:chapter?.brief || (reunion && level.cycle===chapters.length ?
+          (things?.readout().opened.includes(reunion.id) ? '商队谢礼已领取 · 可继续守夜' : '青篷车已抵达 · 地图选商队谢礼') : next)},
         {id:'waves-route',text:hour()==='dusk'?'黄昏 · 准备好再开战':w.watch.outings?'点地图选短途 · 可直接开战':'白昼 · 点地图选路线'},
       ];
       if (this.waitingForCall()) return [{ id: 'waves', text: !w.watch ? '准备好再开战' : hour() === 'dusk' ? '黄昏 · 点开战入夜' : level.pets ? '白昼 · 探索或布防' : '白昼 · 准备布防' }, ...ahead, supplyHint()].filter(Boolean);
       if (i < 0) return ready != null ? [{ id: 'waves', text: `${Math.ceil(ready)} 秒后来第一波`, tone: ready < 10 ? 'warn' : null }, ...ahead] : [];
       const b = bossUp();
-      const boss = b ? [{ id: 'waves-boss', text: b.arrowWard ? `${b.arrowWard} · ${b.def.wardHint || '抵挡塔箭'}` : `首领 ${b.def.name || b.type}：${Math.ceil(b.hp)}/${b.hpMax}`, tone: 'warn' }] : [];
+      const boss = b ? [{ id: 'waves-boss', ...(w.watch?.chapters ? {
+        boss:{name:b.def.name || b.type,hp:b.hp,max:b.hpMax,ward:b.arrowWard || null}
+      } : {}), text: b.arrowWard ? `${b.arrowWard} · ${b.def.wardHint || '抵挡塔箭'}` : `首领 ${b.def.name || b.type}：${Math.ceil(b.hp)}/${b.hpMax}`, tone: 'warn' }] : [];
       return [{ id: 'waves', text: (w.watch ? '守夜 · ' : '') + `第 ${i + 1}/${of} 波` }, ...boss, ...ahead];
     },
   };
