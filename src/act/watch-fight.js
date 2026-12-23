@@ -211,3 +211,65 @@ export function fragments(scene){
   }
   return {step,burst};
 }
+
+// A pennant is attached to the actual leader, a winding crossbow to the
+// actual shooter. Reused bodies may get a different rank on the next night.
+const ranks=new Map();
+function insignia(role){
+  const c=craft();
+  if(role==='captain') {
+    // Spread the silk behind the bearer so it still reads when seen from
+    // above. The crest sits outside the health strip, even on a small body.
+    c.box(iron,-.36,.41,-.14,.077,1.66,.077);
+    c.gem(edge,-.36,1.31,-.14,.21,.32,.21);
+    c.box(edge,-.36,1.015,-.46,.071,.71,.071,0,.98);
+    for(let i=0;i<9;i++){
+      const x=-.476-i*.144,y=1.01-.095*Math.sin(i*.67),z=-.45-.033*i;
+      const h=.819-.19*Math.max(0,i-6);
+      c.box(i%4===0?'#c31720':'#fb3420',x,y,z,.155,h,.093,0,.98);
+      for(const s of sides)c.box(edge,x,y+h*.28*s,z+h*.415*s,.159,.077,.112,0,.98);
+    }
+    for(const s of sides)c.box(bone,-.98,.941,-.562,.095,.4,.099,s*.77,.96);
+    c.gem('#fffab7',-.98,1.02,-.615,.34,.19,.34);
+  }else if(role==='archer'){
+    c.box(iron,0,0,.23,.16,.13,.97);
+    c.box(fire,0,.076,.28,.055,.056,.91);
+    c.gem(edge,0,.08,.75,.16,.14,.27,0,1.57);
+    for(const s of sides) {
+      c.part(new T.BoxGeometry(.81,1,.113).rotateY(.42*s),iron,s*.36,.02,.3,1,.128,1);
+      c.part(new T.BoxGeometry(.81,1,.113).rotateY(.42*s),edge,s*.36,.085,.3,1,.033,1);
+      c.gem(fire,s*.72,.045,.135,.182,.212,.208);
+      c.part(new T.BoxGeometry(.83,.024,.024).rotateY(-s*.45),bone,s*.36,.052,-.041,1,1,1);
+    }
+  }else{
+    for(const s of sides){
+      c.box(iron,s*.39,-.18,.21,.239,.343,.52,s*.3);
+      c.gem(edge,s*.43,-.12,.54,.187,.226,.569,0,1.4);
+    }
+  }
+  return c.finish();
+}
+export function squadGear(actor){
+  if(!actor.f.lane || !actor.f.squadRole)return;
+  let mesh,rank;
+  return (reduced,overhead)=>{
+    const {f,m}=actor, role=f.squadRole;
+    if(mesh)mesh.visible=false;
+    if(!role || role==='flank' || f.hp<=0)return;
+    if(rank!==role){
+      rank=role;
+      if(!ranks.has(role))ranks.set(role,insignia(role));
+      if(!mesh){
+        mesh=new T.Mesh(ranks.get(role),new T.MeshLambertMaterial({vertexColors:true}));
+        m.root.add(mesh);
+      }else mesh.geometry=ranks.get(role);
+    }
+    mesh.visible=true;
+    const wind=role==='archer'?f.siegeDraw:0;
+    mesh.position.y=f.ch.T.height*(role==='archer'?.85:1)+(actor.body.hover || 0);
+    mesh.position.z=reduced?0:-wind*.19;
+    mesh.scale.setScalar(overhead && role==='archer'?1.3:1);
+    const glint=role==='captain'?.275:role==='archer'?.11:0;
+    mesh.material.emissive.setRGB(wind+glint,.18*wind+.22*glint,.05*wind);
+  };
+}

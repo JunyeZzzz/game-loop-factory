@@ -302,12 +302,17 @@ export function twilight(s) {
     Object.assign(s.line.builds.find(b=>b.id===id),{solid,foot,way:'around'});
   Object.assign(s.line.builds.find(b=>b.id==='barricade'),{solid:1.3,cover:1.3,span:[2.2,.7]});
   s.modes={...s.modes,assist:true};
+  s.line.squad={range:11.7,interval:2.2,damage:4};
+  Object.assign(s.foeKinds.kind5,{hp:15,gnaw:3});
+  Object.assign(s.foeKinds.kind6,{hp:18,gnaw:4});
+  Object.assign(s.foeKinds.shell,{hp:25,gnaw:5});
+  s.foeKinds.monarch.hp=88;
   const supplier=s.pieces.find(p=>p.id==='grove-shop-0-npc');
   const scrolls={"water":"water-scroll","ice":"ice-scroll","fire":"fire-scroll","thunder":"thunder-scroll"};
   const prices=[2,4,4,6], names=['泼水','凝冰','引火','落雷'];
   Object.values(scrolls).forEach((id,i)=>{
-    s.items.push({id,name:names[i]+'卷轴',kind:'material',stack:20,value:prices[i],text:'在元素面板选用，施放消耗一张。'});
-    supplier.shop.stock.push({item:id,n:20});
+    s.items.push({id,name:names[i]+'卷轴',kind:'material',stack:99,value:prices[i],text:'在元素面板选用，施放消耗一张。'});
+    supplier.shop.stock.push({item:id,n:99});
   });
   s.field={scrolls, vendor:supplier.id,
     range:17, cooldown:3, cargo:[
@@ -338,8 +343,8 @@ export function twilight(s) {
   const fire=['kind5'], wing=['kind6'], shell=['shell'];
   Object.assign(s.waves.watch,{regroup:true,focus:s.line.guard.at, chart:[0,0,158],reunion:'caravan-gift', street:[106,2,39]});
   s.waves.watch.chapters=[
-    {name:'初燃',brief:'北关与西峡 · 连弩守路口',end:'信火照亮山道，商队已经过了北关。明晚，敌人将从断桥和林中逼近。',
-      table:[rush([north],fire,4),rush([west],fire,5),rush([west,north],fire,7)]},
+    {name:'初燃',brief:'北关与西峡 · 旗手领队，弩手压后',end:'信火照亮山道，商队已经过了北关。明晚，敌人将从断桥和林中逼近。',
+      table:[rush([north],fire,5),rush([west],fire,6),rush([west,north],fire,8)]},
     {name:'断桥来信',brief:'断桥与林哨 · 重弩破甲',end:'斥候带回消息，铁棘王率领最后一支兽群逼近。它的棘盾会弹开重弩。北关铺火油，或带伙伴上前破盾。',
       table:[rush([bridge],shell,5),rush([wood],wing,5),rush([bridge,wood],['shell','kind6'],8)]},
     {name:'长夜尽头',closing:'三夜守灯 · 山道重开',returnTo:'尾声 · 重回暮光营地',brief:'四路夜袭 · 北关布火油破棘盾',end:'铁棘王倒下了。杉木镇的商队循着三盏灯回来，山道再次通行。东边的青篷车带回了谢礼。天亮后可以去开箱，随时再守夜。',

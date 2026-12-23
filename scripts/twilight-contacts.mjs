@@ -9,7 +9,7 @@ import { nextRun } from '../src/act/world.js';
 import { cleanMeta } from '../src/act/save.js';
 await R.init();
 const spec=twilight(workshop());
-let meta;
+let meta,survivors;
 for(let day=1;day<=3;day++){
   const sc=makeScene(R,spec,{combat:true,meta});
   try{
@@ -33,6 +33,7 @@ for(let day=1;day<=3;day++){
         run(sc,.3);
     };
     run(sc,.3);
+    if(survivors)assert.deepEqual(line.readout().put.map(p=>[p.kind,p.at[0],p.at[2]]),survivors);
     if(day===1){
         use();pick('往返');move(106,1.62);use();pick('草灵');
         people.extra().press();run(sc,.3);
@@ -63,10 +64,19 @@ for(let day=1;day<=3;day++){
     field.pointAt(ground(0,day===3?10.8:8.5));run(sc,.5);
     assert.ok(field.readout().pools.some(p=>p.kind==='ice'));
     const hit=new Set(),arrows=new Set();
+    let lostTowers=0,salvos=0,fortHits=0;
     for(let i=1;i<=3;i++){
+        // Refill the exposed approaches after assaults. Pay from this run's
+        // earnings and defend the other lanes while the companion holds north.
+        sc.modes.set('top');assert.ok(sc.modes.setAssist(true));
+        if(day===2 && i===2 || day===3 && i!==2)assert.ok(line.build('post6','turret'));
+        if(day===3 && i>1)assert.ok(line.build('post3','ballista'));
         assert.ok(waves.call());
         for(let j=0;j<150 && !line.lost && !waves.intermission && !waves.held;j++){
             for(const frame of run(sc,.5)) for(const e of frame.mods){
+                if(e.type==='broken')lostTowers++;
+                if(e.type==='salvo')salvos++;
+                if(e.type==='siege-hit')fortHits++;
                 if(e.mod==='line' && e.type==='shot'){
                     assert.ok(e.elapsed>0);
                     hit.add(e.by);
@@ -82,7 +92,9 @@ for(let day=1;day<=3;day++){
     assert.ok(hit.size>=2,'多座弩塔都要有真实命中');
     const friend=pets.readout().roster[0];
     assert.ok(friend.post===post && friend.hits>0);
-    console.log(JSON.stringify({day,post,stone:rock,guard:line.readout().guard.hp,companionHits:friend.hits,towersWithHits:[...hit],contacts:arrows.size}));
+    survivors=line.readout().put.map(p=>[p.kind,p.at[0],p.at[2]]);
+    assert.ok(lostTowers && salvos && survivors.length);
+    console.log(JSON.stringify({day,post,stone:rock,lostTowers,salvos,fortHits,guard:line.readout().guard.hp,companionHits:friend.hits,towersWithHits:[...hit],contacts:arrows.size}));
     const saved=nextRun(sc.world.meta(),spec,{rest:true}).meta;
     meta=cleanMeta(JSON.parse(JSON.stringify(saved)),{items:sc.world.items}).meta;
     assert.equal(meta.stats.cycle,day);

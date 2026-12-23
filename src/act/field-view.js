@@ -1,6 +1,7 @@
 // One dress mesh per obstacle. Volume and orientation come from the simulation.
 // Both styles share the surface outline, including the slope under its rim.
 import * as T from 'three';
+import { stampMap } from './range-art.js';
 import { craft } from './finery.js';
 
 const paint={water:['#147ca7','#99faff'],oil:['#3e2729','#ffb25c'],fire:['#d6381d','#ffbb49'],
@@ -100,7 +101,7 @@ export function surfaceMesh(g) {
   const bolt=new T.Mesh(fork.finish(),new T.MeshBasicMaterial({color:'#f6e8ff'}));
   g.add(bolt);
   let last;
-  return (s,clock)=>{
+  return (s,clock,painted=false)=>{
     if(last!==s.at){
       last=s.at;
       g.position.fromArray(s.at);g.scale.set(s.r,1,s.r);
@@ -115,8 +116,12 @@ export function surfaceMesh(g) {
     }
     const hot=s.kind==='fire'||s.kind==='blaze', fog=s.kind==='steam', ice=s.kind==='ice'||s.kind==='frost';
     const [fill,edge]=paint[s.kind], fade=Math.min(1,s.left*2);
-    pool.material.color.set(s.charge?'#9a67fb':fill);
-    pool.material.opacity=(fog?.16:ice?.43:hot?.45:.49)*fade;
+    const map=painted?stampMap(s.charge?'thunder':s.kind,true):null;
+    if(!!map!==!!pool.material.map)pool.material.needsUpdate=true;
+    pool.material.map=map;
+    pool.material.color.set(painted?'#ffffff':s.charge?'#9a67fb':fill);
+    pool.material.opacity=(painted?(fog?.46:.95):fog?.16:ice?.43:hot?.45:.49)*fade;
+    rim.visible=!painted;
     rim.material.color.set(s.charge?'#f5e6ff':edge);rim.material.opacity=fade*(.43+.55*s.left/s.life);
     bolt.visible=!!s.charge && s.root!==false;
     if(bolt.visible)bolt.scale.y=Math.min(1,s.charge*4);

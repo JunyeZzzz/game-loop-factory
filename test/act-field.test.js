@@ -225,7 +225,9 @@ test('阵法和伙伴的元素能接到已有地表。选中取消不施放，�
     assert.ok(m.readout().pools.every(v=>v.kind==='ice'));
     m.open(true);m.choose(2);m.pointAt(p);run(sc,.1);
     assert.ok(m.readout().pools.every(v=>v.kind==='water'));
-    assert.ok(m.cooldown>0);m.open(true);assert.equal(m.choice(),null);
+    assert.ok(m.cooldown>0);m.open(true);
+    assert.ok(m.choice().options.slice(0,4).every(o=>o.disabled));
+    m.choose(1);assert.equal(m.armed,null);m.cancel();
     assert.ok(l.build('post1','tar'));run(sc,.4);
     assert.ok(m.readout().pools.every(v=>v.kind==='ice'));
   });

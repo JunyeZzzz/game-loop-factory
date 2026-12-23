@@ -65,7 +65,7 @@
       {"id":"storm","name":"雷鸣","r":10,"dmg":4,"every":1.4,"cost":15,"color":"#d897ff","contact":"thunder"}
     ]}},"fieldNotes":{"mist":"就在入口左手边。冰珠命中时可以冻结敌人脚下的水。"}
   },
-  "line":{"guard":{"name":"标塔","at":[0,-1],"hp":90,"r":1.5,"solid":1.15,"foot":1.1,
+  "line":{"squad":{"range":10,"interval":2.6,"damage":3},"guard":{"name":"标塔","at":[0,-1],"hp":90,"r":1.5,"solid":1.15,"foot":1.1,
     "parts":[
       {"shape":"cyl","at":[0,0,0],"size":[2.2,0.28],"color":"#617887"},
       {"shape":"cyl","at":[0,0.28,0],"size":[1.62,0.56],"color":"#f4db8d"},

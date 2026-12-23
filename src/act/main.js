@@ -197,7 +197,7 @@ async function startWatch(meta,prepare,restore,terrains=null) {
     cb.strikables = mx.strikables;
     const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
     world.attach({ combat: cb, mechs: mx, mods });
-    const modes = createModeState(level, mods, cb);
+    const modes = createModeState(level, mods, cb, world);
     const plays = createPlays(level, mods, modes);
     return {level,phys,ch,cb,world,mx,mods,modes,plays,navigation};
   } catch(error) {
@@ -394,7 +394,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params
 const hud = createHud(level, { reduced,
   bindOrbit:input.bindOrbit, onBrowse: i => pets?.browse(i), preview: view.preview,
   onCollect: ok => { if (ok) audio.accent([523, 659, 784]); },
-  whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store && !spec.practice?.lessons ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: chooseOption, onBuy: key=>{ if(chooser()===field)field.buy(key); }, onOrder: orderFort, onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
+  whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store && !spec.practice?.lessons ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: chooseOption, onBuy: (key,n)=>{ if(chooser()===field)field.buy(key,n); }, onOrder: orderFort, onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
 // a bounty taken, done, turned in: said on screen
 let justSaid = null; try { justSaid = sessionStorage.getItem('glf-said'); sessionStorage.removeItem('glf-said'); } catch { /* */ }
 const back = justSaid || BACK_TEXT[tripQ.get('back')];
@@ -512,10 +512,6 @@ let focusingFire=false;
 function useElement() {
   if(!field || waiting() || turning || line?.moving || finished)return;
   focusingFire=false;
-  if(field.cooldown>0 && !field.held) {
-    hud.notify('元素还需 '+Math.ceil(field.cooldown)+' 秒恢复','toast');
-    return;
-  }
   field.open(modes.now.id==='top');
 }
 const aimFlag=document.createElement('div');
@@ -569,7 +565,7 @@ function showMode() {
     const key=input.device==='key' && bound ? BUTTONS.power.show+' · ' : '';
     if(field.held || field.armed)extras.length=0;
     const name=field.held ? (field.held.fill==='water'?'倒水':field.held.fill==='oil'?'泼油':null)
-      : field.armed?'取消施放':field.cooldown>0?'恢复 '+Math.ceil(field.cooldown)+'s':'元素';
+      : field.armed?'取消施放':field.cooldown>0?'元素 '+Math.ceil(field.cooldown)+'s':'元素';
     if(name)extras.splice(2,0,{name:key+name,icon:'element',press:useElement});
   }
   if (modes.list.length < 2 && !extras.length) { hud.setMode(null); return; }

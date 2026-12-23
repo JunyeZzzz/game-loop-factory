@@ -47,10 +47,11 @@ try{
     await p.keyboard.press('1',{delay:85});
     await p.locator('.elements .about').filter({hasText:'请先购买'}).waitFor();
   }
-  for(const key of ['water','fire'])await tap(p.locator('.elements [data-buy="'+key+'"]'));
+  await tap(p.locator('.elements [data-bulk="water"]'));
+  await tap(p.locator('.elements [data-buy="fire"]'));
   await p.waitForFunction(()=>__act.world.bag.count('fire-scroll')===1);
   const bought=await shot('scrolls');
-  assert.equal(bought.gold,init.gold-6);assert.equal(bought.water,1);
+  assert.equal(bought.gold,init.gold-14);assert.equal(bought.water,5);
   await tap(water);await steps();
   assert.equal((await sample()).armed,'water');
   if(touch){
@@ -69,7 +70,7 @@ try{
   assert.ok(Math.abs(turned.yaw-init.yaw)>.3 && Math.abs(turned.yaw-init.yaw)<1.3 && turned.pitch<init.pitch-10);
   if(touch)assert.ok(turned.zoom<init.zoom);
   assert.deepEqual(turned.focus,init.focus);
-  assert.equal(turned.armed,'water');assert.equal(turned.water,1);
+  assert.equal(turned.armed,'water');assert.equal(turned.water,5);
   await bar('取消施放');await steps();
   assert.equal((await sample()).armed,null);
   await bar('元素');await tap(water);await steps();
@@ -77,7 +78,7 @@ try{
   if(touch)await p.touchscreen.tap(...xy);else await p.mouse.click(...xy);
   await steps();
   const cast=await shot('cast');
-  assert.equal(cast.water,0);assert.equal(cast.gold,bought.gold);
+  assert.equal(cast.water,4);assert.equal(cast.gold,bought.gold);
   assert.ok(cast.pools.some(([x,,z])=>Math.hypot(x-1,z-5)<.32));
   await bar('AI 守卫');await steps();
   await bar('开战');

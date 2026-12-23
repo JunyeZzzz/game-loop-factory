@@ -1,6 +1,6 @@
 // The field remains visible while deciding. Highlight only the road sections
 // inside the selected radius. Sample terrain for the projection, never for damage.
-function trace(plan, row, project, ground) {
+function trace(plan, row, project, ground, decorated) {
   const [x, , z] = plan.at;
   const xy = (a, b) => project([a, (ground?.(a, b) ?? 0) + .12, b], true)?.map(v => v.toFixed(1)).join(' ');
   const ring = r => Array.from({ length: 80 }, (_, i) => {
@@ -13,7 +13,18 @@ function trace(plan, row, project, ground) {
   if (row.prev && row.prev !== row.r) html += `<path d="${path(ring(row.prev), true)}" fill="none" stroke="#fff4d0" stroke-dasharray="5 6" stroke-width="1.6"/>`;
   if (row.r) {
     const rim = path(ring(row.r), true);
-    html += `<path d="${rim}" fill="${color}" fill-opacity=".13" stroke="#153843" stroke-width="4" stroke-opacity=".55"/>
+    if(decorated){
+      // Bracket the firing sectors in world coordinates so the notches
+      // agree with road crossings even at a shallow camera angle.
+      const ticks=ring(row.r),inner=ring(row.r*.952),point=ring(row.r*.89);
+      const marks=ticks.map((p,i)=>i%10===0?path([inner[(i+79)%80],p,inner[(i+1)%80],point[i]],true):
+        i%2===0?path([p,inner[i]]):'').join('');
+      html += `<path d="${rim}" fill="${color}" fill-opacity=".074" stroke="#122633" stroke-opacity=".73" stroke-width="5"/>
+        <path d="${rim}" fill="none" stroke="${color}" stroke-width="2.4"/>
+        <path d="${path(inner,true)}" fill="none" stroke="#fff8d2" stroke-dasharray="14 7"/>
+        <path d="${marks}" fill="#ffc45c" stroke="#15283b" stroke-width="3"/>
+        <path d="${marks}" fill="#ffc45c" stroke="#fff6cb" stroke-width="1.3"/>`;
+    }else html += `<path d="${rim}" fill="${color}" fill-opacity=".13" stroke="#153843" stroke-width="4" stroke-opacity=".55"/>
       <path d="${rim}" fill="none" stroke="${color}" stroke-width="2"/>`;
     for (const road of row.roads) for (const [a,b] of road.segments) {
       const n = Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1]));
@@ -49,7 +60,7 @@ function coverage(plan, row) {
   return dist + ' · ' + (roads ? wave + ' ' + roads : '未覆盖' + wave + '来路');
 }
 
-export function createDefenseView(box, { esc, icon, preview, coarse, ground }) {
+export function createDefenseView(box, { esc, icon, preview, coarse, ground, decorated }) {
   let plan, overlay, selected, width, height, fromAbove, project;
   const inlineGap = p => !p.item && p.reason.startsWith('差 ');
   function payButton(r, p) {
@@ -124,7 +135,7 @@ export function createDefenseView(box, { esc, icon, preview, coarse, ground }) {
       b.setAttribute('aria-pressed', String(active));
       b.parentNode.classList.toggle('chosen', active);
     });
-    overlay.innerHTML = fromAbove && at ? trace(plan, selected, project, ground) : '';
+    overlay.innerHTML = fromAbove && at ? trace(plan, selected, project, ground, decorated?.()) : '';
   }
   function peek(e) {
     const row = e.target.closest('[data-row]');

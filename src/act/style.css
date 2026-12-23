@@ -1647,12 +1647,19 @@ body .hud.panel.exchange:not([hidden]) {
 .hud.choice.elements .scroll-card {display:grid;grid-template-rows:1fr auto;min-width:0}
 .hud.choice.elements .scroll-card button[data-i]{min-height:72px;padding:8px;border-radius:12px 12px 0 0}
 .hud.choice.elements .scroll-card button:disabled {cursor:default;opacity:.72}
-.hud.choice.elements .scroll-card button[data-buy]{
+.hud.choice.elements .order-scrolls{display:flex}
+.hud.choice.elements .scroll-card .order-scrolls button{
   display:flex;width:100%;min-height:38px;align-items:center;justify-content:center;padding:5px;
   margin:0;background:#34474a;border:1px solid #8c805b;border-top:0;border-radius:0 0 12px 12px;
   color:#ffe4a4;font-size:14px;font-weight:650;
 }
-.hud.choice.elements .scroll-card button[data-buy]:enabled:is(:hover,:focus-visible){background:#645736;color:#fff4d7}
+.hud.choice.elements .order-scrolls button[data-buy]{border-radius:0 0 0 11px}
+.hud.choice.elements .order-scrolls button[data-bulk]{border-radius:0 0 11px 0;border-left:none}
+.hud.choice.elements .order-scrolls button:disabled{opacity:.55}
+@media(max-width:540px),(max-height:470px){
+  .hud.choice.elements .scroll-card .order-scrolls button{padding:2px;font-size:12px;letter-spacing:0}
+}
+.hud.choice.elements .scroll-card .order-scrolls button:enabled:is(:hover,:focus-visible){background:#645736;color:#fff4d7}
 .modebar button.extra[data-icon=orbit]{touch-action:none;cursor:grab;user-select:none}
 .modebar button.extra[data-icon=orbit]:active{cursor:grabbing}
 body.watch-story.mode-top .modebar button.extra[data-icon=assist][aria-pressed=true]{background:#1f5a4b;color:#d0ffdd;border-color:#7bdda6}

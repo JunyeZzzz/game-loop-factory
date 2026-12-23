@@ -49,11 +49,13 @@ export function createShop({ person, world, keep = false }) {
   const sellPrice = (id) => { const d = items.get(id); return d.kind === 'quest' ? 0 : Math.floor((d.value || 0) * (s.sell ?? SHOP.sell)); };
 
   /** Why it cannot be bought now ('' when it can). */
-  function whyNotBuy(id) {
+  function whyNotBuy(id,n=1) {
+    if(!Number.isSafeInteger(n) || n<1)return '购买数量不对';
     if (!left.has(id)) return `${person.name}不卖这个`;
     if (left.get(id) < 1) return '卖完了';
-    if (gold() < buyPrice(id)) return `钱不够：要 ${buyPrice(id)} 金，你有 ${gold()} 金`;
-    if (!world.bag.fits([[id, 1]])) return '背包满了';
+    if(left.get(id)<n)return '仅剩 '+left.get(id)+' 件';
+    if (gold() < buyPrice(id)*n) return `钱不够：要 ${buyPrice(id)*n} 金，你有 ${gold()} 金`;
+    if (!world.bag.fits([[id, n]])) return '背包满了';
     return '';
   }
   /** Why it cannot be sold now ('' when it can). */
@@ -69,13 +71,13 @@ export function createShop({ person, world, keep = false }) {
     /** What it has: [{ item, n, price }]. */
     inStock: id => left.get(id) > 0,
     stock: () => [...left].map(([item, n]) => ({ item, n, price: buyPrice(item) })),
-    /** Buys one: '' when bought, else why not (and nothing changed). */
-    buy(id) {
-      const why = whyNotBuy(id); if (why) return why;
-      const p = buyPrice(id);
-      if (!apply([{ pay: p }, { give: id }], env())) return '买不了';
-      left.set(id, left.get(id) - 1); remember();
-      world.emit('bought', { item: id, gold: p, from: person.id });
+    /** A stack is one transaction, including the inventory capacity check. */
+    buy(id,n=1) {
+      const why = whyNotBuy(id,n); if (why) return why;
+      const p = buyPrice(id)*n;
+      if (!apply([{ pay: p }, { give: id, n }], env())) return '买不了';
+      left.set(id, left.get(id) - n); remember();
+      world.emit('bought', { item: id, gold: p, from: person.id, ...(n>1?{n}:{}) });
       return '';
     },
     /** Sells one: '' when sold, else why not (and nothing changed). */

@@ -30,7 +30,7 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
   if (cb && mx) cb.strikables = mx.strikables;
   const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
   world.attach({ combat: cb, mechs: mx, mods });
-  const modes = createModeState(level, mods, cb); // the ways of playing (modes.js): the body, from above…
+  const modes = createModeState(level, mods, cb, world); // the ways of playing (modes.js): the body, from above…
   // the gameplays (plays.js, SB.5): read the modules for the win, the loss and the phase. Headless, the mode a phase
   // asks for is only noted (sc.plays.wanted): a scripted player drives the body (main.js goes there)
   const plays = createPlays(level, mods, modes);

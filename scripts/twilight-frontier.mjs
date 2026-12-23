@@ -120,7 +120,7 @@ export function frontier(s) {
   for(const [id,name,at] of [['cargo','码头货箱',[58.3,1.69,-52.75]],['battlement','城头军需箱',[10,18.36,-115]]])
     s.pieces.push({kind:'chest',id,name,at,drops:[{item:'amber',n:3}],collectOnOpen:true,restock:'period'});
 
-  s.pieces.push({kind:'person',id:'field-merchant',at:[51.6,0,41.1],ground:true,yaw:180,attire:'keeper',
+  s.pieces.push({kind:'person',id:'field-merchant',at:[51.6,0,41.1],ground:true,yaw:180,attire:'trader',
     name:'禾 · 山路集市',say:['赶路辛苦了。'],shop:{stock:[{item:'tonic',n:6},{item:'berry',n:6},{item:'ranger',n:1}]}});
   chest('bay-crate','渔船的干粮',54,-40,[{item:'tonic',n:3},{item:'berry',n:3}]);
   chest('fir-crate','雪地行囊',-74,-52,[{item:'ranger'},{item:'amber',n:3}]);

@@ -169,7 +169,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         ['开战','按自己的节奏开始。每波结束可拾取、修整，再点下一波。'],
         [touch?'俯视':'俯视 / 长按 F','点空地布防，点设施升级或搬移。拒马可转向，战时可指定集火。'],
         [touch?'双指拖动':'右键拖动','俯视时左右转方向，上下调俯仰。也可拖「转视角」，点按转 90°。'],
-        ...(level.modes?.assist?[['AI 守卫','用当前武器迎击来敌，出门只防身。回到主角即接手。']]:[]),
+        ...(level.modes?.assist?[['AI 守卫','自动选用随身武器，远射近战，闲时在附近巡逻。回到主角即接手。']]:[]),
         [touch?'互动':'F','靠近搬起，再按放下。持续顶住可推，方石挡路，飞行敌人能越过。'],
         [touch?'倒水 / 泼油':'搬运时按 '+BUTTONS.power.show,'水箱和油箱能铺一条带。地上的油箱遇火会烧，水箱能灭火。'],
         [touch?'元素':BUTTONS.power.show,'先买卷轴，选中后按互动或俯视点地面施放。箱子和石块可免费标记。'],
@@ -201,20 +201,23 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   let lastBoss='';
   if(campaign)status.classList.add('campaign');
   document.body.classList.toggle('watch-story',campaign);
-  const deployment = createDefenseView(choiceBox, { esc, icon:fortIcon, preview, coarse, ground:level.groundAt });
+  const deployment = createDefenseView(choiceBox, { esc, icon:fortIcon, preview, coarse, decorated:()=>campaign && !!document.body.dataset.art, ground:level.groundAt });
   const catalogue = createCollection(choiceBox, { esc, preview, onBrowse, onCollect, reduced });
   function scrollCard(op,i) {
     const key=esc(op.spell), label=esc(op.name), price=op.price+' 金';
-    const offer=op.unavailable ? esc(op.unavailable) : '购买 1 张';
+    const offer=op.unavailable ? esc(op.unavailable) : '买 1';
     return '<div class="scroll-card" data-mark="'+key+'">'+
       '<button data-i="'+i+'" data-mark="'+key+'"'+(op.disabled?' disabled':'')+'>'+
         fortIcon(key)+'<b>'+(coarse?'':(i+1)+'　')+label+' ×'+op.n+'</b><span>'+esc(op.text)+'</span></button>'+
-      '<button data-buy="'+key+'" aria-label="'+offer+' '+label+'卷轴 '+price+'"'+(op.unavailable?' disabled':'')+'>'+
-        offer+' · '+price+'</button></div>';
+      '<div class="order-scrolls"><button data-buy="'+key+'" aria-label="'+offer+' '+label+'卷轴 '+price+'"'+(op.unavailable?' disabled':'')+'>'+
+        offer+' · '+price+'</button><button data-bulk="'+key+'" aria-label="购买 5 张'+label+'卷轴 '+op.price*5+' 金"'+
+        (op.bulk?'':' disabled')+'>买 5 · '+op.price*5+' 金</button></div></div>';
   }
   choiceBox.addEventListener('click', (e) => {
     const buy=e.target.closest('[data-buy]');
-    if(buy){onBuy?.(buy.dataset.buy);return;}
+    if(buy){onBuy?.(buy.dataset.buy,1);return;}
+    const bulk=e.target.closest('[data-bulk]');
+    if(bulk){onBuy?.(bulk.dataset.bulk,5);return;}
     if (e.target.closest('[data-skip]')) { onSkip?.(); return; }
     const order=e.target.closest('[data-order]');
     if(order) { onOrder?.(order.dataset.order); return; }

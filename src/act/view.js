@@ -9,6 +9,7 @@
 // Plain mode skips the optional kit, terrain textures and shadow pass.
 import { arrowWard, campArt, districtGround, watchTower } from './camp-art.js';
 import { marketArt } from './market-art.js';
+import { rangeStamp } from './range-art.js';
 import * as THREE from 'three';
 import { drawingOf } from './direction.js';
 import { drawingPass } from './drawing.js';
@@ -20,7 +21,7 @@ import { createFigure } from './figure.js';
 import { createHealthBar, separateBars } from './healthbar.js';
 import { actorWardrobe } from './finery.js';
 import { arrowView } from './arrow-view.js';
-import { raiders, fragments } from './watch-fight.js';
+import { raiders, fragments, squadGear } from './watch-fight.js';
 import { watchDress } from './hearth.js';
 import { dressFigure } from './gear.js';
 import { createQuad } from './quad.js';
@@ -352,8 +353,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const glow = new THREE.PointLight('#ffb35c', night ? 6 : 0, 14, 1.6); scene.add(glow);
   let lampT = 0;
   const watchLight = watch && watchLighting(scene, ambient, sun, glow);
-  const markMeshes = [];
+  const markMeshes = [], dangerSigns=[];
   let pickSpan=null;
+  let footprint, perimeter;
   let pickRing = null, pickReach=null; // where a thing would go, from above (setPick)
   // the rain: drops in a box that follows the camera, falling and slanting with the wind
   let rain = null;
@@ -562,7 +564,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // the body list as this game has it (bodies.js bodiesOf, SU.7): each figure plays its body's clips
   const bodies = bodiesOf(level.bodies);
   const debris=stream && fragments(scene);
-  const updateMods = addModMeshes(scene, mods, mat, { lib, trails, debris, states: bodies.man.states, styled: () => SKY.styled.value, kit: () => land?.kit });
+  const updateMods = addModMeshes(scene, mods, mat, { lib, trails, debris, ground:level.groundAt, states: bodies.man.states, styled: () => SKY.styled.value, kit: () => land?.kit });
   let clock = 0;
   const worldText = new THREE.Group(); scene.add(worldText);
   const labels = new THREE.Group(); worldText.add(labels);
@@ -648,6 +650,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     if (watchActors) m.root.visible=bar.mesh.visible=shadow.visible=false;
     const actor={ f, m, shadow, bar, body, ward, hitT: 0 };
     if(fitRaider)actor.armour=fitRaider(actor);
+    actor.gear=squadGear(actor);
     foes.push(actor);
     actors.set(f,actor);
     return actor;
@@ -990,7 +993,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
      * go there, red when not (the reason is the word beside it); null: none. p: { at, ok, r? } */
     setPick(p) {
       if(pickReach)pickReach.visible=false;
-      if(p?.reach) {
+      const illustrated=stream && SKY.styled.value;
+      if(footprint)footprint.visible=false;
+      if(perimeter)perimeter.visible=false;
+      if(illustrated && p?.reach){
+        (perimeter ||= rangeStamp(scene,level.groundAt)).fit(p.at,p.reach,p.ok?'aim':'blocked');
+      }else if(p?.reach) {
         if(!pickReach){
           pickReach=new THREE.Mesh(new THREE.RingGeometry(.991,1,88).rotateX(-Math.PI/2),
             new THREE.MeshBasicMaterial({transparent:true,opacity:.85,depthWrite:false,depthTest:false,side:THREE.DoubleSide}));
@@ -1018,6 +1026,11 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         return;
       }
       if (!p) { if (pickRing) pickRing.visible = false; return; }
+      if(illustrated) {
+        if(pickRing)pickRing.visible=false;
+        (footprint ||= rangeStamp(scene,level.groundAt)).fit(p.at,p.r || .9,p.ok?p.element || 'aim':'blocked');
+        return;
+      }
       if (!pickRing) { pickRing = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 40), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); pickRing.rotation.x = -Math.PI / 2; pickRing.renderOrder = 16; scene.add(pickRing); }
       pickRing.visible = true; pickRing.position.set(p.at[0], (p.at[1] ?? 0) + 0.07, p.at[2]); pickRing.scale.setScalar(p.r || 0.9);
       pickRing.material.color.set(p.ok ? (p.color || '#5fe08a') : '#ff5a4d');
@@ -1185,6 +1198,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           dyeCoat(v);
           v.m.tint(...cue(f, v.hitT));
           v.armour?.(land?.kit?.drawing==='cel',dt,performanceCues?.reduced,v.hitT);
+          v.gear?.(performanceCues?.reduced,fromAbove);
           const below = Number.isFinite(f.ch.below) ? f.ch.below : 1e9;
           v.shadow.visible = !f.gone && !(fromAbove && f.obscured) && below < 30;
           v.shadow.position.set(p[0], p[1] - below + 0.02, p[2]);
@@ -1195,14 +1209,23 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         paintArrows(combat.arrows,fromAbove);
         // where the captain's lightning will fall: a ring on the ground that fills as it comes (a roll gets out)
         const marks = combat.marks || [];
+        for(const sign of dangerSigns)sign.visible=false;
         marks.forEach((mk, i) => {
+          const k = 1 - Math.max(0, mk.t) / (mk.blow.delay || 1);
+          if(stream && SKY.styled.value){
+            if(markMeshes[i])markMeshes[i].visible=false;
+            const sign=dangerSigns[i] ||= rangeStamp(scene,level.groundAt);
+            sign.fit(mk.at,mk.r,'thunder');
+            sign.material.color.setRGB(1,.66-.46*k,.56-.4*k);
+            sign.material.opacity=.55+.45*k;
+            return;
+          }
           if (!markMeshes[i]) { markMeshes[i] = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), new THREE.MeshBasicMaterial({ color: '#ffe066', transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); markMeshes[i].rotation.x = -Math.PI / 2; markMeshes[i].renderOrder = 15; scene.add(markMeshes[i]); }
           const m = markMeshes[i]; m.visible = true;
-          const k = 1 - Math.max(0, mk.t) / (mk.blow.delay || 1);
           m.position.set(mk.at[0], mk.at[1] + 0.06, mk.at[2]); m.scale.setScalar(mk.r * (0.35 + 0.65 * k));
           m.material.opacity = 0.4 + 0.5 * k;
         });
-        for (let i = marks.length; i < markMeshes.length; i++) markMeshes[i].visible = false;
+        for (let i = marks.length; i < markMeshes.length; i++) if(markMeshes[i])markMeshes[i].visible = false;
       }
       const below = Number.isFinite(ch.below) ? ch.below : 1e9;
       blob.visible = below < 30 && ch.mode !== 'swim';

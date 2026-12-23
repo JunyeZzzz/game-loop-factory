@@ -108,7 +108,7 @@ export function clearance(piece, socket) {
 }
 
 // Capture the bind transform now, not when a download finishes mid-swing.
-export function costume(rig, resident = false) {
+export function costume(rig, resident = false, tailor = null) {
   const bones = new Set(rig.bodyMeshes.map(m => m.parent));
   const transforms = [...bones].map(b => [b, b.matrixWorld.clone().invert()
     .multiply(new T.Matrix4().setPosition(rig.rest[b.name]))]);
@@ -125,10 +125,12 @@ export function costume(rig, resident = false) {
       mat.emissive.copy(rig.mats[0].emissive); rig.mats.push(mat);
       layers.set(kit, transforms.map(([b, local]) => {
         const part = (resident && kit['resident_' + b.name]) || kit[b.name];
-        const m = new T.Mesh(part.geometry, mat);
+        const custom=tailor?.(b.name,kit.drawing);
+        const m = new T.Mesh(custom || part.geometry, mat);
         m.castShadow = m.receiveShadow = true;
         m.matrixAutoUpdate = false;
-        m.matrix.multiplyMatrices(local, part.matrixWorld);
+        if(custom)m.matrix.copy(local);
+        else m.matrix.multiplyMatrices(local, part.matrixWorld);
         b.add(m); return m;
       }));
     }

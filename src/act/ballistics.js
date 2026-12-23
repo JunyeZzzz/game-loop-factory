@@ -125,6 +125,7 @@ export function advance(ar, dt, ray, targets, fighters, valid, land) {
     } else if (t <= 1) {
       ar.stuck = 0;
       object?.hit?.(ar);
+      ar.onSolid?.(object || wall);
     }
   }
 }

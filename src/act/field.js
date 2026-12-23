@@ -180,7 +180,7 @@ export function createField({phys,level,hero,combat,react,world}) {
     if(!armed || !at || !at.every(Number.isFinite))return null;
     const p=ground(at);
     const ok=!!p && dist(hero.feet,p)<=(cfg.range ?? 16) && Math.abs(hero.feet[1]-p[1])<6 && phys.waterAt(p)==null;
-    return {at:p || at,ok,r:armed==='water'?2.3:1.8,color:elements[armed].color,
+    return {at:p || at,ok,element:armed,r:armed==='water'?2.3:1.8,color:elements[armed].color,
       word:ok?elements[armed].name:'靠近目标，选择干燥陆地'};
   }
   function facing(yaw) {
@@ -210,17 +210,18 @@ export function createField({phys,level,hero,combat,react,world}) {
     const wallet=world.state.wallet.gold;
     const cards=scrolls ? keys.map(k=>{
       const id=scrolls[k], n=count(k), reason=shop?.whyNotBuy(id);
-      return {...elements[k],mark:k,spell:k,n,price:shop?.buyPrice(id),disabled:!n,
+      return {...elements[k],mark:k,spell:k,n,price:shop?.buyPrice(id),disabled:!n || cooldown>0,
+        bulk:!!shop && !shop.whyNotBuy(id,5),
         unavailable:!shop?'暂无补给':reason && (wallet<shop.buyPrice(id)?'金币不足':reason)};
     }) : [];
     return {elemental:true,top,title:scrolls?'元素卷轴　'+wallet+' 金':'沿途物资',
-      about:notice || (scrolls?(top?'选卷轴后点地面 · '+(cfg.range ?? 16)+' 米内':'选卷轴后朝向目标，按互动施放')+' · 每次 1 张':''),
+      about:notice || (cooldown>0?'正在恢复，仍可购买卷轴':scrolls?(top?'选卷轴后点地面 · '+(cfg.range ?? 16)+' 米内':'选卷轴后朝向目标，按互动施放')+' · 每次 1 张':''),
       options:[...cards,...supplies()],skip:'返回'};
   }
-  function buy(key){
+  function buy(key,n=1){
     if(!shop || !keys.includes(key))return false;
-    const error=shop.buy(scrolls[key]);
-    if(choice)choice=palette(choice.top,error || '已购入'+world.bag.def(scrolls[key]).name+' · 背包 '+count(key)+' 张');
+    const error=shop.buy(scrolls[key],n);
+    if(choice)choice=palette(choice.top,error || '已购入'+world.bag.def(scrolls[key]).name+' ×'+n+' · 背包 '+count(key)+' 张');
     return !error;
   }
   return {
@@ -257,7 +258,6 @@ export function createField({phys,level,hero,combat,react,world}) {
     open(top){
       if(armed){armed=null;return;}
       if(held){if(held.fill)pending={pour:true};return;}
-      if(cooldown>0)return;
       choice=palette(top);
     },
     choice:()=>choice,
@@ -265,6 +265,7 @@ export function createField({phys,level,hero,combat,react,world}) {
       const op=choice?.options[i];
       if(!op)return;
       if(op.spell){
+        if(cooldown>0)return;
         if(!count(op.spell)){choice=palette(choice.top,'还没有'+elements[op.spell].name+'卷轴，请先购买');return;}
         armed=op.spell;
       }else track(cargo.find(m=>m.id===op.cargo));

@@ -22,13 +22,15 @@
 //           while hp < hpMax; `flash`: release recoil, the projectile belongs to combat
 // Meshes are made the first time a shape's id is seen and hidden when it is not there; a ring the
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
+import { rangeStamp } from './range-art.js';
 import * as THREE from 'three';
 import { cargoMesh, surfaceMesh } from './field-view.js';
 import { fieldSign } from './outing-art.js';
 import { createFigure } from './figure.js';
 import { fitLabel, labelSprite } from './view.js';
 import { winch } from './watch-fight.js';
-import { watchDress, hearthFire, fireGlow, signalLamp } from './hearth.js';
+import { tailorFor } from './resident-art.js';
+import { hearthFire, fireGlow, signalLamp } from './hearth.js';
 import { harvest, watchTower, spoils } from './camp-art.js';
 import { createThing } from './made.js';
 import { costume } from './artkit.js';
@@ -37,7 +39,7 @@ const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f4
   gold: '#e0b840', consumable: '#e05a6a', gear: '#8fb3d9', material: '#b09a7a', quest: '#c78ae0', chest: '#8a5a2b', lid: '#6e4520',
   wood: '#9a7a4e', note: '#efe6cf', stone: '#7d7a74', gateOpen: '#5b8fd6', gateShut: '#3a3d42' };
 
-export function addModMeshes(scene, mods, mat, { lib = null, states = null, trails = null, debris = null, styled = () => false, kit = () => null } = {}) {
+export function addModMeshes(scene, mods, mat, { lib = null, ground = null, states = null, trails = null, debris = null, styled = () => false, kit = () => null } = {}) {
   const list = mods.filter((m) => m.shapes);
   if (!list.length) return null;
   const meshes = new Map();
@@ -168,9 +170,10 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
     } else if (s.type === 'person' && lib) {
       const fig = createFigure(lib, { color: COLORS.person, weapon: null, states }); g.add(fig.root); // the game's own clips (SU.7)
       g.userData.fig = fig;
-      g.userData.dress = costume(fig.rig, true);
-      if (s.attire && trails?.frontier)g.userData.uniform=watchDress(fig.rig,s.attire);
-      if (s.attire) g.userData.hat = headwear(fig.rig, s.attire);
+      const tailor=trails?.frontier ? tailorFor(s.attire) : null;
+      g.userData.resident=!!tailor;
+      g.userData.dress = costume(fig.rig, true, tailor);
+      if (s.attire && !tailor) g.userData.hat = headwear(fig.rig, s.attire);
       if (s.name) { const l = labelSprite(s.name); l.position.y = 2.25; g.add(l); g.userData.label = l; } // one on its rounds: its name goes with it
     } else if (s.type === 'sign') {
       const slab = new THREE.Mesh(new THREE.BoxGeometry(...s.size), mat(COLORS.sign)); slab.position.y = s.size[1] / 2; g.add(slab);
@@ -390,7 +393,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
         if(!g.parent)scene.add(g);
         g.visible = true;
         if(s.type==='cargo')g.userData.cargo(s,packs);
-        else if(s.type==='surface')g.userData.pool(s,reduced?0:clock);
+        else if(s.type==='surface')g.userData.pool(s,reduced?0:clock,!!trails?.frontier && styled());
         else if(s.type==='fieldSign'){
           g.position.fromArray(s.at);
           g.rotation.y = s.aim && eye ? Math.atan2(eye.x-s.at[0],eye.z-s.at[2]) : s.yaw;
@@ -586,8 +589,16 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
           }
           u.bar.visible = s.hp != null && s.hp < s.hpMax; if (u.bar.visible) { u.fill.scale.x = Math.max(0.001, s.hp / s.hpMax); if (eye) u.bar.lookAt(eye); }
           if (u.band) {
-            u.band.visible = !!s.reach && !defending && (fromAbove || !trails?.frontier);
-            if (s.reach) {
+            const show=!!s.reach && !defending && (fromAbove || !trails?.frontier);
+            const painted=show && trails?.frontier && styled();
+            u.band.visible = show && !painted;
+            if(u.stamp)u.stamp.visible=false;
+            if(painted) {
+              const stamp=u.stamp ||= rangeStamp(g,ground);
+              stamp.material.opacity=.86;
+              stamp.rotation.y=-g.rotation.y;
+              stamp.fit(s.at,s.reach,s.frost?'ice':s.lit?'fire':'aim',true);
+            }else if (show) {
               u.band.scale.setScalar(s.reach);
               u.band.material.opacity = trails?.frontier ? .23 : fromAbove ? .62 : .24;
             }
@@ -598,16 +609,16 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
         } else if (s.type === 'person' || s.type === 'sign') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           if (g.userData.hat) g.userData.hat.visible = styled();
-          if (g.userData.uniform) {
-            g.userData.uniform.visible=kit()?.drawing==='cel';
+          if (g.userData.resident) {
             const dx=feet[0]-s.at[0],dz=feet[2]-s.at[2];
             const look=(s.talking || (!s.doing || s.doing==='idle') && dx*dx+dz*dz<12) &&
               dx*dx+dz*dz>.09 ? Math.atan2(dx,dz) : s.yaw||0;
             const prev=g.userData.facing ?? look;
             g.rotation.y=g.userData.facing=prev+Math.atan2(Math.sin(look-prev),Math.cos(look-prev))*(1-Math.exp(-8*dt));
           }
-          if (g.userData.dress && g.userData.style !== kit()) {
-            g.userData.style = kit(); g.userData.dress(g.userData.style);
+          const style=styled()?kit():null;
+          if (g.userData.dress && g.userData.style !== style) {
+            g.userData.style = style; g.userData.dress(g.userData.style);
           }
           if (eye && g.userData.label) {
             fitLabel(g.userData.label, eye, g.position);

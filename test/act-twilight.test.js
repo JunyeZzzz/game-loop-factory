@@ -32,7 +32,17 @@ const collect=(things,id)=>{
   for(const d of box.list()) assert.ok(box.take(d,d.n || 1));
 };
 
-test('三夜各自等玩家开战。走完三夜进尾声，存读后留守设施仍在',async t=>{
+test('旧版三夜各自等玩家开战。走完三夜进尾声，存读后留守设施仍在',async t=>{
+  // This archived, passive seven-tower route isolates the three ways to break
+  // the crown shield. The live campaign (scripts/twilight-contacts.mjs)
+  // uses squads and must account for destroyed towers between waves.
+  const base=workshop(), spec=twilight(workshop());
+  delete spec.line.squad;
+  for(const id of ['kind5','kind6','shell','monarch']){
+    const {hp,gnaw}=base.foeKinds[id];
+    Object.assign(spec.foeKinds[id],{hp,gnaw});
+  }
+  spec.waves.watch.chapters[0].table.forEach((row,i)=>{row.budget=[4,5,7][i];});
   const builds=[
     [['post1','turret'],['post6','ballista']],
     [['post3','ballista'],['post2','ballista'],['watch-0','turret']],

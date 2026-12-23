@@ -102,9 +102,10 @@ test('俯视连续转向不漂移，俯仰不反转、距离不突变，转动�
   assert.ok(checkModes({assist:'yes'}).length);
 });
 
-for(const ranged of [false,true])test('俯视守卫使用'+(ranged?'已装备的弩瞄准、发射、装填':'剑绕过石块迎击')+'，不使用背包，回到身体立即交还',t=>{
+for(const ranged of [false,true])test('俯视守卫使用'+(ranged?'已装备的弩瞄准、发射、装填':'剑绕过石块迎击')+'，不消耗物资，回到身体立即交还',t=>{
   const {sc,world,field,modes,waves,cb,ch,line}=play(t);
   if(ranged)assert.ok(world.equip.put('bow'));
+  else assert.ok(world.bag.take('bow'));
   assert.equal(modes.setAssist(true),false);
   modes.set('top');
   const start=[...ch.feet];
@@ -131,7 +132,7 @@ for(const ranged of [false,true])test('俯视守卫使用'+(ranged?'已装备的
   modes.set('top');assert.ok(!modes.assist);
 });
 
-test('营地外只防身，不打靶、不碰休息的野生伙伴，敌人消失后回到委托处',t=>{
+test('营地外只防身，不打靶、不碰休息的野生伙伴，敌人消失后在委托处巡逻',t=>{
   const spec=structuredClone(yard);
   spec.spawn=[-18,0,8];
   spec.pieces.find(p=>p.id==='flake').at=[-17,0,6];
@@ -139,9 +140,95 @@ test('营地外只防身，不打靶、不碰休息的野生伙伴，敌人消�
   const {sc,ch,cb,modes}=play(t,spec);
   const start=[...ch.feet];
   modes.set('top');modes.setAssist(true);
-  const events=run(sc,8).flatMap(q=>q.events);
+  const patrol=run(sc,12);
+  const events=patrol.flatMap(q=>q.events);
   const hits=events.filter(e=>e.type==='hit' && e.by==='hero');
   assert.deepEqual([...new Set(hits.map(e=>e.to))],['attacker']);
   assert.ok(cb.foes.find(f=>f.id==='flake').asleep);
-  assert.ok(Math.hypot(ch.feet[0]-start[0],ch.feet[2]-start[2])<1.2);
+  const range=patrol.slice(-240).map(q=>Math.hypot(q.feet[0]-start[0],q.feet[2]-start[2]));
+  assert.ok(Math.max(...range)<6.5 && Math.max(...range)-Math.min(...range)>1);
+});
+
+test('卷轴能分批囤到下一夜，冷却只阻止施放。付不起整组时不扣钱或库存',t=>{
+  const {world,field,mod,sc}=play(t,camp);
+  const shop=mod('people').shop(camp.field.vendor);
+  const left=()=>shop.stock().find(s=>s.item==='water-scroll').n;
+  const coins=()=>world.state.wallet.gold, bag=()=>world.bag.count('water-scroll');
+  const gold=coins(),stock=left();
+  field.open(true);
+  assert.ok(field.choice().options[0].bulk);
+  assert.ok(field.buy('water',5) && field.buy('water',5));
+  assert.deepEqual([left(),coins(),bag()],[stock-10,gold-20,10]);
+  field.choose(0);field.pointAt([1,0,6]);run(sc,.1);
+  assert.ok(field.cooldown>0);
+  field.open(true);
+  assert.ok(field.choice().options[0].disabled && field.buy('water',5));
+  field.choose(0);assert.equal(field.armed,null);assert.equal(bag(),14);
+  assert.equal(nextRun(world.meta(),camp,{rest:true}).meta.bag.find(s=>s.item==='water-scroll').n,14);
+  world.state.wallet.gold=9;
+  for(const n of [5,0,-1,1.3,NaN,Infinity,100]){
+    assert.equal(field.buy('water',n),false);
+    assert.deepEqual([left(),coins(),bag()],[stock-15,9,14]);
+  }
+});
+
+test('空闲在附近巡逻，守营主动离开原地、走射再自动拔刀。两种武器仍在',t=>{
+  const {sc,modes,world,waves,ch,cb}=play(t,camp);
+  const start=[...ch.feet], d=p=>Math.hypot(p[0]-start[0],p[2]-start[2]);
+  modes.set('top');modes.setAssist(true);
+  const idle=run(sc,6).map(q=>d(q.feet));
+  assert.ok(Math.max(...idle)>2 && Math.max(...idle)<6.6);
+  modes.setAssist(false);
+  assert.equal(world.bag.count('field-bow'),1);
+  const sword=world.equip.slots.weapon;
+  assert.ok(waves.call());modes.setAssist(true);
+  let far=false,close=false,stride=0,first;
+  for(let i=0;i<150 && !close;i++){
+    const hits=run(sc,.1).flatMap(q=>q.events).filter(e=>e.by==='hero');
+    if(hits.some(e=>e.type==='shoot')){
+      first ||= [...ch.feet];
+      stride=Math.max(stride,Math.hypot(first[0]-ch.feet[0],first[2]-ch.feet[2]));
+      far=true;
+    }
+    if(far && !cb.hero.wpn.aim && hits.some(e=>e.type==='hit' && e.dmg>0))close=true;
+  }
+  assert.ok(far && close && stride>.35,JSON.stringify({far,close,stride}));
+  assert.equal(world.equip.slots.weapon,sword);
+  assert.equal(world.bag.count('field-bow'),1);
+});
+
+test('营地首波是实际纵队。后排从远处射击，前排能拆墙再破塔，损毁释放占地',t=>{
+  const {sc,line,waves}=play(t,camp);
+  const place=(x,z)=>[x,sc.level.groundAt(x,z),z];
+  const tower=line.buildAt(place(.5,6),'turret'),wall=line.buildAt(place(0,11),'barricade');
+  assert.ok(tower && wall && waves.call());
+  run(sc,3);
+  const list=line.threats, captain=list.find(f=>f.squadRole==='captain'),archer=list.find(f=>f.squadRole==='archer');
+  assert.ok(captain && archer && list.some(f=>f.squadRole==='flank'));
+  assert.ok(list.every(f=>f.squadLead===captain.id));
+  assert.ok(archer.ch.feet[2]-captain.ch.feet[2]>2);
+  const ev=run(sc,14).flatMap(q=>q.mods || []);
+  const impacts=ev.filter(e=>e.type==='siege-hit');
+  for(const id of [wall.id,tower.id]){
+    const hit=impacts.find(e=>e.to===id);
+    assert.ok(hit && hit.by===archer.id,id+' 被真正的弩箭击中');
+    const launch=ev.findIndex(e=>e.type==='salvo' && e.projectile===hit.projectile);
+    assert.ok(launch>=0 && ev.indexOf(hit)>launch);
+    assert.ok(ev.some(e=>e.type==='breach' && e.to===id && e.by!==archer.id));
+    assert.ok(ev.some(e=>e.type==='broken' && e.id===id));
+    assert.ok(!line.placements().some(b=>b.id===id));
+  }
+});
+
+test('被毁的拒马释放物理占地，波间可以在原坐标重建',t=>{
+  const {sc,waves,line}=play(t);
+  assert.ok(line.buildAt([.5,0,6],'light'));
+  const wall=line.buildAt([0,0,11],'palisade');
+  assert.ok(wall && waves.call());
+  for(let i=0; i<45 && !waves.intermission && !line.lost; i++)run(sc,1);
+  assert.ok(waves.intermission && !line.lost);
+  assert.ok(!wall.collider && wall.hp===0);
+  const rebuilt=line.buildAt(wall.at,'palisade');
+  assert.ok(rebuilt && rebuilt!==wall && rebuilt.collider);
+  assert.deepEqual(rebuilt.at,wall.at);
 });

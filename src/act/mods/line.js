@@ -30,6 +30,7 @@
 //                 free?: things go anywhere too (snapped), lose?: text }
 //   { kind: 'post', id, at, name? }   a place to put a thing on: F there picks what (the game waits)
 //   foe kind: { flies?, seeks?: 'fire', fears?: 'fire', grows?: per m, growMax?, bursts?: dmg, gnaw?: per s, worth? }
+import { createSiege } from '../siege.js';
 import { inspectPost, fortMark } from '../defense.js';
 import { test as holds } from '../rules.js';
 import { swivelOrigin } from '../ballistics.js';
@@ -78,6 +79,8 @@ export const DEFENCES = {
 export function checkLine(line, posts = []) {
   const bad = [];
   if (!line.guard?.at || !(line.guard.hp > 0) || !line.guard.name) bad.push('守的东西要写名字、在哪、多少血');
+  if(line.squad && (![line.squad.range,line.squad.damage,line.squad.interval].every(x=>Number.isFinite(x) && x>0) || line.squad.interval<.65))
+    bad.push('编队需要正数射程、攻城伤害和至少 0.65 秒的齐射间隔');
   if (!line.lanes?.length) bad.push('至少要有一条路');
   const ids = new Set();
   for (const l of line.lanes || []) {
@@ -193,6 +196,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         return hyp(...to) < 0.8 ? { move: [0, 0], face: Math.atan2(to[0], to[1]) } : go(to, { speedCap: speedOf(f) });
       }
     }
+    const order=siege?.act(f,dt,go,speedOf(f),heroDist);
+    if(order)return order;
     // the hero close: a fight, as any foe fights (null: combat.js goes on as usual)
     if (heroDist < N.turn && C.hero.hp > 0 && !f.def.bursts) { f.aware = true; return null; }
     // a thing put in the way: it stops and gnaws
@@ -213,7 +218,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     }
     while (f.li < path.length && hyp(path[f.li][0] - feet[0], path[f.li][1] - feet[2]) < 1.2) f.li++;
     const to = f.li < path.length ? [path[f.li][0] - feet[0], path[f.li][1] - feet[2]] : toG;
-    return go(to, { speedCap: speedOf(f) });
+    const lead=f.squadRole==='captain' && hyp(...toG)>13;
+    return go(to, { speedCap: speedOf(f)*(lead?.84:1) });
   }
   // slowed by a thing put (slows: { r, by, secs }, T7): the share of its speed, for as long as it lasts
   const speedOf = (f) => f.def.speed * (f.slowT > 0 ? (f.slowBy ?? 1) : 1);
@@ -229,6 +235,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     if (t.hp <= 0) { events.push({ type: 'broken', id: t.id, text: `${t.def.name}被${by}毁了` }); deactivate(t); placer.drop(t.id); }
   };
 
+  const siege=L.squad && createSiege({cfg:L.squad,walkers,level,combat:C,guard,put,events:impacts,hurt:hurtThing});
   function lose(by) {
     // The last attacker can burst or die on this very tick.
     lost = { why: 'lost', by, say: L.lose || N.lose, gold: purse.gold() };
@@ -264,11 +271,12 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     }
     // gnawing what it stands at
     const it = f.steerOut;
-    if (it?.gnaw) {
+    if (it?.gnaw && it.gnaw.hp>0 && !f.act && !f.freeze && !f.dazed) {
+      if(f.biting!==it.gnaw){f.gnawT=0;f.biting=it.gnaw;}
       f.gnawT += dt;
       if (f.gnawT>=.35 && f.gnawT-dt<.35 && !f.obscured && seen(f))
         events.push({type:'gnaw',by:f.id,...frontage(it.gnaw),at:it.gnaw.at,from:[...feet]});
-      if (f.gnawT >= 1) { f.gnawT = 0; hurtThing(it.gnaw, (f.def.gnaw ?? N.gnaw) * (f.dmgMul || 1), f); }
+      if (f.gnawT >= 1) { f.gnawT = 0; hurtThing(it.gnaw, (f.def.gnaw ?? N.gnaw) * (f.dmgMul || 1) * (f.squadRole==='breach'?1.8:1), f); }
     } else f.gnawT = 0;
   }
 
@@ -571,7 +579,11 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         }
         picking = null; return;
       }
-      for (const f of walkers) stepWalker(f, dt);
+      siege?.step();
+      for (const f of walkers) {
+        if(f.act || f.freeze || f.dazed)f.siegeDraw=0;
+        stepWalker(f, dt);
+      }
       reservations.clear();
       for (const ar of C.arrows) if (ar.anticipated && ar.stuck < 0) {
         const f = ar.anticipated;

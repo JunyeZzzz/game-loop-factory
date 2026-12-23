@@ -1,16 +1,33 @@
 // Detached view: send the same movement, aim and attack inputs as a player.
 // No direct damage, position writes, wave calls, purchases or item use.
+import {WEAPONS} from './combat.js';
+
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
 const still=()=>({move:[0,0]});
 
-export function createGuardPilot(cb,mods,guard) {
+export function createGuardPilot(cb,mods,guard,world) {
   const line=mods.find(m=>m.id==='line'),field=mods.find(m=>m.id==='field');
   const hero=cb.hero,ch=hero.ch;
   const anchor=[guard.at[0],0,guard.at[1]];
-  let post, foe, route;
+  let post,foe,route,waypoint,until,patrolIndex,switchAt,strafeAt,strafe;
+  const weapon=id=>WEAPONS[world.items.get(id)?.fight?.weapon || 'blade'];
+  // Equip only weapons the player carries. Leave the selected
+  // weapon in hand on takeover. Never cancel recovery to switch weapons.
+  let preferred;
+  function arm(ranged) {
+    if(!world || !!hero.wpn.aim===ranged || cb.time<switchAt ||
+       hero.act && hero.act.kind!=='aim')return;
+    switchAt=cb.time+.45;
+    const choices=world.bag.slots.filter(({item,n})=>n>0 &&
+      world.items.get(item)?.slot==='weapon' && !!weapon(item)?.aim===ranged);
+    const pick=choices.find(c=>c.item===preferred) || choices[0];
+    if(pick && world.equip.put(pick.item))switchAt=cb.time+.8;
+  }
 
   function reset() {
     post=[...ch.feet];foe=route=null;
+    waypoint=null;until=cb.time+.5;patrolIndex=0;switchAt=strafeAt=0;strafe=1;
+    preferred=world?.equip.slots.weapon;
     cb.lock=null;
     hero.buf.attack=0;hero.holdT=0;
     if(hero.act?.kind==='aim')hero.act=null;
@@ -30,26 +47,42 @@ export function createGuardPilot(cb,mods,guard) {
     return d>.05?[(next[0]-p[0])/d,(next[2]-p[2])/d]:[0,0];
   }
 
+  function patrol(p) {
+    if(waypoint && (distance(p,waypoint)<.7 || cb.time>until)){
+      waypoint=route=null;
+      until=cb.time+1.25;
+    }
+    if(!waypoint && cb.time>=until) {
+      const a=++patrolIndex*2.4, r=2.8+patrolIndex%3;
+      const next=[post[0]+Math.sin(a)*r,post[1],post[2]+Math.cos(a)*r];
+      const path=cb.nav.for(ch.T).path(p,next);
+      if(!path?.reached || path.points.some(q=>distance(post,q)>6)){
+        until=cb.time+.35;return still();
+      }
+      waypoint=next;until=cb.time+4;
+    }
+    return waypoint?{move:toward(waypoint),walk:true}:still();
+  }
+
   function step() {
     if(hero.hp<=0 || hero.act?.kind==='down') {
-      post=foe=route=null;
+      post=foe=route=waypoint=null;
       return still();
     }
     const p=ch.feet;
-    // A respawn or a ride must not send the hero back across the whole map.
-    if(!post || distance(post,p)>32){post=[...p];foe=route=null;}
-    if(field?.priority || line.lost)return still();
+    if(!post || distance(post,p)>34){post=[...p];foe=route=waypoint=null;}
+    if(field?.priority || line.lost || line.moving)return still();
+    const home=distance(post,anchor)<23;
     let best=Infinity, target=null;
-    // The line filters future spawns and hidden enemies. Don't chase scouts
-    // outside the perimeter or leave the player's position for a distant wave.
+    // Read the visible wave early, but limit the *hero's* travel rather
+    // than waiting until the enemy is already inside the fort.
     for(const f of line.threats) {
       const at=f.ch.feet, d=distance(p,at), risk=distance(anchor,at);
-      if(f.obscured || d>26 || distance(post,at)>26 || (risk>16 && d>7))continue;
-      const score=d+.6*risk-(f===foe?2:0)-(f===line.marked?40:0);
+      if(f.obscured || (!home && distance(post,at)>17))continue;
+      const score=d+.52*risk-(f===foe?2:0)-(f===line.marked?40:0)-
+        (d<4?45:0)-(f.squadRole==='archer'?2:0);
       if(score<best){target=f;best=score;}
     }
-    // Outside the line only defend against nearby attackers who have
-    // already noticed the hero. Never go hunting or start a capture.
     for(const f of cb.foes) {
       if(!f.aware || f.lane || f.dormant || f.gone || f.asleep || f.obscured || f.unseen>0 ||
          f.pet || f.catch || f.def.critter || f.def.rooted || f.act?.kind==='down' || f.hp<=0)continue;
@@ -57,17 +90,42 @@ export function createGuardPilot(cb,mods,guard) {
       if(d>8 || distance(post,f.ch.feet)>10 || score>=best || !cb.clearLine(hero,f))continue;
       target=f;best=score;
     }
-    if(target!==foe){foe=target;route=null;}
-    if(!foe)return distance(p,post)>.85 ? {move:toward(post)} : still();
-
+    if(target!==foe){
+      foe=target;route=waypoint=null;
+      until=cb.time+2;
+    }
+    if(!foe) {
+      if(!waypoint && distance(p,post)>5)return {move:toward(post)};
+      return patrol(p);
+    }
     const at=foe.ch.feet, d=distance(p,at), yaw=Math.atan2(at[0]-p[0],at[2]-p[2]);
-    const gun=hero.wpn.aim, a=hero.act;
-    const reach=gun?Math.min(17,gun.range*.85):hero.wpn.reach*.86+foe.ch.T.radius;
+    const high=at[1]-p[1]>1.5;
+    if(high || d>6.2)arm(true);
+    else if(d<3.9)arm(false);
+
+    const gun=hero.wpn.aim,a=hero.act;
+    const reach=gun?Math.min(23,gun.range*.9):hero.wpn.reach*.91+foe.ch.T.radius;
     const ready=d<=reach && cb.clearLine(hero,foe);
-    const it={move:ready?[0,0]:toward(at),camYaw:yaw,centerYaw:yaw,view:'shoulder'};
+    const it={move:[0,0],camYaw:yaw,centerYaw:yaw,view:'shoulder'};
+    const center=home?anchor:post, limit=home?19:10;
+    if(!ready) {
+      const k=Math.min(1,limit/Math.max(.01,distance(center,at)));
+      const goal=[center[0]+k*(at[0]-center[0]),at[1],center[2]+k*(at[2]-center[2])];
+      if(distance(p,goal)>.55)it.move=toward(goal);
+    }
     if(gun) {
       const from=[p[0],p[1]+ch.T.height*.6,p[2]];
       it.aim={from,dir:[at[0]-p[0],at[1]+foe.ch.T.height*.5-from[1],at[2]-p[2]]};
+      if(ready && d>4) {
+        // Change firing angle between volleys. Sidestep towards the centre
+        // at the perimeter; retreat only while the enemy is closing.
+        if(cb.time>=strafeAt){strafe=-strafe;strafeAt=cb.time+1.35;}
+        const back=d<8?.74:d>15?-.48:0;
+        const x=Math.cos(yaw)*strafe-Math.sin(yaw)*back, z=-Math.sin(yaw)*strafe-Math.cos(yaw)*back;
+        const goal=[p[0]+x*2,p[1],p[2]+z*2];
+        if(distance(center,goal)<limit && Math.abs(goal[1]-post[1])<4)it.move=toward(goal);
+        else it.move=toward(post);
+      }
     }
     if(ready && hero.freeze<=0 && hero.reloadT<=0 && (!a || (gun && a.kind==='aim' && a.t>=cb.C.aimRaise)))
       it.attack=it.attackPressed=true;

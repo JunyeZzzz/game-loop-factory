@@ -187,10 +187,10 @@ export function practiceGuide({config,current,params,scene,overhead}) {
     const {wave,of}=waves.readout();
     if(state==='fight'){
       title.textContent='守住'+scene.level.line.guard.name+' · '+wave+' / '+of;
-      words.textContent='俯视下右键或双指拖动调角度。可指定集火，或开启 AI 守卫。';
+      words.textContent='右键或双指转视角。红旗领队，后排弩手能拆塔。可点选集火。';
     }else if(state==='pause'){
       title.textContent='第'+(wave===1?'一':wave)+'波已守住';
-      words.textContent='可升级、换岗，开启 AI 守卫再点下一波。回到主角就接手。';
+      words.textContent='可补建、换岗。开启 AI 守卫，观察走射与近战，再切回主角。';
     }else if(state==='won'||state==='lost'){
       words.hidden=false; toggle.textContent='收起';
       const hits=scene.mods.find(m=>m.id==='pets').readout().roster.reduce((n,u)=>n+u.hits,0);
