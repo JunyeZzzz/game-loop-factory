@@ -40,10 +40,10 @@ export function marketSquare({ id, name, center: [cx, y, cz], stop, cost, shops 
   return pieces;
 }
 
-// Decorative prop and pickup share the same source position. A harvested
-// plant disappears entirely and a completed expedition replenishes it.
+// A gathering verb makes this an interactive source. Its spent form stays
+// visible until the next period. Ordinary loose drops still work by contact.
 export function resources(nodes) {
-  return nodes.flatMap(({key,item,form,at,n=1}) => at.map(([x,z],i)=>({
-    kind:'pickup', id:key+'-'+i, at:[x,0,z], ground:true, item, n, form, restock:'period',
+  return nodes.flatMap(({key,item,form,at,n=1,gather}) => at.map(([x,z],i)=>({
+    kind:'pickup', id:key+'-'+i, at:[x,0,z], ground:true, item, n, form, restock:'period', ...(gather ? { gather } : {}),
   })));
 }

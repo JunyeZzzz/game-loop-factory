@@ -276,9 +276,9 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
   const region=new THREE.Sphere(new THREE.Vector3(),2);
   function pile(s) {
     const fixed=s.form==='ore' || s.form==='berry';
-    const key=fixed ? s.form : s.kind || 'material';
+    const key=fixed ? s.form+(s.spent?':spent':':ripe') : s.kind || 'material';
     let bin=piles.get(key);
-    if(!bin) piles.set(key,bin={geometry:fixed ? harvest(key):spoils(key),groups:[],count:0});
+    if(!bin) piles.set(key,bin={geometry:fixed ? harvest(s.form,s.spent):spoils(key),groups:[],count:0});
     let group=bin.groups[Math.floor(bin.count++/32)];
     if(!group){
       group=new THREE.InstancedMesh(bin.geometry,finish,32);
@@ -293,7 +293,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
     propPose.updateMatrix();
     group.setMatrixAt(group.count++,propPose.matrix);
   }
-  return function update(feet, eye = null, dt = 0, fromAbove = false, camera = null) {
+  function update(feet, eye = null, dt = 0, fromAbove = false, camera = null) {
     clock += dt;
     for(const bin of piles.values()){
       bin.count=0;
@@ -306,11 +306,20 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
       for (const s of m.shapes()) {
         const id = `${m.id}:${s.id}`; seen.add(id);
         const old = meshes.get(id);
-        if (trails?.frontier && !fromAbove && (s.type==='pickup' || s.type==='chest' || s.type==='beacon')) {
+        if (trails?.frontier && (s.type==='person' || s.type==='pickup' || s.type==='chest' || s.type==='beacon')) {
           // Keep small props on the atlas. Defer their mesh and animation
           // outside the local view, with a margin for returning travellers.
-          const d=Math.hypot(s.at[0]-feet[0],s.at[2]-feet[2]);
-          if(d>(old?.visible?51:46)) { if(old)old.visible=false;continue; }
+          const d=fromAbove && eye ? Math.hypot(s.at[0]-eye.x,s.at[2]-eye.z)
+            : Math.hypot(s.at[0]-feet[0],s.at[2]-feet[2]);
+          const range=fromAbove ? 67+Math.max(0,eye?.y-feet[1]-6) : 46;
+          if(d>range+(old?.visible?5:0)) {
+            if(old?.parent) { old.visible=false; old.removeFromParent(); }
+            continue;
+          }
+        }
+        if (s.type==='pickup' && s.spent && (!packs || !['ore','berry'].includes(s.form))) {
+          if(old)old.visible=false;
+          continue;
         }
         if (s.type==='pickup' && packs && !s.gold) {
           if(old)old.visible=false;
@@ -320,7 +329,9 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
         }
         if (old?.userData.fort && old.userData.fort !== s.parts) releaseFort(id, old);
         if (!meshes.has(id)) meshes.set(id, make(s));
-        const g = meshes.get(id); g.visible = true;
+        const g = meshes.get(id);
+        if(!g.parent)scene.add(g);
+        g.visible = true;
         if(s.type==='fieldSign'){
           g.position.fromArray(s.at);
           g.rotation.y = s.aim && eye ? Math.atan2(eye.x-s.at[0],eye.z-s.at[2]) : s.yaw;
@@ -495,5 +506,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
       if (g.userData.fort) { releaseFort(id, g); continue; }
       g.visible = false;
     }
-  };
+  }
+  update.people=()=>[...meshes].filter(([,g])=>g.userData.fig && g.visible && g.parent).map(([id])=>id);
+  return update;
 }

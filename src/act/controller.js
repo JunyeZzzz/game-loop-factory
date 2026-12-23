@@ -119,22 +119,35 @@ const ease = (u) => u * u * (3 - 2 * u);
 
 const MOVES_AWAY = new Set(['crate', 'door', 'breakable']);
 
-export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = {}) {
+export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {}, dormant = false, sensor = false } = {}) {
   const R = phys.R; const T = { ...MOVE, ...tune };
   const hhStand = T.height / 2;
   const hhCrouch = T.crouchHeight / 2;
-  const collider = phys.world.createCollider(R.ColliderDesc.cylinder(hhStand, T.radius).setTranslation(pos[0], pos[1] + hhStand + T.skin, pos[2]));
-  phys.addBody?.(collider);
-  const kcc = phys.world.createCharacterController(T.skin);
-  kcc.enableAutostep(T.stepUp, 0.12, false);
-  kcc.enableSnapToGround(T.snap);
-  kcc.setMaxSlopeClimbAngle(T.maxSlope * DEG);
-  kcc.setMinSlopeSlideAngle(T.maxSlope * DEG);
-  kcc.setSlideEnabled(true);
+  // Sleeping waves and unfilled ally slots need an identity and home, but
+  // no Rapier body. Explicit physics access still yields the real collider.
+  let collider, kcc;
+  function mount() {
+    if (collider) return;
+    collider = phys.world.createCollider(R.ColliderDesc.cylinder(hhStand, T.radius).setTranslation(pos[0], pos[1] + hhStand + T.skin, pos[2]));
+    phys.addBody?.(collider);
+    kcc = phys.world.createCharacterController(T.skin);
+    kcc.enableAutostep(T.stepUp, 0.12, false);
+    kcc.enableSnapToGround(T.snap);
+    kcc.setMaxSlopeClimbAngle(T.maxSlope * DEG);
+    kcc.setMinSlopeSlideAngle(T.maxSlope * DEG);
+    kcc.setSlideEnabled(true);
+    if (sensor) collider.setSensor(true);
+    if (dormant) collider.setEnabled(false);
+    setFeet(ch.feet);
+    probeGround();
+  }
   const filter = R.QueryFilterFlags.EXCLUDE_SENSORS;
 
   const ch = {
-    T, collider, kcc,
+    T,
+    get hasBody() { return !!collider; },
+    get collider() { mount(); return collider; },
+    get kcc() { mount(); return kcc; },
     feet: [...pos], vel: [0, 0, 0], yaw, mode: 'ground', crouch: false, grounded: false, powerSlide: null,
     ground: null, below: Infinity, slope: 0, onMover: null, braced: false,
     coyote: 0, buffer: 0, airLeft: 0, jumping: false, jumpT: 0, land: 0, landHard: false, impact: 0, peakY: pos[1], fell: 0,
@@ -708,6 +721,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
   // ---------------------------------------------------------------- tick
 
   ch.step = (intent, dt) => {
+    if (!collider) mount();
     ch.anim.t += dt;
     ch.wish = null;
     if (intent.jumpPressed) ch.buffer = T.buffer; else ch.buffer = Math.max(0, ch.buffer - dt);
@@ -804,6 +818,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
   }
 
   ch.teleport = (p, yaw = ch.yaw) => {
+    if (!collider) mount();
     ch.mode = 'ground'; ch.hang = null; ch.mantle = null; ch.climb = null; ch.pull = null; ch.powerSlide = null; ch.braced = false;
     ch.vel = [0, 0, 0]; ch.jumping = false; ch.land = 0; ch.yaw = yaw; ch.anim.acc = 0; ch.skid = false; ch.blocked = 0; ch.under = 0;
     if (ch.crouch) { ch.crouch = false; collider.setHalfHeight(hhStand); }
@@ -819,7 +834,6 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {} } = 
     under: ch.under, breath: ch.headUnder ? Math.max(0, T.breath - ch.under) : null,
   });
 
-  setFeet(pos);
-  probeGround();
+  if (!dormant) mount();
   return ch;
 }

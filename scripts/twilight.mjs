@@ -1,5 +1,6 @@
 // The authored campaign. Its map, night order, route names and cast belong
 // to this work. The old morning-market and fitting studies stay playable.
+import { resources } from '../src/act/outpost.js';
 import { shortTrips } from './twilight-outings.mjs';
 import { frontier } from './twilight-frontier.mjs';
 const amber='#ffb843', bone='#fff0c6', seam='#392946', pine='#12695a', scale='#3b5661';
@@ -223,8 +224,7 @@ export function twilight(s) {
     }
   }
   const field=s.pieces.find(p=>p.kind==='terrain');
-  // Keep the berry trails and the mine walkable even when the player runs
-  // between deposits. The former shoulder dropped directly into a boulder.
+  // Keep the valley and the mine approaches walkable. The former shoulder dropped directly into a boulder.
   for(const f of field.features.filter(f=>f.type==='road')) {
     if(f.w===3.6) { f.w=6.8; f.edge=4.2; }
     if(f.w===5.5) f.edge=3.2;
@@ -262,12 +262,14 @@ export function twilight(s) {
   s.pieces.find(p=>p.id==='area-0-7').at=[-5.4,0,16.8];
   s.pieces.find(p=>p.id==='area-0-8').at=[-20,0,-6.2];
   s.pieces.find(p=>p.id==='area-7-1').at=[8.1,0,-20];
-  s.pieces.find(p=>p.id==='rock-3').at=[-1.15,0,-20.8];
-  // The first supplies now trace the routes rather than the steep shoulder.
-  for (const [i,[x,z]] of [[1.22,-11],[-.62,-13],[1.31,-15]].entries())
-    s.pieces.find(p=>p.id==='rock-'+i).at=[x,0,z];
-  for(const [i,[x,z]] of [[-5.6,-6.7],[-7,-7.9],[-11.1,-11.6],[-17.5,-18.4],[-22.5,-23.1]].entries())
-    s.pieces.find(p=>p.id==='fruit-'+i).at=[x,0,z];
+  // The workshop study put supplies on its training path. Here a short
+  // trip earns a complete upgrade. Deeper gathering belongs to the grove
+  // or the rock face, outside both the route and the hidden reward.
+  s.pieces=s.pieces.filter(p=>!(p.kind==='pickup' && !p.gather && (p.form==='ore'||p.form==='berry')));
+  s.pieces.push(...resources([
+    {key:'copse',item:'berry',form:'berry',gather:'采摘',n:2,at:[[-18.3,-30.5],[-20.9,30.6]]},
+    {key:'seam',item:'amber',form:'ore',gather:'开采',n:3,at:[[-6.7,-32.05],[-63.3,4.5]]},
+  ]));
   for (const p of s.pieces) if (p.kind==='chest') p.collectOnOpen=true;
   for (const [i,name] of ['前线物资','猎人行囊'].entries())
     s.pieces.find(p=>p.id==='area-0-'+i+'-provisions').name=name;
@@ -313,8 +315,8 @@ export function twilight(s) {
   ];
   s.waves.watch.places=[
     ['暮光营地',0,0,'防御与整备'],['杉木镇驿站',6.68,4.28,'乘车进镇 · 返程已含'],
-    ['河谷草坡',-28,-28,'星莓 · 草灵','cache-1'],['林地',-30,30,'星莓 · 影鹿','cache-2'],
-    ['晶矿',0,-39,'琥珀晶 · 岩兽','cache-3'],['雪岭',-56,0,'雪狐 · 过木桥','cache-4',[[-28,-28],[-34,-22],[-50,-6]]],
+    ['河谷草坡',-28,-28,'树下采星莓 · 草灵','cache-1'],['林地',-30,30,'树下采星莓 · 影鹿','cache-2'],
+    ['晶矿',0,-39,'矿壁采琥珀晶 · 岩兽','cache-3'],['雪岭',-56,0,'过桥找矿脉 · 雪狐','cache-4',[[-28,-28],[-34,-22],[-50,-6]]],
     ['远峰遗迹',0,-69,'岩甲兽 · 弯刀','cache-5',[[0,-23],[0,-39]]],['白果林',-48,61,'岩甲兽 · 软甲','cache-6',[[-30,30]]],
     ['前线补给所',-18,-1.8,'晶石与药剂','area-0-0-provisions', [[2,-2.8],[-10,-1.8],[-14,-1.8]]],
     ['猎人小屋',18,8,'星莓与药剂','area-0-1-provisions',[[11,6],[14,8]]],

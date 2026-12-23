@@ -157,3 +157,38 @@ test('authorized static overrides keep materials, pivot and count. Bad or absent
   assert.ok(anchor.distanceTo(new T.Vector3(...p.at)) < 1e-5);
   assert.ok(a.batches.get(kit.lantern).group.visible);
 });
+
+test('远处房屋按需装卸，回头仍可淡出屋顶，未释放共享素材或移动碰撞',()=>{
+  const level=buildLevel(structuredClone(field));
+  const a=landscape(level,STYLES.valley,pieces,kit);
+  a.stream=true;
+  const solids=level.solids.slice();
+  furnish(a,kit,level,pieces);
+  assert.equal(a.roofCount(),0);
+  const [id]=level.rooms[0].roof;
+  const eye=new T.Vector3().fromArray(level.solids.find(s=>s.id===id).at);
+  const distant=new T.Vector3(900,50,900);
+  const n=a.root.children.length;
+  let sharedFreed=0;
+  const disposed=()=>sharedFreed++;
+  kit.panel.geometry.addEventListener('dispose',disposed);
+  try {
+    for(let i=0;i<3;i++){
+      a.houses(eye,67);a.houses(eye,67);
+      assert.ok(a.roofCount()>0);
+      const children=[];
+      a.root.traverse(o=>{if(o.geometry===kit.eaves.geometry)children.push(o);});
+      assert.equal(children.length,a.roofCount());
+      a.fade(id,0);
+      assert.equal(children.filter(m=>!m.visible).length,1);
+      a.spin?.(.04);
+      a.fade(id,1);
+      assert.ok(children.every(m=>m.visible));
+      a.houses(distant,67);
+      assert.equal(a.roofCount(),0);
+      assert.equal(a.root.children.length,n);
+    }
+    assert.deepEqual(level.solids,solids);
+    assert.equal(sharedFreed,0);
+  } finally {kit.panel.geometry.removeEventListener('dispose',disposed);}
+});

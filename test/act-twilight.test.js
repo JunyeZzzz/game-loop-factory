@@ -695,3 +695,35 @@ test('同类掉落分批绘制，转身、拾取、切白模再回来不残留�
   assert.equal(scene.children.filter(m=>m.visible).length,1);
   assert.deepEqual(batch().map(m=>m.id),ids);
 });
+
+test('林区往返只建近处实例，退出释放实例缓冲，重进保留位置和配色',()=>{
+  const root=new Group(),geo=new SphereGeometry(1,32,24),mat=new MeshLambertMaterial();
+  const source=new InstancedMesh(geo,mat,30),xf=new Matrix4();
+  for(let i=0;i<30;i++){
+    source.setMatrixAt(i,xf.makeTranslation(i<15 ? i : i+220,0,0));
+    source.setColorAt(i,mat.color);
+  }
+  root.add(source);
+  const batch={group:source};
+  const entry={stream:true,root,batches:new Map([[geo,batch]])};
+  districtProps(entry);
+  const tiles=batch.group.children;
+  assert.equal(tiles.length,0);
+  let freed=0;
+  for(const x of [0,252,0,252,0]){
+    entry.districts(new Vector3(x,0,0),65);
+    assert.equal(tiles.reduce((n,t)=>n+t.count,0),15);
+    for(const tile of tiles){
+      assert.ok(tile.instanceColor);
+      assert.equal(tile.geometry,geo);
+      tile.addEventListener('dispose',()=>freed++);
+      for(let i=0;i<tile.count;i++){
+        tile.getMatrixAt(i,xf);
+        assert.ok(Math.abs(xf.elements[12]-x)<20);
+      }
+    }
+  }
+  assert.ok(freed>=4);
+  entry.districts(new Vector3(-900,0,0),65);
+  assert.equal(tiles.length,0);
+});

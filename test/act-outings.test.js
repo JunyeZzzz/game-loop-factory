@@ -4,6 +4,7 @@ import R from '@dimforge/rapier3d-compat';
 import { makeScene, run } from '../src/act/sim.js';
 import { startMeta, nextRun } from '../src/act/world.js';
 import { outingsToday } from '../src/act/outings.js';
+import { THINGS } from '../src/act/mods/things.js';
 import { twilight } from '../scripts/twilight.mjs';
 import { workshop } from '../scripts/daybreak.mjs';
 
@@ -186,4 +187,79 @@ test('旧档只补数据里声明的非卖品。满包等空位，落地或在�
   save.world={};save.equip.weapon=starter;
   assert.equal(make(save).bag.count(starter),0);
   assert.equal(make(save).bag.count('camp-blade'),0);
+});
+
+test('营地没有过路物资。四个采集点可达，收获跨存档保留，隔天才补充', {timeout:60000},()=>{
+  const deposits=spec.pieces.filter(p=>p.kind==='pickup');
+  assert.equal(deposits.length,4);
+  assert.ok(deposits.every(p=>p.gather && p.restock==='period'));
+  const sc=makeScene(R,spec,{combat:true,meta:startMeta(spec)});
+  let save;
+  try {
+    const t=mod(sc,'things');
+    sc.level.waves.watch.places=sc.level.waves.watch.places.map(p=>p.map((v,i)=>i===3?'新的展示文案':v));
+    assert.equal(t.supplyPlace('amber'),'晶矿');
+    assert.equal(t.supplyPlace('ranger'),'北关哨所');
+    for(const p of deposits) {
+      const [x,,z]=p.at;
+      const field=spec.pieces.find(p=>p.kind==='terrain');
+      for(const road of field.features.filter(f=>f.type==='road')) {
+        const [a,b]=road.from, u=road.to[0]-a, v=road.to[1]-b;
+        const k=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)||0));
+        const edge=Math.hypot(x-a-k*u,z-b-k*v)-road.w/2;
+        // Include the painted shoulder of terrain.js as well as interaction reach.
+        assert.ok(edge>THINGS.reach+.8,p.id+' can be gathered from the road');
+      }
+      const before=sc.world.bag.count(p.item);
+      go(sc,[x+1.12,z]);
+      assert.equal(sc.world.bag.count(p.item),before);
+      assert.equal(t.readout().near?.id,p.id,p.id+'没有交互');
+      use(sc); use(sc);
+      assert.equal(sc.world.bag.count(p.item),before+p.n);
+      assert.equal(t.readout().pickups.includes(p.id),false);
+    }
+    assert.equal(t.supplyPlace('amber'),'前线补给所');
+    for(const id of ['cargo','battlement']){
+      const {at:[x,y,z],drops}=sc.level.spots.find(p=>p.id===id);
+      const {item,n}=drops[0],before=sc.world.bag.count(item);
+      go(sc,[x,z+1.45]);
+      assert.notEqual(t.readout().near?.id,id,'cannot open a chest from below');
+      sc.ch.teleport([x,y+.05,z+1.45],0);
+      run(sc,.18);
+      assert.ok(sc.ch.grounded);
+      assert.equal(t.readout().near?.id,id);
+      use(sc); use(sc);
+      assert.equal(sc.world.bag.count(item),before+n);
+    }
+    save=sc.world.meta();
+  } finally {close(sc);}
+  for(const fresh of [false,true]){
+    const meta=fresh ? nextRun(structuredClone(save),spec,{rest:true}).meta : structuredClone(save);
+    const here=makeScene(R,spec,{combat:true,meta});
+    try {
+      const t=mod(here,'things');
+      for(const p of deposits)assert.equal(t.readout().pickups.includes(p.id),fresh,p.id);
+    } finally {close(here);}
+  }
+});
+
+test('预留伙伴栏和后续波次不预建物理身体，只在出场时创建一次',()=>{
+  const sc=makeScene(R,spec,{combat:true});
+  try {
+    run(sc,.24);
+    const all=sc.cb.fighters;
+    const asleep=all.filter(f=>f.dormant);
+    assert.ok(asleep.length>0 && asleep.some(f=>f.side==='ally'));
+    assert.ok(asleep.every(f=>!f.ch.hasBody));
+    const wave=asleep.find(f=>f.wake && f.side==='foe');
+    sc.cb.wake(wave.wake);
+    const awake=asleep.filter(f=>f.wake===wave.wake);
+    assert.ok(awake.every(f=>f.ch.hasBody && f.ch.collider.isEnabled()));
+    assert.ok(asleep.filter(f=>!awake.includes(f)).every(f=>!f.ch.hasBody));
+    const body=wave.ch.collider;
+    sc.cb.wake(wave.wake);
+    assert.equal(wave.ch.collider,body);
+    const ally=asleep.find(f=>f.side==='ally');
+    assert.ok(ally.ch.collider.isSensor() && !ally.ch.collider.isEnabled());
+  } finally {close(sc);}
 });

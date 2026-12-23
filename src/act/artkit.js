@@ -148,7 +148,7 @@ export function furnish(entry, kit, level, pieces) {
     if (!batches.has(part)) batches.set(part, []);
     batches.get(part).push(xf.matrix.clone());
   }
-  const winter = level.theme?.weather === 'snow', rotors = [];
+  const winter = level.theme?.weather === 'snow', rotors = new Map();
   const byId = new Map(level.solids.map(s => [s.id, s]));
   entry.propIds = new Set(entry.treeIds);
   for (const p of level.props || []) {
@@ -200,17 +200,45 @@ export function furnish(entry, kit, level, pieces) {
     if (pieces[s.id] === 'crown') place(kit.maple, s.at, s.half[0] * 2.25, s.half[1] * 3, s.half[2] * 2.25, s.yaw);
     if (pieces[s.id] === 'chime') place(kit.lantern, s.at, s.r * 2.4, s.h * 2.15, s.r * 2.4, s.yaw);
   }
+  const houses=[];
   for (const room of level.rooms || []) {
     const [roof, ridge] = room.roof.map(id => byId.get(id));
     if (!roof || roof.fn !== 'roof' || roof.shape !== 'box' || ridge?.fn !== 'roof') continue;
     if (kit.eaves) {
+      entry.replacements.add(roof); entry.replacements.add(ridge);
+    }
+    const walls=[];
+    // Dress only the solid wall sections. Doorway dimensions stay in the level.
+    if(kit.panel) for (const s of level.solids) {
+      if (s.fn !== 'wall' || s.shape !== 'box' || !s.id?.startsWith(room.id + '-wall-')) continue;
+      const [a, h, b] = s.half;
+      if (h < 1.3 || Math.min(a,b)!==0.175) continue;
+      if(entry.stream) walls.push(s);
+      else place(kit.panel,[s.at[0],s.at[1]+h,s.at[2]],Math.max(a,b),h/2,1,s.yaw+(b>a?Math.PI/2:0));
+      entry.replacements.add(s);
+    }
+    function mountHouse(root) {
+      if (walls.length) {
+        const panel=new T.InstancedMesh(kit.panel.geometry,mat,walls.length);
+        panel.castShadow=panel.receiveShadow=true;
+        walls.forEach((s,i)=>{
+          const [a,h,b]=s.half;
+          xf.position.set(s.at[0],s.at[1]+h,s.at[2]);
+          xf.rotation.y=s.yaw+(b>a?Math.PI/2:0);
+          xf.scale.set(Math.max(a,b),h/2,1);
+          xf.updateMatrix();
+          panel.setMatrixAt(i,xf.matrix.multiply(kit.panel.matrixWorld));
+        });
+        root.add(panel);
+      }
+      if (!kit.eaves) return;
       const m = new T.Mesh(kit.eaves.geometry, mat.clone());
       m.castShadow = m.receiveShadow = true;
       m.material.transparent = true;
       xf.position.fromArray(roof.at); xf.rotation.y = roof.yaw;
       xf.scale.set(room.w / 6, Math.min(room.d / 4, 1.1), room.d / 4); xf.updateMatrix();
       m.matrixAutoUpdate = false; m.matrix.multiplyMatrices(xf.matrix, kit.eaves.matrixWorld);
-      roofs.set(roof.id, m); entry.root.add(m);
+      roofs.set(roof.id, m); root.add(m);
       if (kit.pinwheel) {
         const pivot = new T.Group();
         const wheel = new T.Mesh(kit.pinwheel.geometry, m.material);
@@ -218,23 +246,35 @@ export function furnish(entry, kit, level, pieces) {
         pivot.position.set(1.04, 2.65, -2.49); pivot.add(wheel);
         const mount = new T.Group();
         mount.matrixAutoUpdate = false; mount.matrix.copy(xf.matrix);
-        mount.add(pivot); entry.root.add(mount);
-        rotors.push({ pivot, m });
+        mount.add(pivot); root.add(mount);
+        rotors.set(roof.id,{pivot,m});
       }
-      entry.replacements.add(roof); entry.replacements.add(ridge);
     }
-    if (!kit.panel) continue;
-    // Only dress solid wall sections of kit.js houses. Preserve the actual doorway on any side.
-    for (const s of level.solids) {
-      if (s.fn !== 'wall' || s.shape !== 'box' || !s.id?.startsWith(room.id + '-wall-')) continue;
-      const [a, h, b] = s.half;
-      if (h < 1.3 || Math.min(a, b) !== 0.175) continue;
-      place(kit.panel, [s.at[0], s.at[1] + h, s.at[2]], Math.max(a, b), h / 2, 1, s.yaw + (b > a ? Math.PI / 2 : 0));
-      entry.replacements.add(s);
+    if(!entry.stream) mountHouse(entry.root);
+    else {
+      const radius=Math.hypot(room.w,room.d)*.5+1;
+      let root;
+      houses.push((eye,enter,exit)=>{
+        const d=Math.hypot(eye.x-roof.at[0],eye.z-roof.at[2])-radius;
+        if(!root && d<enter) {
+          root=new T.Group();
+          mountHouse(root);
+          entry.root.add(root);
+        } else if(root && d>=exit) {
+          root.removeFromParent();
+          for(const m of root.children) if(m.isInstancedMesh)m.dispose();
+          roofs.get(roof.id)?.material.dispose();
+          roofs.delete(roof.id);
+          rotors.delete(roof.id);
+          root=null;
+        }
+      });
     }
   }
-  if (rotors.length) entry.spin = dt => {
-    for (const { pivot, m } of rotors) {
+  if (houses.length) entry.houses=(eye,enter,exit=enter)=>{for(const show of houses)show(eye,enter,exit);};
+  entry.roofCount=()=>roofs.size;
+  if (kit.pinwheel) entry.spin = dt => {
+    for (const { pivot, m } of rotors.values()) {
       pivot.visible = m.visible;
       pivot.rotation.z += dt * .53;
     }

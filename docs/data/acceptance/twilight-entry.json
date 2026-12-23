@@ -1,0 +1,480 @@
+{
+  "work": "暮光营地 · 三夜守灯",
+  "asOf": "2026-12-23",
+  "base": "ad7bd69",
+  "scope": "SU.61 分段复查。守夜、触屏采用本轮中间构建，矿点移位后重走晶矿。传送释放修订后重跑三次进镇、返营。冷启动对照用本轮最终程序。",
+  "conditions": {
+    "browser": "Chromium SwiftShader",
+    "viewport": [
+      920,
+      560
+    ],
+    "deviceScaleFactor": 0.7,
+    "downloadMbps": 10,
+    "latencyMs": 100,
+    "samples": 3,
+    "unit": "ms from navigation",
+    "moved": "标题退场后真实按 W，水平位移超过 5 cm",
+    "bytes": "收到的子资源响应体字节，含浏览器图标，不含 HTML 和 HTTP 头",
+    "meshes": "初始化时场景中挂载的 Mesh，afterMeshes 为移动后再次采样"
+  },
+  "before": {
+    "runs": [
+      {
+        "ready": 11090,
+        "visible": 12195,
+        "art": null,
+        "moved": 13628,
+        "count": 159,
+        "bytes": 11061525,
+        "meshes": 1867,
+        "afterMeshes": 2464
+      },
+      {
+        "ready": 10950,
+        "visible": 12001,
+        "art": null,
+        "moved": 12480,
+        "count": 158,
+        "bytes": 11061190,
+        "meshes": 1867,
+        "afterMeshes": 2464
+      },
+      {
+        "ready": 11349,
+        "visible": 12337,
+        "art": null,
+        "moved": 13301,
+        "count": 158,
+        "bytes": 11061190,
+        "meshes": 1867,
+        "afterMeshes": 2464
+      }
+    ],
+    "median": {
+      "ready": 11090,
+      "visible": 12195,
+      "moved": 13301,
+      "count": 158,
+      "bytes": 11061190,
+      "meshes": 1867,
+      "afterMeshes": 2464
+    }
+  },
+  "after": {
+    "runs": [
+      {
+        "ready": 4514,
+        "visible": 6966,
+        "art": 6181,
+        "moved": 8124,
+        "count": 9,
+        "bytes": 3780856,
+        "meshes": 115,
+        "afterMeshes": 518
+      },
+      {
+        "ready": 4183,
+        "visible": 6079,
+        "art": 5518,
+        "moved": 6957,
+        "count": 8,
+        "bytes": 3780521,
+        "meshes": 115,
+        "afterMeshes": 518
+      },
+      {
+        "ready": 4057,
+        "visible": 6144,
+        "art": 5310,
+        "moved": 7014,
+        "count": 8,
+        "bytes": 3780521,
+        "meshes": 115,
+        "afterMeshes": 518
+      }
+    ],
+    "median": {
+      "ready": 4183,
+      "visible": 6144,
+      "art": 5518,
+      "moved": 7014,
+      "count": 8,
+      "bytes": 3780521,
+      "meshes": 115,
+      "afterMeshes": 518
+    }
+  },
+  "atSpawn": {
+    "roster": 31,
+    "bodies": 8,
+    "created": [
+      "wild-kind1",
+      "wild-kind2",
+      "wild-kind3",
+      "wild-kind4"
+    ],
+    "active": [
+      "wild-kind1",
+      "wild-kind2",
+      "wild-kind3",
+      "wild-kind4"
+    ],
+    "scenery": 14,
+    "total": 664,
+    "roofs": 4,
+    "zones": [
+      61,
+      100
+    ],
+    "people": [
+      "people:grove-driver"
+    ],
+    "labels": 0
+  },
+  "recovery": [
+    {
+      "profile": "fallback",
+      "art": "cel",
+      "moved": true
+    },
+    {
+      "profile": "noart",
+      "art": "original",
+      "moved": true
+    }
+  ],
+  "resources": {
+    "formerlyAutomatic": 41,
+    "automatic": 0,
+    "activeSources": 4,
+    "raisedChests": [
+      "cargo",
+      "battlement"
+    ],
+    "keyboard": [
+      {
+        "id": "seam-0",
+        "action": "开采琥珀晶 ×3",
+        "road": [
+          {
+            "item": "field-bow",
+            "n": 1
+          }
+        ],
+        "after": [
+          {
+            "item": "field-bow",
+            "n": 1
+          },
+          {
+            "item": "amber",
+            "n": 3
+          }
+        ],
+        "return": [
+          {
+            "item": "field-bow",
+            "n": 1
+          },
+          {
+            "item": "amber",
+            "n": 3
+          }
+        ]
+      },
+      {
+        "id": "copse-0",
+        "action": "采摘星莓 ×2",
+        "road": [
+          {
+            "item": "field-bow",
+            "n": 1
+          }
+        ],
+        "after": [
+          {
+            "item": "field-bow",
+            "n": 1
+          },
+          {
+            "item": "berry",
+            "n": 2
+          }
+        ],
+        "return": [
+          {
+            "item": "field-bow",
+            "n": 1
+          },
+          {
+            "item": "berry",
+            "n": 2
+          }
+        ]
+      }
+    ]
+  },
+  "journeys": [
+    {
+      "stop": "town-1",
+      "gold": 66,
+      "gathered": [],
+      "meshes": 452,
+      "geometries": 269,
+      "textures": 16,
+      "roofs": 3,
+      "zones": [
+        21,
+        100
+      ],
+      "people": [
+        "people:grove-shop-0-npc",
+        "people:grove-shop-1-npc",
+        "people:grove-shop-2-npc"
+      ]
+    },
+    {
+      "stop": "return-1",
+      "gold": 66,
+      "gathered": [],
+      "meshes": 518,
+      "geometries": 213,
+      "textures": 16,
+      "roofs": 4,
+      "zones": [
+        61,
+        100
+      ],
+      "people": [
+        "people:grove-driver"
+      ]
+    },
+    {
+      "stop": "town-2",
+      "gold": 58,
+      "gathered": [],
+      "meshes": 452,
+      "geometries": 269,
+      "textures": 16,
+      "roofs": 3,
+      "zones": [
+        21,
+        100
+      ],
+      "people": [
+        "people:grove-shop-0-npc",
+        "people:grove-shop-1-npc",
+        "people:grove-shop-2-npc"
+      ]
+    },
+    {
+      "stop": "return-2",
+      "gold": 58,
+      "gathered": [],
+      "meshes": 518,
+      "geometries": 213,
+      "textures": 16,
+      "roofs": 4,
+      "zones": [
+        61,
+        100
+      ],
+      "people": [
+        "people:grove-driver"
+      ]
+    },
+    {
+      "stop": "town-3",
+      "gold": 50,
+      "gathered": [],
+      "meshes": 452,
+      "geometries": 269,
+      "textures": 16,
+      "roofs": 3,
+      "zones": [
+        21,
+        100
+      ],
+      "people": [
+        "people:grove-shop-0-npc",
+        "people:grove-shop-1-npc",
+        "people:grove-shop-2-npc"
+      ]
+    },
+    {
+      "stop": "return-3",
+      "gold": 50,
+      "gathered": [],
+      "meshes": 518,
+      "geometries": 213,
+      "textures": 16,
+      "roofs": 4,
+      "zones": [
+        61,
+        100
+      ],
+      "people": [
+        "people:grove-driver"
+      ]
+    }
+  ],
+  "touch": [
+    "camp",
+    "nearby",
+    "wheel",
+    "raise",
+    "shot",
+    "atlas",
+    "detour",
+    "flag",
+    "route",
+    "town",
+    "adopt",
+    "return",
+    "book",
+    "overhead",
+    "build",
+    "wall",
+    "upgrade",
+    "adjacent"
+  ],
+  "campaign": [
+    {
+      "shot": "camp",
+      "cycle": 0,
+      "guard": 62,
+      "wave": 0,
+      "towers": 0,
+      "created": 4,
+      "bodies": 8
+    },
+    {
+      "shot": "ready-1",
+      "cycle": 0,
+      "guard": 62,
+      "wave": 0,
+      "towers": 2,
+      "created": 8,
+      "bodies": 8
+    },
+    {
+      "shot": "last-wave-1",
+      "cycle": 0,
+      "guard": 56,
+      "wave": 3,
+      "towers": 2,
+      "created": 24,
+      "bodies": 24
+    },
+    {
+      "shot": "dawn-1",
+      "cycle": 0,
+      "guard": 10,
+      "wave": 3,
+      "towers": 2,
+      "created": 24,
+      "bodies": 24
+    },
+    {
+      "shot": "ready-2",
+      "cycle": 1,
+      "guard": 62,
+      "wave": 0,
+      "towers": 5,
+      "created": 8,
+      "bodies": 8
+    },
+    {
+      "shot": "last-wave-2",
+      "cycle": 1,
+      "guard": 62,
+      "wave": 3,
+      "towers": 5,
+      "created": 27,
+      "bodies": 27
+    },
+    {
+      "shot": "dawn-2",
+      "cycle": 1,
+      "guard": 35.6,
+      "wave": 3,
+      "towers": 5,
+      "created": 27,
+      "bodies": 27
+    },
+    {
+      "shot": "ready-3",
+      "cycle": 2,
+      "guard": 62,
+      "wave": 0,
+      "towers": 7,
+      "created": 8,
+      "bodies": 8
+    },
+    {
+      "shot": "last-wave-3",
+      "cycle": 2,
+      "guard": 62,
+      "wave": 3,
+      "towers": 7,
+      "created": 32,
+      "bodies": 32
+    },
+    {
+      "shot": "ward",
+      "cycle": 2,
+      "guard": 62,
+      "wave": 3,
+      "towers": 7,
+      "created": 32,
+      "bodies": 32
+    },
+    {
+      "shot": "oil",
+      "cycle": 2,
+      "guard": 62,
+      "wave": 3,
+      "towers": 8,
+      "created": 32,
+      "bodies": 32
+    },
+    {
+      "shot": "dawn-3",
+      "cycle": 2,
+      "guard": 47.6,
+      "wave": 3,
+      "towers": 8,
+      "created": 32,
+      "bodies": 32
+    },
+    {
+      "shot": "home",
+      "cycle": 3,
+      "guard": 62,
+      "wave": 0,
+      "towers": 8,
+      "created": 4,
+      "bodies": 8
+    },
+    {
+      "shot": "reload",
+      "cycle": 3,
+      "guard": 62,
+      "wave": 0,
+      "towers": 8,
+      "created": 4,
+      "bodies": 8
+    },
+    {
+      "shot": "gift",
+      "cycle": 3,
+      "guard": 62,
+      "wave": 0,
+      "towers": 8,
+      "created": 4,
+      "bodies": 8
+    }
+  ],
+  "limits": "软件渲染，实际硬件和网络会改变耗时。旅行与守夜记录只用于交互和驻留核对。地形、静态碰撞、进度、角色身份、共用造型素材仍驻留。"
+}

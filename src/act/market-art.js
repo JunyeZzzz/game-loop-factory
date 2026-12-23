@@ -231,6 +231,11 @@ function verge(wall, centre) {
 export function marketArt(entry, level, kit, {stalls,boundaries}, people) {
   const material = new T.MeshLambertMaterial({vertexColors:true});
   const looks = looksOf(level.looks), layers=[];
+  function unload(mesh) {
+    mesh.removeFromParent();
+    mesh.traverse(child=>child.geometry?.dispose());
+    return null;
+  }
   const solids = new Map(level.solids.map(b=>[b.id,b]));
   for(const stall of stalls) {
     const r=level.rooms.find(r=>r.id===stall?.room);
@@ -250,7 +255,9 @@ export function marketArt(entry, level, kit, {stalls,boundaries}, people) {
     const layer = (reach, build) => {
       let mesh;
       layers.push(eye=>{
-        const near = Math.hypot(eye.x-r.at[0],eye.z-r.at[2]) < reach+(mesh?.visible?3:0);
+        const d=Math.hypot(eye.x-r.at[0],eye.z-r.at[2]);
+        const near=d<reach+(mesh?.visible?3:0);
+        if(mesh && entry.stream && d>reach+24)mesh=unload(mesh);
         if(near && !mesh) {
           const samples=[];
           mesh=new T.Mesh(build(samples),material);
@@ -279,7 +286,9 @@ export function marketArt(entry, level, kit, {stalls,boundaries}, people) {
     if (b?.shape!=='box' || b.yaw || Math.max(...b.half)>30) continue;
     let mesh;
     layers.push(eye=>{
-      const near=Math.hypot(eye.x-b.at[0],eye.z-b.at[2])<56;
+      const d=Math.hypot(eye.x-b.at[0],eye.z-b.at[2]);
+      const near=d<56;
+      if(mesh && entry.stream && d>80)mesh=unload(mesh);
       if(near && !mesh) {
         mesh=new T.Mesh(verge(b,centre),material);
         mesh.position.fromArray(b.at);

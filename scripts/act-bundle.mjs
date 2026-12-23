@@ -9,6 +9,7 @@
 // build.json says which commit it is (the page shows it), and whether the working
 // tree had changes on top of it.
 import fs from 'node:fs/promises';
+import { compactPlayer } from './pack-act.mjs';
 import { recastModule } from '../src/act/serve.js';
 import { execSync } from 'node:child_process';
 import path from 'node:path';
@@ -95,6 +96,11 @@ await fs.writeFile(path.join(out, 'build.json'), `${JSON.stringify(build, null, 
 files.add('build.json');
 if (build.dirty) console.log('note: src/act has uncommitted changes; the page shows the version as', `${build.commit}+`);
 
+if (!cdn) {
+  await compactPlayer(out);
+  files.add('runtime.bin');
+  files.add('boot.js');
+}
 const all = [...files, ...(await fs.readdir(path.join(out, 'levels'))).map((f) => `levels/${f}`), ...vendor.map(([, to]) => to)];
 let bytes = 0;
 for (const f of all) bytes += (await fs.stat(path.join(out, f))).size;

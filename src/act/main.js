@@ -21,7 +21,8 @@ import { createWorld, startMeta, newCycle, nextRun, HARDER } from './world.js';
 import { itemTable } from './items.js';
 import { readSave, createSaver } from './save.js';
 import { withGame, createTrip, BACK_TEXT, tripHash } from './trip.js';
-import { directionOf } from './direction.js';
+import { directionOf, drawingOf } from './direction.js';
+import { appearance } from './presentation.js';
 import { playSaveSlot, withParts } from './parts.js';
 import { stageOf, createDirector } from './stage.js';
 import { createStageBar } from './stagebar.js';
@@ -132,9 +133,24 @@ const staged = stageId ? await (async () => {
 const spec = staged ? staged.spec : withParts(campSpec && levelName !== root ? withGame(resolved, campSpec) : resolved);
 // the game a sentence changes: the camp and the dungeons behind its gates (as they are now)
 const campGame = campSpec && !handed ? await gameOf(root, (n) => fromGame(game, n), { camp: structuredClone(campSpec) }) : null;
+// Fetch only the selected look in parallel with physics and world creation.
+// Do not delay control for a slow or unavailable optional model.
+const direction = directionOf(spec, params.get('cues'));
+const drawing = params.get('drawing') || spec.parts?.artStyle;
+const requestedArt = params.get('art') || direction.style || (drawing && drawing !== 'original' ? 'valley' : null);
+const pack=appearance(requestedArt).world?.pack;
+if(pack) {
+  const id=drawingOf(drawing).id;
+  for(const path of [pack, ...(id!=='original' ? ['assets/drawing-'+id+'.glb'] : [])]) {
+    const hint=document.createElement('link');
+    hint.rel='preload'; hint.as='fetch'; hint.crossOrigin='anonymous';
+    hint.href=published(path);
+    document.head.append(hint);
+  }
+}
 say('加载动作和物理引擎…');
 const [animationData] = await Promise.all([
-  fetch(published('anim/ual.json')).then(r => r.json()),
+  typeof __ACT_CLIPS__ === 'undefined' ? fetch(published('anim/ual.json')).then(r => r.json()) : __ACT_CLIPS__,
   RAPIER.init(),
 ]);
 const lib = loadLibrary(animationData);
@@ -161,7 +177,6 @@ const plays = createPlays(level, mods, modes);
 const topView = createTopView();
 // the view the game picked (parts.js: camp.parts.view; SU.20): the first person puts the eye in the hero's head
 const firstPerson = spec.parts?.view === 'first';
-const direction = directionOf(spec, params.get('cues'));
 const cameraMelee = direction.camera;
 const counters = new Set(level.spots.filter(p => p.counterRoom).map(p => p.counterRoom));
 const cabins = new Set(spec.presentation?.trails?.cabins || []);
@@ -305,13 +320,14 @@ const chat = (asName && !ownWork) || staged || trial ? null : campSpec && !hande
   history: () => readEdits(store, game)?.history || [],
 }) : null;
 // the whitebox's three looks (props.js): names and what things are for (B), colliders (G), the asset list's models (O)
-const assetList = fetch(published('assets/manifest.json')).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+let assetList;
 const wb = {
   art: () => art.toggle(),
   tags: () => hud.setLegend(view.setWhitebox(!view.whitebox), FN),
   colliders: () => { flags.碰撞体 = !flags.碰撞体; view.setColliders(flags.碰撞体, phys); },
   assets: async () => {
     if (view.assets) { await view.setAssets(false); hud.notify('换回白模'); return; }
+    assetList ??= fetch(published('assets/manifest.json')).then(r=>r.ok ? r.json() : {}).catch(()=>({}));
     const manifest = await assetList;
     if (view.presentation.id !== 'plain') art.show('plain', view.presentation.pin);
     const n = await view.setAssets(true, manifest);
@@ -857,12 +873,16 @@ function frame(now) {
   // frozen field. Clear the old hovering footprint before freezing it.
   const still = cardsOut?.choice?.deployment ? 'site' : cardsOut?.choice?.collection ? 'book' : '';
   const backdrop = still && still + innerWidth + 'x' + innerHeight + '/' + view.drawing.active + '/' + view.presentation.id;
-  if (!backdrop || backdrop !== pausedBackdrop) {
+  // While the title card is opaque, avoid compiling and uploading a whole
+  // temporary whitebox that the player will never see. Once uncovered the
+  // playable base always draws, including when art is offline.
+  const covered = view.awaitingLook && document.getElementById('curtain')?.classList.contains('on');
+  if (!covered && (!backdrop || backdrop !== pausedBackdrop)) {
     if (still === 'site') view.setPick(null);
     view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
       room, roofTime: hud.ui.fade.roof, performanceCues, arrival, site: cardsOut?.choice?.deployment?.at });
   }
-  pausedBackdrop = backdrop;
+  pausedBackdrop = covered ? null : backdrop;
   const fr = cb.readout();
   const talk = peopleMod?.readout();
   shownFocus = talk?.open?.kind === 'person' || fromAbove ? null : talk?.focus;
@@ -918,10 +938,8 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 // A requested preview may decorate an already playable frame. Never await a model or a texture to start.
-const drawing = params.get('drawing') || spec.parts?.artStyle;
-const requestedArt = params.get('art') || direction.style || (drawing && drawing !== 'original' ? 'valley' : null);
 if (drawing) art.draw(drawing);
-if (requestedArt) requestAnimationFrame(() => art.show(requestedArt, direction.companion));
+if (requestedArt) art.show(requestedArt, direction.companion);
 boot?.remove();
 
 // Only the embedding studio reads this, on an explicit press. Use a real hit, not a fallback in the sky.

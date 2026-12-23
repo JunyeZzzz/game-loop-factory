@@ -13,7 +13,7 @@
 <body>
   <canvas id="view"></canvas>
   <div id="curtain" class="on"><div class="card"><b></b><span></span></div></div>
-  <div id="boot">加载中…</div>
+  <div id="boot" role="status">正在进入游戏…</div>
   <script>
     // a page that fails to start says why instead of staying blank
     const fail = (m) => { const b = document.getElementById('boot'); if (b) { b.className = 'err'; b.textContent = '没能启动：' + m; } };

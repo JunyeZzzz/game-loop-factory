@@ -53,7 +53,7 @@ function tools(){
   return {...c,pillar,lamp,cask};
 }
 
-export function harvest(form) {
+export function harvest(form, spent=false) {
   const {pillar,petal,gem,finish}=tools();
   const berry=form==='berry';
   for(let i=0;i<7;i++){
@@ -62,20 +62,21 @@ export function harvest(form) {
     if(berry) {
       pillar(wood,x*.16,.357,z*.158,.03,.68,1,-x*.48,z*.5);
       petal(i%2?'#80ba35':'#278753',x*.285,.44,z*.275,.43,.38,.37,-x*.43);
-      petal(i%2?'#eb323e':'#fa6c3c',x*.381,.539+(i%3)*.091,z*.356,.184,.217,.188);
-      gem(ivory,x*.411,.603+(i%3)*.091,z*.397,.043,.059,.043);
+      if(!spent) petal(i%2?'#eb323e':'#fa6c3c',x*.381,.539+(i%3)*.091,z*.356,.184,.217,.188);
+      if(!spent) gem(ivory,x*.411,.603+(i%3)*.091,z*.397,.043,.059,.043);
       petal('#acce49',x*.152,.676,z*.149,.24,.339,.14,-x*.91,z*.9);
     } else {
+      if(spent)continue;
       const h=.42+i%4*.085;
       pillar(i%2?'#ff9540':'#d5722d',x*.232,h*.6,z*.232,.115,h,.961,-x*.44,z*.45);
       pillar(honey,x*.39,h*1.194,z*.39,.116,.221,0,-x*.44,z*.45);
     }
   }
-  if (!berry) {
+  if (!berry && !spent) {
     pillar('#f99832',0,.487,0,.192,.889,.76);
     pillar('#fff3a2',0,1.04,0,.149,.22,0);
   }
-  gem('#ffffcf',0,berry?1.026:1.398,0,.113,.238,.114);
+  if(!spent) gem('#ffffcf',0,berry?1.026:1.398,0,.113,.238,.114);
   return finish();
 }
 
@@ -430,6 +431,7 @@ function cell(cells,x,z,width) {
 }
 
 export function districtProps(entry) {
+  const zones=[];
   const matrix=new T.Matrix4(),color=new T.Color();
   for(const batch of entry.batches?.values() || []){
     const source=batch.group;
@@ -444,7 +446,7 @@ export function districtProps(entry) {
     }
     if(cells.size===1)continue;
     const district=new T.Group();
-    for(const ids of cells.values()){
+    function build(ids) {
       const part=new T.InstancedMesh(g,source.material,ids.length);
       part.castShadow=source.castShadow;
       part.receiveShadow=source.receiveShadow;
@@ -458,6 +460,19 @@ export function districtProps(entry) {
       });
       part.computeBoundingSphere();
       district.add(part);
+      return part;
+    }
+    for(const ids of cells.values()){
+      if(!entry.stream) {build(ids);continue;}
+      // Keep only transforms for a distant grove. Its first GPU buffer is
+      // allocated on approach. Cells share their immutable source geometry.
+      if(!g.boundingSphere)g.computeBoundingSphere();
+      const bounds=new T.Sphere(), instance=new T.Sphere();
+      for(const i of ids) {
+        source.getMatrixAt(i,matrix);
+        bounds.union(instance.copy(g.boundingSphere).applyMatrix4(matrix));
+      }
+      zones.push({bounds,build:()=>build(ids),part:null});
     }
     // replaceSlot still swaps the whole layer if a custom model arrives.
     entry.root.remove(source);
@@ -465,6 +480,20 @@ export function districtProps(entry) {
     entry.root.add(district);
     batch.group=district;
   }
+  if(!zones.length)return;
+  entry.districts=(eye,enter,exit=enter)=>{
+    for(const zone of zones) {
+      const {center,radius}=zone.bounds;
+      const d=Math.hypot(eye.x-center.x,eye.z-center.z)-radius;
+      if(!zone.part && d<enter)zone.part=zone.build();
+      else if(zone.part && d>=exit) {
+        zone.part.removeFromParent();
+        zone.part.dispose();
+        zone.part=null;
+      }
+    }
+  };
+  entry.zoneCount=()=>[zones.filter(z=>z.part).length,zones.length];
 }
 
 // Use the terrain's original triangles and shared vertex, normal and colour

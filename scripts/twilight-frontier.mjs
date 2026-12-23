@@ -115,9 +115,10 @@ export function frontier(s) {
   // The landing beside the boat is playable too. Anchor it at deck
   // height instead of sampling the sea bed below each plank.
   s.pieces.push({kind:'box',id:'pier',at:[58.3,1.39,-50.05],size:[2.72,.27,6.68],color:'#613a33'});
-  const cache=(id,x,y,z)=>s.pieces.push({kind:'pickup',id,at:[x,y,z],form:'ore',item:'amber',n:3,restock:'period'});
-  cache('cargo',58.3,1.69,-52.75);
-  cache('battlement',10,18.36,-115);
+  // Cargo is stowed on the landing and in the fort, never a mineral
+  // deposit growing out of planks. Both chests maintain their true height.
+  for(const [id,name,at] of [['cargo','码头货箱',[58.3,1.69,-52.75]],['battlement','城头军需箱',[10,18.36,-115]]])
+    s.pieces.push({kind:'chest',id,name,at,drops:[{item:'amber',n:3}],collectOnOpen:true,restock:'period'});
 
   s.pieces.push({kind:'person',id:'field-merchant',at:[51.6,0,41.1],ground:true,yaw:180,attire:'keeper',
     name:'禾 · 山路集市',say:['赶路辛苦了。'],shop:{stock:[{item:'tonic',n:6},{item:'berry',n:6},{item:'ranger',n:1}]}});
@@ -136,12 +137,6 @@ export function frontier(s) {
   // player passing underneath the wall or approaching from a different side.
   for(const [id,x,z] of [['red',7,-107],['snow',-71,-48]])
     s.pieces.push({kind:'foe',id:'scout-'+id,type:'shell',at:[x,0,z],ground:true,loot:'embers'});
-  for(const [i,[x,z]] of [[49,16],[51,26],[40,46],[56,35],[46,-32],[40,-42],[51,-47],
-    [52,-80],[37,-97],[17,-103],[3,-110],[-22,-108],[-47,-84],[-65,-50],[-73,-26],[-12,51]].entries()){
-    const ore=z < -70 || x< -40;
-    s.pieces.push({kind:'pickup',id:'trail-find-'+i,at:[x,0,z],ground:true,item:ore?'amber':'berry',
-      form:ore?'ore':'berry',n:1,restock:'period'});
-  }
   // Place woodland in irregular clumps clear of route centrelines.
   const paths=f.filter(p=>p.type==='road');
   const distance=(p,x,z)=>{

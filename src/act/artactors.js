@@ -153,10 +153,13 @@ export function companions(actors, mods, scene, makeLabel, play) {
   const pets = mods.find((m) => m.id === 'pets');
   const catching = mods.find((m) => m.id === 'catch');
   if (!pets) return null;
-  const list = actors.filter(({ f }) => f.pet || f.side === 'ally');
+  const views = [];
+  function add(actor) {
+    if (actor.f.pet || actor.f.side === 'ally') views.push({actor, state:null, nod:0});
+  }
+  actors.forEach(add);
   const textures = new Map();
   let theme = null;
-  const views = list.map((actor) => ({ actor, state: null, nod: 0 }));
   function badge(v, label) {
     if (v.label === label) return;
     v.label = label;
@@ -170,6 +173,7 @@ export function companions(actors, mods, scene, makeLabel, play) {
     v.badge.visible = true;
   }
   return {
+    add,
     set(s) {
       theme = s;
       for (const v of views) {

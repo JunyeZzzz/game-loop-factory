@@ -238,14 +238,14 @@ export function actorWardrobe(actors) {
   const material=new T.MeshLambertMaterial({vertexColors:true});
   const shelves=new Map(), attached=[];
   // Capture local axes before the first animation, including scaled skeletons.
-  for(const {f,m,body} of actors) {
+  function add({f,m,body}) {
     const {rig}=m;
     const mount=new T.Group();
     let kind;
     if(m.made) {
       kind=body.move;
       const r=body.collider.radius;
-      if(!(r>0)) continue;
+      if(!(r>0)) return;
       // Pick a broad, forward facial mass if the author supplied one. This
       // keeps a short shell and a long snout from wearing the same offset.
       const anchor=body.parts.filter(p=>!p.role && (p.shape==='ball'||p.shape==='box') && p.size[0]>=1.3*r)
@@ -278,11 +278,13 @@ export function actorWardrobe(actors) {
       rest.decompose(mount.position,mount.quaternion,mount.scale);
       mount.scale.multiplyScalar(.171);mount.position.y+=.058;
       bone.add(mount);
-    } else continue;
+    } else return;
     attached.push({f,mount,kind});
   }
+  actors.forEach(add);
   let count=0;
   return {
+    add,
     get count(){return count;},
     set(drawing,pin){
       count=0;

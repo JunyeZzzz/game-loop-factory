@@ -389,8 +389,58 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const grounds = [], bound = new Map();
   const displays = new Set(Array.isArray(presentation?.stalls) ? presentation.stalls.flatMap(s => s?.covers || []) : []);
   const trails=presentation?.trails;
-  const outerIds=new Set(trails?.structures), structures=[];
+  const stream=!!trails?.frontier;
   if(trails)for(const id of [trails.freight,trails.reunion,...(trails.crystals||[])]) if(id)displays.add(id);
+  const localParts=[], parts=new Map(), assetIds=new Set();
+  function addPart(s) {
+    const [geo, y] = shapeGeo(s);
+
+    const color = colorOf(s);
+    const fades = roomParts.has(s.id);
+    const m = new THREE.Mesh(geo, fades ? gridMaterial(color, false, true) : mat(color));
+    place(m, s, y);
+    if (displays.has(s.id) || presentation?.pieces?.[s.id] || s.fn === 'roof' || s.fn === 'wall') bound.set(s, m);
+    if (fades) roomParts.set(s.id, m);
+    if(stream) { parts.set(s,m); if(assetIds.has(s.prop))m.visible=false; }
+  }
+  function dropPart(s,m) {
+    m.removeFromParent();
+    m.geometry.dispose();
+    if (roomParts.get(s.id)===m) {
+      m.material.dispose();
+      roomParts.set(s.id,true);
+    }
+    if(s.prop) {
+      const group=propMeshes.get(s.prop);
+      group.splice(group.indexOf(m),1);
+      if(!group.length)propMeshes.delete(s.prop);
+    }
+    bound.delete(s);
+    parts.delete(s);
+  }
+  let lastArea;
+  function showParts(eye,reach) {
+    const moved=lastArea && land===lastArea.land
+      ? Math.hypot(eye.x-lastArea.x,eye.z-lastArea.z) : Infinity;
+    if(moved<3 && Math.abs(reach-lastArea.reach)<2)return;
+    lastArea={x:eye.x,z:eye.z,reach,land};
+    // Keep a wider exit margin on foot. After fast travel the destination
+    // gets the same working set as a fresh visit, with no trailing district.
+    const enter=reach+7, exit=moved>reach ? enter : reach+18;
+    land?.houses?.(eye,enter,exit);
+    land?.districts?.(eye,enter,exit);
+    const dressed=land?.propIds || land?.treeIds;
+    for(const {s,r} of localParts) {
+      const m=parts.get(s);
+      // The margin keeps silhouettes in full fog when crossing a sector
+      // in either direction. Colliders and walkable ground stay authoritative.
+      const range=r+(m ? exit : enter);
+      const near=(s.at[0]-eye.x)**2+(s.at[2]-eye.z)**2<=range*range &&
+        !land?.replacements?.has(s) && !dressed?.has(s.prop);
+      if(near && !m)addPart(s);
+      if(!near && m)dropPart(s,m);
+    }
+  }
   for (const s of level.solids) {
     if (s.shape === 'mesh') {
       const geo = terrainGeometry(s, theme);
@@ -401,17 +451,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       grounds.push({ s, geo, mesh, original, base: null });
       continue;
     }
-    const [geo, y] = shapeGeo(s);
-    const color = colorOf(s);
-    const fades = roomParts.has(s.id);
-    const m = new THREE.Mesh(geo, fades ? gridMaterial(color, false, true) : mat(color));
-    place(m, s, y);
-    if (displays.has(s.id) || presentation?.pieces?.[s.id] || s.fn === 'roof' || s.fn === 'wall') bound.set(s, m);
-    if (fades) roomParts.set(s.id, m);
-    if (outerIds.has(s.id)) {
-      geo.computeBoundingSphere();
-      structures.push([m,geo.boundingSphere.radius]);
-    }
+    if(stream) {
+      const r=s.half ? Math.hypot(s.half[0],s.half[2]) : s.r || Math.hypot(...(s.size||[1]));
+      localParts.push({s,r});
+    } else addPart(s);
   }
   // volumes walked through (a bush, a canopy of cloth): see-through, so what is behind and inside shows
   for (const s of level.ghosts || []) {
@@ -425,12 +468,15 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   }
   // the whitebox's own debug look (B): each prop's name and what it is for, and its sockets as dots
   const debugTags = new THREE.Group(); debugTags.visible = false; scene.add(debugTags);
-  const TAG_NAMES = { hide: '能藏', cover: '掩体', hook: '能钩', high: '高处', act: '能互动', light: '灯', loud: '会响', ambient: '活物' };
-  const sockGeo = new THREE.SphereGeometry(0.12, 8, 6); const sockMat = new THREE.MeshBasicMaterial({ color: '#2f7fd6', depthTest: false });
-  for (const pr of level.props || []) {
-    const t = labelSprite(`${pr.name}${pr.tags.length ? ` · ${pr.tags.map((x) => TAG_NAMES[x] || x).join(' ')}` : ''}`);
-    t.scale.multiplyScalar(0.7); t.position.set(pr.at[0], pr.at[1] + pr.size[1] + 0.5, pr.at[2]); debugTags.add(t);
-    for (const at of Object.values(pr.sockets)) { const d = new THREE.Mesh(sockGeo, sockMat); d.renderOrder = 23; d.position.set(...at); debugTags.add(d); }
+  function buildTags() {
+    if (debugTags.children.length) return;
+    const TAG_NAMES = { hide: '能藏', cover: '掩体', hook: '能钩', high: '高处', act: '能互动', light: '灯', loud: '会响', ambient: '活物' };
+    const sockGeo = new THREE.SphereGeometry(0.12, 8, 6); const sockMat = new THREE.MeshBasicMaterial({ color: '#2f7fd6', depthTest: false });
+    for (const pr of level.props || []) {
+      const t = labelSprite(`${pr.name}${pr.tags.length ? ` · ${pr.tags.map((x) => TAG_NAMES[x] || x).join(' ')}` : ''}`);
+      t.scale.multiplyScalar(0.7); t.position.set(pr.at[0], pr.at[1] + pr.size[1] + 0.5, pr.at[2]); debugTags.add(t);
+      for (const at of Object.values(pr.sockets)) { const d = new THREE.Mesh(sockGeo, sockMat); d.renderOrder = 23; d.position.set(...at); debugTags.add(d); }
+    }
   }
   // the asset slot (props.js): a model from the asset list stands in for a prop's parts; colliders stay
   const models = new THREE.Group(); scene.add(models);
@@ -448,8 +494,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // a room's roof (and a two-floor house's upper floor while the hero is below it) fades away inside it
   const roomFade = new Map(); // room id -> 0 (there) .. 1 (gone)
   const setAlpha = (id, a) => {
-    const m = roomParts.get(id); if (!m || typeof m === 'boolean') return;
     land?.fade?.(id, a);
+    const m = roomParts.get(id); if (!m || typeof m === 'boolean') return;
     m.material.uniforms.alpha.value = a;
     m.visible = a > 0.02 && !land?.hiddenRoofs?.has(id);
     m.material.depthWrite = a > 0.98;
@@ -522,7 +568,11 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     });
   }
   const nearLens=new THREE.Vector3(), heroCentre=new THREE.Vector3();
-  const foes = [...(combat?.foes || []), ...(combat?.allies || [])].map((f) => {
+  // Combat keeps identities and progress for the whole run. A sleeping wave
+  // needs no skeleton, equipment, shadow, health bar or portrait in the scene.
+  const roster = [...(combat?.foes || []), ...(combat?.allies || [])];
+  const actors = new Map(), foes = [];
+  function makeActor(f) {
     const own = level.foeKinds?.[f.type]; // a level's own kind looks like its base unless it says
     const look = { ...(FOE_LOOK[own?.base || f.type] || {}), ...(own?.look || {}) };
     // the body list (bodies.js) says what shape it is: a man with clips, or four legs drawn by code
@@ -536,8 +586,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
     const bar = createHealthBar(f, (body.hover || 0) * (f.def.scale || 1), trails ? 88 : Infinity); scene.add(bar.mesh);
     const ward = f.def.rage?.arrowWard ? arrowWard(scene, f.ch.T.height) : null;
-    return { f, m, shadow, bar, body, ward, hitT: 0 };
-  });
+    if (stream) m.root.visible=bar.mesh.visible=shadow.visible=false;
+    const actor={ f, m, shadow, bar, body, ward, hitT: 0 };
+    foes.push(actor);
+    actors.set(f,actor);
+    return actor;
+  }
+  if (!stream) roster.forEach(makeActor);
   const lockMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#e8402f', depthTest: false }));
   lockMark.renderOrder = 22; lockMark.visible = false; scene.add(lockMark);
   const paintArrows = arrowView(scene,level.terrains?.length ? level.groundAt : null);
@@ -575,14 +630,55 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   }
   const original = { tint: SKY.tint.value.clone(), near: SKY.fogNear.value, far: SKY.fogFar.value, sun: sun.color.clone() };
   let art = appearance('plain'), land = null, team = null;
+  function styleActors(kit, next) {
+    actorArt.restore();
+    wardrobe.set(kit?.drawing, next.pin);
+    team?.set(next.companion);
+    if (kit?.drawing === 'retro') {
+      // Stepped skins replace each source geometry. Restore the authored
+      // pieces before the skin takes ownership and don't LOD over it.
+      for(const {m} of foes) if(m.made) m.detail(0,true);
+      actorArt.apply();
+    }
+  }
+  function addActor(f) {
+    const v=makeActor(f);
+    wardrobe.add(v);
+    team?.add(v);
+    display?.add(v);
+    return v;
+  }
+  function showActors(eye, range, arrival) {
+    const count=foes.length;
+    for(const f of roster) {
+      const p=f.ch.feet, cached=actors.get(f);
+      const limit=range+(cached && !cached.away ? 8 : 0);
+      const near=!f.dormant && !f.gone && (f===arrival || f===combat.lock ||
+        (eye.x-p[0])**2+(eye.z-p[2])**2 < limit*limit);
+      const v=cached || (near && addActor(f));
+      if(!v || v.away===!near)continue;
+      // Keep a single rig for a returning individual and its portrait. Don't
+      // visit all of its bones during scene.updateMatrixWorld while away.
+      v.away=!near;
+      if(!near)scene.remove(v.m.root,v.shadow);
+      else if(!v.m.root.parent)scene.add(v.m.root,v.shadow);
+    }
+    if(count!==foes.length)styleActors(land?.kit,art);
+  }
   const v3 = new THREE.Vector3();
   return {
     camera, scene, labels, lines,
+    residency() {
+      return { roster:roster.length, bodies:roster.filter(f=>f.ch.hasBody).length, created:foes.map(v=>v.f.id),
+        active:foes.filter(v=>v.m.root.visible).map(v=>v.f.id),
+        scenery:parts.size, total:localParts.length, roofs:land?.roofCount?.() || 0,
+        zones:land?.zoneCount?.(), people:updateMods?.people() || [], labels:debugTags.children.length };
+    },
     // The displayed body can be between physics ticks or enlarged by a module.
     // Use this only for visual contact, never for deciding whether a blow lands.
     impactBody(id) {
       const v = foes.find(({ f }) => f.id === id);
-      if (!v) return null;
+      if (!v || v.away) return null;
       const { position, scale } = v.m.root, { radius, height } = v.f.ch.T;
       return { feet: position.toArray(), radius: radius * scale.x, height: height * scale.y };
     },
@@ -599,6 +695,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (art.world) this.setPresentation(art.id, art.pin, voice);
       return technique;
     },
+    get awaitingLook() { return !!art.world?.pack && !land; },
     get flowers() { return land?.field?.state; },
     setFlowers(id) {
       flowers = id;
@@ -653,6 +750,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       const key = kit || s;
       if (s && !seasons.has(key)) {
         const entry = landscape(level, s, presentation?.pieces, kit);
+        entry.stream=stream;
         if(trails?.snowTrees)entry.snowTrees=new Set(trails.snowTrees);
         if (kit) {
           valley(entry, kit, level, presentation?.pieces, grounds, sun, low, s.edition);
@@ -674,7 +772,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (assetsOn) this.setAssets(false);
       if (land) {
         scene.remove(land.root);
-        for (const solid of land.replacements) bound.get(solid).visible = true;
+        for (const solid of land.replacements) if(bound.has(solid)) bound.get(solid).visible = true;
         for (const id of land.propIds || land.treeIds) for (const m of propMeshes.get(id) || []) m.visible = true;
       }
       const prior = land;
@@ -688,7 +786,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       sun.intensity = land?.grounds ? (lunar ? 1.87 : 2.7) : originalSun;
       if (land) {
         scene.add(land.root);
-        for (const solid of land.replacements) bound.get(solid).visible = false;
+        for (const solid of land.replacements) if(bound.has(solid)) bound.get(solid).visible = false;
         for (const id of land.propIds || land.treeIds) for (const m of propMeshes.get(id) || []) m.visible = false;
       }
       for (const r of level.rooms || []) for (const id of r.roof) setAlpha(id, 1 - (roomFade.get(r.id) || 0));
@@ -720,15 +818,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       fitGear = equipped ? clearance : undefined;
       dressHero(equipped ? null : s);
       team ??= companions(foes, mods, worldText, labelSprite, play);
-      actorArt.restore();
-      wardrobe.set(kit?.drawing, next.pin);
-      team?.set(next.companion);
-      if (kit?.drawing === 'retro') {
-        // Stepped skins replace each source geometry. Restore the authored
-        // pieces before the skin takes ownership and don't LOD over it.
-        for(const {m} of foes) if(m.made) m.detail(0,true);
-        actorArt.apply();
-      }
+      styleActors(kit, next);
       // A selection may have rendered while its models were still loading.
       if (land !== prior) {
         document.body.dataset.drawn = kit?.drawing || 'original';
@@ -763,7 +853,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         canvas.getContext('2d').drawImage(icon.canvas, 0, 0);
         return;
       }
-      const actor = foes.find(v => v.f.id === id);
+      const f = roster.find(v => v.id === id);
+      let actor = actors.get(f);
+      if (f && !actor) {
+        actor=addActor(f);
+        styleActors(land?.kit,art);
+      }
       if (actor) dyeCoat(actor);
       preview(canvas, actor, { ...pose, drawing: land?.kit?.drawing });
     },
@@ -791,7 +886,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       return { from: [o.x, o.y, o.z], dir: d.map((v) => v / l) };
     },
     /** The whitebox's debug look: names, what each thing is for, sockets (B). */
-    setWhitebox(on) { debugTags.visible = on; return on; },
+    setWhitebox(on) { if(on)buildTags(); debugTags.visible = on; return on; },
     /** Where a thing would go, pointed at from above (modes.js, place.js): a ring on the ground, green when it can
      * go there, red when not (the reason is the word beside it); null: none. p: { at, ok, r? } */
     setPick(p) {
@@ -807,7 +902,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
      */
     async setAssets(on, manifest) {
       assetsOn = on;
-      models.clear();
+      models.clear(); assetIds.clear();
       for (const ms of propMeshes.values()) for (const m of ms) m.visible = true;
       if (!on) return 0;
       let n = 0;
@@ -820,7 +915,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         const { scale, offset } = fitModel(md.bounds, a.size, a.fit);
         const inner = md.scene.clone(true); inner.scale.set(...scale); inner.position.set(...offset);
         const g = new THREE.Group(); g.add(inner); g.position.set(...a.at); g.rotation.y = a.yaw * DEG;
-        models.add(g);
+        models.add(g); assetIds.add(pr.id);
         for (const m of propMeshes.get(pr.id) || []) m.visible = false;
         n++;
       }
@@ -842,6 +937,11 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       clock += dt;
       updateWaves(clock);
       camera.position.set(...cam.pos);
+      const reach=67+(fromAbove ? Math.max(0,camera.position.y-feet[1]-6) : 0);
+      if(stream) {
+        showActors(camera.position,reach+4,arrival);
+        showParts(camera.position,reach);
+      }
       // a name close to the camera keeps the size it has at 9 m, so it does not fill the screen (SU.23: a stage's watched foe)
       for (const l of labels.children) {
         // Ground rings still identify each site. Keep distant names off the
@@ -930,7 +1030,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         const ground2 = phys ? (fch) => (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, fch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : () => null;
         for (const v of foes) {
           const f = v.f;
-          if (trails && (f.dormant || f.gone)) {
+          if (trails && (f.dormant || f.gone || v.away)) {
+            v.ward?.(v.m.root,false,dt,true);
             v.m.root.visible=v.shadow.visible=v.bar.mesh.visible=false;
             continue;
           }
@@ -1017,10 +1118,6 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         SKY.fogNear.value=12+lift;SKY.fogFar.value=67+lift;
         if(land?.raisedView)land.raisedView.value=lift;
       }
-      // These whitebox surfaces use the radial distance in gridMaterial.
-      // Keep the entire silhouette until its nearest point is in full fog.
-      for (const [m,r] of structures) m.visible=!scene.fog ||
-        camera.position.distanceTo(m.position) <= SKY.fogFar.value+r+6;
       land?.frame(camera, dt);
       land?.spin?.(performanceCues?.reduced ? 0 : dt);
       land?.feet?.value.copy(blob.position);
@@ -1033,7 +1130,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       if(trails)heroCentre.set(feet[0],feet[1]+.93,feet[2]).applyMatrix4(camera.matrixWorldInverse);
       for (const v of foes) {
-        if(trails && v.f.dormant) continue;
+        if(trails && (v.f.dormant || v.f.gone || v.away)) continue;
         v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio());
         if(trails && v.f===arrival) v.bar.mesh.visible=false;
         // A follower can enter the short indoor camera boom. Cull the near

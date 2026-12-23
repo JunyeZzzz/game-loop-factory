@@ -48,7 +48,7 @@ try{
       const a=__act, {crew,wallet,bag}=a.world.state;
       const line=a.mods.find(m=>m.id==='line');
       const w=a.mods.find(m=>m.id==='waves').readout();
-      return {feet:a.ch.feet,guard:line.readout().guard.hp,weapon:a.world.state.equip.weapon,cycle:a.level.cycle,hour:w.hour,wave:w.wave,gold:wallet.gold,roster:crew.roster,bag,towers:line.readout().put.map(t=>t.kind)};
+      return {feet:a.ch.feet,models:a.view.residency?.(),guard:line.readout().guard.hp,weapon:a.world.state.equip.weapon,cycle:a.level.cycle,hour:w.hour,wave:w.wave,gold:wallet.gold,roster:crew.roster,bag,towers:line.readout().put.map(t=>t.kind)};
     });
     console.log(file,data.gold);
     checks.shots.push({file,...data});

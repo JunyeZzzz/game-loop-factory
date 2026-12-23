@@ -262,3 +262,34 @@ test('thrown out of the bag, a thing lands at the hero\'s feet; stepped away fro
   things(sc).reset();
   assert.equal(things(sc).readout().pickups.length, 0);
 });
+
+test('采集要在同一侧主动操作，背包满时保留资源，采完仍留下空株',()=>{
+  const plant={kind:'pickup',id:'bush',item:'berry',form:'berry',at:[0,0,1.75],n:2,gather:'采摘'};
+  const orchard=pieces=>makeScene(R,{...lvl(pieces),items:[...ITEMS,
+    {id:'berry',name:'星莓',kind:'material',stack:8,value:2}]});
+  const invalid=verb=>orchard([{...plant,gather:verb}]);
+  assert.throws(()=>invalid(''),/gathering/);
+  const wall={kind:'box',at:[0,0,.9],size:[3,2,.2]};
+  for(const pieces of [[plant,wall],[{...plant,at:[0,1.4,1]}]]) {
+    const sc=orchard(pieces);
+    run(sc,.24); press(sc);
+    assert.equal(things(sc).readout().near,null);
+    assert.equal(sc.world.bag.count('berry'),0);
+    sc.phys.world.free();
+  }
+  const sc=orchard([plant]);
+  const m=things(sc), bag=sc.world.bag;
+  walk(sc,0,2);
+  assert.equal(bag.count('berry'),0);
+  assert.equal(m.act(),'采摘星莓 ×2');
+  for(let i=0;i<bag.size;i++)bag.give('blade');
+  press(sc);
+  assert.equal(bag.count('berry'),0);
+  assert.deepEqual(m.readout().pickups,['bush']);
+  bag.take('blade');
+  press(sc); press(sc);
+  assert.equal(bag.count('berry'),2);
+  assert.equal(m.readout().near,null);
+  assert.ok(m.shapes().find(s=>s.id==='bush').spent);
+  sc.phys.world.free();
+});

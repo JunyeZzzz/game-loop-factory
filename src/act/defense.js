@@ -52,7 +52,7 @@ const radius = d => d.shoots?.r || d.slows?.r || d.fire?.r || d.range || 0;
 
 // Each row describes an outcome. Its buttons still address the original
 // ordered actions, including the material alternative and keyboard bindings.
-export function inspectPost({ site, actions, builds, units, placer, gold, bag, stock, lanes, guard, stop, incoming, posts, places }) {
+export function inspectPost({ site, actions, builds, units, placer, gold, bag, stock, lanes, guard, stop, incoming, posts, supplyPlace }) {
   const t = site.thing, at = t?.at || site.place.at;
   const rows = [];
   const plan = { at, rows, gold, incoming, ground: !t, confirm: !!site.confirm,
@@ -71,7 +71,7 @@ export function inspectPost({ site, actions, builds, units, placer, gold, bag, s
     const missing = item && have < n;
     const short = Math.max(0, cost - gold);
     const label = item && bag.def(item).name;
-    const source = missing && places?.find(p => p[3]?.includes(label))?.[0];
+    const source = missing && supplyPlace?.(item);
     return { i, cost, item: label, n, have,
       reason: [missing && ('缺' + label + (source ? ' · 可去' + source : '')), short && ('差 ' + short + ' 金')].filter(Boolean).join(' · ') };
   }

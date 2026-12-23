@@ -127,7 +127,13 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     earn: (g, on) => { if (!world) return; world.state.wallet.gold += g; world.emit('earned', { gold: g, by: on }); },
   };
   const placer = createPlacer({
-    map: C.nav ? C.nav.for(body) : null, hub: C.nav || null, phys: C.phys || null, purse, spots: posts, free: !!L.free,
+    // The hub already remembers keyed obstacles before its first tile cache.
+    // An idle day needs no placement mesh until a real query is made.
+    map: C.nav ? {
+      nodeAt: at => C.nav.for(body).nodeAt(at),
+      path: (from,to) => C.nav.for(body).path(from,to),
+    } : null,
+    hub: C.nav || null, phys: C.phys || null, purse, spots: posts, free: !!L.free,
     keep: [{ at: guard.at, r: guard.r ?? LINE.guardR, name: guard.name || '守的东西' },
       ...(level.waves?.watch?.beacons || []).flatMap(b => [b.at,b.land].map(([x,z]) => ({
         at:[x,gy(x,z),z], r:1.05, name:b.name,
@@ -135,7 +141,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     routes: () => (L.lanes || []).filter((l) => l.path?.length).map((l) => ({ from: [l.path[0][0], gy(l.path[0][0], l.path[0][1]), l.path[0][1]], to: guard.at, name: l.name || null })),
   });
   const put = () => [...placer.things.values()].filter((t) => !t.unit && t.hp > 0);
-  let sources = []; let waves;
+  let sources = []; let waves, supplyPlace;
   const finished = () => !!lost || !!(level.plays?.includes('td') && waves?.held);
   const available = () => sources.flatMap((m) => m.deployables());
   const unlocked = b => !b.when || holds(b.when, { state: world?.state });
@@ -404,7 +410,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     const lanesShown = [...lanes.values()].filter(l => ids.has(l.id));
     return { deployment: inspectPost({ site: picking, actions, builds, units, placer, gold: wallet(),
       bag: world.bag, stock, lanes: lanesShown, guard, stop: (guard.r || N.guardR) + 0.5,
-      incoming: !!incoming, posts, places: level.waves.watch.places }) };
+      incoming: !!incoming, posts, supplyPlace }) };
   }
   let recorded = false;
   return {
@@ -433,7 +439,11 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       return [`塔防 · 守住${guard.name || '据点'}`, where].filter(Boolean).join('　');
     },
     get lost() { return !!lost; },
-    join(mods) { sources = mods.filter((m) => m.deployables); waves = mods.find((m) => m.id === 'waves'); },
+    join(mods) {
+      sources = mods.filter(m=>m.deployables);
+      waves = mods.find(m=>m.id==='waves');
+      supplyPlace = mods.find(m=>m.supplyPlace)?.supplyPlace;
+    },
     station(id, dest) {
       const p = posts.find((q) => q.id === dest);
       const place = p ? placeOf(p) : Array.isArray(dest) && L.free ? placer.whereFor(dest, 0) : null;

@@ -408,7 +408,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (!kind) throw new Error(`unknown foe type ${s.type}`);
     const def = s.pet ? { ...kind, ...s.wild } : kind;
     // its collider comes from its body (bodies.js) times its scale: a man's, a dog's, a new species' from the list
-    const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, tune: colliderOf(def, bodiesOf(level.bodies)) }); // the game's own bodies too (SG.1)
+    const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, dormant: !!s.wake, tune: colliderOf(def, bodiesOf(level.bodies)) }); // the game's own bodies too (SG.1)
     if (hasProp({ def }, 'flies')) ch.overBodies = true; // anything that flies (react.js) passes over the others (controller.js)
     const f = makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room,
       patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? (level.phase === 'night' || !!S.watchDay), dayWatch: s.watch == null && level.phase !== 'night', behave: s.behave || null });
@@ -429,7 +429,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
   }
   // asleep until woken (a boss's phase calls them): not there at all
-  const sleep = (f) => { f.gone = true; f.dormant = true; f.ch.collider.setEnabled(false); };
+  const sleep = (f) => { f.gone = true; f.dormant = true; if (f.ch.hasBody) f.ch.collider.setEnabled(false); };
   for (const f of foes) if (f.wake) sleep(f);
 
   let bareId = 'blade'; // what the hero holds with no weapon worn (setBare)
@@ -1349,14 +1349,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   cb.order = (ids, at) => behave.order(ids, at, cb.allies);
   cb.nav = navHub; cb.phys = phys; // (what puts things down asks them: place.js)
   cb.clearLine = clearLine;
-  // Units on our side have the same bodies, navigation and hit rules. Reserve their bodies
-  // before the view is built, so a returning individual never needs a second rendered copy.
+  // Reserve identities only. A following ally gets a non-blocking sensor on arrival.
   cb.addAlly = ({ id, type, hp, speed }) => {
     const kind = foeKind(type, level);
     if (!kind || fighters.some((g) => g.id === id)) throw new Error(`伙伴编号重复或种类不存在：${id} / ${type}`);
     const def = { ...kind, hp, speed, critter: false, rooted: false, still: false, rage: null, phases: null };
-    const ch = createCharacter(phys, { pos: level.spawn, tune: colliderOf(def, bodiesOf(level.bodies)) });
-    ch.collider.setSensor(true); // a following unit cannot trap its owner or block the only lane
+    const ch = createCharacter(phys, { pos: level.spawn, tune: colliderOf(def, bodiesOf(level.bodies)), dormant:true, sensor:true });
     if (hasProp({ def }, 'flies')) ch.overBodies = true;
     const f = makeFighter({ id, type, side: 'ally', ch, def, home: [...level.spawn], homeYaw: 0, n: fighters.length, behave: 'soldier' });
     sleep(f); cb.allies.push(f);
@@ -1538,8 +1536,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   }
   const felled = (f) => f.gone || (f.act?.kind === 'down' && !f.def.rooted && !f.def.still);
   function resetFoe(f) {
-    f.ch.collider.setEnabled(true);
-    f.ch.teleport(f.home, f.homeYaw);
+    if (!f.wake || f.ch.hasBody) {
+      f.ch.collider.setEnabled(true);
+      f.ch.teleport(f.home, f.homeYaw);
+    }
     Object.assign(f, { hp: f.hpMax, reactionLock: 0, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0, wakeHp: 0, body: false, toldNear: false });
     f.raged = true; rage(f, false);
     if (f.wake) sleep(f);

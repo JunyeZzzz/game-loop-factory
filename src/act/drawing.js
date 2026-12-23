@@ -122,6 +122,7 @@ export function drawingPass(renderer, scene, low, foes, worldText) {
 
   return {
     sample,
+    add(actor) { overlays.add(actor.bar.mesh); },
     draw(id,camera,hero) {
       const retro=id==='retro', pixel = id==='pixel', el=renderer.domElement;
       const k = Math.min(1,(retro ? low ? 180 : 216 : pixel ? low ? 234 : 300 : low ? 680 : 1120)/Math.max(el.height,el.width*.55));

@@ -76,8 +76,23 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
 .vitals.low .st i { background: #e0b23f; }
 /* The map, weapon wheel and interaction list position their own captions. */
 .hint { width: max-content; max-width: calc(100% - 20px); text-align: center; }
-#boot { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; font-size: 16px; color: #33404d; background: #b9c4cf; z-index: 5; white-space: pre-wrap; }
-#boot.err { color: #8a1c1c; font-size: 14px; }
+/* The title curtain is already opaque in the HTML. Keep startup status and
+   errors in front until the game has handed off to its own title card. */
+#boot {
+  position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 26px;
+  text-align: center; padding: 20px; font-size: 15px; letter-spacing: .07em; color: #fff2cf;
+  background: radial-gradient(ellipse at center, #19343e, #0d1014 78%); z-index: 8; white-space: pre-wrap;
+}
+#boot:not(.err)::before {
+  content: ""; width: 19px; height: 19px; transform: rotate(45deg);
+  border: 1px solid #f4cf88; border-radius: 3px; background: #ffdf8b;
+  box-shadow: inset 0 0 0 5px #17323c, 0 0 24px #ffc45c55;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #boot:not(.err)::before { animation: boot-glow 1.5s ease-in-out infinite alternate; }
+}
+@keyframes boot-glow { from { opacity: .5; } to { opacity: 1; } }
+#boot.err { color: #ffd2bc; font-size: 14px; overflow-wrap: anywhere; }
 @media (pointer: coarse) { .help { display: none; } }
 @media (max-width: 700px), (pointer: coarse) {
   .stats { min-width: 0; font-size: 11px; padding: 6px 8px; }

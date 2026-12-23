@@ -9,7 +9,7 @@ import { startTrace, endTrace } from './twilight-trace.mjs';
 import { digest } from './review-receipt.mjs';
 
 const [base,out,route='north']=process.argv.slice(2);
-assert.ok(['north','mine'].includes(route));
+assert.ok(['north','mine','market'].includes(route));
 const url=new URL(base);
 assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out);
 url.searchParams.set('level','twilight');
@@ -31,10 +31,9 @@ const stop=async (name,where,tickets=0)=>{
     let attached=0,instances=0;
     view.scene.traverse(m=>{if(m.isMesh)attached++;if(m.isInstancedMesh)instances++});
     return {pos:[...ch.feet],hp:cb.hero.hp,day:level.cycle,gold:world.state.wallet.gold,
-      bag:world.state.bag,attached,instances,remaining:mods.find(m=>m.id==='things').readout().pickups};
+      bag:world.state.bag,models:view.residency?.(),attached,instances,remaining:mods.find(m=>m.id==='things').readout().pickups};
   });
-  // A slightly different stride can collect a previously missed item.
-  // Match the bag against unique sites, not the last trip's total.
+  // Passing any number of times must not gather a plant or mine a deposit.
   info.collected=scatter.filter(d=>!info.remaining.includes(d.id)).map(d=>d.id);
   delete info.remaining;
   const {rows,...stats}=await endTrace(p);
@@ -43,14 +42,20 @@ const stop=async (name,where,tickets=0)=>{
     info.longestStep=Math.max(...rows.slice(1).map((row,i)=>Math.hypot(row[10]-rows[i][10],row[12]-rows[i][12])));
   }
   await fs.writeFile(out+'/'+name+'.json',JSON.stringify(rows));
+  assert.deepEqual(info.collected,[],'a road awarded unearned supplies');
   result.stops.push({name,...info,...stats});
   console.log(name,info.pos.map(v=>+v.toFixed(1)),stats.all.ms,stats.all.p95,stats.all.calls,info.attached,'hp',info.hp,'picked',info.collected.length);
   await p.screenshot({path:out+'/'+name+'.jpg',quality:88});
-  const prev=result.stops.at(-2);
-  if(prev)for(const id of prev.collected)assert.ok(info.collected.includes(id),id+' returned before dawn');
+  const people=info.models?.people;
+  if(people && /^(town|return)-/.test(name)) {
+    const town=name.startsWith('town-');
+    assert.equal(people.some(id=>id.endsWith(':'+driver.id)),!town);
+    for(const shop of level.presentation.stalls)
+      assert.equal(people.some(id=>id.endsWith(':'+shop.person)),town,shop.person);
+  }
   for(const item of new Set(scatter.map(p=>p.item))) {
     const count=bag=>bag.filter(d=>d.item===item).reduce((n,d)=>n+(d.n||1),0);
-    assert.equal(count(info.bag),count(level.start.bag)+count(scatter.filter(d=>info.collected.includes(d.id))),item);
+    assert.equal(count(info.bag),count(level.start.bag),item);
   }
   assert.equal(info.gold,level.start.gold-fare.cost*tickets);
   assert.equal(info.day,0);
@@ -77,10 +82,11 @@ try {
   const {lane,exit,outpost,split}=level.waves.watch.trails.nodes;
   const path=route==='mine'?[[4,-3],[0,-8],[0,-15],[0,-25],[0,-32],[0,-45],[0,-53]]
     : [[6,8],lane,exit,outpost,split];
-  for(let i=1;i<=3;i++) {
+  for(let i=1;route!=='market' && i<=3;i++) {
     await road((route==='mine'?'bridge-':'pass-')+i,path);
     await road('camp-'+i,[...path.slice(0,-1).reverse(),[7.55,3.5]]);
   }
+  const origin=await p.evaluate(()=>__act.view.residency?.());
   // The same player buys a return ticket and comes back to the camp
   // three times. Retained local resources should settle after warm-up.
   for(let i=1;i<=3;i++){
@@ -98,6 +104,11 @@ try {
     await p.locator('.modebar button').filter({hasText:'回营'}).first().click();
     await steps(60);
     await stop('return-'+i,[7.55,3.5],i);
+    if(route==='market' && origin) {
+      const {models}=result.stops.at(-1);
+      assert.equal(models.roofs,origin.roofs);
+      assert.deepEqual(models.zones,origin.zones);
+    }
   }
   assert.deepEqual(result.errors,[]);
   result.passed=true;
