@@ -10,6 +10,8 @@ const descriptions = {
   pixel:'枝角与水晶，菱形碎片，八音盒音色',
   retro:'阶梯翼冠与护甲，十字闪光，方波音色',
 };
+// This gallery serves the archived photos and their sound cues.
+const photographed=DRAWINGS.filter(d=>Object.hasOwn(descriptions,d.id));
 const takes = [
   ['motion','林间试刀','同一出生点、同一视角。看刀鞘、敌人轮廓与地图。'],
   ['motion-action','近战命中','画面取自命中之后，各次镜头和出刀时机略有不同。'],
@@ -26,7 +28,7 @@ export const photoName = (take,id) => {
   const [scene,tag]=take.split('-');
   return scene+'-'+id+(tag?'-'+tag:'')+'.jpg';
 };
-export const photos=()=>takes.flatMap(([take])=>DRAWINGS.slice(1).map(d=>photoName(take,d.id)));
+export const photos=()=>takes.flatMap(([take])=>photographed.map(d=>photoName(take,d.id)));
 
 export function gallery(dialog, enter, images) {
   const pick=dialog.querySelector('#subject'),cards=dialog.querySelector('#cards');
@@ -57,7 +59,7 @@ export function gallery(dialog, enter, images) {
     cards.replaceChildren();
     dialog.classList.toggle('blind',blind.checked);
     cards.classList.toggle('portrait',take==='companion-action');
-    for(const [i,{id,name}] of [...DRAWINGS.slice(1)].reverse().entries()){
+    for(const [i,{id,name}] of [...photographed].reverse().entries()){
       const label=blind.checked?'画面 '+(i+1):name;
       const article=document.createElement('article'),largeButton=document.createElement('button');
       const photo=document.createElement('img'),title=document.createElement('b'),note=document.createElement('span');

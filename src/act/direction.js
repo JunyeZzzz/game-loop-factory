@@ -20,6 +20,7 @@ export const DRAWINGS = [
   { id: 'ink', name: '墨线漫画', form: 'pauldrons', trees: 'slab', light: 'print' },
   { id: 'pixel', name: '像素 2.5D', form: 'traveller', trees: 'stepped', light: 'miniature' },
   { id: 'retro', name: '16 位像素', form: 'winged', trees: 'tiered', light: 'indexed' },
+  { id: 'badlands', name: '废土彩漫', form: 'ranger', trees: 'yucca', light: 'canyon' },
 ];
 export const drawingOf = id => DRAWINGS.find(d => d.id === id) || DRAWINGS[0];
 

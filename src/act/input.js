@@ -58,7 +58,9 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   // keys typed into the page's own controls (the feel sliders) are not the hero's
   const ours = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
   addEventListener('keydown', (e) => {
-    if (e.repeat || ours(e)) return;
+    // A native dialog may close on Escape before the next input.read().
+    // Leave Escape, Tab, space and navigation to that dialog alone.
+    if (e.repeat || ours(e) || document.querySelector('dialog[open]')) return;
     keys.add(e.code); pressed.add(e.code);
     if (['Space', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   });

@@ -168,7 +168,7 @@ export function createReact({ level = {}, combat = null, mechs = null, world = n
       const dmg = per ?? s.dmg ?? N.blastDmg;
       if (!(dmg > 0)) return false;
       if (f === H()) { // the hero is hurt but never felled by the world's own blasts and fires: a stage, a test field
-        if (f.hp <= 0) return false;
+        if (f.hp <= 0 || combat?.testing?.hero) return false;
         f.hp = Math.max(1, f.hp - dmg); return true;
       }
       combat?.strike(f.id, { dmg, knock: s.on === 'blast' ? 4 : 0, poise: s.on === 'blast' ? 3 : 0 }, s.at, s.by || s.on);

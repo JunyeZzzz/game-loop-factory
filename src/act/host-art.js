@@ -301,119 +301,236 @@ const species={
   cairn:['#b36342','#ffb24e','#6f3433','#ffe1b5'],
   vixen:['#72bde6','#afedff','#326aab','#fff8ea']
 };
-function familiar(actor) {
-  const {m,body}=actor,k=body.familiar, [base,tip,dark,light]=species[k];
-  const hart=k==='hart',fox=k==='vixen',rock=k==='cairn',leaf=k==='sprout',air=leaf||hart;
-  const paint=new T.MeshLambertMaterial({vertexColors:true});
-  const fur=new T.MeshLambertMaterial({vertexColors:true,color:base});
-  m.rig.mats.push(paint,fur);
-  const root=m.rig.lift;
-  const piece=(socket,name,draw,x=0,y=0,z=0,dye=false)=>mount(socket,k+'/'+name,dye?fur:paint,draw,x,y,z);
+const furWhite='#ffffff';
+
+// The four silhouettes share the actor's tint and clock, but no skeleton.
+// Each movable part is batched once. A perched seed and a gliding hart
+// should read differently even when viewed in silhouette from behind.
+function seedOwl({root,piece,tip,dark,light}) {
+  const body=piece(root,'seed',c=>{
+    c.petal(furWhite,0,0,0,.77,.79,.683);
+    for(const s of sides)c.petal(furWhite,s*.196,.344,-.062,.205,.485,.169,-s*.896,-.525);
+  },0,.55,0,true);
+  piece(body,'plumage',c=>{
+    c.petal(light,0,-.158,.119,.615,.468,.505);
+    for(const s of sides) {
+      const x=.173*s;
+      c.petal(dark,x,.049,.211,.457,.433,.218,-s*.132);
+      c.petal(light,x,.072,.249,.395,.396,.208);
+      c.petal('#9c522c',x,.083,.315,.221,.262,.121);
+      c.petal(black,x,.086,.337,.18,.22,.104);
+      c.petal('#fffdf5',x-.029,.126,.387,.069,.076,.027);
+      c.petal('#f38157',x+s*.067,-.041,.315,.117,.049,.042,-s*.182);
+      c.petal(tip,s*.225,.399,-.021,.112,.373,.088,-s*.896,-.525);
+      c.petal(gold,s*.107,-.37,.094,.127,.114,.175);
+      c.gem(dark,s*.073,-.21,.359,.153,.064,.034,-s*.43);
+      c.petal(tip,s*.13,-.178,-.218,.217,.492,.189,s*.317,.471);
+    }
+    c.gem('#ffac37',0,.011,.377,.137,.192,.13);
+    c.gem(gold,0,-.265,.344,.093,.12,.034);
+    for(let i=0;i<5;i++){
+      const a=i*2*pi/5;
+      c.petal(i%2?'#ff8771':'#ed4755',Math.cos(a)*.103,.343+Math.sin(a)*.095,.136,.163,.173,.12);
+    }
+    c.petal(bright,0,.345,.21,.148,.151,.09);
+  });
+  const wings=sides.map(s=>piece(body,'leaf'+s,c=>{
+    for(let i=0;i<4;i++){
+      const n=1-i*.12;
+      c.petal([tip,'#70b24c',dark,tip][i],s*(.247*n),.082-i*.058,-i*.096,.7*n,.13,.225,s*(.38-i*.13),-.298);
+    }
+    c.petal(gold,s*.069,.042,.018,.202,.124,.19);
+  },s*.291,.046,.008));
+  return ({t,beat,walk,reduced,stun})=>{
+    body.position.y=.55+(reduced?0:Math.sin(t*5.4)*.054);
+    body.rotation.z=reduced?0:Math.sin(t*1.85)*.098;
+    body.rotation.x=stun?.47:walk*.193+beat*.046;
+    wings.forEach((v,i)=>v.rotation.z=sides[i]*(reduced?.24:.18+.52*Math.sin(t*(walk>.2?13:8))));
+  };
+}
+
+function moonHart({root,piece,tip,dark,light}) {
+  const body=piece(root,'fawn',c=>{
+    c.petal(furWhite,0,0,0,.46,.447,.936);
+    c.petal(furWhite,0,.19,.277,.316,.786,.353,0,.364);
+    c.petal(furWhite,0,.028,-.287,.435,.481,.53);
+  },0,.529,-.052,true);
+  piece(body,'mantle',c=>{
+    c.petal(light,0,.148,.386,.235,.658,.197,0,.278);
+    c.drum(gold,0,.219,.309,.34,.064,.426,0,.308);
+    c.gem('#78f2ff',0,.137,.517,.109,.186,.087);
+    for(const s of sides){
+      for(let i=0;i<5;i++)c.petal(light,s*(.207-i*.009),.06+.056*(i%2),-.037-i*.079,.047,.064,.073);
+      for(let i=0;i<4;i++)c.gem(i%2?tip:light,s*.08,.368-i*.102,.157-i*.09,.135,.41,.269,-s*.234,.805);
+    }
+  });
+  const head=piece(body,'crown',c=>{
+    c.petal(light,0,0,0,.408,.384,.439);
+    c.petal(light,0,-.107,.145,.239,.207,.315,0,.43);
+    c.petal(dark,0,-.143,.278,.123,.079,.097);
+    c.gem(gold,0,.137,.177,.136,.198,.077);
+    c.gem('#70ddeb',0,.138,.208,.072,.124,.066);
+    for(const s of sides){
+      c.petal(dark,s*.244,.122,-.042,.133,.421,.125,-1.08*s,-.174);
+      c.petal(tip,s*.246,.123,-.014,.091,.337,.122,-1.08*s,-.174);
+      c.petal(dark,s*.13,0,.14,.125,.149,.084,-s*.38);
+      c.petal(black,s*.128,.007,.158,.087,.114,.085,-s*.36);
+      c.petal(cream,s*.117,.039,.194,.035,.045,.026);
+      c.petal('#d695ae',s*.149,-.055,.116,.085,.046,.042);
+      c.drum(gold,s*.197,.252,-.062,.069,.404,.074,-s*.5,-.34);
+      c.drum(bright,s*.344,.348,-.097,.048,.284,.062,-s*1.044,-.223);
+      c.cone(bright,s*.235,.396,-.099,.082,.265,.083,s*.268,-.2);
+      c.gem('#88efe6',s*.431,.407,-.127,.081,.141,.093,-s*.526);
+    }
+    c.ring(gold,0,.345,-.248,.281,.021,0,.44);
+  },0,.511,.398);
+  const legs=[],veils=[];
+  for(const s of sides){
+    for(const z of [-.283,.263])legs.push(piece(body,'hoof',c=>{
+      c.drum(dark,0,-.117,0,.084,.315,.11,pi,-.26);
+      c.drum(tip,0,-.29,-.016,.075,.223,.077,0,.36);
+      c.drum(gold,0,-.392,-.055,.107,.054,.094);
+      c.gem(dark,0,-.44,-.059,.112,.157,.12,0,.35);
+    },s*.127,.006,z));
+    veils.push(piece(body,'veil'+s,c=>{
+      for(let i=0;i<3;i++){
+        c.petal([light,tip,'#8a6bd5'][i],s*(.195-.032*i),.071-i*.072,-.339,.165,.115,.989-.133*i,s*.238,.136-i*.197);
+      }
+      c.gem('#8dfaff',s*.21,.146,-.841,.082,.128,.234);
+    },s*.14,.106,-.221));
+  }
+  return ({t,beat,walk,reduced,stun})=>{
+    body.position.y=.549+(reduced?0:beat*.037);
+    body.rotation.x=stun?.245:walk*.089;
+    head.rotation.x=stun?.432:beat*.107;
+    head.rotation.y=reduced?0:Math.sin(t*1.6)*.161;
+    legs.forEach((l,i)=>l.rotation.x=.391+beat*.136+(i%2?-.14:.174)+walk*(.38+.24*Math.sin(t*5+i*pi/2)));
+    veils.forEach((v,i)=>{v.rotation.y=sides[i]*(.15+.089*beat);v.rotation.x=.155*Math.sin(t*4.4+i);});
+  };
+}
+
+function geode({root,piece,tip,dark,light}){
+  const body=piece(root,'boulder',c=>{
+    c.drum(furWhite,0,0,0,.963,.576,.768,pi);
+    for(const s of sides)c.gem(furWhite,s*.277,.125,-.197,.539,.712,.633,-s*.35);
+  },0,.592,-.045,true);
+  const face=piece(body,'mask',c=>{
+    c.drum(dark,0,-.221,0,.831,.111,.891);
+    c.drum('#46303a',0,.222,0,.777,.237,.718);
+    c.drum('#955440',0,.383,-.016,.876,.134,.773);
+    c.drum(tip,0,.45,-.016,.615,.06,.557);
+    c.gem('#ff9138',0,.526,-.022,.326,.38,.335);
+    c.box(dark,0,.063,.333,.609,.296,.178);
+    c.box('#291e31',0,.078,.414,.502,.166,.085);
+    for(const s of sides){
+      c.box('#fc9320',s*.127,.081,.464,.104,.127,.031,-s*.195);
+      c.gem('#fffcd0',s*.127,.087,.477,.068,.121,.028);
+      c.box('#c1774a',s*.194,.212,.361,.384,.123,.222,s*.23);
+      c.gem('#7e3931',s*.279,-.096,.304,.268,.306,.183,-s*.4);
+      c.gem('#ff9030',s*.223,.341,-.284,.274,.56,.299,-s*.307,-.264);
+      c.drum(dark,s*.21,-.335,.045,.278,.24,.292);
+      c.drum('#553039',s*.21,-.44,.098,.341,.152,.425);
+    }
+    c.gem(gold,0,-.151,.411,.237,.252,.081);
+    c.gem(light,0,-.149,.461,.116,.144,.037);
+  });
+  const arms=sides.map(s=>piece(body,'gauntlet'+s,c=>{
+    c.gem(dark,0,.01,0,.504,.483,.581);
+    c.drum('#743e38',0,-.181,.023,.275,.272,.322);
+    c.drum(bright,0,-.242,.049,.39,.063,.372);
+    c.drum('#b2553a',0,-.372,.091,.492,.258,.491,pi);
+    for(let i=-1;i<=1;i++)c.box(dark,i*.125,-.394,.294,.108,.191,.121);
+    for(let i=0;i<3;i++)c.gem(i===1?tip:gold,s*(.106-i*.069),.169,-.148+i*.131,.219,i===1?.51:.338,.238,-s*.4);
+  },s*.476,.132,.045));
+  return ({beat,walk,stride,reduced,stun})=>{
+    const swing=Math.sin(stride*.78)*walk;
+    body.position.y=.592+(reduced?0:Math.abs(swing)*.062);
+    body.rotation.z=reduced?0:swing*.122;
+    face.position.y=.012*beat;
+    face.rotation.x=stun?.29:.024*beat;
+    arms.forEach((a,i)=>{a.rotation.x=-.138+sides[i]*swing*.617;a.rotation.z=sides[i]*(.103+.043*beat);});
+  };
+}
+
+function frostFox({root,piece,tip,dark,light}){
   const trunk=piece(root,'fur',c=>{
-    c.petal('#ffffff',0,0,0,rock?.853:.658,rock?.712:.631,rock?1.076:.955);
-    c.petal('#ffffff',0,.089,.193,.58,hart?.87:.616,.536,0,.25);
-  },0,rock?.497:.536,-.105,true);
+    c.petal(furWhite,0,0,0,.658,.631,.955);
+    c.petal(furWhite,0,.089,.193,.58,.616,.536,0,.25);
+  },0,.536,-.105,true);
   piece(trunk,'collar',c=>{
     c.petal(light,0,-.094,.145,.533,.516,.725);
     c.petal(light,0,.051,.324,.561,.498,.424);
-    for(const s of sides){
-      for(let i=0;i<3;i++)c.gem(i===0?light:tip,s*(.132+.058*i),-.062+i*.067,.33-i*.073,
-        .205,.349,.212,s*(.297+i*.18),-.164);
-      if(rock)for(let i=0;i<3;i++) {
-        const z=.073-i*.199;
-        c.petal(i===1?'#83413b':dark,s*.257,.179,z,.49,.396,.392,-s*.33);
-        c.gem('#cc7844',s*.267,.312,z,.408,.321,.39,-s*.332);
-        c.gem(gold,s*.304,.416,z,.183,.218,.254,-s*.321);
-      }
-      if(hart)for(let i=0;i<4;i++)c.petal(light,s*.296,.082,-.096-i*.071,.069,.075,.067);
-    }
-    c.drum(leaf?wine:dark,0,.066,.274,.637,.119,.476,0,-.118);
+    for(const s of sides)for(let i=0;i<3;i++)c.gem(i===0?light:tip,s*(.132+.058*i),-.062+i*.067,.33-i*.073,
+      .205,.349,.212,s*(.297+i*.18),-.164);
+    c.drum(dark,0,.066,.274,.637,.119,.476,0,-.118);
     c.gem(gold,0,-.029,.526,.214,.263,.096);
-    c.gem(leaf?ruby:tip,0,-.022,.567,.114,.154,.065);
+    c.gem(tip,0,-.022,.567,.114,.154,.065);
   });
   const head=piece(trunk,'head',c=>{
-    c.petal('#ffffff',0,0,0,hart?.573:.724,hart?.632:.638,.635);
+    c.petal(furWhite,0,0,0,.724,.638,.635);
     for(const s of sides){
-      if(leaf){
-        c.petal('#ffffff',s*.242,.312,-.049,.238,.552,.157,-s*.829,-.486);
-      }else if(rock)c.petal('#ffffff',s*.299,.174,-.019,.259,.239,.234);
-      else c.cone('#ffffff',s*.252,.313,-.058,.318,hart?.455:.571,.227,-s*(hart?.973:.385),-.123);
-      if(fox)c.gem('#ffffff',s*.304,-.057,.043,.354,.272,.324,s*.287);
+      c.cone(furWhite,s*.252,.313,-.058,.318,.571,.227,-s*.385,-.123);
+      c.gem(furWhite,s*.304,-.057,.043,.354,.272,.324,s*.287);
     }
-  },0,hart?.334:rock?.162:.236,.396,true);
+  },0,.236,.396,true);
   piece(head,'mask',c=>{
-    const w=hart?.132:.166;
-    c.petal(light,0,-.112,.109,hart?.407:.619,.352,.443);
-    c.petal(light,0,-.079,.286,hart?.239:.297,.223,hart?.35:.237);
+    c.petal(light,0,-.112,.109,.619,.352,.443);
+    c.petal(light,0,-.079,.286,.297,.223,.237);
     for(const s of sides) {
-      c.petal(light,s*w,.009,.196,.234,.249,.177,-s*.257);
-      c.petal(dark,s*w,.023,.264,.162,.197,.101,-s*.165);
-      c.petal(black,s*w,.021,.278,.135,.164,.099,-s*.122);
-      c.petal(rock?gold:tip,s*w,-.014,.323,.081,.05,.025,-s*.168);
-      c.petal('#ffffff',s*w-.021,.062,.317,.057,.061,.039);
-      c.petal('#f08c79',s*(w+.062),-.066,.254,.096,.044,.046,-s*.182);
-      c.gem(light,s*w,.156,.237,.106,.057,.073,-s*.329);
-      if(leaf)c.petal(tip,s*.269,.337,.007,.141,.411,.115,-s*.83,-.356);
-      else if(rock){
-        c.petal(dark,s*.319,.177,.072,.169,.146,.095);
-        c.cone(bright,s*.194,.271,-.048,.148,.375,.147,-s*.263,-.392);
-      }else c.cone(fox?'#f592ab':tip,s*.26,.328,.006,.178,hart?.283:.37,.14,-s*(hart?.973:.385),-.085);
-      if(hart){
-        c.drum(gold,s*.21,.405,-.113,.079,.579,.082,-s*.258,-.323);
-        c.drum(bright,s*.319,.521,-.196,.058,.303,.065,-s*.755,-.326);
-        c.cone(bright,s*.178,.49,-.142,.091,.286,.084,s*.395,-.197);
-        c.gem(tip,s*.286,.71,-.212,.116,.164,.126,-s*.277);
-      }
-      if(fox || hart)c.gem(light,s*(w+.103),-.046,.131,.286,.161,.182,s*.365);
+      const x=s*.166;
+      c.petal(light,x,.009,.196,.234,.249,.177,-s*.257);
+      c.petal(dark,x,.023,.264,.162,.197,.101,-s*.165);
+      c.petal(black,x,.021,.278,.135,.164,.099,-s*.122);
+      c.petal(tip,x,-.014,.323,.081,.05,.025,-s*.168);
+      c.petal(furWhite,x-.021,.062,.317,.057,.061,.039);
+      c.petal('#f08c79',s*.228,-.066,.254,.096,.044,.046,-s*.182);
+      c.gem(light,x,.156,.237,.106,.057,.073,-s*.329);
+      c.cone('#f592ab',s*.26,.328,.006,.178,.37,.14,-s*.385,-.085);
+      c.gem(light,s*.269,-.046,.131,.286,.161,.182,s*.365);
     }
-    c.petal(black,0,-.061,hart?.457:.397,.107,.068,.061);
-    c.gem(leaf?bright:tip,0,.184,.271,.113,.178,.037);
-    if(leaf){
-      for(let i=0;i<5;i++)c.petal(i%2?'#f56953':'#ea4d50',Math.cos(i*1.257)*.116,.314+Math.sin(i*1.257)*.111,.136,.177,.186,.113);
-      c.petal(bright,0,.321,.204,.136,.134,.109);
-    }
+    c.petal(black,0,-.061,.397,.107,.068,.061);
+    c.gem(tip,0,.184,.271,.113,.178,.037);
   });
   const tail=piece(trunk,'tail',c=>{
-    for(const s of (fox?[-1,0,1]:[0])){
+    for(const s of [-1,0,1]){
       const x=s*.173;
-      c.petal(dark,x,.102,-.232,rock?.21:.272,.275,.637,s*.323,.457);
+      c.petal(dark,x,.102,-.232,.272,.275,.637,s*.323,.457);
       c.petal(tip,x*1.62,.213,-.385,.265,.28,.513,s*.241,.668);
       c.gem(light,x*1.82,.329,-.481,.221,.236,.479,s*.283,.986);
     }
   },0,.025,-.373);
-  const feet=[],wings=[];
-  for(const s of sides){
-    for(const z of [-.26,.23])feet.push(piece(trunk,'paw',c=>{
-      c.petal(dark,0,-.085,0,.182,air?.246:.337,.198);
-      c.petal(light,0,air?-.172:-.232,.041,.201,.156,.239);
-      if(!air)for(const side of sides)c.gem(dark,side*.047,-.235,.15,.052,.054,.093);
-    },s*(rock?.249:.175),-.197,z));
-    if(air)wings.push(piece(trunk,'wing'+s,c=>{
-      for(let i=0;i<4;i++){
-        const n=1-i*.15;
-        c.petal([tip,light,dark,tip][i],s*(.338*n),.034,-i*.123,.963*n,.124,.235,s*(.374-i*.144),-.321);
-      }
-      c.petal(gold,s*.096,.025,0,.283,.152,.271);
-    },s*.211,.174,-.046));
-  }
+  const feet=[];
+  for(const s of sides)for(const z of [-.26,.23])feet.push(piece(trunk,'paw',c=>{
+    c.petal(dark,0,-.085,0,.182,.337,.198);
+    c.petal(light,0,-.232,.041,.201,.156,.239);
+    for(const side of sides)c.gem(dark,side*.047,-.235,.15,.052,.054,.093);
+  },s*.175,-.197,z));
+  return ({t,beat,walk,stride,reduced,stun})=>{
+    trunk.position.y=.536+(reduced?0:beat*.018+walk*Math.abs(Math.sin(stride))*.052);
+    trunk.rotation.x=stun?.196:-.073*walk;
+    head.rotation.x=stun?.486:.067*beat;
+    head.rotation.z=walk<.2 && !reduced?.103*Math.sin(t*1.9):0;
+    tail.rotation.y=.374*Math.sin(t*4.21);
+    tail.rotation.x=.153*beat;
+    feet.forEach((foot,i)=>foot.rotation.x=Math.sin(stride+(i===1||i===2?pi:0))*.651*walk);
+  };
+}
+
+const shapes={sprout:seedOwl,hart:moonHart,cairn:geode,vixen:frostFox};
+function familiar(actor) {
+  const {m,body}=actor,k=body.familiar,[base,tip,dark,light]=species[k];
+  const paint=new T.MeshLambertMaterial({vertexColors:true});
+  const fur=new T.MeshLambertMaterial({vertexColors:true,color:base});
+  m.rig.mats.push(paint,fur);
+  const piece=(socket,name,draw,x=0,y=0,z=0,dye=false)=>mount(socket,k+'/'+name,dye?fur:paint,draw,x,y,z);
+  const animate=shapes[k]({root:m.rig.lift,piece,tip,dark,light});
   let t=0,stride=0;
   return (dt,reduced)=>{
     const f=actor.f;
     if(f.freeze || f.hp<=0)dt=0;
-    t+=dt;
-    const speed=f.ch.anim.speed || 0,walk=Math.min(1,speed/2.1);
-    stride+=dt*speed*3.85;
-    const beat=Math.sin(t*3.5);
-    trunk.position.y=(rock?.497:.536)+(reduced?0:beat*.018+walk*Math.abs(Math.sin(stride))*.052);
-    trunk.rotation.x=f.dazed?.196:-.073*walk;
-    head.rotation.x=f.dazed?.486:.067*beat;
-    head.rotation.z=walk<.2 && !reduced?.103*Math.sin(t*1.9):0;
-    tail.rotation.y=.374*Math.sin(t*4.21);
-    tail.rotation.x=.153*beat;
-    feet.forEach((foot,i)=>{
-      foot.rotation.x=air?.298+beat*.113:Math.sin(stride+(i===1||i===2?pi:0))*.651*walk;
-    });
-    wings.forEach((wing,i)=>wing.rotation.z=sides[i]*(.27+.463*Math.sin(t*(reduced?3:10))));
+    const speed=f.ch.anim.speed || 0;
+    t+=dt;stride+=dt*speed*3.85;
+    animate({t,stride,beat:Math.sin(t*3.5),walk:Math.min(1,speed/2.1),reduced,stun:f.dazed});
   };
 }
 

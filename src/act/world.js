@@ -149,6 +149,8 @@ export function nextRun(meta, spec, { to = null, rest = false } = {}) {
   if (cleanup) {
     const before=meta.world?.[spec.name] || {};
     const place=m.world[spec.name] ??= {};
+    if(spec.line.camp && before.industry?.traded)
+      place.industry={traded:before.industry.traded};
     // Picked loot is already in the pack. Only sweep outstanding enemy
     // drops at the explicit end of the watch. Overflow remains recoverable.
     const bag=createBag({state:m,items:itemTable(spec.items || [])});

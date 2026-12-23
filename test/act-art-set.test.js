@@ -128,7 +128,7 @@ test('audio follows the active set on one effects bus and never synthesises whil
       log.length=0;player.sfx('hit');assert.equal(player.accent([220]),false);assert.deepEqual(log,[]);
       player.toggleMute();
     }
-    assert.equal(tracks.size,5);
+    assert.equal(tracks.size,ids.length+1);
   } finally {player.stop();if(previous)globalThis.AudioContext=previous;else delete globalThis.AudioContext;}
 });
 

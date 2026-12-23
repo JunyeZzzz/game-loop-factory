@@ -195,6 +195,7 @@ export function createAudio({ store = null, drawing = () => null } = {}) {
   // Timbres share the existing effects bus. The pitch sequence still identifies
   // each action. Percussion and pitched cues are mutually exclusive with stock SFX.
   const instruments={
+    twang:    ['sawtooth',.19,.053,1.51,.033],
     glass:    ['sine', .44,.085, 2.01, .047],
     reed:     ['sawtooth',.118,.054, .5, .06],
     musicbox: ['triangle',.33,.089, 3, .082],

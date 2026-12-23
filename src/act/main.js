@@ -21,6 +21,8 @@ import { createMods, stepMods, fAction, fSpot } from './mods/index.js';
 import { kindOf, roomAt, titleCard } from './ui.js';
 import { createWorld, startMeta, newCycle, nextRun, HARDER } from './world.js';
 import { itemTable } from './items.js';
+import {estateMenu} from './estate.js';
+import { developerMenu, playtest } from './playtest.js';
 import { readSave, createSaver } from './save.js';
 import { withGame, createTrip, BACK_TEXT, tripHash } from './trip.js';
 import { directionOf, drawingOf } from './direction.js';
@@ -111,7 +113,11 @@ const ownName = handed ? `link:${raw.name || 'game'}` : asName || tryGame || lev
 const game = raw.camp && tripQ.get('home') ? ownName : tripQ.get('game') || ownName;
 const root = handed ? levelName : rootOf(game);
 const trial = !handed && trialRun(params, game, (() => { try { return sessionStorage; } catch { return null; } })());
-const progress = raw.practice?.lessons ? null : trial ? trial.store : store;
+const session=playtest(trial ? trial.store : store);
+const progress = raw.practice?.lessons ? null : session.store;
+if(params.get('dev')==='1'){
+  session.enter();session.state.hero=true;
+}
 const campSpec = levelName === root ? (raw.camp ? raw : null) : await fromGame(game, root);
 const saveSlot = trial ? game : playSaveSlot(game, campSpec || raw);
 // Reopening a game from its card has no trip hash. Follow the saved wins before cleaning the bag
@@ -190,6 +196,7 @@ async function startWatch(meta,prepare,restore,terrains=null) {
   try {
     const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
     cb = createCombat(phys, level, { hero: ch });
+    cb.testing=session.state;
     const navigation = prepare && prepare(cb.nav);
     if (restore) await navigation;
     const world = createWorld({ ...(meta ? { meta } : {}), start: spec.start, items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, place: level.name, phase: level.phase });
@@ -393,7 +400,12 @@ const wb = {
   },
 };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || params.get('detail') === 'low';
-const hud = createHud(level, { reduced,
+const dev=developerMenu({session,prepare:()=>saver.now(),
+  current:()=>({world,combat:cb,fort:!!level.line,grants:level.line?.camp?.grants,notify:text=>hud.notify(text)}),
+  exit:()=>{ const url=new URL(location.href);url.searchParams.delete('dev');
+    if(url.href===location.href) location.reload(); else location.replace(url.href);
+  }});
+const hud = createHud(level, { reduced,onTest:dev.open,
   bindOrbit:input.bindOrbit, onBrowse: i => pets?.browse(i), preview: view.preview,
   onCollect: ok => { if (ok) audio.accent([523, 659, 784]); },
   whitebox: wb, onMute: () => hud.notify(audio.toggleMute() ? '静音' : '声音开了'), onChat: chat ? () => chat.open() : null, onMode: () => switchMode(), onWipe: store && !spec.practice?.lessons ? wipe : null, onView: goTo, onSpawn: goHome, build, levels, current: levelName, onLevel: openLevel, onChoose: chooseOption, onBuy: (key,n)=>{ if(chooser()===field)field.buy(key,n); }, onOrder: orderFort, onSkip: () => chooser()?.cancel?.(), onPick: (i) => { pickTap = shownFocus?.options[i]; }, onLeave: () => peopleMod?.dismiss(), device: () => input.device });
@@ -511,6 +523,17 @@ const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.her
 let line=mods.find(m=>m.id==='line');
 let field=mods.find(m=>m.id==='field');
 let focusingFire=false;
+const estate=estateMenu({
+  current:()=>line?.industry,preview:view.preview,
+  notify:()=>audio.accent([523,659]),
+  place(id){
+    if(modes.now.id!=='top')switchMode();
+    if(modes.now.id==='top' && line.industry.locate(id)){
+      focusingFire=false;
+      centreCamp();showMode();
+    }
+  }
+});
 function useElement() {
   if(!field || waiting() || turning || line?.moving || !fieldOpen())return;
   focusingFire=false;
@@ -553,6 +576,7 @@ function showMode() {
     return;
   }
   const extras = mods.map((m) => m.extra?.()).filter(Boolean);
+  if(line?.industry?.open && !field?.held && !field?.armed)extras.push({name:'营建',press:()=>estate.open()});
   if (finished && regroup && waves?.canExplore()) extras.unshift({name:'战报 · 回营',icon:'advance',press:()=>openNextRun(finished)});
   if (command && fieldOpen()) extras.unshift({ name: (!hasBag && input.device === 'key' ? 'B · ' : '') + command.shortcut, icon: command.id, press: () => command.open() });
   // Hold for directional selection, or open the very same wheel by click.
@@ -584,8 +608,8 @@ function showMode() {
     } else if(move) {
       extras.length=0;
       if(move.t.def.span)extras.push({name:'↻ 45°',press:()=>orderFort('turn')});
-      extras.push({name:move.t.unit?'取消派驻':'取消搬移',press:()=>orderFort('cancel')});
-      w.line=move.t.unit?'点空地派驻'+move.t.def.name:'点空位放下 · 等级保留';
+      extras.push({name:move.freshBuild?'取消建造':move.t.unit?'取消派驻':'取消搬移',press:()=>orderFort('cancel')});
+      w.line=move.freshBuild?'点空地建造 · '+move.t.def.name+' '+move.t.def.cost+' 金':move.t.unit?'点空地派驻'+move.t.def.name:'点空位放下 · 等级保留';
     } else if(line.threats.length && !finished) {
       extras.push({name:focusingFire?'取消指定':line.marked?'取消集火':'指定集火',press:()=>{
         if(line.marked)orderFort('focus');
@@ -771,7 +795,7 @@ function chooseOption(index) {
 }
 const choosing = () => !!chooser();
 // the game waits while a choice or a panel is open (one rule for both): nothing pressed meanwhile carries over
-const dialog = () => (regroup && (hud.menuOpen || hud.reading)) || choosing() || panel.isOpen() || !!chat?.isOpen();
+const dialog = () => estate.visible || dev.visible || (regroup && (hud.menuOpen || hud.reading)) || choosing() || panel.isOpen() || !!chat?.isOpen();
 const waiting = () => practice?.paused || (seamless && advancing) || dialog() || !!(level.waves?.watch?.places && mapView?.open);
 let pausedBackdrop = null;
 
@@ -782,7 +806,7 @@ function frame(now) {
   frames++; fpsT += dt; if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
   if (bench.open) { bench.frame(dt); last = now; requestAnimationFrame(frame); return; }
   const inp = input.read(dt);
-  if(practice?.paused){inp.pressed.clear();inp.talkPressed=false;}
+  if(practice?.paused || dev.visible || estate.visible){inp.pressed.clear();inp.talkPressed=false;}
 
   if (!inp.down.wheel) suppressWheel = false; // Escape cancels until the held key is released
   const hadPanel = panel.isOpen();
@@ -950,10 +974,13 @@ function frame(now) {
       attack: !field?.armed && inp.attack, attackPressed: !field?.armed && edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, centerYaw: cam.viewYaw + inp.look[0],
       view: firstPerson ? 'first' : cameraMelee && !fromAbove ? 'shoulder' : null, aim: cam.aimRay(),
     }), DT);
+    if(session.state.stamina)cb.hero.stamina=cb.hero.staminaMax;
     mx.step(DT);
     mechEvents.push(...mx.events);
     const point = pendingPoint; pendingPoint = null; // a place pointed at from above, to this step (modes.js)
     stepMods(mods, DT, auto ? { camYaw: cam.yaw, aim: cam.aimRay() } : fromAbove ? { camYaw: cam.yaw, aim: cam.aimRay(), point } : { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk || !!demonstration?.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, optMove: edge.optMove, optPick: edge.optPick });
+    const site=line?.visitSite();
+    if(site){estate.open(site);acc=0;}
     practice?.observe();
     events.push(...cb.events); // include real blows from the modules (towers, companions, world effects)
     for (const m of mods) {

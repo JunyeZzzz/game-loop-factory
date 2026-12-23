@@ -143,6 +143,9 @@ const ground = common + `
     #endif
     // The height used to see the board is not distance into the mist.
     float dist=max(0.,distance(cameraPosition,p)-raisedView);
+    #if defined(PIXEL_FIELD) || defined(RETRO_FIELD)
+      dist*=.77;
+    #endif
     float broad=noise2(x*.28);
     float dab=noise2(x*.86)*.5+noise2(x*2.7)*.32+noise2(x*7.)*.18;
     float flakes=noise2(x*vec2(11.,17.));
@@ -179,8 +182,13 @@ const ground = common + `
         grass=mix(grass,wash,.64)+step(.78,flakes)*vec3(.13,.088,.039);
         sand=mix(vec3(.927,.69,.457),vec3(.968,.824,.615),smoothstep(.42,.54,dab));
       #elif defined(INK_FIELD)
-        grass=mix(vec3(.235,.548,.548),vec3(.741,.806,.425),smoothstep(.31,.77,broad*.58+dab*.42));
-        sand=vec3(.945,.673,.413)+vec3(.09,.11,.12)*step(.5,dab);
+        grass=mix(vec3(.22,.46,.48),vec3(.63,.754,.518),smoothstep(.12,.93,broad*.75+dab*.25));
+        sand=mix(vec3(.765,.615,.5),vec3(.941,.821,.651),.8*broad+.2*dab);
+      #elif defined(BADLANDS_FIELD)
+        float mesa=smoothstep(.38,.51,.71*broad+.29*dab);
+        grass=mix(vec3(.64,.314,.156),vec3(.878,.558,.252),mesa);
+        grass=mix(grass,vec3(.278,.469,.333),.84*smoothstep(.71,.831,.61*broad+.39*dab));
+        sand=mix(vec3(.721,.459,.298),vec3(.896,.677,.397),smoothstep(.34,.61,dab+.28*broad));
       #elif defined(RETRO_FIELD)
         float patchValue=.5*broad+.42*dab+.08*hash(floor(x*6.));
         grass=mix(vec3(.035,.406,.387),vec3(.66,.84,.30),floor(patchValue*6.)/5.);
@@ -198,6 +206,10 @@ const ground = common + `
     vec3 c=mix(grass,sand+step(.8,flakes)*.07,trail);
     float steep=smoothstep(.19,.66,1.-normalize(norm).y);
     vec3 rock=mix(vec3(.145,.294,.44),vec3(.54,.69,.75),dab*.54+broad*.46);
+    #ifdef BADLANDS_FIELD
+      float shelf=smoothstep(.18,.24,fract(p.y*.88+.12*broad));
+      rock=mix(vec3(.316,.172,.259),vec3(.725,.334,.177),shelf*(.5+.52*broad));
+    #endif
     c=mix(c,rock,max(steep,paint.y));
     float sun=dot(normalize(norm),normalize(vec3(.52,1.,.37)));
     float cloud=noise2(x*.076+vec2(.017*time,1.8));
@@ -335,6 +347,11 @@ const sky = common + `
       c=mix(c,vec3(1.,.994,.942),smoothstep(.48,.545,a)*.94);
       float disk=distance(dir,normalize(vec3(.5,.16,1.)));
       c+=vec3(.92,.61,.24)*(.48*exp(-4.5*disk)+1.-smoothstep(.045,.049,disk));
+    #endif
+    #if defined(BADLANDS_FIELD) && !defined(SNOW)
+      c=mix(vec3(1.,.822,.51),vec3(.057,.587,.699),smoothstep(-.018,.384,dir.y));
+      c=mix(c,vec3(1.,.918,.739),smoothstep(.514,.547,a)*.89);
+      c+=.96*(1.-smoothstep(.076,.081,glow));
     #endif
     if(watch>0.){
       float moon=distance(dir,normalize(vec3(-.32,.2,1.)));

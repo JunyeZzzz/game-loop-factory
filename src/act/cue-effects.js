@@ -119,7 +119,11 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
     const c=cos(spin)*size,s=sin(spin)*size;
     const p=(x,y)=>offset(at,x*c-y*s,x*s+y*c);
     const strip=(x,y,w,h,ink)=>band(p(x,y),p(x+w,y),p(x+w,y+h),p(x,y+h),ink,1);
-    if(motif==='cross'){
+    if(motif==='shard'){
+      band(p(-.68,-1.15),p(.18,-1.1),p(.64,1.63),p(-.21,.88),paintSet.dark,1);
+      vertex(p(.47,1.39),pearl);vertex(p(-.46,-.86),color);vertex(p(.09,-.81),color);
+      strip(-.98,.2,.32,.32,paintSet.flash);
+    } else if(motif==='cross'){
       strip(-.32,-1,.64,2,color);strip(-1,-.32,2,.64,color);
       strip(-.32,-.32,.64,.64,paintSet.flash);
     } else if(motif==='slash'){

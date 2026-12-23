@@ -20,7 +20,16 @@ export function exhibit(canvas, drawing) {
     for(let i=0;i<p.length;i+=2) c.lineTo(p[i],p[i+1]);
     c.closePath();c.fill();
   }
-  if(ink){
+  if(s.plate==='canyon') {
+    rect('#5fcadb',0,0,600,460);oval('#ffe692',431,142,96);
+    for(let i=0;i<12;i++) {
+      const x=i*58-36,y=192+rand()*82;
+      path('#a75246',x-40,381,x-6,y+37,x,y,x+49,y-4,x+56,y+46,x+79,381);
+      path('#f19454',x-6,y+37,x,y,x+49,y-4,x+36,y+39,x+21,360,x-29,360);
+    }
+    rect('#402745',0,355,600,111);rect('#e38a46',0,363,600,97);
+    for(let i=0;i<21;i++)rect('#bd593b',rand()*610,378+rand()*77,11+rand()*50,4);
+  } else if(ink){
     rect('#ffdf62',0,0,600,460);
     for(let i=0;i<28;i++){
       const a=i*Math.PI/14,b=a+.074+rand()*.06;
@@ -130,6 +139,7 @@ export function chart({data,w,h}, drawing, relief=false) {
   const out=new Uint8ClampedArray(data);
   const palette={
     cel:  [0x247c9e,0x6ed4dc,0xfde5a2,0x99d397,0x4d8576,0xb98b58],
+    badlands:[0x60415a,0x9b5e56,0xffc779,0xff8743,0x106d78,0xec6433],
     ink:  [0x533451,0x876387,0xffe193,0xf5c36d,0x623142,0xc47341],
     pixel:[0x333b77,0x457b9f,0xffe3a7,0x82baa2,0x4f7278,0xd39477],
     retro:[0x27336c,0x327eae,0xffcd72,0x78ad58,0x285448,0xbe7546],

@@ -14,7 +14,7 @@ const teal = '#008b89', deep = '#084356', leather = '#542939', honey = '#ffa51d'
 const sides = [-1,1], tau = Math.PI * 2;
 
 export function figureArt(style) {
-  const hard = style === 'ink', pixel = style === 'pixel' || style === 'retro';
+  const desert=style==='badlands', hard = style === 'ink' || desert, pixel = style === 'pixel' || style === 'retro';
   const scene = new T.Scene();
   const material = new T.MeshStandardMaterial({ vertexColors: true });
   const parts = [];
@@ -71,7 +71,21 @@ export function figureArt(style) {
       egg('#e77562',s*.112,.07,scale*.845,.03,.009,.009,0,s*.6);
       sweep(copper,[[s*.09,.31,.054,.35],[s*.148,.204,.1,.94],[s*.165,.05,.10,.65],[s*.205,-.079,.1,.025]],.062,.038);
     }
-    if (hard) {
+    if (desert) {
+      // A sunbleached ranger with a rolled brim, bolt-on lenses and dust guard.
+      band('#251930',0,.273,0,.453,.425,.044,.84,.064);
+      band('#cd7737',0,.303,0,.425,.46,.039,.86,.064);
+      band('#9a4227',0,.382,-.013,.163,.246,.165,.93);
+      band(night,0,.351,-.013,.238,.251,.069);
+      for(const s of sides){
+        band(night,s*.082,.11,.184,.078,.078,.049,1,1.57);
+        band('#54f3ed',s*.082,.11,.214,.059,.063,.018,1,1.57);
+        block('#ffeac4',s*.082,.13,.233,.089,.014,.015,0,0,-.29);
+        block(honey,s*.204,.17,0,.057,.071,.109);
+      }
+      band('#bc3020',0,.024,.052,.204,.138,.127,.89);
+      block('#eeb437',0,.351,.232,.081,.08,.04,0,0,.785);
+    } else if (hard) {
       // Squared respirator, serrated crest, exposed brass and leather.
       block(deep,0,.02,.144,.205,.107,.098);
       for (const s of sides) {
@@ -120,7 +134,17 @@ export function figureArt(style) {
     }
     finish('neck_01');
     band(hard?leather:pearl,0,-.015,0,hard?.285:.201,.167,.367,.79);
-    if (hard) {
+    if (desert) {
+      block('#281e39',0,-.052,-.193,.405,.473,.171);
+      block('#147777',0,-.04,-.257,.363,.394,.103);
+      for(const s of sides){
+        band(honey,.19*s,-.037,-.205,.068,.068,.366);
+        block(night,s*.099,-.013,-.331,.044,.321,.046,0,0,s*.53);
+        block(pearl,s*.099,-.013,-.355,.02,.298,.018,0,0,s*.53);
+      }
+      band('#d27938',0,-.275,-.25,.088,.088,.51,1,0,0,1.57);
+      block(red,0,-.013,-.365,.086,.086,.021,0,0,.785);
+    } else if (hard) {
       // Riveted leather harness and an angular plated pack with an enamel insignia.
       block(night,0,-.021,-.169,.449,.44,.159);
       block('#9d4025',0,-.024,-.251,.391,.381,.065);
@@ -182,7 +206,20 @@ export function figureArt(style) {
   for (const name of ['broadleaf','maple']) {
     const leaves = name==='maple' ? ['#8e2734','#e24022','#ff7130','#ffbd35'] :
       hard ? ['#153448','#285954','#66984a','#ccbd49'] : ['#085d57','#169547','#67c643','#c9ed35'];
-    if (pixel) {
+    if(desert){
+      const sun=name==='maple'?'#ff933e':'#b0b84b';
+      band('#542f32',0,.274,0,.036,.069,.591);
+      for(let i=0;i<5;i++){
+        const a=i*2.4, h=.557+.079*i, r=.281-.029*i, x=Math.cos(a)*r,z=-Math.sin(a)*r;
+        band('#633539',x*.53,(h+.26)*.5,z*.53,.029,.047,Math.hypot(r,h-.24),1,0,a,-Math.atan2(r,h-.24));
+        band('#137b71',x,h,z,.196,.046,.169,.92,0,a,.08);
+        band(sun,x,h+.103,z,.125,.2,.074,.95,0,a,.064);
+        for(let j=0;j<4;j++){
+          const v=a+j*1.57;
+          paint(new T.OctahedronGeometry(.09).scale(.47,1.21,.48),sun,x+.122*Math.cos(v),h+.117,z-.122*Math.sin(v),0,v,-.67);
+        }
+      }
+    } else if (pixel) {
       for (let i=0;i<5;i++)block(i%2?leather:'#694039',.014*(i%2),i*.105+.049,0,.088,.127,.09);
       for(let i=0;i<4;i++) for(let j=0;j<5;j++) {
         const a=j*tau/5+i*1.7,r=.225-i*.058;
@@ -231,7 +268,7 @@ export async function buildDrawing(style) {
   return compact(Buffer.from(bytes),{simplify:style !== 'retro' && style !== 'pixel'});
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  for(const style of ['cel','ink','pixel','retro']) {
+  for(const style of ['cel','ink','pixel','retro','badlands']) {
     const data=await buildDrawing(style);
     await fs.writeFile(new URL('../src/act/assets/drawing-'+style+'.glb',import.meta.url),data);
     console.log(style,data.length);

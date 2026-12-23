@@ -32,7 +32,7 @@ test('only scaled 16-bit scenes resolve cells before drawing native labels and b
   const pass=drawingPass(renderer,scene,false,[{bar:{mesh:bar}}],text);
   const draw=id=>{pass.draw(id,camera,hero);return frames;};
   const [world,cells,screen,labels]=draw('retro');
-  assert.deepEqual([cells.target.width,cells.target.height],[384,216]);
+  assert.deepEqual([cells.target.width,cells.target.height],[640,360]);
   assert.equal(cells.target.depthBuffer,false);
   assert.equal(cells.material.uniforms.paint.value,world.target.texture);
   assert.equal(screen.material.uniforms.depths.value,world.target.depthTexture);
@@ -42,7 +42,7 @@ test('only scaled 16-bit scenes resolve cells before drawing native labels and b
   assert.equal(labels.target,null);
   assert.equal(labels.clear,false);
   assert.deepEqual(labels.scene.children,[text,bar]);
-  for(const id of ['pixel','cel','ink']) assert.equal(draw(id).length,3);
+  for(const id of ['pixel','cel','ink','badlands']) assert.equal(draw(id).length,3);
   assert.equal(draw('retro')[1].target,cells.target);
   renderer.domElement={width:320,height:180};
   assert.equal(draw('retro').length,3);
@@ -82,7 +82,7 @@ test('a drawing is independent of theme, authored controls, simplification and l
 });
 
 test('the alternate kit has real geometry, is reproducible and attaches to the shared skeleton',async()=>{
-  const sets=[];
+  const sets=new Map();
   for(const {id} of DRAWINGS.slice(1)) {
     const bytes=await read('src/act/assets/drawing-'+id+'.glb');
     assert.ok(bytes.length<260000);
@@ -90,16 +90,20 @@ test('the alternate kit has real geometry, is reproducible and attaches to the s
     const kit=partsOf((await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer,'')).scene);
     assert.ok(kit.broadleaf&&kit.maple);
     for(const name of ['Head','spine_03','neck_01','upperarm_l','lowerarm_r','thigh_r','calf_l'])assert.ok(kit[name],name);
-    sets.push(kit);
+    sets.set(id,kit);
   }
-  assert.equal(new Set(sets.map(x=>x.broadleaf.geometry.attributes.position.count)).size,4);
-  assert.notEqual(sets[0].Head.geometry.attributes.position.count,sets[1].Head.geometry.attributes.position.count);
-  for(const kit of sets.slice(2)) {
+  // Equal triangle counts can describe unrelated trees. Compare the actual
+  // vertices, including the two 1,152-vertex canopies.
+  for (const part of ['Head','broadleaf','maple']) {
+    const models=[...sets.values()].map(k=>digest(Array.from(k[part].geometry.attributes.position.array)));
+    assert.equal(new Set(models).size,DRAWINGS.length-1,part);
+  }
+  for(const kit of [sets.get('pixel'),sets.get('retro')]) {
     assert.ok(kit.pixelBlade&&kit.ball_l&&kit.hand_r);
     const blade = new T.Box3().setFromObject(kit.pixelBlade);
     assert.ok(Math.abs(blade.max.y - 1.02)<.002);
   }
-  for (const k of ['post','lantern','panel','eaves','lid','trunk','snowPine','bastion','pad','brazier']) assert.ok(sets[3][k],k);
+  for (const k of ['post','lantern','panel','eaves','lid','trunk','snowPine','bastion','pad','brazier']) assert.ok(sets.get('retro')[k],k);
 });
 test('ordinary theme swaps, a reused picture, missing gameplay or a different build cannot prove drawing changes',async()=>{
   const report=JSON.parse(await read('docs/data/drawings/report.json'));
@@ -194,13 +198,14 @@ test('camera and hand regressions or a missing playthrough fail even with good s
   }
   for (const [level,work] of Object.entries(await rehearsals())){
     const set=new Set();
-    for(const {id} of DRAWINGS){
+    const archived=['original','cel','ink','pixel','retro'];
+    for(const id of archived){
       const rows=report.samples.filter(s=>s.level===level&&s.id===id);
       assert.equal(rows.length,2);assert.ok(rows.every(s=>s.work===digest(work)));
       const shot=await read('docs/data/pixels/'+level+'-'+id+'.jpg');
       assert.ok(shot.length>10000);set.add(digest(shot.toString('base64')));
     }
-    assert.equal(set.size,DRAWINGS.length);
+    assert.equal(set.size,archived.length);
   }
 });
 

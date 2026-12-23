@@ -45,7 +45,10 @@ export function ornament(drawing, kind) {
     // Local X points from the wing root toward the outer feathers.
     for(let i=0;i<3;i++){
       const x=.63+i*.11;
-      if(crest==='plumes') {
+      if(crest==='spurs') {
+        box(dark,x,.11+i*.065,.35,.128,.373-i*.06,.11,-.81);
+        gem(i===1?stone:metal,x,.164+i*.059,.416,.105,.274,.07,-.81);
+      } else if(crest==='plumes') {
         petal([cloth,metal,light][i],x,.037+i*.045,.32,.42-i*.064,.21,.18,-.55);
       } else if(crest==='bolts') {
         box(dark,x,.07,.35,.099,.31,.095,-.48);
@@ -63,7 +66,12 @@ export function ornament(drawing, kind) {
     const a = .26*s;
     box(dark,x*.7,.68,.49,.88,.21,.44,a);
     box(metal,x*.7,.72,.73,.81,.09,.07,a);
-    if (crest==='plumes') {
+    if (crest==='spurs') {
+      box(cloth,s*.89,.72,.46,.46,.33,.34,s*.28);
+      box(dark,s*.62,.82,.78,.74,.49,.21,s*.22);
+      box(stone,s*.62,.82,.91,.61,.31,.09,s*.22);
+      for(let i=0;i<3;i++)gem(metal,s*(.71+i*.21),1.14,.37,.23,.55-i*.09,.27,-s*.57);
+    } else if (crest==='plumes') {
       for(let i=0;i<3;i++) {
         const t = i*.4+.3;
         petal([cloth,metal,light][i],s*(.72+t*.21),.8-i*.095,.16,.43,1.32-i*.13,.35,-t*s,-.5);

@@ -3,6 +3,7 @@
 import { resources } from '../src/act/outpost.js';
 import { shortTrips } from './twilight-outings.mjs';
 import { host } from './twilight-host.mjs';
+import { industry } from './twilight-industry.mjs';
 import { frontier } from './twilight-frontier.mjs';
 const amber='#ffb843', bone='#fff0c6', seam='#392946', pine='#12695a', scale='#3b5661';
 const sides=[-1,1];
@@ -14,46 +15,37 @@ const block=(x,y,z,w,h,d,c,pitch=0,roll=0,role)=>part('box',[x,y,z],[w,h,d],c,[p
 const drum=(x,y,z,w,h,c)=>part('cyl',[x,y,z],[w,h],c);
 
 function companions(b) {
-  // The four companions retain their movement, reach and the first colour
-  // that the dye action changes. Legs and wings still articulate at rest.
-  for (const [key,colour] of [['kind1','#239773'],['kind2','#50378a'],['kind3','#c66b37'],['kind4','#75bdec']]) {
-    const leaf=key==='kind1', stag=key==='kind2', rock=key==='kind3', fox=key==='kind4';
-    const pale=stag?'#d8d4ff':fox?'#f2f9ff':bone;
-    const p=[ball(0,.53,-.12,rock?.81:.684,colour),ball(0,.649,.239,.606,pale),
-      ball(0,.54,.469,.267,rock?'#fee8c1':pale),ball(0,.568,.608,.088,seam)];
-    for(const s of sides){
-      p.push(ball(s*.155,.685,.484,.109,seam),ball(s*.141,.704,.528,.048,bone),
-        ball(s*.195,.585,.459,.075,rock?amber:'#ff9f94'));
-      if(fox||stag){
-        p.push(horn(.187*s,.97,.193,.214,.41,colour,0,-s*18),
-          horn(.195*s,.968,.254,.127,.3,fox?'#ef96ac':amber,0,-s*18));
-      }
-      if(stag){
-        p.push(block(s*.28,1.101,.103,.071,.604,.072,amber,2,-s*22),
-          block(s*.4,1.18,.109,.063,.237,.072,amber,0,-s*52),ball(s*.385,1.39,.124,.097,amber));
-
-      }
-      if(rock||fox) for(const z of [-.25,.244])
-        p.push(part('cyl',[s*.209,.392,z],[.158,.34],rock?seam:colour,[0,0,s*7],'leg',[0,-.16,0]));
-      else for(let i=0;i<3;i++)
-        p.push(part('box',[s*.252,.553,-.058-i*.145],[.756-i*.121,.092,.206],
-          i===0?amber:i===1?(leaf?'#70db88':'#9676ee'):pale,[0,0,s*(29-i*9)],'wing',[s*(.371-i*.055),0,0]));
-      if(leaf){
-        p.push(horn(s*.12,1.028,.194,.228,.475,'#89d360',-27,-s*38),
-          ball(s*.15,.355,.088,.192,amber),ball(s*.183,.74,-.35,.14,'#55c997'));
-      }
-      if(rock) for(let i=0;i<3;i++) p.push(horn(s*.239,.903-i*.048,.033-i*.21,.248,.336, i===0?amber:'#854035',-37,-s*27));
-      if(fox){
-        p.push(horn(s*.16,.616,-.582,.313,.746,colour,-132,s*17),
-          horn(s*.214,.851,-.794,.267,.32,pale,-47,-s*20));
-      }
-    }
-    if(leaf) p.push(ball(0,.981,.21,.196,'#e64449'));
-    if(stag) p.push(horn(0,.453,-.518,.345,.565,'#b995fd',-108),ball(0,.844,.455,.098,amber));
-    if(rock) p.push(drum(0,.796,-.154,.696,.134,'#823d38'),ball(0,.908,-.158,.244,amber));
-    p.push(drum(0,.396,.203,.436,.058,leaf?'#c64941':pine),ball(0,.394,.436,.106,amber));
-    b[key].parts=p;
-    b[key].familiar=leaf?'sprout':stag?'hart':rock?'cairn':'vixen';
+  // Whitebox anatomy, movement and the primary dye swatch also travel with
+  // exported drafts. Dressing the watch does not supply simulation data.
+  const set=(id,familiar,...parts)=>Object.assign(b[id],{familiar,parts});
+  const leaf='#239773',stag='#50378a',rock='#c66b37',fox='#75bdec';
+  const leg=(x,y,z,w,h,c)=>part('cyl',[x,y,z],[w,h],c,[0,0,0],'leg',[0,-h/2,0]);
+  const wing=(s,x,y,z,w,h,d,c,a)=>part('box',[s*x,y,z],[w,h,d],c,[0,0,s*a],'wing',[s*w/2,0,0]);
+  set('kind1','sprout',ball(0,.53,0,.738,leaf),ball(0,.429,.159,.493,bone),
+    horn(0,.54,.423,.135,.209,amber,178),ball(0,.879,.129,.201,'#ed4755'));
+  set('kind2','hart',ball(0,.539,-.213,.472,stag),ball(0,.549,.11,.43,stag),
+    block(0,.802,.244,.21,.601,.222,stag,23),ball(0,1.08,.381,.362,'#f1e8ff'),
+    ball(0,.968,.57,.183,'#f1e8ff'),ball(0,.965,.635,.084,seam),ball(0,1.214,.517,.075,amber));
+  set('kind3','cairn',drum(0,.587,0,.921,.568,rock),drum(0,.941,0,.721,.163,seam),
+    horn(0,1.083,0,.42,.349,amber),block(0,.65,.41,.558,.18,.142,seam),ball(0,.42,.405,.14,amber));
+  set('kind4','vixen',ball(0,.53,-.12,.684,fox),ball(0,.649,.239,.606,'#f2f9ff'),
+    ball(0,.54,.469,.267,bone),ball(0,.568,.608,.088,seam),drum(0,.396,.203,.436,.058,pine),ball(0,.394,.436,.106,amber));
+  for(const s of sides){
+    b.kind1.parts.push(ball(s*.167,.61,.261,.367,bone),ball(s*.167,.619,.373,.185,seam),ball(s*.149,.65,.449,.061,bone),
+      horn(s*.194,.881,-.067,.22,.488,'#89d360',-27,-s*39),ball(s*.107,.193,.032,.122,amber),
+      wing(s,.301,.57,0,.613,.138,.285,'#92ce58',27),wing(s,.32,.515,-.129,.54,.11,.182,leaf,9));
+    b.kind2.parts.push(ball(s*.124,1.093,.498,.094,seam),horn(s*.221,1.175,.342,.133,.376,stag,0,-s*57),
+      block(s*.188,1.315,.273,.069,.423,.069,amber,-16,-s*23),
+      block(s*.307,1.4,.266,.049,.259,.059,amber,0,-s*56),ball(s*.399,1.476,.268,.077,'#8efff0'),
+      wing(s,.165,.676,-.217,.173,.12,1.071,'#b995fd',22),
+      leg(s*.126,.477,.206,.096,.44,seam),leg(s*.126,.477,-.291,.096,.44,seam));
+    b.kind3.parts.push(block(s*.134,.655,.484,.083,.128,.058,amber,0,-s*14),
+      block(s*.506,.519,.063,.392,.504,.399,seam),block(s*.501,.355,.166,.461,.249,.46,rock),
+      horn(s*.541,.874,.026,.351,.447,amber,0,-s*28),leg(s*.194,.319,.061,.289,.287,seam));
+    b.kind4.parts.push(ball(s*.155,.685,.484,.109,seam),ball(s*.141,.704,.528,.048,bone),
+      horn(s*.215,.921,.213,.312,.487,fox,0,-s*19),horn(.195*s,.968,.254,.127,.3,'#ef96ac',0,-s*18),
+      horn(s*.16,.616,-.582,.313,.746,fox,-132,s*17),horn(s*.214,.851,-.794,.267,.32,bone,-47,-s*20),
+      leg(s*.175,.366,-.24,.158,.34,fox),leg(s*.175,.366,.23,.158,.34,fox));
   }
 }
 
@@ -402,6 +394,7 @@ export function twilight(s) {
   (s.start.bag ||= []).push({item:'field-bow',n:1,restore:true});
   shortTrips(s);
   host(s);
+  industry(s);
   for (const p of s.pieces) if (p.kind==='chest') {
     delete p.collectOnOpen;
     p.inventory=true;

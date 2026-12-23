@@ -36,6 +36,28 @@ for(let day=1;day<=3;day++){
     };
     run(sc,.3);
     if(survivors)assert.deepEqual(line.readout().put.map(p=>[p.kind,p.at[0],p.at[2]]),survivors);
+    // Route 5 pays for a working garden before hiring the first companion.
+    // Sell produce once, keep the other batch, trade again next morning.
+    if(route===5){
+      const town=line.industry;
+      assert.equal(town.stock.day,day);
+      if(day===1)assert.ok(line.buildAt(ground(5,-4),'garden'));
+      else assert.equal(town.stock.traded,day-1);
+      assert.ok(town.sites[0].t);
+      assert.equal(town.work('garden',0),undefined);
+      if(day===1){
+        assert.equal(town.ship(0),undefined);
+        assert.equal(town.work('garden',0),undefined);
+      }else if(day===2){
+        assert.ok(line.buildAt(ground(-6,-5),'mill'));
+        assert.equal(town.work('mill',0),undefined);
+        assert.equal(town.ship(1),undefined);
+      }else{
+        assert.equal(town.stock.shifts,4);
+        assert.ok(town.sites[1].t);
+      }
+      console.log('industry',town.stock);
+    }
     if(day===1 || route>=3 && day===2){
         use();pick('往返');move(106,1.62);use();pick(day===1?'草灵':'岩兽');
         people.extra().press();run(sc,.3);

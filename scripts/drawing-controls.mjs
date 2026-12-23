@@ -97,7 +97,7 @@ async function check(id) {
 }
 try {
   const ids=reference?['original','pixel']:['original','pixel','retro'];
-  if(process.argv.includes('--suite'))ids.push('cel','ink');
+  if(process.argv.includes('--suite'))ids.push('cel','ink','badlands');
   if(!reference)await check('plain');
   for(const id of ids)await check(id);
   if(!reference)assert.deepEqual(whiteboxGaps(controls, ids.slice(1)), []);

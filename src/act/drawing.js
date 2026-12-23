@@ -27,47 +27,53 @@ void main() {
     float edge=max(max(z(uv+dx),z(uv-dx)),max(z(uv+dy),z(uv-dy)))-depth;
     // The same surface must not change swatches as it crosses odd/even cells.
     vec3 rgb=mix(vec3(lum(c)),c,1.16)*1.04+vec3(.01,-.015,.018);
-    if(edge>max(.22,depth*.073) && depth<25.) rgb=mix(vec3(.095,.067,.19),rgb,.19);
+    float contour=smoothstep(max(.29,depth*.05),max(.56,depth*.12),edge);
+    rgb=mix(rgb,vec3(.097,.071,.21),contour*mix(.79,.27,smoothstep(6.,44.,depth)));
     vec3 q=floor(clamp(rgb,0.,1.)*31.+.5);
     c=texture2D(palette,(vec2(q.r+q.g*32.,q.b)+.5)/vec2(1024.,32.)).rgb;
   #elif defined(PIXEL)
-    // A miniature stage. Blur only distant planes, retain near targets and ground marks.
-    float outOfFocus=smoothstep(focus+8.,focus+23.,depth)+1.-smoothstep(1.,focus*.48,depth);
-    vec3 spread=vec3(0.);
-    for (int i=0;i<8;i++) {
-      float a=float(i)*.785398;
-      vec2 dir=vec2(cos(a),sin(a))*texel;
-      spread+=ink(uv+dir*(1.24+outOfFocus*1.1));
+    // Tilt-shift on the horizon must not spread a distant fighter into
+    // its background. Only sample adjacent cells on the same surface.
+    vec3 light=vec3(0.);
+    for(int i=0;i<4;i++) {
+      vec2 off=(i<2?dx:dy)*(i%2==0?1.:-1.);
+      vec3 n=ink(uv+off);
+      float same=1.-smoothstep(.14,.57,abs(z(uv+off)-depth));
+      light+=n*smoothstep(.72,1.,lum(n))*same;
     }
-    spread*=.125;
-    float glow=smoothstep(.62,1.,lum(spread));
-    vec3 quant=floor(c*18.+.45)/18.;
-    c=mix(quant,spread,.62*clamp(outOfFocus,0.,1.));
-    c=c*vec3(1.09,1.04,.98)+vec3(.138,.084,.04)*glow+vec3(.028,.02,.061);
-    c*=1.-.42*dot(uv-.5,uv-.5);
+    float falloff=smoothstep(focus+7.,focus+32.,depth);
+    c=floor(c*23.+.5)/23.*vec3(1.035,1.022,1.01)+vec3(.023,.012,.046);
+    c+=light*vec3(.032,.021,.012)*(1.-.83*falloff);
+    c*=1.-.29*dot(uv-.5,uv-.5);
   #else
-    #ifdef INK
-      dx*=screenScale*1.5;dy*=screenScale*1.5;
+    #ifdef BADLANDS
+      dx*=screenScale*1.25;dy*=screenScale*1.25;
     #endif
     vec3 l=ink(uv-dx),r=ink(uv+dx),t=ink(uv+dy),b=ink(uv-dy);
     float jump=max(abs(z(uv-dx)+z(uv+dx)-2.*depth),abs(z(uv-dy)+z(uv+dy)-2.*depth))/max(depth,.1);
     float edge=length(c-.25*(l+r+t+b));
     float y=lum(c);
     #ifdef INK
-      // Two inks and a warm paper base. Halftone and tapered hatch density follow the value.
-      vec2 p=gl_FragCoord.xy/max(screenScale,1.);
-      vec2 grid=fract((mat2(.866,.5,-.5,.866)*p)/5.6)-.5;
-      float dotScreen=1.-smoothstep(.11,.25,length(grid));
-      float stroke=1.-smoothstep(.07,.22,abs(fract((p.x+.49*p.y)/6.5)-.5));
-      float dark=1.-smoothstep(.21,.47,y);
-      vec3 paper=vec3(1.,.931,.768), carbon=vec3(.062,.044,.091);
-      vec3 printColor=floor((c-.42)*1.11*7.+3.68)/7.;
-      printColor=clamp(mix(vec3(lum(printColor)),printColor,1.14),0.,1.);
-      c=mix(carbon,paper*printColor+vec3(.11,.063,.028),smoothstep(.011,.208,y));
-      float weight=1.-smoothstep(17.,58.,depth)*.65;
-      float border=max(smoothstep(.024,.105,jump)*weight,smoothstep(.166,.344,edge)*.83*weight);
-      float tone=dotScreen*( .124+.231*dark)+stroke*dark*.41;
-      c=mix(c,carbon,max(tone,border));
+      // Keep the foreground line on the nearer side only. Changes of
+      // colour within one surface (noise, grass, shadows) are not edges.
+      float front=max(max(z(uv-dx),z(uv+dx)),max(z(uv-dy),z(uv+dy)))-depth;
+      float fade=1.-smoothstep(10.,45.,depth);
+      float silhouette=smoothstep(.025,.095,front/max(depth,2.))*smoothstep(.025,.11,jump);
+      float accent=smoothstep(.28,.57,edge)*smoothstep(.01,.07,jump);
+      vec3 wash=mix(vec3(.072,.114,.196),vec3(1.02,.99,.914),c);
+      c=mix(wash,vec3(lum(wash)*1.03,lum(wash),lum(wash)*.95),.09+.27*(1.-fade));
+      c=mix(c,vec3(.046,.069,.13),(.078+.79*fade)*max(silhouette,accent*.38));
+    #elif defined(BADLANDS)
+      // Black keyline, cool flat shadows and sun-baked ochre. Broad
+      // colour separations stay inside the silhouette at long range.
+      float fade=1.-smoothstep(11.,65.,depth);
+      float key=max(smoothstep(.043,.132,jump),smoothstep(.239,.47,edge)*.82);
+      vec3 base=mix(vec3(y),c,1.09);
+      base=clamp(base*.995+vec3(.015,-.016,-.021),0.,1.);
+      vec3 plate=mix(base,floor(base*8.+.48)/8.,.54);
+      plate+=vec3(.055,.019,.097)*(1.-smoothstep(.05,.42,y));
+      plate+=vec3(.042,.016,.005)*smoothstep(.71,.92,y);
+      c=mix(plate,vec3(.045,.022,.071),key*(.23+.74*fade));
     #else
       float border=smoothstep(.036,.18,jump)*(1.-smoothstep(9.,27.,depth));
       vec3 lift=mix(vec3(.115,.111,.215),vec3(.98,1.,1.022),c);
@@ -169,7 +175,7 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
     add(actor) { overlays.add(actor.bar.mesh); },
     draw(id,camera,hero) {
       const retro=id==='retro', pixel = id==='pixel', el=renderer.domElement;
-      const k = Math.min(1,(retro ? low ? 180 : 216 : pixel ? low ? 234 : 300 : low ? 680 : 1120)/Math.max(el.height,el.width*.55));
+      const k = Math.min(1,(retro ? low ? 288 : 360 : pixel ? low ? 360 : 450 : low ? 680 : 1120)/Math.max(el.height,el.width*.55));
       const w=Math.max(1,Math.round(el.width*k)), h=Math.max(1,Math.round(el.height*k));
       target.setSize(w,h);
       if(!shaders.has(id)) shaders.set(id,new T.ShaderMaterial({

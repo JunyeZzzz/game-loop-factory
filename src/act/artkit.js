@@ -54,7 +54,7 @@ function toon(id) {
     return mat;
   }
   if (!ramps.has(id)) {
-    const levels = id === 'ink' ? [0, 0, 0, 202, 202, 255] : [18, 18, 31, 192, 192, 255];
+    const levels = id === 'badlands' ? [9, 15, 16, 182, 194, 255] : id === 'ink' ? [44, 65, 126, 186, 202, 249] : [18, 18, 31, 192, 192, 255];
     const gradient = new T.DataTexture(Uint8Array.from(levels), levels.length, 1, T.RedFormat);
     gradient.magFilter = gradient.minFilter = T.NearestFilter;
     gradient.needsUpdate = true;
@@ -65,7 +65,8 @@ function toon(id) {
     shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
       float facing = max(0.,dot(normalize(vViewPosition),normal));
       float light = dot(normal,normalize(mat3(viewMatrix)*vec3(.64,.83,.44)));
-      ${id === 'ink' ? 'outgoingLight *= mix(vec3(.71,.73,.84),vec3(1.18),step(.08,light));' :
+      ${id === 'badlands' ? 'outgoingLight *= mix(vec3(.49,.63,.98),vec3(1.26,1.04,.77),step(.07,light)); outgoingLight += vec3(.68,.38,.12)*step(facing,.31)*step(.08,light);' :
+        id === 'ink' ? 'outgoingLight *= mix(vec3(.80,.86,.96),vec3(1.08),smoothstep(-.13,.22,light));' :
         'outgoingLight *= mix(vec3(.77,.8,1.),vec3(1.18,1.13,1.07),step(.02,light)); outgoingLight += vec3(.63,.45,.21)*step(facing,.28)*step(.08,light);'}
       #include <opaque_fragment>
     `);

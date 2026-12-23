@@ -249,6 +249,13 @@ export function whiteboxGaps(controls, styles) {
 
 // Compare like-for-like cold starts. Device timing is an observation, not a
 // universal frame or latency budget. Missing input or a hidden game fails.
+// These two immutable captures predate the canyon set. Current builds
+// always need evidence for every shipping set.
+const originalSuite=['cel','ink','pixel','retro'];
+const suiteStyles=runtime=>runtime==='5baa5bcd401da4c60d34debcec5dad2259efb66af51f45fafcf058716615ad10' ||
+  runtime==='3bad741561e93c0920a8e9b1a25a5408d0fc9abecd4cccdcbf5b50f24bd7ebc7'
+  ? originalSuite : Object.keys(ART_SETS);
+
 export function startupGaps(record) {
   const { controls, baseline, current } = record || {};
   if (!sha(current?.runtime) || controls?.runtime !== current.runtime || !sha(controls.work) ||
@@ -257,7 +264,7 @@ export function startupGaps(record) {
       digest(current.network) !== digest(baseline.network || {}) || !current.viewport?.width ||
       digest(current.viewport) !== digest(baseline.viewport || {}) || current.browser !== baseline.browser)
     return ['缺同场同条件的冷启动对照'];
-  const gaps = whiteboxGaps(controls, Object.keys(ART_SETS));
+  const gaps = whiteboxGaps(controls, suiteStyles(current.runtime));
   const base = list(controls.runs).find(r => r?.id === 'plain');
   if (!(base?.tilt?.renderPitch - base?.base?.renderPitch > .15 && base.tilt.dist - base.zoom?.dist > 1.5))
     gaps.push('缺白模转动与缩放');
@@ -349,7 +356,7 @@ export function pixelGaps(record,styles=['pixel','retro']) {
 // Reuse the camera/hand and per-style operation checks. A loaded pack alone
 // cannot vouch for a raised weapon, real feedback, or a usable collection.
 export function suiteGaps(record) {
-  const styles=Object.keys(ART_SETS), gaps=pixelGaps(record,styles);
+  const styles=suiteStyles(record?.runtime), gaps=pixelGaps(record,styles);
   if(gaps.length)return gaps;
   const plates=new Set();
   for(const sample of record.samples){
@@ -359,7 +366,8 @@ export function suiteGaps(record) {
       gaps.push(sample.id+' 未按画质应用造型 '+sample.level);
     }
   }
-  for(const [drawing,kit] of Object.entries(ART_SETS)){
+  for(const drawing of styles){
+    const kit=ART_SETS[drawing];
     for(const [scene,fx] of [['motion','sparks'],['companion','blossom'],['defense','flare']]){
       const run=record.checks.find(s=>s.scene===scene&&s.drawing.active===drawing);
       const {adorned,weaponArt}=run.drawing;

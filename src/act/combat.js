@@ -668,6 +668,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   /** A blow from `att` (a fighter, or an arrow's shooter) at `from` lands on `def`. */
   function land(att, def, blow, from, { arrow = false } = {}) {
     if (!alive(def)) return 'none';
+    if (def===H ? cb.testing?.hero : def.side==='ally' && cb.testing?.party) return 'dodge';
     const da = def.act;
     def.hitFrom = yawTo(def.ch.feet, from);
     if (da?.kind === 'roll' && da.t >= C.rollIFrom && da.t <= C.rollITo) { emit('dodge', { by: att.id, to: def.id }); return 'dodge'; }
