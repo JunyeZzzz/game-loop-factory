@@ -122,6 +122,9 @@ export function createWaves({ level, hero, combat, world }) {
     join(mods) { things=mods.find(m=>m.id==='things'); },
     visit(value) { away = value; if (away) departure = null; },
     get held() { return done; },
+    // A cleared watch can leave the field live. Exploration never re-arms a wave.
+    get aftermath() { return done && !!w.watch?.regroup; },
+    canExplore() { return this.waitingForCall() || (this.aftermath && !away); },
     get incoming() { return next && !away && !done ? approaching : null; },
     get hour() { return hour(); },
     waitingForCall() { return !!w.manual && i < 0 && !done && !away; },
@@ -201,7 +204,7 @@ export function createWaves({ level, hero, combat, world }) {
       if (w.watch?.regroup && (done || this.intermission)) {
         const n=things?.spoils?.length || 0;
         return [{id:'waves',tone:'good',text:done?'天亮了 · 守住了':'第 '+(i+1)+'/'+of+' 波已清退'},
-          {id:'waves-loot',text:(n ? '战利品 '+n+' 份 · ' : '')+(done ? (level.plays?.includes('td')?'拾取后再回营':'可自由活动') : '整备好再叫下一波')},
+          {id:'waves-loot',text:(n ? '战利品 '+n+' 份 · ' : '')+(done ? (level.plays?.includes('td')?'自由探索 · 战报回营':'可自由活动') : '整备好再叫下一波')},
           ...(!done && next ? [{id:'waves-next',text:'下一波 · '+next}] : [])];
       }
       if (done) return [{ id: 'waves', text: w.watch ? '天亮了 · 守住了' : '守住了', tone: 'good' }];

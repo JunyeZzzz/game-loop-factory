@@ -103,3 +103,23 @@ test('锁定瞄准时第一和第三人称都指向目标的实际高度，松�
     assert.notDeepEqual(cam.update(.02,{target,aim:true}).look,frame.look);
   }
 });
+
+test('近战镜头让开主角后背，锁定目标仍在画面中线，前进方向不变',()=>{
+  const phys=createPhysics(R,buildLevel(flat));
+  try{
+    const target=[0,0,0], lockAt=[0,0,1.65];
+    const cam=createFollowCamera(phys);
+    cam.reset({target,yaw:0});
+    const step=opts=>cam.update(1/60,{target,lockAt,closeLock:true,...opts});
+    for(let i=0;i<80;i++)step();
+    const {from,dir}=cam.aimRay();
+    const lateral=([x,,z])=>Math.abs((x-from[0])*dir[2]-(z-from[2])*dir[0])/Math.hypot(dir[0],dir[2]);
+    assert.ok(lateral(target)>.55);
+    assert.ok(lateral(lockAt)<.01);
+    assert.ok(cam.toWorld([0,1])[1]>.999);
+    step({aim:true,aimHeight:.7});
+    assert.equal(cam.viewYaw,0);
+    cam.reset({target,yaw:0});
+    assert.equal(cam.aimRay().dir[0],0);
+  }finally{phys.world.free();}
+});

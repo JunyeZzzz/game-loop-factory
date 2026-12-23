@@ -537,7 +537,7 @@ export function runPanel({ title, info = '', next, lines = [], go, tree = null, 
   return {
     title,
     dawn: !!chapter, progress,
-    closeText: gathering ? '继续拾取' : rest ? '关闭并整备' : '关闭',
+    closeText: gathering ? '继续探索' : rest ? '关闭并整备' : '关闭',
     info: () => (tree ? `${info}　强化点数 ${tree.points()}` : info),
     sections: () => [{ title: rest ? '白昼整备' : '接着打', kind: 'list', cells: [cell] }, ...(tree?.nodes().length ? [{ title: '强化树（点数一直留着）', kind: 'list', cells: tree.nodes().map(nodeCell) }] : [])],
     detail: (c) => {

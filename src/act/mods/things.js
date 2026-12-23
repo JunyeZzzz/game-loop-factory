@@ -117,7 +117,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   const [sx,,sz]=level.spawn;
   const camp = fires.find(b=>b.home) || {home:true,land:[sx,sz],at:level.spawn};
   const trips = combat && level.waves?.watch?.outings?.length ? createOutings({
-    level, hero, combat, world, events, waiting:()=>waves?.waitingForCall(), home:()=>travel(camp),
+    level, hero, combat, world, events, waiting:()=>waves?.canExplore(), home:()=>travel(camp),
   }) : null;
   const mid = () => [hero.feet[0], hero.feet[1] + hero.T.height / 2, hero.feet[2]];
   const dist = (x, up = 0.5) => { const m = mid(); return Math.abs(m[1] - (x.at[1] + up)) > 1.6 ? Infinity : hyp(x.at[0] - m[0], x.at[2] - m[2]); };
@@ -293,7 +293,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
         if (!journey) return null;
         const from = journey;
         const others = fires.filter(b => b !== from && lit(b));
-        const danger = !waves?.waitingForCall();
+        const danger = !waves?.canExplore();
         const about = danger ? '守夜中不能借火远行。' : others.length
           ? '带跟随中的伙伴同行。驻守和原地等候的伙伴会留在原处。'
           : fires.length>1 ? '先到'+fires.filter(b=>b!==from).map(b=>b.name).join('或')+'点亮驿火，以后就能从这里往返。' : '附近还没有其他驿火。';
@@ -304,7 +304,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       choose(i) {
         if (trips?.choose(i)) return;
         const to = fires.filter(b=>b!==journey && lit(b))[i];
-        if (!journey || !to || !waves?.waitingForCall() || dist(journey)>T.reach) return;
+        if (!journey || !to || !waves?.canExplore() || dist(journey)>T.reach) return;
         travel(to);
       },
     } : {}),

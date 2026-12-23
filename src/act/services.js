@@ -19,7 +19,7 @@ export function createServices({ people, hero, world, level }) {
     active = ticket = null;
     travel(to.at, '回到营地 · 返程无需再付费', to.focus);
   }
-  const canLeave = () => !waves || waves.waitingForCall();
+  const canLeave = () => !waves || waves.canExplore();
   const options = p => {
     const out = [];
     if (p.ride && !ticket) {

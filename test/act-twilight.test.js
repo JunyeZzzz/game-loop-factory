@@ -6,6 +6,7 @@ import { coveredRoads } from '../src/act/defense.js';
 import { addModMeshes } from '../src/act/modview.js';
 import { fieldTrail, canMark } from '../src/act/trails.js';
 import { advanceTrail, homeTrail } from '../src/act/mapview.js';
+import { fTarget } from '../src/act/mods/index.js';
 import { itemIcon } from '../src/act/loadout.js';
 import { PerspectiveCamera, Vector3, Group, Matrix4, InstancedMesh, MeshLambertMaterial, PlaneGeometry, SphereGeometry } from 'three';
 import { workshop } from '../scripts/daybreak.mjs';
@@ -1022,4 +1023,91 @@ test('从波间布防到下一夜，搬过的拒马保留真实方位与升级�
     assert.deepEqual({at:t.at,yaw:t.yaw,lv:t.lv,paid:t.paid},old);
     assert.equal(l.placer.onSpot('post5'),null);
   }finally{close(other);}
+});
+
+test('守住后不离场也能发现、打晕、收服和下令。留场不重开守夜，战报和次日存档各记一份',()=>{
+  // Keep a real wave, the night-end event, equipment, visibility and physical hits.
+  const one=structuredClone(spec);
+  one.waves.watch.chapters[0].table.splice(1);
+  one.waves.watch.chapters[0].table[0].budget=1;
+  const sc=makeScene(R,one,{combat:true});
+  const id='wild-kind3';
+  let saved;
+  try{
+    const w=mod(sc,'waves'),l=mod(sc,'line'),p=mod(sc,'pets'),field=mod(sc,'field'),hunter=mod(sc,'catch');
+    const f=sc.cb.foes.find(o=>o.id===id);
+    run(sc,.2);
+    assert.ok(w.canExplore() && f.obscured);
+    assert.ok(l.build('post1','turret'));
+    assert.ok(w.call());
+    assert.equal(w.canExplore(),false);
+    field.open();assert.ok(field.buy('fire'));field.choose(2);
+    assert.equal(field.armed,'fire');
+    for(let i=0;i<80 && !w.held;i++)run(sc,.5);
+    assert.ok(w.held && w.canExplore() && !w.waitingForCall());
+    assert.equal(field.armed,null);
+    assert.equal(sc.world.bag.count('fire-scroll'),1);
+    assert.equal(l.canDispatch,false);
+    assert.equal(w.call(),null);
+    assert.equal(w.extra(),null);
+    assert.ok(f.obscured);
+    const report=p.summary();
+    sc.modes.set('body');
+    const people=mod(sc,'people'), driver=sc.level.spots.find(o=>o.ride);
+    const [a,,b]=driver.at, cash=sc.world.state.wallet.gold;
+    sc.ch.teleport([a-1.1,sc.level.groundAt(a-1.1,b-1.7),b-1.7],.56);
+    run(sc,.2);
+    assert.equal(people.act(),'乘车');
+    use(sc);people.choose(0);run(sc,.25);
+    assert.ok(sc.ch.feet[0]>90 && !w.canExplore());
+    people.extra().press();run(sc,.25);
+    assert.ok(sc.ch.feet[0]<12 && w.canExplore() && !w.waitingForCall());
+    assert.equal(sc.world.state.wallet.gold,cash-driver.ride.cost);
+    const [x,,z]=f.ch.feet;
+    sc.ch.teleport([x,sc.level.groundAt(x,z+1.47),z+1.47],Math.PI);
+    run(sc,.24);
+    assert.equal(f.obscured,false);
+    assert.equal(hunter.act(),'怎么捉');
+    const closerBox={reach:()=>.2};
+    assert.equal(fTarget([closerBox,hunter]),closerBox);
+    use(sc);
+    assert.equal(p.readout().roster.length,0);
+    let hits=0;
+    for(let i=0;i<70 && !f.dazed;i++){
+      const frames=run(sc,.125,t=>{
+        const dx=f.ch.feet[0]-sc.ch.feet[0],dz=f.ch.feet[2]-sc.ch.feet[2];
+        const d=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz);
+        return {attack:d<2.41 && i%3===0,lock:i===0 && t<.016,camYaw:yaw,centerYaw:yaw,
+          view:'shoulder',move:d>1.4?[dx/d,dz/d]:[0,0]};
+      });
+      hits+=frames.flatMap(q=>q.events).filter(e=>e.type==='hit' && e.by==='hero' && e.to===id).length;
+    }
+    assert.ok(hits>0 && f.dazed>0);
+    assert.equal(hunter.act(),'捉住');
+    assert.equal(hunter.spot().name,f.name);
+    assert.equal(hunter.candidate(),id);
+    assert.equal(fTarget([closerBox,hunter]),hunter);
+    const tool={priority:true};
+    assert.equal(fTarget([hunter,tool]),tool);
+    use(sc);
+    assert.ok(p.arrival);
+    assert.equal(sc.cb.lock,null);
+    p.choose(p.choice().options.findIndex(o=>o.name==='留在原地'));
+    assert.ok(p.readout().roster[0].waiting);
+    p.open();assert.ok(p.choice());p.cancel();
+    assert.ok(p.recall(id));
+    run(sc,.2);
+    assert.deepEqual(p.summary(),report);
+    assert.deepEqual(sc.world.state.crew.results,[]);
+    const meta=nextRun(sc.world.meta(),one,{rest:true}).meta;
+    saved=cleanMeta(JSON.parse(JSON.stringify(meta)),{items:sc.world.items}).meta;
+  }finally{close(sc);}
+  const next=makeScene(R,one,{combat:true,meta:saved});
+  try{
+    run(next,.15);
+    assert.equal(next.level.cycle,1);
+    assert.ok(mod(next,'waves').waitingForCall());
+    assert.deepEqual(mod(next,'pets').readout().roster.map(r=>r.id),[id]);
+    assert.ok(next.cb.foes.find(o=>o.id===id).gone);
+  }finally{close(next);}
 });

@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import { cargoMesh, surfaceMesh } from './field-view.js';
 import { fieldSign } from './outing-art.js';
 import { createFigure } from './figure.js';
-import { fitLabel, labelSprite } from './view.js';
+import { fitLabel, residentLabel } from './view.js';
 import { winch } from './watch-fight.js';
 import { tailorFor } from './resident-art.js';
 import { hearthFire, fireGlow, signalLamp } from './hearth.js';
@@ -174,7 +174,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
       g.userData.resident=!!tailor;
       g.userData.dress = costume(fig.rig, true, tailor);
       if (s.attire && !tailor) g.userData.hat = headwear(fig.rig, s.attire);
-      if (s.name) { const l = labelSprite(s.name); l.position.y = 2.25; g.add(l); g.userData.label = l; } // one on its rounds: its name goes with it
+      if (s.name) { const l = residentLabel(s.name); l.position.y = 2.25; g.add(l); g.userData.label = l; } // one on its rounds: its name goes with it
     } else if (s.type === 'sign') {
       const slab = new THREE.Mesh(new THREE.BoxGeometry(...s.size), mat(COLORS.sign)); slab.position.y = s.size[1] / 2; g.add(slab);
     } else if (s.type === 'altar') {

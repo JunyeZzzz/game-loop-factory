@@ -165,10 +165,14 @@ export function companions(actors, mods, scene, makeLabel, play) {
     v.label = label;
     if (v.badge) v.badge.visible = false;
     if (!label) return;
-    if (!textures.has(label)) textures.set(label, makeLabel(label));
-    const original = textures.get(label);
+    const f = v.actor.f;
+    const accent = f.side === 'ally' ? '#a4ffdb' : f.dazed > 0 ? '#ffdf77' : '#ffc99a';
+    const key = [f.name, label, accent].join('|');
+    if (!textures.has(key)) textures.set(key, makeLabel(f.name || label, { detail: f.name ? label : '', accent }));
+    const original = textures.get(key);
     if (!v.badge) { v.badge = new THREE.Sprite(original.material); scene.add(v.badge); }
     v.badge.material = original.material;
+    v.badge.onBeforeRender = original.onBeforeRender;
     v.ratio = original.scale.x / original.scale.y;
     v.badge.visible = true;
   }
@@ -209,7 +213,7 @@ export function companions(actors, mods, scene, makeLabel, play) {
         const dist = camera.position.distanceTo(m.root.position);
         badge(v, !above && bar.mesh.visible && dist < 15 && cue ? cue.label : null);
         if (v.badge?.visible) {
-          const size = THREE.MathUtils.clamp(dist * 0.036, 0.12, 0.48);
+          const size = THREE.MathUtils.clamp(dist * 0.05, 0.12, 0.64);
           v.badge.position.copy(bar.mesh.position).applyMatrix4(camera.matrixWorldInverse);
           v.badge.position.y += size * 0.73 + bar.mesh.scale.y / 2;
           v.badge.position.applyMatrix4(camera.matrixWorld);
@@ -217,6 +221,7 @@ export function companions(actors, mods, scene, makeLabel, play) {
         }
       }
     },
+    caption(id) { return views.find(v=>v.badge?.visible && v.actor.f.id===id)?.badge; },
     read() { return views.map((v) => ({ id: v.actor.f.id, state: v.state, label: v.label || null })); },
   };
 }

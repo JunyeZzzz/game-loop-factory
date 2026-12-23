@@ -1744,6 +1744,23 @@ body.watch-story .hud.help b{color:#ffdb95}
 @keyframes watchOpen{from{opacity:.6;translate:0 5px}}
 body.watch-story .hud:is(.choice,.panel,.help,.mappanel):not([hidden]),
 body.watch-story :is(.fchip,.pchip){animation:watchOpen .13s ease-out}
+body.watch-story[data-art] .z.toasts .t {
+  background:linear-gradient(100deg,#133947f2,#163545bd);
+  border-left:2px solid #ffd279; color:#fff1cc; border-radius:2px 7px 7px 2px;
+}
+@media (max-width:430px) {
+  body.watch-story[data-cues] .choice.arrival .about {font-size:12px;line-height:1.55}
+}
+body.watch-story[data-art] :is(.fchip,.pchip,.z.prompt):not([hidden]) {
+  border:1px solid #fce3a2; border-radius:6px 14px 14px 6px;
+  background:linear-gradient(115deg,#184459f5,#183342ed);
+  color:#fff0bf; font-size:14px; font-weight:650;
+  box-shadow:0 0 0 2px #241a31a1,0 3px 8px #20172750;
+}
+body.watch-story[data-art] :is(.fchip,.z.prompt) kbd.key {
+  background:linear-gradient(#fff0c2,#ffc263); color:#452040; border-color:#b9773f;
+}
+body.watch-story[data-art][data-drawing=pixel] :is(.fchip,.pchip,.z.prompt):not([hidden]) { border-radius:0; }
 body.watch-story .hud.choice.deploy:not([hidden]){animation:fadeIn .1s ease-out}
 body.watch-story .hud.help .title {position:sticky;top:-14px;padding-top:10px;background:#1e414b;z-index:2}
 body.watch-story[data-hauling] .modebar .extra[data-icon=element]{background:#174b51;border-color:#91e2cb}

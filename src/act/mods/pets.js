@@ -142,7 +142,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         || !(f.asleep || f.dazed > 0) || !near(combat.hero, f, CATCH.reach)) return false;
     const record = { id: f.id, type: f.type, xp: 0, training: 0, learned: [], skill: u.kind.skills[0].id };
     crew.roster.push(record); enlist(record, f.ch.feet);
-    if (cfg.welcome === 'choose' && (!waves || waves.waitingForCall())) page = { id: f.id, joined: true };
+    if (cfg.welcome === 'choose' && (!waves || waves.canExplore())) page = { id: f.id, joined: true };
     if (tracking === f.type) tracking = null;
     if (cfg.gift) { world.state.wallet.gold += cfg.gift; world.emit('earned', { gold: cfg.gift, by: 'catch' }); }
     return true;
@@ -373,10 +373,11 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         stepUnit(u, dt, targets.filter(attackable));
       }
     }
-    if (over()) {
-      done = true; page = null; flashes.clear();
-      if (waves?.held) crew.results = group.map(({ id, hits, assists }) => ({ id, hits, assists }));
+    if (!nightRoster && defended()) {
+      nightRoster = roster();
+      crew.results = nightRoster.map(({ id, hits, assists }) => ({ id, hits, assists }));
     }
+    if (over()) { done = true; page = null; flashes.clear(); }
   }
   const status = (u) => u.rest ? `休息 ${Math.ceil(u.rest)} 秒` : u.at ? `驻守 · ${u.at.name || '空地'}`
     : u.waiting ? '原地等候' : u.target ? `追击${u.target.name}` : '跟随';
@@ -391,7 +392,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     return directed ? nearest(choices.filter(f=>!f.obscured))||choices[0] : nearest(choices);
   }
   function guide() {
-    if (done || (waves && !waves.waitingForCall()) || (!tracking && (line || (!search && !crew.roster.length)))) return null;
+    if (done || (waves && !waves.canExplore()) || (!tracking && (line || (!search && !crew.roster.length)))) return null;
     const f = quarry();
     if (!f) {
       if(directed && !line && readout().complete && dist(hero.feet,level.spawn)>9) {
@@ -458,7 +459,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     const owned = book();
     for (const [type, d] of Object.entries(kinds)) if (!owned.has(type)) {
       const f = nearest(wild.filter((g) => g.type === type && activeFoe(g)));
-      const track = f && level.terrains?.length && (!waves || waves.waitingForCall());
+      const track = f && level.terrains?.length && (!waves || waves.canExplore());
       const where = !f ? '在别的地区' : f.obscured ? `${bearing(f)} · 到附近观察`
         : `${dirWord(hero.feet, f.ch.feet)} ${Math.round(dist(hero.feet, f.ch.feet))} 米 · ${f.asleep || f.dazed > 0 ? '走近就能捉' : '打晕后靠近捉'}`;
       add(`${seen.has(type) ? '已见 · ' + nameOf(type) : '未见 · ' + d.element + '系'}`,
@@ -528,7 +529,10 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       complete: owned.size >= (cfg.goal || 1) && (cfg.collectOnly || crew.roster.some((r) => r.training > 0 || r.learned.length || r.xp >= cfg.xpStep)),
       ...(page?.id ? { detail: page.id } : {}), open: !!page };
   }
-  const over = () => !!(line?.lost || (level.plays?.includes('td') && waves?.held));
+  // Seal the night's roster once. A late capture or a hunt must not rewrite the report.
+  const defended = () => level.plays?.includes('td') && waves?.held;
+  const over = () => !!(line?.lost || (defended() && !waves.aftermath));
+  let nightRoster = null;
   return {
     travelWithHero() {
       for (const u of team()) if (!u.waiting && !u.at && activeActor(u.f)) {
@@ -554,23 +558,24 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     },
     fallback: true,
     reach() { const u = nearby(); return u ? dist(hero.feet, u.f.ch.feet) : Infinity; },
-    spot() { const u = nearby(); return u ? { at: u.f.ch.feet, name: u.f.name, h: u.f.ch.T.height } : null; },
+    spot() { const u = nearby(); return u ? { at: u.f.ch.feet, name: u.f.name, actor: u.f.id, h: u.f.ch.T.height } : null; },
     act() { return '下令'; },
     join(mods) {
       things=mods.find(m=>m.id==='things');
       line = mods.find((m) => m.id === 'line'); waves = mods.find((m) => m.id === 'waves');
       done = over();
-      if (done) for (const result of crew.results || []) {
+      if (defended()) for (const result of crew.results || []) {
         const u = units.get(result.id);
         if (u) { u.hits = result.hits; u.assists = result.assists; }
       }
+      if (defended()) nightRoster = roster();
     },
     shortcut: '伙伴', open() { if (!done) page = {}; },
     phaseHint(phase, mode) {
       if (mode !== 'body' || (phase !== 'prep' && phase !== 'hunt')) return '';
       const f = wild.find((f) => activeFoe(f) && !f.obscured && f.asleep && near(combat.hero, f, CATCH.reach));
       if (f) return '睡着时能直接捉，醒着要先打晕';
-      if (line && crew.roster.length) return '点「俯视」选空位，让伙伴驻守';
+      if (line && !waves?.held && crew.roster.length) return '点「俯视」选空位，让伙伴驻守';
       if (waves?.waitingForCall() && level.waves?.watch?.outings) return '点地图选短途 · 也可直接开战';
       if (waves?.waitingForCall() && level.waves?.watch?.chapters) return '点地图引路 · 探索、补给，准备好再开战';
       const ride=waves?.waitingForCall() && level.spots.find(p=>p.ride)?.ride;
@@ -618,14 +623,14 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
           const what=close.asleep?'走近捉住':close.dazed>0?'快捉 · '+Math.ceil(close.dazed)+' 秒':
             (reactions[close.def.reaction]?.hint||'打晕再捉');
           info(close.name+' · '+what);
-        } else if (!waves || waves.waitingForCall()) {
+        } else if (!waves || waves.canExplore()) {
           const cache=supplies.find(c=>dist(c.at,hero.feet)<14&&!things?.readout().opened.includes(c.id));
           const prey=quarry();
           if(cache) info('补给 · '+dirWord(hero.feet,cache.at)+' '+Math.round(dist(hero.feet,cache.at))+' 米');
           else if(prey && level.waves?.watch?.chapters && knownDistance(prey)>20) return chips;
           else if(prey) info(kinds[prey.type].home+' · '+kinds[prey.type].element+'系 · '+(prey.def.reaction==='熟睡'?'靠近捉':'打晕再捉'));
           else if(!line&&!readout().complete) info('伙伴 · 培养或学招');
-          else if(line && !assigned.length) info('回营 · 驻守或跟随');
+          else if(line && !waves?.held && !assigned.length) info('回营 · 驻守或跟随');
           else if(line) return chips;
           else info('已集齐 · 自由探索');
         }
@@ -636,7 +641,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
           : !line && !crew.roster.some((r) => r.training || r.learned.length || r.xp >= cfg.xpStep) ? '打开伙伴培养一次' : '';
       return [crewChip, ...(hint ? [{ id: 'wild', text: hint }] : [])];
     },
-    summary() { return roster().map((r) => `${r.name} ${r.lv} 级 · ${r.hits} 次命中 · ${r.assists} 次助攻`); },
+    summary() { return (nightRoster || roster()).map((r) => `${r.name} ${r.lv} 级 · ${r.hits} 次命中 · ${r.assists} 次助攻`); },
     reset() { page = null; flashes.clear(); stunned.clear(); bearings.clear(); for (const u of team()) if (u.at || u.target || u.waiting) recall(u.id); },
     shapes() {
       return [...flashes.values(), ...team().filter((u) => activeActor(u.f)).map((u) => ({

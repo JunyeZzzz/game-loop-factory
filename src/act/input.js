@@ -51,7 +51,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   function orbitBy(dx,dy) { look[0] -= dx * .008; look[1] += dy * .006; }
   function clearPointer() {
     pdown = pinch = orbit = hover = null;
-    drag = false; taps = []; dragPx = [0, 0]; look = [0, 0]; zoom = 0;
+    drag = false; travel = Infinity; taps = []; dragPx = [0, 0]; look = [0, 0]; zoom = 0;
     mouse.clear(); touch.move = null; touch.look = null;
   }
 
@@ -64,12 +64,15 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
   });
   addEventListener('keyup', (e) => { keys.delete(e.code); released.add(e.code); });
   addEventListener('blur', () => { keys.clear(); clearPointer(); });
-  // mouse: click locks the pointer; where the page may not lock it (an embedded
-  // frame), dragging with the button down turns the view instead
+  // An unlocked tap must also attack, even in an iframe without pointer lock.
+  // A drag is a camera turn only. Neither mode changes nor HUD clicks can
+  // finish an old gesture. Locked presses still support holding to charge.
   const coarse = matchMedia('(pointer: coarse)').matches;
-  let drag = false;
+  let drag = false, travel = Infinity;
   canvas.addEventListener('click', () => {
-    if (coarse || top) return;
+    if (coarse || top || travel >= 6) return;
+    travel = Infinity;
+    pressed.add('Mouse0');
     try { const r = canvas.requestPointerLock?.(); r?.catch?.(() => {}); } catch { /* refused: drag instead */ }
   });
   const locked = () => document.pointerLockElement === canvas;
@@ -81,8 +84,11 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       } else if (e.button === 0 && !orbit) pdown = { x: e.clientX, y: e.clientY, moved: 0 };
       return;
     }
-    // with the pointer locked the buttons fight; without, the left button drags the view
-    if (e.button === 0 && locked()) { mouse.add('Mouse0'); pressed.add('Mouse0'); } else if (e.button === 0) drag = true;
+    if (e.button === 0) {
+      drag = !locked();
+      travel = drag ? 0 : Infinity;
+      if (!drag) { mouse.add('Mouse0'); pressed.add('Mouse0'); }
+    }
     if (e.button === 2) { mouse.add('Mouse2'); pressed.add('Mouse2'); }
     if (e.button === 1) { pressed.add('Mouse1'); e.preventDefault(); }
   });
@@ -104,6 +110,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       if (pdown) { pdown.moved += Math.abs(e.movementX) + Math.abs(e.movementY); if (pdown.moved >= 6) { dragPx[0] += e.movementX; dragPx[1] += e.movementY; } }
       return;
     }
+    if (drag) travel += Math.abs(e.movementX) + Math.abs(e.movementY);
     if (document.pointerLockElement === canvas || drag) { look[0] -= e.movementX * MOUSE; look[1] += e.movementY * MOUSE; flickX += e.movementX; }
   });
   canvas.addEventListener('wheel', (e) => { zoom += Math.sign(e.deltaY) * 0.12; e.preventDefault(); }, { passive: false });

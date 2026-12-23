@@ -121,7 +121,6 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
   const marks = waves && approachMarks(view.scene, context.level, reduced);
   let sample = bladeTrack(reduced);
   const queue = [];
-  let framed = false;
   const emit = (key, subject, at, detail = {}) => {
     if (queue.length >= 96) return;
     const seq = trace && trace.events.length < 1500 ? trace.events.length : null;
@@ -145,7 +144,6 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
       effects?.clear();
       queue.length=0;
       sample=bladeTrack(reduced);
-      framed=false;
     },
     // Several simulation steps can land in one draw. Don't hide a real sword
     // under the welcome close-up before its last strike has reached the screen.
@@ -180,19 +178,6 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
       }
       if (!reduced && roaming && !arrival && recoil > 0)
         camera.rotateX(-0.009 * Math.sin(recoil * Math.PI / 0.12));
-      // Only reframe the paused welcome. Never move the controller camera, or
-      // the crosshair when control returns. Portrait leaves the bottom sheet free.
-      if (framed) { camera.clearViewOffset(); framed = false; }
-      if (arrival) {
-        camera.updateMatrixWorld();
-        const p = camera.position.clone().fromArray(above(arrival.ch.feet, arrival.ch.T.height * 0.6)).project(camera);
-        if (Math.abs(p.z) <= 1 && Math.abs(p.x) < 1.5) {
-          const w = innerWidth, h = innerHeight, narrow = w < 740 && h > w;
-          const x = narrow ? 0.5 : 0.3, y = narrow ? 0.29 : 0.46;
-          camera.setViewOffset(w, h, ((1 + p.x) / 2 - x) * w, ((1 - p.y) / 2 - y) * h, w, h);
-          framed = true;
-        }
-      }
       const action = context.cb.hero.act;
       const path = sample(rig, action, ch.anim.fight?.phase, dt);
       for (const q of queue) {

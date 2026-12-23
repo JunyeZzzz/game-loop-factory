@@ -326,6 +326,9 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       if (pchip.dataset.h !== h) { pchip.dataset.h = h; pchip.innerHTML = h; }
     },
     get reading(){return !help.hidden;},
+    get arrivalRect(){
+      return !choiceBox.hidden && choiceBox.classList.contains('arrival') ? choiceBox.getBoundingClientRect() : null;
+    },
     get menuOpen(){return !list.hidden;},
     toggleMenu() { fold(list.hidden); },
     // Controls are specific to the view. Never replay their old instructions
@@ -432,6 +435,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         if(level.waves.watch.regroup && fromAbove) {
           shown=shown.filter(c=>!['weapon','waves-route','grow'].includes(c.id));
         }
+        if (spot?.caption && spot.timed) shown=shown.filter(c=>c.id!=='wild');
         shown=shown.filter(c=>c.id!=='crew' && c.text!==n.banner?.text &&
           !(c.id==='waves-route' && (kind==='tall'||n.banner)) && !(kind==='tall' && c.id==='grow'));
       }
@@ -473,8 +477,12 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       if (html !== talkShown) { talkShown = html; talkBox.innerHTML = html; talkBox.hidden = !html; talkBox.classList.toggle('sign', o?.kind === 'sign'); }
       // On touch the target is named on the button itself. A second floating
       // prompt would compete with the objective when the player approaches it.
-      const anchor = !coarse && !o && !fo && act && spot && project ? project([spot.at[0], spot.at[1] + spot.h, spot.at[2]]) : null;
-      const sp = promptPoint(anchor, statusArea, act);
+      // Start at the projected top of the actual name and timer, including
+      // hovering pets. If it is offscreen, use the normal named prompt.
+      const point = !coarse && !o && !fo && act && spot && project ?
+        project(spot.caption || [spot.at[0], spot.at[1] + spot.h, spot.at[2]]) : null;
+      if (point && spot.actor) point[1] -= spot.caption ? 7 : 34;
+      const sp = point && point[1] >= 42 ? promptPoint(point, statusArea, act) : null;
       const nearName = spot?.name || cards?.near?.name || null;
       const ph = !coarse && act && !o && !fo ? promptHtml(act, sp ? null : nearName, d) : ''; // a focus shows its own list
       if (sp) { fchip.hidden = false; fchip.style.left = `${sp[0]}px`; fchip.style.top = `${sp[1]}px`; if (fchip.dataset.h !== ph) { fchip.dataset.h = ph; fchip.innerHTML = ph; } } else fchip.hidden = true;

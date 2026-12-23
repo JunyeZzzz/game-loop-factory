@@ -26,7 +26,9 @@ export function createCatch({ level, hero, combat, world, react }) {
     for (const f of live()) {
       if (f.obscured) continue;
       const d = hyp(f.ch.feet[0] - hero.feet[0], f.ch.feet[2] - hero.feet[2]);
-      if (d < d0 && Math.abs(f.ch.feet[1] - hero.feet[1]) < 2) { d0 = d; best = f; }
+      if (d >= CATCH.reach || Math.abs(f.ch.feet[1] - hero.feet[1]) >= 2) continue;
+      const timed = f.dazed > 0, urgent = best?.dazed > 0;
+      if (timed !== urgent ? timed : d < d0) { d0 = d; best = f; }
     }
     return best ? { f: best, d: d0 } : null;
   };
@@ -55,8 +57,10 @@ export function createCatch({ level, hero, combat, world, react }) {
       events.push({ type: 'caught', ...result, text: f.pet ? partners.welcome?.(f.id) || `${name(f)}入队了` : `捉住了${name(f)}` });
     },
     candidate() { return near()?.f?.id; },
-    reach() { const n = near(); return n ? n.d : Infinity; },
-    spot() { const n = near(); return n ? { at: n.f.ch.feet, h: 1.4 } : null; },
+    // During the short capture window a nearby chest must not steal the key.
+    // An active tool still owns it, and a sleeping animal can wait.
+    reach() { const n = near(); return n ? (n.f.dazed > 0 ? 0 : n.d) : Infinity; },
+    spot() { const n = near(); return n ? { at: n.f.ch.feet, name: name(n.f), actor: n.f.id, timed: n.f.dazed > 0, h: n.f.ch.T.height } : null; },
     act() {
       const f = near()?.f;
       if (!f) return null;

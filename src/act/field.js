@@ -44,6 +44,9 @@ export function createField({phys,level,hero,combat,react,world}) {
   }}) : null;
   const count=k=>world.bag.count(scrolls[k]);
   let line, pets, tracked=null, held=null, choice=null, armed=null, pending=null, cooldown=0, initial=true;
+  // Ending a watch releases targeting, never cargo or an unspent scroll.
+  const cancel=()=>{choice=null;armed=null;pending=null;};
+  if (level.waves?.watch?.regroup) world.on('held', cancel);
   function tell(text,at,props){
     if(props?.kind) {
       const first=events.find(e=>e.kind===props.kind);
@@ -271,7 +274,7 @@ export function createField({phys,level,hero,combat,react,world}) {
       }else track(cargo.find(m=>m.id===op.cargo));
       choice=null;
     },
-    cancel(){choice=null;armed=null;pending=null;},
+    cancel,
     aim,preview:yaw=>held?landing():armed?facing(yaw):null,
     pointAt(at){if(armed)pending={at};},
     step(dt,it={}) {

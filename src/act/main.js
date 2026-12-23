@@ -260,11 +260,12 @@ const levels = [
   { id: 'harbor', name: '海盗岛小镇（样板关）' }, { id: 'camp', name: '营地：营地和地牢来回' },
 ];
 const openLevel = (id) => leave(`level=${id}`);
+let waves=mods.find(m=>m.id==='waves');
 function watchSaver() {
   return createSaver({ store:staged ? null : progress, game:saveSlot, world, canSave:()=>plays.canSave,
     // A tab closed during cleanup resumes at dawn with uncollected spoils.
     // Never save a winning wallet into the start of the same night.
-    checkpoint:meta=>seamless && mods.some(m=>m.id==='waves' && m.held)
+    checkpoint:meta=>seamless && waves?.held
       ? nextRun(meta,spec,{rest:true}).meta : meta });
 }
 let saver=watchSaver();
@@ -288,6 +289,7 @@ const again = (said) => { try { sessionStorage.setItem('glf-said', said); } catc
 // a run won whose gameplay goes on (plays.js after.won: next; SB.5): what it brought and what the next run brings, then
 // the same place again from its start, harder (world.js nextRun: the level's harder), a share of the gold carried
 let finished = null;
+const fieldOpen = () => !finished || (regroup && waves?.aftermath);
 let advancing = false;
 let resultOpened = false;
 function openNextRun(e) {
@@ -504,13 +506,13 @@ const situation = () => ({
 // going to the next way of playing (held F, or the bar's button): nothing is lost on the way; the hero waits where
 // From above the world runs. The hero waits until the player delegates.
 let pendingPoint = null; let hoverT = null; let modeShown = '';
-let defendingLastFrame = false;
+let defendingLastFrame = false, hadSpot = false;
 const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.hero, portrait: view.portrait }));
 let line=mods.find(m=>m.id==='line');
 let field=mods.find(m=>m.id==='field');
 let focusingFire=false;
 function useElement() {
-  if(!field || waiting() || turning || line?.moving || finished)return;
+  if(!field || waiting() || turning || line?.moving || !fieldOpen())return;
   focusingFire=false;
   field.open(modes.now.id==='top');
 }
@@ -551,8 +553,8 @@ function showMode() {
     return;
   }
   const extras = mods.map((m) => m.extra?.()).filter(Boolean);
-  if (finished && regroup) extras.unshift({name:'战报 · 回营',icon:'advance',press:()=>openNextRun(finished)});
-  if (command && !finished) extras.unshift({ name: (!hasBag && input.device === 'key' ? 'B · ' : '') + command.shortcut, icon: command.id, press: () => command.open() });
+  if (finished && regroup && waves?.canExplore()) extras.unshift({name:'战报 · 回营',icon:'advance',press:()=>openNextRun(finished)});
+  if (command && fieldOpen()) extras.unshift({ name: (!hasBag && input.device === 'key' ? 'B · ' : '') + command.shortcut, icon: command.id, press: () => command.open() });
   // Hold for directional selection, or open the very same wheel by click.
   // Touch already has a 武器 button and the gamepad has LB.
   if (hasBag && input.device === 'key' && modes.now.id === 'body' && world.equip.spareWeapon())
@@ -560,7 +562,7 @@ function showMode() {
   // Overhead hides the touch stick and all body buttons, including the bag.
   if (hasBag && (input.device === 'key' || modes.now.id === 'top'))
     extras.push({ name: (input.device === 'key' ? BUTTONS.bag.show+' · ' : '')+BUTTONS.bag.touch, icon: 'bag', press: openBag });
-  if(field && !finished && !line?.moving){
+  if(field && fieldOpen() && !line?.moving){
     const bound=actionFor('power','tap',situation())?.id==='element';
     const key=input.device==='key' && bound ? BUTTONS.power.show+' · ' : '';
     if(field.held || field.armed)extras.length=0;
@@ -725,7 +727,7 @@ async function resumeWatch(meta,won) {
   ({hasBag,command}=management(world,mods));
   const mod=id=>mods.find(m=>m.id===id);
   hookMod=mod('hook');peopleMod=mod('people');cardsMod=mod('cards');powersMod=mod('powers');
-  line=mod('line');field=mod('field');
+  waves=mod('waves');line=mod('line');field=mod('field');
   stormMod=mod('storm');thingsMod=mod('things');pets=mod('pets');
   pets?.useGallery(direction.gallery);
   saver=watchSaver();
@@ -845,7 +847,7 @@ function frame(now) {
     const a = p && actionFor(b, p, sit);
     if (!a) continue;
     if (a.id === 'bag') openBag();
-    else if (a.id === 'orders' && !finished) command.open();
+    else if (a.id === 'orders' && fieldOpen()) command.open();
     else if (a.id === 'swap') { const id = world.equip.swapWeapon(); hud.notify(id ? `拿起${world.items.get(id)?.name || id}` : '背包里没有别的武器'); }
     else if (a.id === 'element') useElement();
     else if (a.id === 'thunder') edge.power = true;
@@ -1046,7 +1048,7 @@ function frame(now) {
   const ride = mechEvents.find(e => e.type === 'ride');
   if (revived || ride) {
     hud.dismiss('mode'); hud.dismiss('pet-search');
-    if (revived && !finished) hud.notify('已回到复活点 · 生命已恢复');
+    if (revived && fieldOpen()) hud.notify('已回到复活点 · 生命已恢复');
     if (ride?.beacon) mapView?.clearTrail();
     prevFeet = [...ch.feet];
     cb.lock = null;
@@ -1085,17 +1087,28 @@ function frame(now) {
   }
   // a run won whose gameplay goes on to the next (plays.js after; SB.5): what it brought, then the next run, harder
   const wonEv = mechEvents.find((e) => e.type === 'play-won' && e.after === 'next');
+  const dawn = wonEv && regroup && waves?.aftermath;
   if (wonEv && !staged) {
     finished = wonEv;
     if(level.waves?.watch?.chapters)hud.dismiss('invasion');
     if (!regroup) setTimeout(() => { if (!resultOpened) openNextRun(wonEv); }, 1800);
     else {
-      if(modes.now.id==='top') { modes.set('body'); enterMode(); }
+      if (dawn) {
+        const gold = mechEvents.find(e=>e.type==='held')?.gold;
+        const points = mechEvents.find(e=>e.type==='points')?.n;
+        const gains = [gold && '+'+gold+' 金', points && '+'+points+' 强化点'].filter(Boolean);
+        if (gains.length) hud.notify(gains.join(' · '),'toast');
+      }
+      if(modes.now.id==='top') {
+        if(modes.assist) cam.yaw=ch.yaw;
+        modes.set('body'); enterMode();
+      }
       saver.now();
     }
   }
   for (const e of mechEvents) {
     if (seamless && turning && (e.type==='lost' || e.type==='play-lost')) continue;
+    if (dawn && (e===wonEv || e.type==='held' || e.type==='points')) continue;
     if (regroup && (e.type==='wave-next' || e.type==='wave' || e.type==='waves-start' ||
       (e.type==='play-phase' && e.phase==='fight'))) continue; // already in the wave strip
     // Never queue a toast for each new target or patch. Keep orders,
@@ -1103,6 +1116,7 @@ function frame(now) {
     if (direction.combat && (e.type==='field' && e.kind ||
         regroup && e.type==='assist-effect')) continue;
     const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type] || e.text;
+    if (e.type==='caught' && finished && regroup) saver.now();
     if (cues && pets && ['spotted-wild', 'escaped', 'caught'].includes(e.type)) {
       const group = 'wild:' + e.id;
       hud.dismiss(group);
@@ -1142,7 +1156,7 @@ function frame(now) {
   const held=field?.held;
   const preview=!fromAbove && field?.preview(cam.yaw);
   const follow=held && preview?.ok ? feet.map((v,i)=>v+(preview.at[i]-v)*.42) : feet;
-  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: follow, focusHeight:held?1.37:focusHeight, indoors: !!room, counter: counters.has(room?.id) || cabins.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aimHeight: lk && gunAim ? lk.ch.T.height*.6 : null, framePair: !lk && !!foAt, aim: aiming, fighting: swordAim });
+  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: follow, focusHeight:held?1.37:focusHeight, indoors: !!room, counter: counters.has(room?.id) || cabins.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aimHeight: lk && gunAim ? lk.ch.T.height*.6 : null, framePair: !lk && !!foAt, closeLock: !!lk && cameraMelee && !cb.hero.wpn.aim, aim: aiming, fighting: swordAim });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
@@ -1168,7 +1182,7 @@ function frame(now) {
     if(!fromAbove && field)view.setPick(waiting()?null:preview);
     if (still === 'site') view.setPick(null);
     view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
-      room, roofTime: hud.ui.fade.roof, performanceCues, arrival, site: cardsOut?.choice?.deployment?.at });
+      room, roofTime: hud.ui.fade.roof, performanceCues, arrival, sheet: arrival && hud.arrivalRect, site: cardsOut?.choice?.deployment?.at });
   }
   pausedBackdrop = covered ? null : backdrop;
   const fr = cb.readout();
@@ -1192,7 +1206,7 @@ function frame(now) {
   const hint=fromAbove && !(focus && hoverT?.ground && !line.moving) && hoverT;
   // In a fight empty ground only needs a placement tint. The actual
   // click still explains a rejected order, and active tools keep their text.
-  const defending=level.waves?.watch && mods.some(m=>m.id==='waves' && m.hour==='night' && !m.intermission);
+  const defending=level.waves?.watch && waves?.hour==='night' && !waves.intermission;
   // An explicit wave call can happen between ticks. A prep hint about
   // approach arrows must end even if the event queue has already cleared.
   if(regroup && defending && !defendingLastFrame)hud.dismiss('mode');
@@ -1211,6 +1225,9 @@ function frame(now) {
   if (mapView?.open && (paused || wheel.isOpen)) mapView.toggle(false);
   document.body.classList.toggle('dim', paused || !!mapView?.open);
   const spot = act ? fSpot(mods) : null;
+  if (spot?.actor && !fromAbove) spot.caption = view.captionTop(spot.actor);
+  if (regroup && spot && !fromAbove && !hadSpot) hud.dismiss('mode');
+  hadSpot = !!spot && !fromAbove;
   input.showAct(act, !talk?.open && !talk?.focus ? spot?.name || cardsOut?.near?.name || '' : ''); // the F button, named for what F would do (opens a chest, talks…)
   // the status line: gold, the weapon in hand, the night's clock, who has seen the hero, the powers
   const rd = mods.find((m) => m.id === 'raid')?.readout(); const w = cb.watchOut?.() || {}; const pw = powersMod?.readout();

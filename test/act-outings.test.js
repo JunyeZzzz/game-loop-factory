@@ -135,10 +135,21 @@ test('追踪后盗猎者真的放箭，清场领令招林卫，林卫也要等�
     assert.equal(sc.world.bag.count('ranger'),0);
     assert.ok(mod(sc,'waves').call());
     const defense=run(sc,14);
-    const release=defense.findIndex(t=>t.events.some(e=>e.type==='shoot' && e.by.includes('longbow')));
-    assert.ok(release>=0);
-    const arrow=defense[release].events.find(e=>e.type==='shoot' && e.by.includes('longbow'));
-    assert.ok(defense.findIndex(t=>t.mods.some(e=>e.type==='shot' && e.projectile===arrow.projectile))>release);
+    // Formation changes can turn the first shot into a ground hit. Match
+    // every actual hit to its own release, never to a different arrow.
+    const releases=new Map(),stuck=new Set(),hits=new Set();
+    for(const [i,frame] of defense.entries()){
+      for(const e of frame.events) if(e.by?.includes('longbow')){
+        if(e.type==='shoot') releases.set(e.projectile,i);
+        if(e.type==='arrowStuck') stuck.add(e.projectile);
+      }
+      for(const e of frame.mods) if(e.type==='shot' && e.by.includes('longbow')){
+        assert.ok(releases.get(e.projectile)<i && e.elapsed>0);
+        hits.add(e.projectile);
+      }
+    }
+    assert.ok(hits.size>0);
+    for(const id of stuck) assert.ok(!hits.has(id));
   } finally {close(sc);}
 });
 

@@ -674,7 +674,7 @@ try{
       assert.equal(dawn.hour,'dawn');
       assert.equal(dawn.wave,3);
       if(i===0){
-        await pick('.hud.panel','继续拾取');
+        await pick('.hud.panel','继续探索');
         await steps(12);
         assert.equal(await p.evaluate(()=>__act.level.cycle),i);
         await pick('.modebar','战报');

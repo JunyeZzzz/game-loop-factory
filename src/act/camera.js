@@ -45,27 +45,27 @@ const angleTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI;
 
 export function createFollowCamera(phys, { exclude = null, tune = {}, first = false } = {}) {
   const C = { ...CAMERA, ...tune };
-  let pairAngle = 0;
+  let pairAngle = 0, converge = 0;
   const cam = {
     C, first, yaw: 0, pitch: C.pitch, dist: C.dist, cur: C.dist, idle: 0, last: null, aimK: 0, counterK: 0,
-    // While talking, forward still approaches the speaker. Only the view
-    // orbits to one side so the hero's back doesn't cover the other body.
-    get viewYaw() { return cam.yaw + pairAngle; },
+    // Forward still approaches the target. In a close fight the camera
+    // orbits the hero, then turns back towards the locked target.
+    get viewYaw() { return cam.yaw + pairAngle - converge; },
     focus: null, pos: [0, 0, 0], look: [0, 0, 0],
   };
 
   cam.reset = ({ target, yaw = cam.yaw, pitch = cam.first ? 0 : C.pitch, dist = C.dist, focusHeight = C.height }) => {
-    pairAngle = cam.counterK = 0;
+    pairAngle = converge = cam.counterK = 0;
     cam.yaw = yaw; cam.pitch = cam.first ? Math.max(-C.firstPitch, Math.min(C.firstPitch, pitch * 0.3)) : pitch; cam.dist = dist; cam.cur = dist; cam.last = null;
     cam.focus = [target[0], target[1] + focusHeight, target[2]];
     place(true);
   };
 
   /** The unit vector the camera looks along. */
-  const forward = () => [Math.sin(cam.viewYaw) * Math.cos(cam.pitch), -Math.sin(cam.pitch), Math.cos(cam.viewYaw) * Math.cos(cam.pitch)];
+  const forward = (yaw=cam.viewYaw) => [Math.sin(yaw) * Math.cos(cam.pitch), -Math.sin(cam.pitch), Math.cos(yaw) * Math.cos(cam.pitch)];
 
   function place(snap) {
-    const f = forward();
+    const f = forward(cam.yaw + pairAngle);
     if (cam.first) { // the eye is the hero's: nothing to pull in, nothing over the shoulder
       cam.pos = [cam.focus[0], cam.focus[1] + C.eye, cam.focus[2]]; cam.cur = 0;
       cam.look = [cam.pos[0] + f[0], cam.pos[1] + f[1], cam.pos[2] + f[2]];
@@ -102,7 +102,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
     return {from:[...cam.pos],dir:len>1e-6 ? dir.map(v=>v/len) : forward()};
   };
 
-  cam.update = (dt, { target, indoors = false, counter = false, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null, aimHeight = null, framePair = false, aim = false, fighting = false }) => {
+  cam.update = (dt, { target, indoors = false, counter = false, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null, aimHeight = null, framePair = false, closeLock = false, aim = false, fighting = false }) => {
     // Both views must aim from the actual eye at the same point, even
     // on a slope or after a collision pulled the camera forward.
     const sight = aim && lockAt && aimHeight != null ? [lockAt[0], lockAt[1]+aimHeight, lockAt[2]] : null;
@@ -127,7 +127,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
       const want = Math.atan2(lockAt[0] - target[0], lockAt[2] - target[2]);
       cam.yaw += angleTo(cam.yaw, want) * (1 - Math.exp(-C.lockTurn * dt));
     } else cam.yaw += look[0];
-    if (aim || (lockAt && !framePair)) pairAngle = 0;
+    if (aim || (lockAt && !framePair && !closeLock)) pairAngle = converge = 0;
     else {
       // Leave about one body width to the right, less when zoomed in.
       // Beyond the camera's usual follow distance, ease back to center.
@@ -159,6 +159,17 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
     cam.cur = Math.min(out, cam.cur + (out - cam.cur) * (1 - Math.exp(-C.outRate * dt)));
     if (visit) cam.cur = Math.min(cam.cur, 1.72);
     place(false);
+    // Use the actual collision-limited boom. Keep pitch and the direction
+    // of travel independent of the horizontal framing of the two bodies.
+    if (closeLock && lockAt && !aim) {
+      const d = Math.hypot(lockAt[0]-target[0], lockAt[2]-target[2]);
+      converge = Math.atan2(d*Math.sin(pairAngle), cam.cur*Math.cos(cam.pitch)+d*Math.cos(pairAngle));
+    } else if (framePair || aim) converge = 0;
+    else converge *= Math.exp(-C.lockTurn*dt);
+    if (Math.abs(converge) > .0001) {
+      const ray = forward();
+      cam.look = cam.pos.map((v,i)=>v+ray[i]);
+    }
     if (sight) cam.look=sight;
     return { pos: cam.pos, look: cam.look, tooClose: cam.cur < C.nearHero };
   };

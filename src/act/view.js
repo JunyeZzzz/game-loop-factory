@@ -178,27 +178,54 @@ function wedgeGeometry([w, h, l]) {
   return g;
 }
 
-export function labelSprite(text) {
-  const c = document.createElement('canvas'); const ctx = c.getContext('2d');
-  const font = '600 44px system-ui, sans-serif'; ctx.font = font;
-  const w = Math.ceil(ctx.measureText(text).width) + 28; c.width = w; c.height = 64;
-  ctx.font = font; ctx.fillStyle = 'rgba(30,34,40,0.78)'; ctx.beginPath(); ctx.roundRect(0, 0, w, 64, 12); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(text, 14, 34);
+// Draw only the strokes of the lettering. The outline reads against both
+// pale skies and dark trees without hiding the person or building behind it.
+export function labelSprite(text, { detail = '', accent = '#ffe297' } = {}) {
+  const c = document.createElement('canvas'), ctx = c.getContext('2d');
+  const font = 'bold 48px system-ui, sans-serif', small = 'bold 39px system-ui, sans-serif';
+  ctx.font = font;
+  const title = Math.ceil(ctx.measureText(text).width);
+  ctx.font = small;
+  const w = title + 30 + (detail ? 42 + Math.ceil(ctx.measureText(detail).width) : 0);
+  c.width = w; c.height = 72;
+  ctx.lineJoin = 'round'; ctx.textBaseline = 'middle';
+  ctx.strokeStyle = '#302135'; ctx.shadowColor = '#200f24d9';
+  function write(word, face, x, color) {
+    ctx.font = face; ctx.lineWidth = 10;
+    ctx.shadowBlur = 6; ctx.shadowOffsetY = 4;
+    ctx.strokeText(word, x, 36);
+    ctx.shadowBlur = ctx.shadowOffsetY = 0;
+    ctx.fillStyle = color; ctx.fillText(word, x, 36);
+  }
+  write(text, font, 15, detail ? '#fff4d2' : accent);
+  if (detail) {
+    const x = title + 36;
+    ctx.fillStyle = '#ffc163'; ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(x, 19); ctx.lineTo(x+10, 35); ctx.lineTo(x, 51); ctx.lineTo(x-10, 35);
+    ctx.closePath(); ctx.stroke(); ctx.fill();
+    write(detail, small, x+21, accent);
+  }
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: true }));
-  s.scale.set(0.42 * w / 64, 0.42, 1);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: true, depthWrite: false }));
+  s.scale.set(0.45 * w / 72, 0.45, 1);
   // Bias the sprite's anchor inward while the head is still on screen.
   // Use this frame's camera and world position even when the actor walks.
   const projected = new THREE.Vector3();
-  s.onBeforeRender = (_, scene, camera) => {
-    projected.setFromMatrixPosition(s.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+  s.onBeforeRender = function (_, scene, camera) {
+    projected.setFromMatrixPosition(this.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
     const scale = camera.projectionMatrix.elements[0] / Math.max(0.01, -projected.z);
     const x = projected.x * scale;
-    const span = s.scale.x * scale;
+    const span = this.scale.x * scale;
     const bias = THREE.MathUtils.clamp(0.5, 1 - (0.97 - x) / span, (x + 0.97) / span);
-    s.center.x = THREE.MathUtils.clamp(bias, 0, 1);
+    this.center.x = THREE.MathUtils.clamp(bias, 0, 1);
   };
   return s;
+}
+
+export function residentLabel(text) {
+  const [name, ...role] = text.split(' · ');
+  return labelSprite(name, {detail:role.join(' · '), accent:'#afffe5'});
 }
 
 // World labels and names attached to a walking figure use the same near size limit.
@@ -569,7 +596,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const worldText = new THREE.Group(); scene.add(worldText);
   const labels = new THREE.Group(); worldText.add(labels);
   for (const l of level.labels) {
-    const s = labelSprite(l.text);
+    const s = l.resident ? residentLabel(l.text) : labelSprite(l.text);
     if (l.post) s.userData.post = l.post;
     if (stream && l.resident) s.userData.resident=l.resident;
     s.position.set(...l.at);
@@ -968,6 +995,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       portrait ??= makePortrait(renderer, lib, bodies.man.states, stream);
       portrait(out, worn(), land?.kit);
     } : null,
+    captionTop(id) {
+      const badge = team?.caption(id);
+      if (!badge) return null;
+      const top = v3.copy(badge.position).applyMatrix4(camera.matrixWorldInverse);
+      top.y += badge.scale.y * .53;
+      return top.applyMatrix4(camera.matrixWorld).toArray();
+    },
     onField(p) {
       // Exclude the lower toolbar. No DOM measurement per approaching foe.
       v3.set(p[0],p[1],p[2]).project(camera);
@@ -1072,8 +1106,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
     },
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
-    render(ch, cam, dt, { feet = ch.feet, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival, site } = {}) {
+    render(ch, cam, dt, { feet = ch.feet, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival, sheet, site } = {}) {
       resize();
+      if (camera.view?.enabled) camera.clearViewOffset();
       clock += dt;
       updateWaves(clock);
       camera.position.set(...cam.pos);
@@ -1203,9 +1238,6 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           v.shadow.visible = !f.gone && !(fromAbove && f.obscured) && below < 30;
           v.shadow.position.set(p[0], p[1] - below + 0.02, p[2]);
         }
-        const lk = combat.lock;
-        lockMark.visible = !!lk;
-        if (lk) { const p = feetOf ? feetOf(lk) : lk.ch.feet; lockMark.position.set(p[0], p[1] + lk.ch.T.height + 0.62 + 0.05 * Math.sin(combat.time * 6), p[2]); lockMark.rotation.y = combat.time * 3; }
         paintArrows(combat.arrows,fromAbove);
         // where the captain's lightning will fall: a ring on the ground that fills as it comes (a roll gets out)
         const marks = combat.marks || [];
@@ -1255,9 +1287,20 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       if (roll) camera.rotateZ(roll); // a ship's deck rolling (mods/storm.js): the horizon tips with it
       performanceCues?.draw(dt, camera, hero.rig, roaming, arrival, fromAbove);
-      if (camera.view?.enabled) camera.clearViewOffset();
       camera.updateMatrixWorld();
-      if (fromAbove && site) {
+      // The two paused portraits share one owner for projection. A deployment
+      // reset used to erase the welcome offset before it was ever drawn.
+      if (arrival) {
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        const below = sheet ? sheet.width > w*.7 : w < 740 && h > w;
+        const x = below ? w*.5 : (sheet?.left ?? w*.56)*.5;
+        const y = below ? (sheet?.top ?? h*.52)*.52 : h*.47;
+        const at = v3.fromArray(arrival.ch.feet);
+        at.y += arrival.ch.T.height*.6;
+        at.project(camera);
+        if (Math.abs(at.z)<=1 && Math.abs(at.x)<1.5)
+          camera.setViewOffset(w,h,(1+at.x)*w/2-x,(1-at.y)*h/2-y,w,h);
+      } else if (fromAbove && site) {
         // Reframe the paused image only. A bottom post in portrait can have
         // its entire northern arc hidden behind the sheet otherwise. Do not
         // change pan, yaw, player position or the next pick on the field.
@@ -1312,6 +1355,17 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       if(watch?.hour==='night' && !watch.intermission)
         separateBars(foes,fromAbove ? mods.find(m=>m.id==='line')?.marked : combat?.lock);
+      // Keep the lock beside the interpolated bar, out of the name and timer.
+      const targetBar = combat?.lock && actors.get(combat.lock)?.bar.mesh;
+      lockMark.visible = !!targetBar?.visible && !fromAbove;
+      if (lockMark.visible) {
+        const p = lockMark.position.copy(targetBar.position).applyMatrix4(camera.matrixWorldInverse);
+        const radius = Math.max(targetBar.scale.y, -.014 * p.z);
+        p.x -= targetBar.scale.x/2 + radius*1.6;
+        p.applyMatrix4(camera.matrixWorld);
+        lockMark.scale.setScalar(radius/.13);
+        lockMark.rotation.y = combat.time * 3;
+      }
       team?.frame(clock, dt, camera, fromAbove);
       if (drawing) {
         display ??= drawingPass(renderer, scene, low, foes, worldText, stream && !!level.line);
