@@ -567,7 +567,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       if (line && crew.roster.length) return '点「俯视」选空位，让伙伴驻守';
       if (waves?.waitingForCall() && level.waves?.watch?.outings) return '点地图选短途 · 也可直接开战';
       if (waves?.waitingForCall() && level.waves?.watch?.chapters) return '点地图引路 · 探索、补给，准备好再开战';
-      if (waves?.waitingForCall() && level.spots.some(p=>p.ride)) return '驿站乘车 · 采星莓养伙伴，挖晶石升塔';
+      const ride=waves?.waitingForCall() && level.spots.find(p=>p.ride)?.ride;
+      if (ride) return '驿站乘车 · '+ride.name+'往返'+(ride.cost?' '+ride.cost+' 金':'');
       if (directed && !crew.roster.length && wild.some(f=>!f.asleep)) return '在伙伴图鉴选目标 · 打晕后靠近收服';
       return '在伙伴图鉴找栖息地';
     },

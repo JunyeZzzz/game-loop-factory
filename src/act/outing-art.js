@@ -3,7 +3,7 @@ import { craft } from './finery.js';
 
 // Each patch has one static batch. Only the active clue and the revealed
 // reward get a moving highlight. Local +z faces the approach to a hide.
-export function fieldSign(model) {
+export function fieldSign(model, aim = model==='ore') {
   const [kind,part] = model.split('-');
   const { box,gem,petal,finish,part:add } = craft();
   const dark='#443147', pine='#167369', leaf='#65b970', amber='#ffad26', light='#fff2ad',
@@ -86,13 +86,16 @@ export function fieldSign(model) {
       for(let j=-1;j<2;j++)gem(light,x+j*.13,.14,z+.24-.048*Math.abs(j),.126,.15,.19);
     }
   }
+  // The target disk belongs to the shooting interaction, even when
+  // the course uses a different visual for the clue.
+  if (aim && kind!=='ore') gem(gold,0,1.24,0,.49,.76,.44);
   const g=new T.Group();
   g.add(new T.Mesh(finish(),new T.MeshLambertMaterial({vertexColors:true})));
   if(part!=='den'){
-    const h=kind==='ore'&&!part ? 1.24 : part ? 1.42 : .71;
-    const halo=new T.Mesh(new T.TorusGeometry(kind==='ore'&&!part ? .89 : .29,.05,4,24),
+    const h=aim ? 1.24 : part ? 1.42 : .71;
+    const halo=new T.Mesh(new T.TorusGeometry(aim ? .89 : .29,.05,4,24),
       new T.MeshBasicMaterial({color:light}));
-    if (part || kind!=='ore') halo.rotation.x=Math.PI/2;
+    if (!aim) halo.rotation.x=Math.PI/2;
     g.add(halo); g.userData.pulse={halo,h};
   }
   return g;

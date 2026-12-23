@@ -85,9 +85,15 @@ export function advance(ar, dt, ray, targets, fighters, valid, land) {
       const k = contact(p,d,o.at,o.radius,o.height);
       if (k < t) { t = k; object = o; }
     }
+    // Most of a large map is nowhere near this flight segment. Only
+    // reject bodies outside its swept extent, including fast straight shots.
+    const x0=p[0]+Math.min(0,d[0]), x1=p[0]+Math.max(0,d[0]);
+    const z0=p[2]+Math.min(0,d[2]), z1=p[2]+Math.max(0,d[2]);
     for (const f of fighters) {
       if (f.dormant || f.gone) continue;
-      const k = contact(p,d,f.ch.feet,f.ch.T.radius + .08,f.ch.T.height);
+      const q=f.ch.feet, r=f.ch.T.radius+.08;
+      if(q[0]<x0-r || q[0]>x1+r || q[2]<z0-r || q[2]>z1+r) continue;
+      const k = contact(p,d,q,r,f.ch.T.height);
       if (k < t && valid(f,ar)) { t = k; victim = f; }
     }
     const step = Math.min(1,t);

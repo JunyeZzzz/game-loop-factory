@@ -1,5 +1,5 @@
 // SR.4 武器轮盘 (docs/26 §3, after the exemplar game): Tab held opens a ring, time slows; the slots are kinds of
-// weapon worked out from what each does (aims: 枪, thrown: 投掷, else 近战), the middle is 收起, the last slot the
+// weapon worked out from what each does (aims: 远程, thrown: 投掷, else 近战), the middle is 收起, the last slot the
 // things to use. Let go takes it up: really in the hand, really drawn, a potion really drunk.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,12 +14,12 @@ await R.init();
 const HARBOR = JSON.parse(fs.readFileSync(new URL('../src/act/levels/harbor.json', import.meta.url)));
 const scene = () => { const sc = makeScene(R, HARBOR, { combat: true }); run(sc, 0.2); return sc; };
 const slot = (r, id) => r.slots.find((s) => s.id === id);
-const RIGHT = 1; // with four slots: 近战 up, 枪 right, 投掷 down, 物品 left
+const RIGHT = 1; // with four slots: 近战 up, 远程 right, 投掷 down, 物品 left
 
-test('the ring: 近战 holds the cutlass in hand, 枪 the pistol in the bag, 物品 the potions; the middle is 收起', () => {
+test('the ring: 近战 holds the cutlass in hand, 远程 the pistol in the bag, 物品 the potions; the middle is 收起', () => {
   const sc = scene(); sc.world.bag.give('pistol', 1);
   const r = wheelOf(sc.world);
-  assert.deepEqual(r.slots.map((s) => s.name), ['近战', '枪', '投掷', '物品']);
+  assert.deepEqual(r.slots.map((s) => s.name), ['近战', '远程', '投掷', '物品']);
   assert.deepEqual(slot(r, 'melee').entries.map((e) => [e.name, e.worn]), [['弯刀', true]]);
   assert.deepEqual(slot(r, 'gun').entries.map((e) => e.name), ['燧发手枪']);
   assert.equal(slot(r, 'throw').entries.length, 0);

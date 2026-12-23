@@ -37,7 +37,7 @@ const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f4
 export function addModMeshes(scene, mods, mat, { lib = null, states = null, trails = null, styled = () => false, kit = () => null } = {}) {
   const list = mods.filter((m) => m.shapes);
   if (!list.length) return null;
-  const meshes = new Map(), crops=new Map();
+  const meshes = new Map();
   // plain colours: the grid of the level's material turns a thin ring into mostly lines
   const flat = (color) => new THREE.MeshLambertMaterial({ color });
   const ringMat = flat(COLORS.ring); const hotMat = flat(COLORS.hot); const ropeMat = flat(COLORS.rope); const noMat = flat(COLORS.no);
@@ -102,7 +102,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
   }
   function make(s) {
     const g = new THREE.Group(); scene.add(g);
-    if(s.type==='fieldSign') g.add(fieldSign(s.model));
+    if(s.type==='fieldSign') g.add(fieldSign(s.model,s.aim));
     else if (s.type === 'beacon') {
       const basin = new THREE.Mesh(new THREE.CylinderGeometry(.84,.4,.53,8),flat('#ad6136'));
       basin.position.y=.765;g.add(basin);
@@ -172,13 +172,11 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
         }
         const light = new THREE.Mesh(new THREE.OctahedronGeometry(.086),new THREE.MeshBasicMaterial({color:'#fffada'}));
         light.scale.y=1.9; light.position.y=.76; g.add(light);
-        if (trails) g.userData.crop = [...g.children];
         return g;
       }
       const m = s.gold ? new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.06, 16), flat(COLORS.gold)) : new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), flat(COLORS[s.kind] || COLORS.material));
       if (s.gold) m.rotation.x = Math.PI / 2;
       g.add(m); g.userData.thing = m;
-      if(trails && !s.gold) g.userData.drop=s.kind || 'material';
     } else if (s.type === 'chest') {
       const [w, h, d] = s.size;
       const body = new THREE.Mesh(new THREE.BoxGeometry(w, h * 0.7, d), flat(COLORS.chest)); body.position.y = h * 0.35; g.add(body);
@@ -271,8 +269,38 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
     ray.direction.normalize();
     return ray.intersectBox(box, hit) !== null && hit.distanceToSquared(ray.origin) < length ? 0.12 : 1;
   }
-  return function update(feet, eye = null, dt = 0, fromAbove = false) {
+  // Visible deposits and battle drops share geometry by appearance. A
+  // collected item releases its slot immediately, even across camera pans.
+  const piles=new Map(), propPose=new THREE.Object3D();
+  const focus=new THREE.Frustum(), projection=new THREE.Matrix4();
+  const region=new THREE.Sphere(new THREE.Vector3(),2);
+  function pile(s) {
+    const fixed=s.form==='ore' || s.form==='berry';
+    const key=fixed ? s.form : s.kind || 'material';
+    let bin=piles.get(key);
+    if(!bin) piles.set(key,bin={geometry:fixed ? harvest(key):spoils(key),groups:[],count:0});
+    let group=bin.groups[Math.floor(bin.count++/32)];
+    if(!group){
+      group=new THREE.InstancedMesh(bin.geometry,finish,32);
+      group.count=0;
+      group.frustumCulled=false;
+      group.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      bin.groups.push(group); scene.add(group);
+    }
+    propPose.position.fromArray(s.at);
+    if(!fixed) propPose.position.y+=.35+.08*Math.sin(clock*3+s.at[0]);
+    propPose.rotation.y=fixed ? 0 : clock*2;
+    propPose.updateMatrix();
+    group.setMatrixAt(group.count++,propPose.matrix);
+  }
+  return function update(feet, eye = null, dt = 0, fromAbove = false, camera = null) {
     clock += dt;
+    for(const bin of piles.values()){
+      bin.count=0;
+      for(const group of bin.groups) group.count=0;
+    }
+    if(camera)focus.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    const packs=trails && styled();
     const seen = new Set();
     for (const m of list) {
       for (const s of m.shapes()) {
@@ -284,12 +312,18 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
           const d=Math.hypot(s.at[0]-feet[0],s.at[2]-feet[2]);
           if(d>(old?.visible?51:46)) { if(old)old.visible=false;continue; }
         }
+        if (s.type==='pickup' && packs && !s.gold) {
+          if(old)old.visible=false;
+          region.center.fromArray(s.at);
+          if(!camera || focus.intersectsSphere(region))pile(s);
+          continue;
+        }
         if (old?.userData.fort && old.userData.fort !== s.parts) releaseFort(id, old);
         if (!meshes.has(id)) meshes.set(id, make(s));
         const g = meshes.get(id); g.visible = true;
         if(s.type==='fieldSign'){
           g.position.fromArray(s.at);
-          g.rotation.y = s.model==='ore' && eye ? Math.atan2(eye.x-s.at[0],eye.z-s.at[2]) : s.yaw;
+          g.rotation.y = s.aim && eye ? Math.atan2(eye.x-s.at[0],eye.z-s.at[2]) : s.yaw;
           const pulse=g.children[0].userData.pulse;
           if(pulse) {
             const k=Math.sin(4*clock);
@@ -346,35 +380,8 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
           u.top.visible = s.state !== 'spent';
           u.top.rotation.y += s.open ? 0.08 : lit ? 0.01 : 0;
         } else if (s.type === 'pickup') {
-          const u=g.userData;
-          if(u.crop && styled()){
-            if(!u.field){
-              if(!crops.has(s.form)) crops.set(s.form,harvest(s.form));
-              u.field=new THREE.Mesh(crops.get(s.form),finish);
-              g.add(u.field);
-            }
-            for(const o of u.crop) o.visible=false;
-            u.field.visible=true;
-            g.rotation.y=0;
-            g.position.set(...s.at);
-          } else {
-            if(u.drop){
-              const dressed=!!styled();
-              if(dressed&&!u.parcel){
-                if(!crops.has(u.drop))crops.set(u.drop,spoils(u.drop));
-                u.parcel=new THREE.Mesh(crops.get(u.drop),finish);
-                g.add(u.parcel);
-              }
-              u.thing.visible=!dressed;
-              if(u.parcel)u.parcel.visible=dressed;
-            }
-            if(u.field){
-              u.field.visible=false;
-              for(const o of u.crop) o.visible=true;
-            }
-            g.position.set(s.at[0], s.at[1] + 0.35 + 0.08 * Math.sin(clock * 3 + s.at[0]), s.at[2]);
-            g.rotation.y += dt * 2;
-          }
+          g.position.set(s.at[0], s.at[1] + 0.35 + 0.08 * Math.sin(clock * 3 + s.at[0]), s.at[2]);
+          g.rotation.y += dt * 2;
         } else if (s.type === 'chest') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           const want = s.opened ? -1.9 : 0; const h = g.userData.hinge; h.rotation.x += (want - h.rotation.x) * Math.min(1, dt * 6);
@@ -479,6 +486,10 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
           g.userData.fig?.update({ pose, speed: s.speed || 0, t: clock, acc: 0, turn: 0, armed: false }, dt, null);
         }
       }
+    }
+    for(const bin of piles.values()) for(const group of bin.groups){
+      group.visible=group.count>0;
+      if(group.visible) group.instanceMatrix.needsUpdate=true;
     }
     for (const [id, g] of meshes) if (!seen.has(id)) {
       if (g.userData.fort) { releaseFort(id, g); continue; }

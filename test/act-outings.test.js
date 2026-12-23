@@ -24,6 +24,15 @@ const fire=(sc,[x,z],y=1.24)=>{
   return run(sc,1.28,t=>({attack:t<.08,aim}));
 };
 
+test('每条短途声明触发动作。老作品缺这项时，三天的路线、动作和奖励都保持原样',()=>{
+  const legacy=structuredClone(spec);
+  assert.deepEqual(spec.waves.watch.outings.map(o=>o.trigger),['jump','shoot','reach']);
+  for(const o of legacy.waves.watch.outings) delete o.trigger;
+  for(let cycle=0;cycle<3;cycle++){
+    assert.deepEqual(outingsToday({...legacy,cycle}),outingsToday({...spec,cycle}));
+  }
+});
+
 test('三次清晨只给三种近郊选择。实跳、实射、领取与回程独立，次日换路', { timeout:120000 },()=>{
   const days=new Map();
   let meta=startMeta(spec);
@@ -130,4 +139,51 @@ test('追踪后盗猎者真的放箭，清场领令招林卫，林卫也要等�
     const arrow=defense[release].events.find(e=>e.type==='shoot' && e.by.includes('longbow'));
     assert.ok(defense.findIndex(t=>t.mods.some(e=>e.type==='shot' && e.projectile===arrow.projectile))>release);
   } finally {close(sc);}
+});
+
+test('换枪、换货物名、把靶标改画成花并撤掉驿火，仍能瞄准、实射、领取、回到出生地',()=>{
+  const alt=structuredClone(spec);
+  delete alt.waves.watch.beacons;
+  const d=alt.items.find(d=>d.id===alt.start.bag[0].item);
+  Object.assign(d,{name:'试炼短铳',id:'other-arm',fight:{weapon:'pistol'}});
+  alt.start.bag[0].item=d.id;
+  const mine=alt.waves.watch.outings.find(a=>a.kind==='ore');
+  Object.assign(mine,{kind:'bloom',target:'花心',action:'射花心',trigger:'shoot'});
+  alt.items.find(i=>i.id===mine.item).name='铜芯';
+  const sc=makeScene(R,alt,{combat:true});
+  try{
+    const area=outingsToday(sc.level).find(a=>a.id===mine.id);
+    assert.ok(area.reward.includes('铜芯'));
+    go(sc,[0,-15]);
+    assert.match(status(sc,area.id).text,/远程.*花心/);
+    assert.ok(mod(sc,'things').shapes().some(s=>s.model==='bloom' && s.aim));
+    assert.equal(sc.world.equip.swapWeapon(),d.id);
+    fire(sc,area.steps[0]);
+    assert.equal(status(sc,area.id).ready,true);
+    go(sc,area.hide);use(sc);
+    const things=mod(sc,'things');
+    assert.match(things.choice().about,/铜芯/);
+    things.choose(0);
+    assert.ok(Math.hypot(sc.ch.feet[0]-alt.spawn[0],sc.ch.feet[2]-alt.spawn[2])<.3);
+  }finally{close(sc);}
+});
+
+test('旧档只补数据里声明的非卖品。满包等空位，落地或在身上的装备不复制',async()=>{
+  const {createWorld}=await import('../src/act/world.js');
+  const {BAG_SIZE}=await import('../src/act/items.js');
+  const starter=spec.start.bag[0].item;
+  const make=meta=>createWorld({start:spec.start,items:spec.items,place:spec.name,meta});
+  const save=startMeta(spec);
+  save.bag=Array.from({length:BAG_SIZE},()=>({item:'axe',n:1}));
+  const w=make(save);
+  assert.equal(w.bag.count(starter),0);
+  w.bag.take('axe',1);w.step();w.step();
+  assert.equal(w.bag.count(starter),1);
+  assert.ok(!w.state.counts.got);
+  save.bag=[];
+  save.world[spec.name]={ground:[{item:starter,n:1}]};
+  assert.equal(make(save).bag.count(starter),0);
+  save.world={};save.equip.weapon=starter;
+  assert.equal(make(save).bag.count(starter),0);
+  assert.equal(make(save).bag.count('camp-blade'),0);
 });

@@ -42,7 +42,7 @@ export function createDefenseView(box, { esc, icon, preview, coarse, ground }) {
   let plan, overlay, selected, width, height, fromAbove, project;
   const inlineGap = p => !p.item && p.reason.startsWith('差 ');
   function payButton(r, p) {
-    const label = p.item ? (p.cost ? '令 ×1 ＋ ' + p.cost + ' 金' : p.item + ' ×' + p.n) : p.cost ? p.cost + ' 金' : '驻守';
+    const label = [p.item && p.item + ' ×' + p.n, p.cost && p.cost + ' 金'].filter(Boolean).join(' ＋ ') || '驻守';
     const key = coarse || p.i > 8 ? '' : `<kbd>${p.i + 1}</kbd>`;
     return `<button data-i="${p.i}" ${p.reason ? 'disabled' : ''} aria-label="${esc(r.name + ' ' + label + (p.reason ? '，' + p.reason : ''))}">
       ${key}<div>${esc(label)}${inlineGap(p) ? '<small>' + esc(p.reason) + '</small>' : ''}</div></button>`;

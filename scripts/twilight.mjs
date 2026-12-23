@@ -349,9 +349,8 @@ export function twilight(s) {
   };
   frontier(s);
   s.items.push({id:'field-bow',name:'猎手弩',kind:'gear',slot:'weapon',value:0,
-    fight:{weapon:'crossbow'},about:'点一次举弩，再按攻击向准星发射。自动装填，换回剑可近身破盾。'});
-  (s.start.bag ||= []).push({item:'field-bow',n:1});
-  s.waves.watch.sidearm='field-bow';
+    fight:{weapon:'crossbow'},about:'按攻击瞄准，再按一次向准星发射。自动装填，近战可以破盾。'});
+  (s.start.bag ||= []).push({item:'field-bow',n:1,restore:true});
   shortTrips(s);
   return s;
 }

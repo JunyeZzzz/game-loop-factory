@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { revisit } from './twilight-revisit.mjs';
+import { startTrace, endTrace } from './twilight-trace.mjs';
 import { walkTo } from './walk-to.mjs';
 import { twilight } from './twilight.mjs';
 import { workshop } from './daybreak.mjs';
@@ -13,12 +15,12 @@ import { digest } from './review-receipt.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const [base,out,device='desktop']=process.argv.slice(2);
 const url=new URL(base);
-assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out && ['desktop','touch','story','forest','retry','hover','render','sortie'].includes(device));
+assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out && ['desktop','touch','story','forest','retry','hover','render','sortie','revisit','armory','recovery'].includes(device));
 url.searchParams.set('level','twilight');
 const spec=twilight(workshop());
 const level=await (await fetch(new URL('levels/twilight.json',url))).json();
 assert.equal(digest(level),digest(spec));
-const touch=device==='touch', compact=['story','forest','retry','hover','sortie'].includes(device);
+const touch=device==='touch', compact=['story','forest','retry','hover','sortie','revisit','armory','recovery'].includes(device);
 const viewport=device==='render'?{width:960,height:600}:touch?{width:390,height:844}:compact?{width:920,height:560}:{width:1080,height:668};
 const checks={device,viewport,level:digest(level),shots:[],errors:[]};
 await fs.mkdir(out,{recursive:true});
@@ -46,11 +48,34 @@ try{
       const a=__act, {crew,wallet,bag}=a.world.state;
       const line=a.mods.find(m=>m.id==='line');
       const w=a.mods.find(m=>m.id==='waves').readout();
-      return {feet:a.ch.feet,cycle:a.level.cycle,hour:w.hour,wave:w.wave,gold:wallet.gold,roster:crew.roster,bag,towers:line.readout().put.map(t=>t.kind)};
+      return {feet:a.ch.feet,guard:line.readout().guard.hp,weapon:a.world.state.equip.weapon,cycle:a.level.cycle,hour:w.hour,wave:w.wave,gold:wallet.gold,roster:crew.roster,bag,towers:line.readout().put.map(t=>t.kind)};
     });
     console.log(file,data.gold);
     checks.shots.push({file,...data});
     return data;
+  };
+  // Mouse and touch pin the same wheel. A held Tab selects on release.
+  const equip=async (category,method='click',name=null)=>{
+    if(touch) await tap(p.locator('.touch-btn.wheel'));
+    else if(method==='hold') await p.keyboard.down('Tab');
+    else await pick('.modebar','武器');
+    const wheel=p.locator('.hud.wheel');
+    await wheel.waitFor({state:'visible'});
+    const slot=wheel.locator('button.slot').filter({hasText:category});
+    if(method==='hold'){
+      await slot.hover();
+      await p.waitForFunction(()=>__act.wheel.readout()?.pick?.kind==='weapon');
+      await p.keyboard.up('Tab');
+    } else {
+      await tap(slot);
+      const mid=wheel.locator('.mid');
+      await mid.filter({hasText:'装备'}).waitFor({state:'visible'});
+      if(name)await shot(name);
+      await tap(mid);
+    }
+    await wheel.waitFor({state:'hidden'});
+    await steps(10);
+    assert.equal(await p.evaluate(()=>!!__act.cb.hero.wpn.aim),category==='远程');
   };
   const opened=()=>p.waitForFunction(()=>window.__act?.steps>15 && !document.querySelector('#curtain.on'));
   const choosePost=async id=>{
@@ -213,7 +238,7 @@ try{
     assert.equal(await p.locator('.destinations button').count(),3);
     await shot('shortlist');
     await pick('.destinations',trip.name);
-    await pick('.modebar','切手弩');
+    await equip('远程','click','wheel');
     await walk([[4,4],[-4,6],[-10,11]]);
     await shot('tracks');
     await walk(tracks);
@@ -280,8 +305,64 @@ try{
     await walkTo(p,false,x,z);
     const end=await shot('arrive');
     assert.ok(Math.hypot(end.feet[0]-x,end.feet[2]-z)<2.3);
-  } else if (device==='story') {
-    // A separate playthrough with no side trips. Build only via projected
+  } else if(device==='recovery') {
+    // Take the same hazardous road, this time staying in the wild
+    // fighter's reach to distinguish a return on foot from respawning.
+    await p.keyboard.down('Shift');
+    try {
+      for(const [x,z] of [[4,-3],[0,-8],[0,-15],[0,-25],[0,-35]]) await walkTo(p,false,x,z);
+    } finally {await p.keyboard.up('Shift');}
+    await p.waitForFunction(()=>__act.cb.hero.hp<__act.cb.hero.hpMax);
+    const hit=await shot('hurt');
+    const drops=()=>p.evaluate(()=>__act.mods.find(m=>m.id==='things').readout().pickups);
+    const here=await drops();
+    await p.waitForFunction(()=>__act.cb.hero.hp<=0,null,{timeout:125000});
+    await shot('down');
+    await p.getByText('已回到复活点',{exact:false}).first().waitFor({state:'visible'});
+    const back=await shot('returned');
+    assert.equal(back.hour,'day');
+    assert.equal(back.cycle,start.cycle);
+    assert.equal(back.gold,hit.gold);
+    assert.deepEqual(back.bag,hit.bag);
+    assert.deepEqual(await drops(),here);
+    assert.ok(Math.hypot(back.feet[0]-start.feet[0],back.feet[2]-start.feet[2])<1);
+    assert.ok(await p.evaluate(()=>__act.cb.hero.hp===__act.cb.hero.hpMax));
+  } else if(device==='armory') {
+    // A third weapon from the actual shop. Check cancellation, mouse
+    // cycling over a slot, choosing by click, and the entire quick-swap order.
+    await talk();await pick('.choice','往返');await steps(18);
+    await walkTo(p,false,117,-6.9);await walkTo(p,false,117,1.7);
+    await steps();await talk();
+    const shop=p.locator('.hud.panel');
+    await shop.locator('[data-a="0"]').first().waitFor({state:'visible'});
+    await shot('shop');
+    await pick('.hud.panel','购买');
+    await p.waitForFunction(()=>__act.world.bag.count('axe')===1); // the shop pauses simulation steps
+    const bought=await shot('bought');
+    assert.ok(bought.bag.some(b=>b.item==='axe'));
+    await shop.locator('[data-x]').click();await steps();
+    await pick('.modebar','回营');await steps(14);
+    const ring=p.locator('.hud.wheel'), melee=ring.locator('.slot').filter({hasText:'近战'});
+    await p.keyboard.down('Tab');
+    await melee.hover();await steps(6);
+    await p.mouse.wheel(0,100);
+    await ring.locator('.mid').filter({hasText:'赤铜弯刀'}).waitFor({state:'visible'});
+    await shot('scrolled');
+    await p.keyboard.press('Escape',{delay:160});
+    await steps(20);assert.ok(!await ring.isVisible());
+    await p.keyboard.up('Tab');await steps();
+    assert.equal(await p.evaluate(()=>__act.world.state.equip.weapon),start.weapon);
+    await pick('.modebar','武器');await melee.click();await steps(6);await melee.click();
+    const confirm=ring.locator('.mid').filter({hasText:'赤铜弯刀'});
+    await confirm.waitFor({state:'visible'});await shot('select');
+    await confirm.click();await steps(12);
+    assert.equal((await shot('equipped')).weapon,'axe');
+    for(const item of ['field-bow',start.weapon,'axe']){
+      await p.keyboard.down('b');await steps(38);await p.keyboard.up('b');await steps(6);
+      assert.equal((await shot('swap-'+item)).weapon,item);
+    }
+  } else if (device==='story' || device==='revisit') {
+    // Run with or without exploration. Build only via projected
     // sites, let the towers fight and use both exits from the dawn report.
     const nights=[
       [['post1','松木连弩'],['post6','远射重弩']],
@@ -289,6 +370,7 @@ try{
       [['watch-2','远射重弩'],['watch-3','远射重弩']]
     ];
     for (const [i,builds] of nights.entries()) {
+      if(device==='revisit') await revisit({p,area:spec.waves.watch.outings.find(o=>o.kind==='ore'),day:i,shot,steps,pick,equip});
       await pick('.modebar','俯视');
       await steps(12);
       for(const [place,name] of builds) {
@@ -296,12 +378,29 @@ try{
         await pick('.choice',name);
         await steps(8);
       }
+      if(device==='revisit') {
+        const post=['post6','post2','watch-2'][i];
+        await choosePost(post);
+        const before=await shot('pay-'+(i+1));
+        await p.keyboard.press('2',{delay:150}); // second visible price is material, not gold
+        await steps(12);
+        const after=await shot('upgraded-'+(i+1));
+        const item=spec.waves.watch.outings.find(o=>o.kind==='ore').item;
+        const count=s=>s.bag.filter(b=>b.item===item).reduce((n,b)=>n+b.n,0);
+        assert.equal(after.gold,before.gold);
+        assert.equal(count(before)-count(after),3);
+      }
       const ready=await shot('ready-'+(i+1));
       assert.equal(ready.cycle,i);
       assert.equal(ready.wave,0);
       assert.equal(ready.hour,'day');
+      await startTrace(p);
       await pick('.modebar','开战');
-      await p.waitForFunction(()=>__act.mods.find(m=>m.id==='waves').readout().wave===3,null,{timeout:300000});
+      if(device==='revisit') {
+        await steps(55);
+        await pick('.modebar','俯视');
+      }
+      await p.waitForFunction(()=>__act.mods.find(m=>m.id==='waves').readout().wave===3,null,{timeout:device==='revisit'?540000:300000});
       await shot('last-wave-'+(i+1));
       if(i===2) {
         // Start with the same seven bows as the failed run. Once the ward
@@ -318,12 +417,17 @@ try{
         assert.ok(oil.towers.includes('oil'));
       }
       await p.locator('.hud.panel [data-x]').waitFor({state:'visible',timeout:300000});
+      const trace=await endTrace(p);
+      await fs.writeFile(path.join(out,'night-'+(i+1)+'.json'),JSON.stringify(trace));
+      console.log('night',i+1,JSON.stringify(trace.volley),trace.peakShooters);
       const dawn=await shot('dawn-'+(i+1));
       assert.equal(dawn.hour,'dawn');
       assert.equal(dawn.wave,3);
       await pick('.hud.panel',i===0?'关闭并整备':'回营整备');
       await p.waitForFunction(n=>window.__act?.level?.cycle===n,i+1);
       await opened();
+      // Save the fresh, isolated local profile for debugging a later day's inputs.
+      if(device==='revisit') await p.context().storageState({path:path.join(out,'dawn-'+(i+1)+'.json')});
     }
     const end=await shot('home');
     assert.equal(end.cycle,3);
@@ -343,14 +447,14 @@ try{
     await tap(p.locator('canvas.minimap'));
     await p.locator('.atlas').waitFor({state:'visible'});
     assert.equal(await p.locator('.destinations button').count(),3);
-    assert.match(await p.locator('.destinations').innerText(),/手弩/);
+    assert.match(await p.locator('.destinations').innerText(),/远程/);
     await shot('nearby');
     if(touch){
       const cards=await p.locator('.destinations button').evaluateAll(bs=>bs.map(b=>b.getBoundingClientRect().bottom));
       assert.ok(cards.every(edge=>edge<viewport.height));
       await pick('.destinations','晶矿');
       await steps();
-      await pick('.modebar','切手弩');
+      await equip('远程','click','wheel');
       await steps();
       const trigger=p.locator('.touch-btn.attack');
       await tap(trigger);
@@ -358,12 +462,12 @@ try{
       await shot('raise');
       assert.ok(await p.evaluate(()=>__act.cb.readout().aiming));
       const goal=await p.locator('.z.task .goal').boundingBox();
-      const sidearm=await p.locator('.modebar button').filter({hasText:'换营地佩剑'}).boundingBox();
-      assert.ok(goal.x+goal.width<sidearm.x || goal.y>sidearm.y+sidearm.height);
+      const actions=await p.locator('.modebar').boundingBox();
+      assert.ok(goal.x+goal.width<actions.x || goal.y>actions.y+actions.height);
       await tap(trigger);
       await p.waitForFunction(()=>__act.cb.hero.reloadT>0);
       await shot('shot');
-      await pick('.modebar','换营地佩剑');
+      await equip('近战');
       await steps(16);
       assert.equal(await p.evaluate(()=>__act.cb.hero.wpnId),'blade');
       await tap(p.locator('canvas.minimap'));

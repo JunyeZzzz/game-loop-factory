@@ -31,8 +31,38 @@ export function madeState(anim) {
   return (anim.speed || 0) > 0.3 ? 'move' : 'idle';
 }
 
+// A moving creature can have dozens of pieces bolted to the same bone.
+// Keep the indexed positions and smooth normals (including seams). Bake
+// one immutable surface per pivot and LOD, never a pose or a hit colour.
+const rigidCache = new WeakMap();
+function rigidGeometry(parts,key,pieces) {
+  let variants=rigidCache.get(parts);
+  if(!variants) rigidCache.set(parts,variants=new Map());
+  if(variants.has(key)) return variants.get(key);
+  const pos=[],normal=[],color=[],index=[];
+  const v=new THREE.Vector3();
+  for(const {joint,mesh} of pieces){
+    const g=mesh.geometry, rgb=mesh.material.color;
+    joint.updateMatrix(); mesh.updateMatrix();
+    const matrix=joint.matrix.clone().multiply(mesh.matrix);
+    const base=pos.length/3;
+    for(let i=0;i<g.attributes.position.count;i++){
+      v.fromBufferAttribute(g.attributes.position,i).applyMatrix4(matrix).toArray(pos,pos.length);
+      v.fromBufferAttribute(g.attributes.normal,i).transformDirection(matrix).toArray(normal,normal.length);
+      color.push(rgb.r,rgb.g,rgb.b);
+    }
+    for(let i=0;i<g.index.count;i++) index.push(base+g.index.getX(i));
+  }
+  const result=new THREE.BufferGeometry();
+  for(const [name,array] of Object.entries({position:pos,normal,color}))
+    result.setAttribute(name,new THREE.Float32BufferAttribute(array,3));
+  result.setIndex(index);
+  variants.set(key,result);
+  return result;
+}
+
 /** body: a made body (bodies.js madeBody); opts: color (for parts that say none), scale. */
-export function createMade(body, { color = '#c8ccd2', scale = 1 } = {}) {
+export function createMade(body, { color = '#c8ccd2', scale = 1, batch = false } = {}) {
   const root = new THREE.Group();
   const inner = new THREE.Group(); inner.scale.setScalar(scale); root.add(inner); // thrown back, lunging, down
   const lift = new THREE.Group(); inner.add(lift); // a flier's hover
@@ -41,7 +71,8 @@ export function createMade(body, { color = '#c8ccd2', scale = 1 } = {}) {
   const spin = new THREE.Group(); spin.position.y = -r; spinAt.add(spin);
   const mats = []; const wings = []; const legs = [];
   const spheres = [];
-  let far=false;
+  const rigid=new Map();
+  let far=false, combined=false;
   for (const p of body.parts) {
     const m = new THREE.MeshLambertMaterial({ color: p.color || color }); mats.push(m);
     const joint = new THREE.Group(); joint.position.set(...p.at);
@@ -50,7 +81,12 @@ export function createMade(body, { color = '#c8ccd2', scale = 1 } = {}) {
     mesh.userData.role = p.role;
     if (p.shape==='ball') spheres.push({mesh,full:mesh.geometry});
     joint.add(mesh);
-    (body.move === 'roll' && p.role !== 'keep' ? spin : lift).add(joint);
+    const parent=body.move === 'roll' && p.role !== 'keep' ? spin : lift;
+    parent.add(joint);
+    if(batch && (!p.role || p.role==='keep')){
+      if(!rigid.has(parent)) rigid.set(parent,{pieces:[]});
+      rigid.get(parent).pieces.push({joint,mesh});
+    }
     const side = Math.sign(p.at[0]) || 1;
     if (p.role === 'wing') wings.push({ joint, side, base: joint.rotation.z });
     if (p.role === 'leg') legs.push({ joint, side, base: joint.rotation.clone(), n: legs.length });
@@ -62,13 +98,31 @@ export function createMade(body, { color = '#c8ccd2', scale = 1 } = {}) {
     state: () => st.state,
     // Only the tessellation of distant small round parts changes. Keep
     // joints, pigments, silhouettes, badges and combat volumes in place.
-    detail(distance) {
+    detail(distance,separate=false) {
       const next = distance > (far ? 24 : 29) * scale;
-      if (next===far) return;
+      const combine=batch && !separate;
+      if (next===far && combined===combine) return;
+      combined=combine;
       far=next;
       for(const s of spheres) {
         if(far) s.low ??= new THREE.SphereGeometry(s.full.parameters.radius,9,7);
         s.mesh.geometry=far ? s.low : s.full;
+      }
+      for(const [parent,set] of rigid){
+        if(set.pieces.length<2) continue;
+        for(const {joint} of set.pieces) joint.visible=!combine;
+        if(combine){
+          const geom=rigidGeometry(body.parts,[color,far,parent===spin].join('/'),set.pieces);
+          if(!set.mesh){
+            const m=new THREE.MeshLambertMaterial({vertexColors:true});
+            m.emissive.copy(mats[0].emissive);
+            mats.push(m);
+            set.mesh=new THREE.Mesh(geom,m);
+            parent.add(set.mesh);
+          }
+          set.mesh.geometry=geom;
+        }
+        if(set.mesh) set.mesh.visible=combine;
       }
     },
     tint(hex, k) {

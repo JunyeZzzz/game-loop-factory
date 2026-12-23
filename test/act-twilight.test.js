@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
+import { createWheel, wheelOf, applyChoice } from '../src/act/wheel.js';
 import { coveredRoads } from '../src/act/defense.js';
 import { addModMeshes } from '../src/act/modview.js';
 import { fieldTrail, canMark } from '../src/act/trails.js';
@@ -644,4 +645,53 @@ test('远林沿用原有实例，往返只切换网格，切到近处或俯视�
   view(120,true);assert.ok(near.visible);
   view(0);assert.equal(near.geometry,geometry);
   assert.equal(near.count,6);
+});
+
+test('背包多一把同类武器时轮盘可逐把选，快换绕完一圈，丢下的武器不在选项里',()=>{
+  const sc=makeScene(R,spec,{combat:true});
+  try {
+    run(sc,.2);
+    const {world,cb}=sc;
+    world.bag.give('axe',1);
+    assert.deepEqual(Array.from({length:3},()=>world.equip.swapWeapon()),['field-bow','axe','camp-blade']);
+    const wheel=createWheel();
+    wheel.open(wheelOf(world));
+    const melee=wheel.readout().slots.findIndex(s=>s.id==='melee');
+    wheel.point(melee);
+    wheel.point(melee);
+    assert.equal(wheel.readout().pick.item,'axe');
+    applyChoice(wheel.close(),{world,hero:cb.hero});
+    run(sc,.2);
+    assert.equal(cb.weapon,'cutlass');
+    assert.ok(world.bag.count('camp-blade'));
+    world.bag.take('field-bow',1);
+    assert.equal(wheelOf(world).slots.find(s=>s.id==='gun').entries.length,0);
+  } finally {close(sc);}
+});
+
+test('同类掉落分批绘制，转身、拾取、切白模再回来不残留也不重新建批',()=>{
+  const scene=new Group(),camera=new PerspectiveCamera(60,1,.1,100);
+  const batch=()=>scene.children.filter(m=>m.isInstancedMesh);
+  let styled=true;
+  const props=Array.from({length:35},(_,id)=>({id,type:'pickup',at:[0,0,-8],kind:'material'}));
+  props.push({id:36,type:'pickup',at:[0,0,8],kind:'material'});
+  const update=addModMeshes(scene,[{id:'items',shapes:()=>props}],null,{trails:{frontier:true},styled:()=>styled});
+  function draw(yaw=0){
+    camera.rotation.y=yaw;camera.updateMatrixWorld();
+    update([0,0,0],null,.016,false,camera);
+    return batch().filter(m=>m.visible).map(m=>m.count);
+  }
+  assert.deepEqual(draw(),[32,3]);
+  const ids=batch().map(m=>m.id);
+  assert.deepEqual(draw(Math.PI),[1]);
+  props.pop();
+  assert.deepEqual(draw(Math.PI),[]);
+  props.splice(1);
+  styled=false;
+  assert.deepEqual(draw(),[]);
+  assert.equal(scene.children.filter(m=>m.visible).length,1);
+  styled=true;
+  assert.deepEqual(draw(),[1]);
+  assert.equal(scene.children.filter(m=>m.visible).length,1);
+  assert.deepEqual(batch().map(m=>m.id),ids);
 });

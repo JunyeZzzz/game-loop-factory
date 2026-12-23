@@ -97,3 +97,37 @@ test('远处圆面降细分，近处恢复，共用关节和材质，临界距�
   m.detail(42);assert.equal(sphere.geometry,far);
   assert.equal(sphere.material,material);assert.equal(sphere.parent,parent);
 });
+
+test('同一关节合并后，偏移、法线、局部滚动、独立闪红、远近和独立替换均保留',async()=>{
+  const T=await import('three');
+  const body={...roller,parts:[...roller.parts,
+    {shape:'box',size:[.2,.13,.12],at:[.42,.4,-.04],off:[.04,.09,.1],turn:[30,10,50],color:'#c91230'}]};
+  const src=createMade(body),a=createMade(body,{batch:true}),b=createMade(body,{batch:true});
+  const meshes=m=>{const out=[];m.root.updateMatrixWorld();m.root.traverseVisible(o=>{if(o.isMesh)out.push(o);});return out;};
+  const samples=m=>{
+    const out=[],v=new T.Vector3();
+    for(const mesh of meshes(m)){
+      const g=mesh.geometry, attr=g.attributes;
+      for(let i=0;i<g.index.count;i++){
+        const k=g.index.getX(i);
+        const p=v.fromBufferAttribute(attr.position,k).applyMatrix4(mesh.matrixWorld).toArray();
+        const n=v.fromBufferAttribute(attr.normal,k).transformDirection(mesh.matrixWorld).toArray();
+        const c=attr.color ? v.fromBufferAttribute(attr.color,k).toArray() : mesh.material.color.toArray();
+        out.push(...p,...n,...c);
+      }
+    }
+    return out;
+  };
+  for(const v of [src,a,b]) {v.update({speed:3},.32);v.detail(6);}
+  assert.equal(meshes(a).length,2);
+  const expect=samples(src),actual=samples(a);
+  assert.equal(actual.length,expect.length);
+  assert.ok(actual.every((x,i)=>Math.abs(x-expect[i])<1e-5));
+  assert.equal(meshes(a)[0].geometry,meshes(b)[0].geometry);
+  a.tint('#ff0000',.5);
+  assert.equal(meshes(a)[0].material.emissive.r,.5);
+  assert.equal(meshes(b)[0].material.emissive.r,0);
+  a.detail(40);assert.ok(samples(a).length<actual.length);
+  a.detail(1,true);assert.equal(meshes(a).length,body.parts.length);
+  a.detail(1);assert.equal(meshes(a)[0].geometry,meshes(b)[0].geometry);
+});

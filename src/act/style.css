@@ -1395,7 +1395,7 @@ body:has(.atlas:not([hidden])) :is(.touch-btn,.z,.artbar,.modebar,.views) { visi
 .watch-story .z.notice.phase span, .watch-story .z.notice.mode span { font-size:14px; padding:5px 12px; }
 
 body.watch-story[data-art][data-drawing][data-screen=tall]:has(.modebar[data-mode=body] [data-icon=pets]) .z.task {
-  /* Under the minimap, clear of the fourth (sidearm) control. */
+  /* Below the minimap, clear of the extra action buttons. */
   top:274px !important; width:calc(100vw - 130px) !important; left:12px !important; padding:0; translate:none;
 }
 body.watch-story[data-screen=tall] .z.status .chips { gap:3px; }
@@ -1495,3 +1495,21 @@ body[data-deploy] :is(.z, .touch-btn, .stick, .crosshair, .mark, .minimap, .fchi
   .atlas.local-trips .destinations em {display:block;font-size:12px}
   .atlas.local-trips .destinations small {display:inline-block;margin-left:8px}
 }
+
+/* Inventory wheel shared by keyboard, touch and gamepad. */
+.hud.wheel .ring {
+  background:radial-gradient(circle, transparent 32%, #163641ad 33% 52%, #ffdfa544 53%, transparent 54%);
+  flex:none;
+}
+.hud.wheel .slot {height:80px;margin-top:-40px;background:#133039f5;border-color:#85b4ae8c;gap:0;box-shadow:0 3px 10px #0c192963}
+.hud.wheel .slot b,.hud.wheel .mid b {white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:96%}
+.hud.wheel .slot.empty {height:48px;margin-top:-24px;box-shadow:none}
+.hud.wheel .slot .pack-icon {height:28px;width:28px}
+.hud.wheel .slot i {position:absolute;top:2px;right:4px}
+.hud.wheel .slot.on {background:#2c544d;border-color:#ffdb86}
+.hud.wheel .mid {background:#10272eee;gap:2px}
+.hud.wheel .mid strong {border-radius:12px;padding:2px 14px;font-size:12px;color:#18252a;background:#ffdc85}
+.hud.wheel .hint {text-align:center;line-height:1.6}
+@media(max-width:355px){.hud.wheel .ring{transform:scale(.86)}}
+@media(max-height:410px){.hud.wheel .ring{transform:scale(.76)}}
+body:has(.hud.wheel:not([hidden])) :is(.z,.touch-btn,.views,.minimap,.stick,.crosshair,.fchip) {visibility:hidden}

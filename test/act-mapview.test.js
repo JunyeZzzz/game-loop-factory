@@ -16,11 +16,12 @@ const ctx2d = () => {
 function fakeDom() {
   const made = [];
   const node = (tag) => {
-    const n = { tag, className: '', style: {}, hidden: false, children: [], textContent: '', listeners: {}, width: 0, height: 0,
+    const n = { tag, className: '', style: {}, dataset:{}, classList:{add(){},toggle(){}},
+      prepend(c){ this.children.unshift(c); },replaceChildren(){ this.children=[]; }, hidden: false, children: [], textContent: '', listeners: {}, width: 0, height: 0,
       appendChild(c) { this.children.push(c); return c; }, addEventListener(t, f) { this.listeners[t] = f; },
       set innerHTML(h) { this._html = h; this.children = [...h.matchAll(/<span class="(\w+)">/g)].map((m) => ({ ...node('span'), className: m[1] })); },
       get innerHTML() { return this._html; } };
-    if (tag === 'canvas') { const c = ctx2d(); n.getContext = () => c; n.ctx = c; }
+    if (tag === 'canvas') { const c = ctx2d(); c.canvas=n; n.getContext = () => c; n.ctx = c; }
     made.push(n); return n;
   };
   globalThis.document = { createElement: node, body: node('body') };
@@ -60,4 +61,42 @@ test('mapview: the next thing\'s line, the minimap and the map show what the gui
   assert.ok(big, 'the map is drawn with names');
   assert.ok(big.ctx.calls.some((c) => c[0] === 'fillText' && c[1] === '独眼酒馆'));
   assert.equal(mv.open, true); mv.toggle(false); assert.equal(mv.open, false);
+});
+
+test('异地的单条短途。撤掉驿火后可看图、追进度、禁重领，地点和物品名来自当前关卡',async()=>{
+  const made=fakeDom();
+  const {createMapView}=await import('../src/act/mapview.js');
+  const {twilight}=await import('../scripts/twilight.mjs');
+  const {workshop}=await import('../scripts/daybreak.mjs');
+  const spec=twilight(workshop()), watch=spec.waves.watch;
+  delete watch.beacons;
+  const mine=watch.outings.find(o=>o.kind==='ore');
+  const id=mine.id;
+  mine.name='回声谷';
+  mine.days=[{clue:'两块青铜',steps:[[61,34],[62,36]],hide:[70,32]}];
+  watch.outings=[mine];watch.focus=[53,30];
+  spec.line.guard.name='风车港';
+  spec.items.find(i=>i.id===mine.item).name='青铜';
+  const level=buildLevel(spec,{phase:'day'});
+  const mv=createMapView(level);
+  const live={id,at:[62,0,36],progress:1,total:2,text:'再击中一处'};
+  const redraw=()=>{
+    mv.update({feet:[54,0,30],yaw:0,camYaw:0,outings:[live]});
+    mv.toggle(true);
+  };
+  redraw();
+  const list=made.find(n=>n.className==='destinations');
+  const words=n=>n.textContent+n.children.map(words).join('');
+  assert.equal(list.children.length,1);
+  assert.match(words(list),/回声谷.*1\/2.*再击中一处.*青铜/);
+  assert.ok(made.some(n=>n.ctx?.calls.some(c=>c[0]==='fillText'&&c[1]==='风车港')));
+  Object.assign(live,{ready:true,progress:2});
+  redraw();
+  assert.match(words(list),/去领取/);
+  live.taken=true;
+  redraw();
+  assert.ok(list.children[0].disabled);
+  assert.match(words(list),/今日已领/);
+  made.find(n=>n.className==='scope').onclick();
+  assert.ok(list.children.length>1);
 });

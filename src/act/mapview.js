@@ -3,7 +3,7 @@
 // and where the next thing is. The line under the health bars says what to do next, how far it is and
 // which way (an arrow turned as the camera is). M (or the map button) opens the whole map with its names.
 import { canMark, fieldTrail } from './trails.js';
-import { outingsToday } from './outings.js';
+import { outingsToday, outingBounds } from './outings.js';
 import { mapPicture } from './guide.js';
 import { artSet } from './art-set.js';
 import { chart } from './field-art.js';
@@ -81,10 +81,18 @@ export function createMapView(level, { coarse = false } = {}) {
   const places = watch?.places && [...watch.places];
   if(places && watch.reunion){
     const present=level.spots.find(s=>s.id===watch.reunion);
-    if(present)places.push([present.name,present.at[0],present.at[2],'青篷车旁 · 坠饰与药剂',present.id]);
+    if(present) {
+      const loot=(present.drops || []).map(p=>level.items.find(d=>d.id===p.item)?.name).filter(Boolean);
+      places.push([present.name,present.at[0],present.at[2],loot.join(' · ') || '抵达后领取',present.id]);
+    }
   }
   const day = outingsToday(level);
   const local = day.length ? day.map(a=>[a.name,...a.steps[0],a.action,a.id]) : null;
+  const homePoint=watch?.focus || [level.spawn[0],level.spawn[2]];
+  const localBounds=local && outingBounds(day,homePoint);
+  const ride=level.spots.find(s=>s.ride)?.ride;
+  const townName=ride?.name || '小镇';
+  const fieldName=level.line?.guard?.name || level.title || '野外';
   let expanded=false, atlasButton;
   let region, route, stops = [], list, subtitle, tally, plotted = [];
   let cacheTarget, waypoint, picking=false, viaButton, unproject;
@@ -107,6 +115,7 @@ export function createMapView(level, { coarse = false } = {}) {
   }
   function choose(index, target=region[index]) {
     if (last.defending && outdoors()) {toggle(false);return;}
+    if (target && isTrip(target) && last.outings.some(a=>a.id===target[4] && a.taken)) return;
     if (picking && target) {
       waypoint=target; picking=false; drawBig(); return;
     }
@@ -142,7 +151,7 @@ export function createMapView(level, { coarse = false } = {}) {
         :waypoint?'先到'+waypoint[0]+' · 再选终点':route?'引路中　'+(leg?leg[0]+' → ':'')+route[0]+'　·　点地图改道'
         :'点地点沿路走　·　点空地直指旗标　·　金色野生　青色伙伴';
     }
-    const sum = last.lit.join() + region.map(([name,,,,cache])=>name+(opened.has(cache)?'+':'')).join();
+    const sum = (nearby()?last.outings.map(a=>a.progress+'-'+a.ready).join():'') + last.lit.join() + region.map(([name,,,,cache])=>name+(opened.has(cache)?'+':'')).join();
     if (list.dataset.key === sum) return;
     list.dataset.key = sum;
     const caches=region.filter(r=>r[4]);
@@ -159,9 +168,12 @@ export function createMapView(level, { coarse = false } = {}) {
       const label=el('span','',item);
       label.textContent=name;
       if (nearby()) {
-        const a=day[i];
+        const a=day[i], info=last.outings.find(o=>o.id===a.id);
         item.disabled=!!claimed;
-        el('small','',label).textContent=claimed?'今天已领 · 下个白天换线索':a.clue+' · '+a.action;
+        el('small','',label).textContent=claimed?'今日已领 · 守夜后再来'
+          :info?.ready?'已发现'+a.secret+' · 去领取'
+          :info?.progress ? info.progress+'/'+info.total+' · '+info.text
+          :a.clue+' · '+a.action;
         el('em','',label).textContent=a.reward;
       } else el('small','',label).textContent=active && !beacon.home ? '驿火已通 · 可带伙伴往返' : about;
       if(beacon) el('strong','',item).textContent=active?'◆ 已点亮':'◇ 未点亮';
@@ -248,12 +260,16 @@ export function createMapView(level, { coarse = false } = {}) {
       ctx.font='bold '+(em*s)+'px system-ui';
       ctx.textAlign='center';
       for(const [i,[u,v]] of plotted.entries()){
-        const [name,x,z]=region[i];
-        if(!nearby() && Math.abs(x)<43 && z<52 && z>-81)continue;
+        const [name]=region[i];
         const w=em*name.length+14;
         const left=u<size/2;
         const l=left?u-spread-w+3:u+spread-3,r=l+w;
-        if(l<0||r>size||plotted.some(([p,q],j)=>i!==j && p>l-14 && p<r+14 && Math.abs(q-v)<25))continue;
+        // Reserve the centre for the player and live markers wherever
+        // this map starts. Never hide labels by authored world coordinates.
+        const blocked=([p,q])=>p>l-14 && p<r+14 && Math.abs(q-v)<25;
+        if(l<0 || r>size || blocked(hero) || actors.some(blocked)
+          || plotted.some((p,j)=>i!==j && blocked(p))
+          || names.some(([,a,b,y])=>l<b+5 && r>a-5 && Math.abs(y-v)<23)) continue;
         names.push([i,l,r,v]);
         ctx.fillStyle='#102c3fee';
         ctx.beginPath();ctx.roundRect(l*s,(v-10)*s,w*s,20*s,6*s);ctx.fill();
@@ -292,14 +308,14 @@ export function createMapView(level, { coarse = false } = {}) {
       ctx.setLineDash([s*2,s*5]);ctx.lineWidth=2*s;ctx.strokeStyle='#fff2a8';ctx.stroke();ctx.restore();
     }
     if(names && nearby()) {
-      const [x,y]=toCanvas([watch.focus[0],0,watch.focus[1]]);
-      dot([watch.focus[0],0,watch.focus[1]],5,'#ffae49','#fff8d4');
+      const [x,y]=toCanvas([homePoint[0],0,homePoint[1]]);
+      dot([homePoint[0],0,homePoint[1]],5,'#ffae49','#fff8d4');
       ctx.font='bold '+13*s+'px system-ui';ctx.textAlign='center';
       ctx.lineWidth=4*s;ctx.strokeStyle='#15353e';ctx.fillStyle='#fff5d3';
-      ctx.strokeText('营地',x,y-12*s);ctx.fillText('营地',x,y-12*s);
+      ctx.strokeText(fieldName,x,y-12*s);ctx.fillText(fieldName,x,y-12*s);
     }
     if(list && outdoors()) {
-      for(const b of watch.beacons) if(!names)
+      for(const b of watch.beacons || []) if(!names)
         dot([b.at[0],0,b.at[1]],4,last.lit.includes(b.id)?'#ffb138':'#34455a','#ffeb9b');
       for(const point of [waypoint,leg,route]) if(point && !region.includes(point)){
         const [x,y]=toCanvas([point[1],0,point[2]]);
@@ -380,9 +396,9 @@ export function createMapView(level, { coarse = false } = {}) {
     const ctx = big.getContext('2d'); const W = big.width;
     if(list) {
       panel.classList.toggle('local-trips',nearby());
-      subtitle.textContent=region===watch.town?'杉木镇 · 商街':nearby()?'近郊 · 第'+(level.cycle+1)+'天':'暮光营地 · 路线';
+      subtitle.textContent=region===watch.town?townName+' · 商街':nearby()?'近郊 · 第'+(level.cycle+1)+'天':fieldName+' · 路线';
     }
-    const bounds=list && (region===watch.town ? watch.street : nearby()?[-6,-3,76]:watch.chart);
+    const bounds=list && (region===watch.town ? watch.street : nearby()?localBounds:watch.chart);
     const px=bounds && pic.toPx(bounds[0],bounds[1]);
     const span=px ? scale*bounds[2] : pic.w;
     const left = px ? px[0]-span/2 : 0, top = px ? px[1]-span/2 : 0;
@@ -413,7 +429,7 @@ export function createMapView(level, { coarse = false } = {}) {
     clearTrail,
     guideHome() {
       if (!last || !watch?.focus || !outdoors()) return false;
-      const index = places.findIndex(([,x,z]) => x === watch.focus[0] && z === watch.focus[1]);
+      const index = places.findIndex(([,x,z]) => x === homePoint[0] && z === homePoint[1]);
       if (index < 0) return false;
       region=places; expanded=true; choose(index);
       return true;
@@ -422,13 +438,19 @@ export function createMapView(level, { coarse = false } = {}) {
     /** Each frame: feet, yaw (the hero's), camYaw, next (guide.js nextThing), spots and foes as they are now. */
     update({ feet, yaw, camYaw, next, spots = [], foes = [], lit = [], outings = [], defending = false }) {
       if (list) {
-        const town=watch.town?.some(([,x,z])=>Math.hypot(feet[0]-x,feet[2]-z)<18);
-        if(local && !town && !expanded && (Math.abs(feet[0]+6)>35 || Math.abs(feet[2]+3)>35)) expanded=true;
+        const town=watch.town && (ride?.to && ride.mapRadius
+          ? Math.hypot(feet[0]-ride.to[0],feet[2]-ride.to[2])<ride.mapRadius
+          : watch.town.some(([,x,z])=>Math.hypot(feet[0]-x,feet[2]-z)<18));
+        if(local && !town && !expanded && Math.max(Math.abs(feet[0]-localBounds[0]),Math.abs(feet[2]-localBounds[1]))>localBounds[2]*.47) expanded=true;
+        // Cards, pins and the live arrow all follow the next unfinished step.
+        if(local) for(const point of local) {
+          const task=outings.find(a=>a.id===point[4]);
+          if(task?.at){point[1]=task.at[0];point[2]=task.at[2];}
+        }
         const here=town?watch.town:local && !expanded ? local : places;
         if (region!==here) {
           if (region===watch.town || town) clearTrail();
           region=here;
-          subtitle.textContent=town?'杉木镇 · 商街':'暮光营地 · 路线';
         }
         const first=stops[0];
         advanceTrail(stops,feet,!!town);

@@ -259,8 +259,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   // Split fire when another shaft is already on its way. Reservations
   // only inform aim: a miss releases the target, never awards damage.
   const reservations = new Map();
-  function priority(shot,f,b) {
-    const range = hyp(f.ch.feet[0]-b.at[0], f.ch.feet[2]-b.at[2]);
+  function priority(shot,f,range) {
     const remaining = f.hp - (reservations.get(f) || 0);
     const hazard = f.lane ? hyp(f.ch.feet[0]-guard.at[0], f.ch.feet[2]-guard.at[2]) : range;
     return hazard + range*.12 + (remaining <= 0 ? 1000 : 0) + (!shotDmg(shot,f) ? 2000 : 0);
@@ -272,8 +271,15 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     if (D.shoots) {
       b.cool -= dt;
       if (b.cool <= 0) {
-        const t = C.foes.filter((f) => up(f) && canHit(D, f) && hyp(f.ch.feet[0] - b.at[0], f.ch.feet[2] - b.at[2]) < D.shoots.r)
-          .sort((p,q) => priority(D.shoots,p,b)-priority(D.shoots,q,b))[0];
+        // Evaluate each in-range enemy once. Ties still use spawn order.
+        let t, best=Infinity;
+        for(const f of C.foes){
+          if(!up(f)) continue;
+          const range=hyp(f.ch.feet[0]-b.at[0], f.ch.feet[2]-b.at[2]);
+          if(range>=D.shoots.r || !canHit(D,f)) continue;
+          const score=priority(D.shoots,f,range);
+          if(score<best){best=score;t=f;}
+        }
         if (t) {
           const shot = { speed:30, grav:26, bolt:true, ...D.shoots };
           b.cool = shot.every;
@@ -286,7 +292,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
               const dmg = shotDmg(shot,f);
               f.touchedAt = clock;
               if (f.arrowWard || dmg <= 0) {
-                const text = f.arrowWard || f.armorNotice ? '' : f.name + '弹开弩箭 · 改用穿甲或近战';
+                const text = f.arrowWard || f.armorNotice ? '' : f.name + '挡下攻击 · 改用穿甲或近战';
                 impacts.push({ type:'bounced', ...contact, ward:f.arrowWard, text });
                 if (!f.arrowWard) f.armorNotice = true;
                 return 'block';

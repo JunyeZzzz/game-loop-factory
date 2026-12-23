@@ -728,7 +728,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // struck, a foe knows (and so do those that see it fall: it shouts)
     if (def.side === 'foe' && def.watch && !sneak) { def.aware = true; def.sus = 1; }
     if (def.arrowWard && dmg > 0) {
-      emit('wardBreak', { by: att.id, to: def.id, text: def.arrowWard + '已破 · 弩塔恢复射击' });
+      emit('wardBreak', { by: att.id, to: def.id, text: def.arrowWard + '已破 · 可以远程攻击' });
       def.arrowWard = null;
     }
     if (def.base.rage && !def.raged && def.hp > 0 && def.hp <= def.hpMax * def.base.rage.at) rage(def, true);
@@ -994,7 +994,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       }
       // Physical weak points use the same volume as the flying tip. Keep
       // the aim point inside it so gravity compensation converges there.
-      if (W.combo[0].shot?.bolt) {
+      if (W.combo[0].shot) {
         const delta = dir.map(v=>v*dist);
         let nearest = 1, spot;
         for (const o of obstacles) if (o.aim && o.active) {
@@ -1021,8 +1021,15 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         emit('roll', { by: H.id });
       } else if (W.aim && a?.kind === 'aim') {
         // a gun up (SR.2): the crosshair's line followed; attack fires there once it is up; empty, it clicks
-        if (input.aim) { const at = aimLine(input.aim); a.line = at; a.yaw = at.yaw; a.pitch = at.pitch; }
-        a.idle = H.reloadT > 0 ? 0 : (a.idle || 0) + dt;
+        // Idle means no aiming activity. Following a second target must not
+        // lower a loaded weapon between the reticle update and the trigger.
+        const previous = a.line;
+        if (input.aim) {
+          a.line = aimLine(input.aim);
+          a.yaw = a.line.yaw; a.pitch = a.line.pitch;
+        }
+        const turning = previous && (Math.abs(a.yaw-previous.yaw) > .0001 || Math.abs(a.pitch-previous.pitch) > .0001);
+        a.idle = H.reloadT > 0 || turning ? 0 : (a.idle || 0) + dt;
         if (H.buf.attack > 0 && a.t >= C.aimRaise) {
           H.buf.attack = 0; a.idle = 0;
           if (H.reloadT > 0) emit('dry', { by: H.id });
@@ -1367,7 +1374,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const c = target?.ch;
     const end = point || [c.feet[0], c.feet[1] + c.T.height*.6, c.feet[2]];
     const vel = shotVelocity(origin,end,spec.speed,spec.grav,point ? null : c.vel);
-    const ar = { id:++serial, pos:[...origin], vel, t:0, from, spec, accepts, impact, stuck:-1 };
+    const ar = { id:++serial, aimed:!!from.wpn?.aim, pos:[...origin], vel, t:0, from, spec, accepts, impact, stuck:-1 };
     // Check the short distance between the hand/axle and the tip too.
     // Pushing a long bow through a wall must never bypass its collision.
     if (pivot) {

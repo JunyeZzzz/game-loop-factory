@@ -196,7 +196,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     setMode(id) { top = id === 'top'; pdown = null; pinch = null; taps = []; dragPx = [0, 0]; touch.move = null; touch.look = null; hover = null; },
     /** A gun is up (SR.2): a drag of the thumb on 攻击 turns the view, the crosshair with it. */
     setGunUp(on) { gunUp = !!on; },
-    /** The attack button's word (攻击, 开枪 with a loaded gun, 装弹 while it reloads). */
+    /** The attack button's word (攻击, 瞄准, 发射 or 装填 while it reloads). */
     showWeapon(word) {
       const a = document.querySelector('.touch-btn.attack'); if (a && word && a.textContent !== word) a.textContent = word;
     },

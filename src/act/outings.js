@@ -1,18 +1,32 @@
 // An outing is optional, has a physical entrance and one reward. Its
 // checkpoints belong to this morning, just like a restocking chest.
+// Older courses only named their visual. New clues may specify how the
+// player completes them independently of the marker used to show them.
+const legacyTrigger = { bloom:'jump', ore:'shoot', tracks:'reach' };
 export function outingsToday(level) {
-  return (level.waves?.watch?.outings || []).map(({days,...area}) =>
-    ({ ...area, ...days[level.cycle % days.length] }));
+  return (level.waves?.watch?.outings || []).map(({days,...area}) => {
+    const day=days[(level.cycle || 0) % days.length];
+    const item=level.items?.find(d=>d.id===area.item);
+    const hire=level.line?.builds?.find(b=>b.contract===area.item);
+    const use=hire ? '再付 '+hire.cost+' 金招'+hire.name : area.use;
+    const reward=use && item ? item.name+(area.count>1?' ×'+area.count:'')+' · '+use : area.reward;
+    const trigger=day.trigger || area.trigger || legacyTrigger[area.kind];
+    return { ...area, ...day, trigger, reward, total:day.steps.length };
+  });
+}
+
+// Enclose the actual approaches, caches and return point of this day's
+// routes. Do not bake any one map's origin, number of sites or extent in.
+export function outingBounds(areas,home) {
+  const points=[home,...areas.flatMap(a=>[...a.steps,a.hide,a.guard])].filter(Boolean);
+  const x=points.map(p=>p[0]),z=points.map(p=>p[1]);
+  const x0=Math.min(...x),x1=Math.max(...x),z0=Math.min(...z),z1=Math.max(...z);
+  return [(x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0,20)*1.5+4];
 }
 
 export function createOutings({ level, hero, combat, world, events, waiting, home }) {
   const at = ([x,z]) => [x,level.groundAt(x,z),z];
   const distance = p => Math.hypot(p[0]-hero.feet[0],p[2]-hero.feet[2]);
-  // Resuming a game begun before the starter kit was introduced must not
-  // lock the mine. Respect the bag's capacity and never duplicate a weapon.
-  const gear = level.waves.watch.sidearm;
-  if (gear && world.items.has(gear) && !world.bag.count(gear) && world.state.equip.weapon!==gear
-      && !world.kept().ground?.some(p=>p.item===gear)) world.bag.give(gear,1,{quiet:true});
   const saved = world.kept().outings ||= {};
   const announce = text => events.push({ type:'discovery', text });
   const areas = outingsToday(level).map(a => {
@@ -25,20 +39,26 @@ export function createOutings({ level, hero, combat, world, events, waiting, hom
     const stash = { id:a.id, at:hide, name:a.secret, kind:'stash', area:a, state };
     const ready = () => state.step === steps.length && (!sentry || state.defeated);
     const focus = () => ready() ? hide : steps[state.step] || sentry.ch.feet;
-    const action = () => ready() ? '取'+a.secret+'的'+world.bag.def(a.item).name :
-      a.kind==='ore' ? (combat.hero.wpn.combo[0].shot?.bolt ? (combat.hero.act?.kind==='aim' ? '对准金芯 · 再按放箭' : '按攻击举弩 · 瞄准金芯') : '切手弩 · 射金色晶芯') :
-      a.kind==='bloom' ? '在亮花上起跳或落地' :
-      state.step < steps.length ? '沿金色足迹走' : '锁定弓手 · 横移避箭';
+    const action = () => {
+      if (ready()) return '取'+a.secret+'的'+world.bag.def(a.item).name;
+      if (sentry && state.step===steps.length) return '锁定'+sentry.name+' · 横移躲避';
+      if (a.trigger==='shoot') {
+        const target=a.target || '目标';
+        if (!combat.hero.wpn.aim) return '武器 → 远程 · 射'+target;
+        return combat.hero.act?.kind==='aim' ? '对准'+target+' · 再按发射' : '按攻击瞄准'+target;
+      }
+      return a.action;
+    };
     const completeStep = () => {
       state.step++;
       if (ready()) announce('发现'+a.secret+' · 靠近领取'+a.reward);
-      else if (state.step===steps.length) announce('盗猎弓手正在瞄准 · 横移或翻滚避箭');
-      else announce(a.kind==='bloom' ? '花粉飞向了下一朵' : a.kind==='ore' ? '晶壳碎裂 · 再射另一处金芯' : '足迹通向林间暗哨');
+      else if (state.step===steps.length) announce(sentry.name+'出现了 · 横移或翻滚躲避');
+      else announce((a.more || a.action)+' · '+state.step+'/'+steps.length);
     };
-    const cores = a.kind==='ore' ? steps.map((p,i) => {
+    const cores = a.trigger==='shoot' ? steps.map((p,i) => {
       const core = { id:a.id+i, at:[p[0],p[1]+.5,p[2]], radius:.71, height:1.48, active:false,
         aim:true, hit:ar=>{
-          if (!core.active || !waiting() || ar.from !== combat.hero || !ar.spec.bolt) return;
+          if (!core.active || !waiting() || ar.from !== combat.hero || !ar.aimed) return;
           core.active=false;
           completeStep();
         } };
@@ -47,7 +67,9 @@ export function createOutings({ level, hero, combat, world, events, waiting, hom
     }) : [];
     const sign = (id,model,p,yaw=0) => ({ id:a.id+'-'+id, type:'fieldSign', model, at:p, yaw });
     const to = (p,q) => Math.atan2(q[0]-p[0],q[2]-p[2]);
-    const markers = steps.map((p,i) => sign(i,a.kind,p,to(p,steps[i+1]||hide)));
+    const markers = steps.map((p,i) => ({
+      ...sign(i,a.kind,p,to(p,steps[i+1]||hide)), aim:a.trigger==='shoot',
+    }));
     const den = sign('den',a.kind+'-den',hide,to(hide,steps.at(-1)));
     const prize = sign('prize',a.kind+'-prize',hide);
     return { a,state,steps,hide,markers,prize,den,sentry,stash,cores,ready,focus,action,completeStep };
@@ -70,14 +92,14 @@ export function createOutings({ level, hero, combat, world, events, waiting, hom
         const p = steps[state.step];
         if (Math.abs(hero.feet[1]-p[1])>1.1) continue;
         const fromFlower = launch && Math.hypot(p[0]-launch[0],p[2]-launch[2])<1.75;
-        if (a.kind==='bloom' && jump && (fromFlower || distance(p)<1.75)) r.completeStep();
-        if (a.kind==='tracks' && distance(p)<2.65) r.completeStep();
+        if (a.trigger==='jump' && jump && (fromFlower || distance(p)<1.75)) r.completeStep();
+        if (a.trigger==='reach' && distance(p)<2.65) r.completeStep();
       }
       if (sentry && state.step===steps.length) {
         if (sentry.dormant && distance(r.hide)<15) combat.wake(a.id);
         if (!sentry.dormant && sentry.hp<=0) {
           state.defeated=true;
-          announce('暗哨安全了 · 到棚下取林卫雇佣令');
+          announce('发现'+a.secret+' · 靠近领取'+world.bag.def(a.item).name);
         }
       }
     }
@@ -87,7 +109,7 @@ export function createOutings({ level, hero, combat, world, events, waiting, hom
     step,
     nearby:() => active ? areas.filter(visible).map(r=>r.stash) : [],
     status:() => areas.map(r=>({ id:r.a.id, taken:r.state.taken, ready:!!r.ready(),
-      at:r.focus(), text:r.action(), progress:r.state.step })),
+      at:r.focus(), text:r.action(), progress:r.state.step, total:r.steps.length })),
     guide() {
       const r=areas.find(r=>open(r) && distance(r.focus())<9);
       return r && {text:r.action(),at:r.focus()};
@@ -100,7 +122,7 @@ export function createOutings({ level, hero, combat, world, events, waiting, hom
         return;
       }
       n.state.taken=true;
-      receipt={ title:n.name+' · 已收入背包',about:reward+'。次日这里会有新的线索。',
+      receipt={ title:n.name+' · 已收入背包',about:reward+'。守夜后再来。',
         options:[{ name:'带收获回营', text:'跟随伙伴同行 · 回营后手动开战' }], skip:'留在这里' };
       events.push({type:'chest',id:n.id,text:reward});
     },

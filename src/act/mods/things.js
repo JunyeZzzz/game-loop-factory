@@ -106,8 +106,9 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     journey = null;
     events.push({type:'ride',text:to.home?'已回营 · 可以布防或开战':'抵达'+to.name+' · 驿火已接通',beacon:to.id});
   };
-  const camp = fires.find(b=>b.home);
-  const trips = camp && combat && level.waves.watch.outings?.length ? createOutings({
+  const [sx,,sz]=level.spawn;
+  const camp = fires.find(b=>b.home) || {home:true,land:[sx,sz],at:level.spawn};
+  const trips = combat && level.waves?.watch?.outings?.length ? createOutings({
     level, hero, combat, world, events, waiting:()=>waves?.waitingForCall(), home:()=>travel(camp),
   }) : null;
   const mid = () => [hero.feet[0], hero.feet[1] + hero.T.height / 2, hero.feet[2]];
@@ -202,7 +203,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
 
   return {
     events, readout,
-    ...(fires.length ? {
+    ...(fires.length || trips ? {
       join(mods) { waves = mods.find(m => m.id === 'waves'); pets = mods.find(m => m.id === 'pets'); },
       ...(trips ? { guide:()=>trips.guide() } : {}),
       choice() {
@@ -213,7 +214,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
         const danger = !waves?.waitingForCall();
         const about = danger ? '守夜中不能借火远行。' : others.length
           ? '带跟随中的伙伴同行。驻守和原地等候的伙伴会留在原处。'
-          : '先到潮火灯塔或星环观台点亮驿火，以后就能从这里往返。';
+          : fires.length>1 ? '先到'+fires.filter(b=>b!==from).map(b=>b.name).join('或')+'点亮驿火，以后就能从这里往返。' : '附近还没有其他驿火。';
         return {title:from.name + ' · 已点亮',about,skip:'留在这里',
           options:danger ? [] : others.map(b=>({name:'前往'+b.name,text:'驿火相连 · 免费'}))};
       },
@@ -258,7 +259,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
         else if (n?.kind === 'beacon') {
           if (!lit(n)) {
             world.state.flags[n.id] = true;
-            events.push({type:'lit',id:n.id,text:n.name+'已点亮 · 营地驿火可以往返'});
+            events.push({type:'lit',id:n.id,text:n.name+'已点亮'+(camp.name?' · 可往返'+camp.name:'')});
           } else journey=n;
         } else if (n?.kind === 'chest' && n.lock && !n.opened) {
           if (bag.count(n.lock) < 1) events.push({ type: 'locked', id: n.id, item: n.lock, text: `箱子锁着，要${bag.def(n.lock).name}` });

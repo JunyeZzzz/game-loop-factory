@@ -70,7 +70,7 @@ export const ACTIONS = [
   { id: 'attack', button: 'attack', press: 'held', name: '攻击', not: ['handThrows', 'handAims'] },
   { id: 'attack', button: 'attack', press: 'held', name: '攻击（长按扔出去）', when: ['handThrows'], not: ['handAims'] },
   // a gun (SR.2): attack in two steps, the first raises it and aims, the second fires
-  { id: 'attack', button: 'attack', press: 'held', name: '举枪，再按开枪', when: ['handAims'] },
+  { id: 'attack', button: 'attack', press: 'held', name: '瞄准，再按发射', when: ['handAims'] },
   { id: 'guard', button: 'guard', press: 'held', name: '格挡' },
   { id: 'roll', button: 'roll', press: 'held', name: '翻滚' },
   { id: 'lock', button: 'lock', press: 'held', name: '锁定' },

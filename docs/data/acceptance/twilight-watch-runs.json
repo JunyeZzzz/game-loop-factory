@@ -1,0 +1,1361 @@
+{
+  "work": "SU.61",
+  "base": "714a513",
+  "scene": "暮光营地",
+  "how": "空档，桌面 920×560，像素比 0.7，Chromium SwiftShader。脚本读状态、投影后发键鼠事件。主对照未改摄像机和模拟时间，第三夜见盾转俯视放火油。重访线换俯视守夜，仅作流程验证。",
+  "statistics": "渲染帧间隔、绘制次数、三角形、几何资源取各自中位数，p95 为帧间隔第 95 百分位。volley 为同帧至少三座不同塔有箭仍在飞，数值不代表同一时刻离弦。beforeSheet 为事后定位慢帧的辅助统计，取第二夜和第三夜模拟步数小于 3800（两版切换俯视前）的多塔样本。整夜包括截图开销，新版第一夜有短时单测并行。软件渲染不代表硬件帧率。",
+  "campaigns": {
+    "prior": {
+      "level": "fe672b6ee544386f7131ef8f24dee0b75c94601dee021a07ec526622a4683f4d",
+      "nights": [
+        {
+          "built": 2,
+          "goldAtDawn": 90,
+          "guard": null,
+          "peakShooters": 2,
+          "peakArrows": 2,
+          "all": {
+            "n": 614,
+            "ms": 185,
+            "p95": 231,
+            "calls": 331,
+            "triangles": 286340,
+            "geometries": 603,
+            "textures": 12
+          },
+          "volley": null
+        },
+        {
+          "built": 5,
+          "goldAtDawn": 163,
+          "guard": null,
+          "peakShooters": 5,
+          "peakArrows": 5,
+          "all": {
+            "n": 827,
+            "ms": 195,
+            "p95": 282,
+            "calls": 330,
+            "triangles": 280604,
+            "geometries": 567,
+            "textures": 13
+          },
+          "volley": {
+            "n": 23,
+            "ms": 203,
+            "p95": 302,
+            "calls": 333,
+            "triangles": 281060,
+            "geometries": 604,
+            "textures": 13
+          }
+        },
+        {
+          "built": 7,
+          "goldAtDawn": 248,
+          "guard": null,
+          "peakShooters": 5,
+          "peakArrows": 5,
+          "all": {
+            "n": 687,
+            "ms": 190,
+            "p95": 268,
+            "calls": 329,
+            "triangles": 280812,
+            "geometries": 589,
+            "textures": 13
+          },
+          "volley": {
+            "n": 78,
+            "ms": 194,
+            "p95": 282,
+            "calls": 332,
+            "triangles": 281268,
+            "geometries": 589,
+            "textures": 13
+          }
+        }
+      ],
+      "reload": {
+        "cycle": 3,
+        "towers": [
+          "turret",
+          "ballista",
+          "ballista",
+          "ballista",
+          "turret",
+          "ballista",
+          "ballista",
+          "oil"
+        ],
+        "gold": 198,
+        "bag": [
+          {
+            "item": "field-bow",
+            "n": 1
+          },
+          {
+            "item": "amber",
+            "n": 34
+          },
+          {
+            "item": "berry",
+            "n": 28
+          }
+        ]
+      },
+      "combinedVolley": {
+        "n": 101,
+        "medianMs": 196,
+        "p95Ms": 309,
+        "calls": 332,
+        "triangles": 281200,
+        "geometries": 589,
+        "textures": 13
+      },
+      "beforeSheet": {
+        "n": 82,
+        "medianMs": 197,
+        "p95Ms": 274,
+        "calls": 332,
+        "triangles": 281184,
+        "geometries": 589,
+        "textures": 13
+      },
+      "errors": []
+    },
+    "paired": {
+      "level": "7fdc1c1fa56dd9bc358b8ca27d4f1d8c1efc03b3ea59e9383ae67169606dff4d",
+      "nights": [
+        {
+          "built": 2,
+          "goldAtDawn": 90,
+          "guard": 10,
+          "peakShooters": 2,
+          "peakArrows": 2,
+          "all": {
+            "n": 613,
+            "ms": 192,
+            "p95": 287,
+            "calls": 315,
+            "triangles": 288504,
+            "geometries": 503,
+            "textures": 12
+          },
+          "volley": null
+        },
+        {
+          "built": 5,
+          "goldAtDawn": 163,
+          "guard": 35.60000000000001,
+          "peakShooters": 5,
+          "peakArrows": 5,
+          "all": {
+            "n": 825,
+            "ms": 196,
+            "p95": 260,
+            "calls": 317,
+            "triangles": 282700,
+            "geometries": 523,
+            "textures": 13
+          },
+          "volley": {
+            "n": 23,
+            "ms": 193,
+            "p95": 224,
+            "calls": 320,
+            "triangles": 283164,
+            "geometries": 543,
+            "textures": 13
+          }
+        },
+        {
+          "built": 7,
+          "goldAtDawn": 248,
+          "guard": 47.599999999999994,
+          "peakShooters": 5,
+          "peakArrows": 5,
+          "all": {
+            "n": 687,
+            "ms": 187,
+            "p95": 282,
+            "calls": 318,
+            "triangles": 283136,
+            "geometries": 514,
+            "textures": 13
+          },
+          "volley": {
+            "n": 79,
+            "ms": 196,
+            "p95": 386,
+            "calls": 320,
+            "triangles": 283516,
+            "geometries": 514,
+            "textures": 13
+          }
+        }
+      ],
+      "reload": {
+        "cycle": 3,
+        "towers": [
+          "turret",
+          "ballista",
+          "ballista",
+          "ballista",
+          "turret",
+          "ballista",
+          "ballista",
+          "oil"
+        ],
+        "gold": 198,
+        "bag": [
+          {
+            "item": "field-bow",
+            "n": 1
+          },
+          {
+            "item": "amber",
+            "n": 34
+          },
+          {
+            "item": "berry",
+            "n": 28
+          }
+        ]
+      },
+      "combinedVolley": {
+        "n": 102,
+        "medianMs": 194,
+        "p95Ms": 345,
+        "calls": 320,
+        "triangles": 283500,
+        "geometries": 514,
+        "textures": 13
+      },
+      "beforeSheet": {
+        "n": 83,
+        "medianMs": 193,
+        "p95Ms": 244,
+        "calls": 320,
+        "triangles": 283500,
+        "geometries": 514,
+        "textures": 13
+      },
+      "errors": []
+    },
+    "revisit": {
+      "level": "7fdc1c1fa56dd9bc358b8ca27d4f1d8c1efc03b3ea59e9383ae67169606dff4d",
+      "nights": [
+        {
+          "built": 2,
+          "goldAtDawn": 90,
+          "guard": 56,
+          "peakShooters": 2,
+          "peakArrows": 2,
+          "all": {
+            "n": 560,
+            "ms": 359,
+            "p95": 602,
+            "calls": 216,
+            "triangles": 242026,
+            "geometries": 674,
+            "textures": 16
+          },
+          "volley": null,
+          "objective": 1,
+          "upgradeCrystal": 3,
+          "upgradeGold": 0
+        },
+        {
+          "built": 5,
+          "goldAtDawn": 163,
+          "guard": 57.6,
+          "peakShooters": 5,
+          "peakArrows": 5,
+          "all": {
+            "n": 844,
+            "ms": 398,
+            "p95": 659,
+            "calls": 227,
+            "triangles": 245806,
+            "geometries": 742,
+            "textures": 17
+          },
+          "volley": {
+            "n": 24,
+            "ms": 514,
+            "p95": 752,
+            "calls": 301,
+            "triangles": 256422,
+            "geometries": 789,
+            "textures": 17
+          },
+          "objective": 2,
+          "upgradeCrystal": 3,
+          "upgradeGold": 0
+        },
+        {
+          "built": 7,
+          "goldAtDawn": 248,
+          "guard": 62,
+          "peakShooters": 4,
+          "peakArrows": 4,
+          "all": {
+            "n": 619,
+            "ms": 395,
+            "p95": 699,
+            "calls": 225,
+            "triangles": 247054,
+            "geometries": 717,
+            "textures": 17
+          },
+          "volley": {
+            "n": 34,
+            "ms": 406,
+            "p95": 731,
+            "calls": 239,
+            "triangles": 252558,
+            "geometries": 725,
+            "textures": 17
+          },
+          "objective": 2,
+          "upgradeCrystal": 3,
+          "upgradeGold": 0
+        }
+      ],
+      "reload": {
+        "cycle": 3,
+        "towers": [
+          "turret",
+          "ballista",
+          "ballista",
+          "ballista",
+          "turret",
+          "ballista",
+          "ballista",
+          "oil"
+        ],
+        "gold": 198,
+        "bag": [
+          {
+            "item": "amber",
+            "n": 41
+          },
+          {
+            "item": "berry",
+            "n": 28
+          },
+          {
+            "item": "field-bow",
+            "n": 1
+          }
+        ]
+      },
+      "combinedVolley": {
+        "n": 58,
+        "medianMs": 425,
+        "p95Ms": 758,
+        "calls": 247,
+        "triangles": 252722,
+        "geometries": 741,
+        "textures": 17
+      },
+      "beforeSheet": null,
+      "errors": []
+    }
+  },
+  "roads": {
+    "pass-old": {
+      "level": "fe672b6ee544386f7131ef8f24dee0b75c94601dee021a07ec526622a4683f4d",
+      "running": {
+        "n": 461,
+        "medianMs": 415,
+        "p95Ms": 815,
+        "calls": 160,
+        "triangles": 351642,
+        "geometries": 658,
+        "textures": 25
+      },
+      "rides": {
+        "n": 78,
+        "medianMs": 412,
+        "p95Ms": 610,
+        "calls": 273,
+        "triangles": 173170,
+        "geometries": 763,
+        "textures": 25
+      },
+      "stops": [
+        {
+          "stop": "pass-1",
+          "lastFrame": {
+            "geometries": 539,
+            "textures": 14
+          },
+          "hp": 10,
+          "minHealth": 10,
+          "longestStep": 0.8,
+          "meshes": 2570,
+          "batches": 104,
+          "gold": 74,
+          "collected": [],
+          "n": 75,
+          "ms": 402,
+          "p95": 643,
+          "calls": 198,
+          "triangles": 345430,
+          "geometries": 532,
+          "textures": 14
+        },
+        {
+          "stop": "camp-1",
+          "lastFrame": {
+            "geometries": 656,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": 10,
+          "longestStep": 0.8,
+          "meshes": 2573,
+          "batches": 104,
+          "gold": 74,
+          "collected": [],
+          "n": 76,
+          "ms": 372,
+          "p95": 666,
+          "calls": 158,
+          "triangles": 371724,
+          "geometries": 541,
+          "textures": 14
+        },
+        {
+          "stop": "pass-2",
+          "lastFrame": {
+            "geometries": 658,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": 10,
+          "longestStep": 0.8,
+          "meshes": 2573,
+          "batches": 104,
+          "gold": 74,
+          "collected": [],
+          "n": 77,
+          "ms": 545,
+          "p95": 901,
+          "calls": 160,
+          "triangles": 343202,
+          "geometries": 658,
+          "textures": 25
+        },
+        {
+          "stop": "camp-2",
+          "lastFrame": {
+            "geometries": 663,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": 10,
+          "longestStep": 0.8,
+          "meshes": 2574,
+          "batches": 104,
+          "gold": 74,
+          "collected": [],
+          "n": 80,
+          "ms": 457,
+          "p95": 854,
+          "calls": 155,
+          "triangles": 371764,
+          "geometries": 658,
+          "textures": 25
+        },
+        {
+          "stop": "pass-3",
+          "lastFrame": {
+            "geometries": 667,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": 10,
+          "longestStep": 0.8,
+          "meshes": 2574,
+          "batches": 104,
+          "gold": 74,
+          "collected": [],
+          "n": 78,
+          "ms": 411,
+          "p95": 827,
+          "calls": 138,
+          "triangles": 333566,
+          "geometries": 667,
+          "textures": 25
+        },
+        {
+          "stop": "camp-3",
+          "lastFrame": {
+            "geometries": 752,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": 10,
+          "longestStep": 0.8,
+          "meshes": 2574,
+          "batches": 104,
+          "gold": 74,
+          "collected": [],
+          "n": 75,
+          "ms": 399,
+          "p95": 677,
+          "calls": 144,
+          "triangles": 366464,
+          "geometries": 667,
+          "textures": 25
+        },
+        {
+          "stop": "town-1",
+          "lastFrame": {
+            "geometries": 763,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": null,
+          "longestStep": 0,
+          "meshes": 2582,
+          "batches": 104,
+          "gold": 66,
+          "collected": [],
+          "n": 13,
+          "ms": 407,
+          "p95": 518,
+          "calls": 273,
+          "triangles": 173170,
+          "geometries": 763,
+          "textures": 25
+        },
+        {
+          "stop": "return-1",
+          "lastFrame": {
+            "geometries": 763,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": null,
+          "longestStep": 0,
+          "meshes": 2582,
+          "batches": 104,
+          "gold": 66,
+          "collected": [],
+          "n": 13,
+          "ms": 428,
+          "p95": 478,
+          "calls": 313,
+          "triangles": 264126,
+          "geometries": 763,
+          "textures": 25
+        },
+        {
+          "stop": "town-2",
+          "lastFrame": {
+            "geometries": 763,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": null,
+          "longestStep": 0,
+          "meshes": 2582,
+          "batches": 104,
+          "gold": 58,
+          "collected": [],
+          "n": 13,
+          "ms": 417,
+          "p95": 534,
+          "calls": 273,
+          "triangles": 173170,
+          "geometries": 763,
+          "textures": 25
+        },
+        {
+          "stop": "return-2",
+          "lastFrame": {
+            "geometries": 763,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": null,
+          "longestStep": 0,
+          "meshes": 2582,
+          "batches": 104,
+          "gold": 58,
+          "collected": [],
+          "n": 13,
+          "ms": 417,
+          "p95": 458,
+          "calls": 313,
+          "triangles": 264126,
+          "geometries": 763,
+          "textures": 25
+        },
+        {
+          "stop": "town-3",
+          "lastFrame": {
+            "geometries": 761,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": null,
+          "longestStep": 0,
+          "meshes": 2580,
+          "batches": 104,
+          "gold": 50,
+          "collected": [],
+          "n": 13,
+          "ms": 401,
+          "p95": 638,
+          "calls": 273,
+          "triangles": 173170,
+          "geometries": 763,
+          "textures": 25
+        },
+        {
+          "stop": "return-3",
+          "lastFrame": {
+            "geometries": 760,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": null,
+          "longestStep": 0,
+          "meshes": 2579,
+          "batches": 104,
+          "gold": 50,
+          "collected": [],
+          "n": 13,
+          "ms": 405,
+          "p95": 464,
+          "calls": 313,
+          "triangles": 264126,
+          "geometries": 760,
+          "textures": 25
+        }
+      ],
+      "errors": []
+    },
+    "pass-new": {
+      "level": "7fdc1c1fa56dd9bc358b8ca27d4f1d8c1efc03b3ea59e9383ae67169606dff4d",
+      "running": {
+        "n": 479,
+        "medianMs": 281,
+        "p95Ms": 549,
+        "calls": 159,
+        "triangles": 349472,
+        "geometries": 666,
+        "textures": 25
+      },
+      "rides": {
+        "n": 84,
+        "medianMs": 195,
+        "p95Ms": 450,
+        "calls": 273,
+        "triangles": 173170,
+        "geometries": 765,
+        "textures": 25
+      },
+      "stops": [
+        {
+          "stop": "pass-1",
+          "lastFrame": {
+            "geometries": 541,
+            "textures": 14
+          },
+          "hp": 10,
+          "minHealth": 10,
+          "longestStep": 0.8,
+          "meshes": 2507,
+          "batches": 106,
+          "gold": 74,
+          "collected": [],
+          "n": 87,
+          "ms": 438,
+          "p95": 605,
+          "calls": 201,
+          "triangles": 325900,
+          "geometries": 534,
+          "textures": 14
+        },
+        {
+          "stop": "camp-1",
+          "lastFrame": {
+            "geometries": 663,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": 10,
+          "longestStep": 0.8,
+          "meshes": 2510,
+          "batches": 106,
+          "gold": 74,
+          "collected": [],
+          "n": 76,
+          "ms": 376,
+          "p95": 704,
+          "calls": 158,
+          "triangles": 368724,
+          "geometries": 543,
+          "textures": 14
+        },
+        {
+          "stop": "pass-2",
+          "lastFrame": {
+            "geometries": 666,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": 10,
+          "longestStep": 0.8,
+          "meshes": 2510,
+          "batches": 106,
+          "gold": 74,
+          "collected": [],
+          "n": 78,
+          "ms": 252,
+          "p95": 659,
+          "calls": 156,
+          "triangles": 328846,
+          "geometries": 666,
+          "textures": 25
+        },
+        {
+          "stop": "camp-2",
+          "lastFrame": {
+            "geometries": 727,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": 10,
+          "longestStep": 0.8,
+          "meshes": 2510,
+          "batches": 106,
+          "gold": 74,
+          "collected": [],
+          "n": 77,
+          "ms": 287,
+          "p95": 515,
+          "calls": 141,
+          "triangles": 367260,
+          "geometries": 666,
+          "textures": 25
+        },
+        {
+          "stop": "pass-3",
+          "lastFrame": {
+            "geometries": 757,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": 10,
+          "longestStep": 0.8,
+          "meshes": 2520,
+          "batches": 106,
+          "gold": 74,
+          "collected": [],
+          "n": 85,
+          "ms": 233,
+          "p95": 429,
+          "calls": 156,
+          "triangles": 328810,
+          "geometries": 757,
+          "textures": 25
+        },
+        {
+          "stop": "camp-3",
+          "lastFrame": {
+            "geometries": 757,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": 10,
+          "longestStep": 0.8,
+          "meshes": 2521,
+          "batches": 106,
+          "gold": 74,
+          "collected": [],
+          "n": 76,
+          "ms": 233,
+          "p95": 347,
+          "calls": 139,
+          "triangles": 368774,
+          "geometries": 757,
+          "textures": 25
+        },
+        {
+          "stop": "town-1",
+          "lastFrame": {
+            "geometries": 765,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": null,
+          "longestStep": 0,
+          "meshes": 2529,
+          "batches": 106,
+          "gold": 66,
+          "collected": [],
+          "n": 13,
+          "ms": 231,
+          "p95": 290,
+          "calls": 273,
+          "triangles": 173170,
+          "geometries": 765,
+          "textures": 25
+        },
+        {
+          "stop": "return-1",
+          "lastFrame": {
+            "geometries": 765,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": null,
+          "longestStep": 0,
+          "meshes": 2529,
+          "batches": 106,
+          "gold": 66,
+          "collected": [],
+          "n": 13,
+          "ms": 177,
+          "p95": 240,
+          "calls": 309,
+          "triangles": 281708,
+          "geometries": 765,
+          "textures": 25
+        },
+        {
+          "stop": "town-2",
+          "lastFrame": {
+            "geometries": 765,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": null,
+          "longestStep": 0,
+          "meshes": 2529,
+          "batches": 106,
+          "gold": 58,
+          "collected": [],
+          "n": 15,
+          "ms": 257,
+          "p95": 450,
+          "calls": 273,
+          "triangles": 173170,
+          "geometries": 765,
+          "textures": 25
+        },
+        {
+          "stop": "return-2",
+          "lastFrame": {
+            "geometries": 765,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": null,
+          "longestStep": 0,
+          "meshes": 2529,
+          "batches": 106,
+          "gold": 58,
+          "collected": [],
+          "n": 13,
+          "ms": 184,
+          "p95": 254,
+          "calls": 309,
+          "triangles": 281708,
+          "geometries": 765,
+          "textures": 25
+        },
+        {
+          "stop": "town-3",
+          "lastFrame": {
+            "geometries": 762,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": null,
+          "longestStep": 0,
+          "meshes": 2525,
+          "batches": 106,
+          "gold": 50,
+          "collected": [],
+          "n": 14,
+          "ms": 232,
+          "p95": 449,
+          "calls": 273,
+          "triangles": 173170,
+          "geometries": 762,
+          "textures": 25
+        },
+        {
+          "stop": "return-3",
+          "lastFrame": {
+            "geometries": 762,
+            "textures": 25
+          },
+          "hp": 10,
+          "minHealth": null,
+          "longestStep": 0,
+          "meshes": 2524,
+          "batches": 106,
+          "gold": 50,
+          "collected": [],
+          "n": 16,
+          "ms": 192,
+          "p95": 385,
+          "calls": 309,
+          "triangles": 281708,
+          "geometries": 762,
+          "textures": 25
+        }
+      ],
+      "errors": []
+    }
+  },
+  "ui": {
+    "touch": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "level": "7fdc1c1fa56dd9bc358b8ca27d4f1d8c1efc03b3ea59e9383ae67169606dff4d",
+      "captures": [
+        "touch-camp.jpg",
+        "touch-nearby.jpg",
+        "touch-wheel.jpg",
+        "touch-raise.jpg",
+        "touch-shot.jpg",
+        "touch-atlas.jpg",
+        "touch-detour.jpg",
+        "touch-flag.jpg",
+        "touch-route.jpg",
+        "touch-town.jpg",
+        "touch-adopt.jpg",
+        "touch-return.jpg",
+        "touch-book.jpg",
+        "touch-overhead.jpg",
+        "touch-build.jpg",
+        "touch-wall.jpg",
+        "touch-upgrade.jpg",
+        "touch-adjacent.jpg"
+      ],
+      "errors": []
+    },
+    "armory": {
+      "viewport": {
+        "width": 920,
+        "height": 560
+      },
+      "level": "7fdc1c1fa56dd9bc358b8ca27d4f1d8c1efc03b3ea59e9383ae67169606dff4d",
+      "captures": [
+        "armory-camp.jpg",
+        "armory-shop.jpg",
+        "armory-bought.jpg",
+        "armory-scrolled.jpg",
+        "armory-select.jpg",
+        "armory-equipped.jpg",
+        "armory-swap-field-bow.jpg",
+        "armory-swap-camp-blade.jpg",
+        "armory-swap-axe.jpg"
+      ],
+      "errors": []
+    },
+    "recovery": {
+      "viewport": {
+        "width": 920,
+        "height": 560
+      },
+      "level": "7fdc1c1fa56dd9bc358b8ca27d4f1d8c1efc03b3ea59e9383ae67169606dff4d",
+      "captures": [
+        "recovery-camp.jpg",
+        "recovery-hurt.jpg",
+        "recovery-down.jpg",
+        "recovery-returned.jpg"
+      ],
+      "errors": []
+    }
+  },
+  "finalData": {
+    "played": "7fdc1c1fa56dd9bc358b8ca27d4f1d8c1efc03b3ea59e9383ae67169606dff4d",
+    "final": "5e180bfae0e38ac1b6f215404cd65c33d760765992140c4434623f5d738fbc75",
+    "resolvedDays": [
+      "750e8426ab430e4af893040c2a21d3c30fa6afdedcfe16578383525bbca74061",
+      "a31a179a45b1c781c3888cde494cccda9eddcd8a452afb645f57ce4b7b39429f",
+      "81712ccbfb2f256c89b23d70872aff263fcff3a4611ee67cc556631c81d05ce8"
+    ],
+    "change": "走查后只在关卡数据中显式填写三种触发动作。去掉这三个字段，数据完全相同。逐日比较两版实际解析结果，三个清晨的动作、点位、提示和奖励相同。"
+  },
+  "recheck": {
+    "trigger": "第二天第一轮尝试中，切换目标时准星一度指向第二处，但按键后进度仍为 1/2。另用转动准星的长瞄准用例在旧实现复现提前放下武器，修正后从头重跑。",
+    "before": "revisit-day-2-aim-1.jpg",
+    "release": [
+      "release { id: 'vein0', idle: 0.966666666666668, step: 486 } { reload: 0.8199999999999995, step: 498 }",
+      "release { id: 'vein0', idle: 1.0000000000000013, step: 434 } { reload: 0.6199999999999989, step: 458 }",
+      "release { id: 'vein1', idle: 0.9000000000000011, step: 635 } { reload: 0.8199999999999995, step: 647 }",
+      "release { id: 'vein0', idle: 0.9833333333333347, step: 404 } { reload: 0.8199999999999995, step: 416 }",
+      "release { id: 'vein1', idle: 0.966666666666668, step: 594 } { reload: 0.8033333333333328, step: 607 }"
+    ]
+  },
+  "roadMethod": "两版在同台软件渲染环境先后运行，部分时段与守夜或测试并行，路线、转向和负载有差异。逐段核对已捡点位、背包增量、车费和同日状态，不能按帧间隔推算设备提速。",
+  "mine": {
+    "road-old": {
+      "complete": false,
+      "stops": [
+        {
+          "name": "bridge-1",
+          "hp": 8,
+          "collected": [
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 108,
+            "ms": 341,
+            "p95": 615,
+            "calls": 222,
+            "triangles": 188886,
+            "geometries": 575,
+            "textures": 12
+          }
+        },
+        {
+          "name": "camp-1",
+          "hp": 7,
+          "collected": [
+            "rock-0",
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 100,
+            "ms": 351,
+            "p95": 586,
+            "calls": 220,
+            "triangles": 186442,
+            "geometries": 617,
+            "textures": 14
+          }
+        },
+        {
+          "name": "bridge-2",
+          "hp": 7,
+          "collected": [
+            "rock-0",
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 92,
+            "ms": 367,
+            "p95": 659,
+            "calls": 219,
+            "triangles": 183838,
+            "geometries": 732,
+            "textures": 25
+          }
+        },
+        {
+          "name": "camp-2",
+          "hp": 2,
+          "collected": [
+            "rock-0",
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 110,
+            "ms": 332,
+            "p95": 470,
+            "calls": 215,
+            "triangles": 185920,
+            "geometries": 732,
+            "textures": 25
+          }
+        },
+        {
+          "name": "bridge-3",
+          "hp": 1,
+          "collected": [
+            "rock-0",
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 102,
+            "ms": 332,
+            "p95": 607,
+            "calls": 218,
+            "triangles": 191814,
+            "geometries": 796,
+            "textures": 27
+          }
+        }
+      ]
+    },
+    "road-new": {
+      "complete": true,
+      "stops": [
+        {
+          "name": "bridge-1",
+          "hp": 9,
+          "collected": [
+            "rock-1",
+            "rock-3",
+            "rock-5"
+          ],
+          "all": {
+            "n": 111,
+            "ms": 350,
+            "p95": 582,
+            "calls": 218,
+            "triangles": 191044,
+            "geometries": 578,
+            "textures": 12
+          }
+        },
+        {
+          "name": "camp-1",
+          "hp": 3,
+          "collected": [
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 113,
+            "ms": 332,
+            "p95": 418,
+            "calls": 217,
+            "triangles": 190082,
+            "geometries": 609,
+            "textures": 14
+          }
+        },
+        {
+          "name": "bridge-2",
+          "hp": 2,
+          "collected": [
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 102,
+            "ms": 365,
+            "p95": 542,
+            "calls": 220,
+            "triangles": 192698,
+            "geometries": 625,
+            "textures": 14
+          }
+        },
+        {
+          "name": "camp-2",
+          "hp": 10,
+          "collected": [
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 171,
+            "ms": 337,
+            "p95": 600,
+            "calls": 247,
+            "triangles": 200800,
+            "geometries": 698,
+            "textures": 16
+          }
+        },
+        {
+          "name": "bridge-3",
+          "hp": 9,
+          "collected": [
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 98,
+            "ms": 366,
+            "p95": 477,
+            "calls": 217,
+            "triangles": 199140,
+            "geometries": 707,
+            "textures": 16
+          }
+        },
+        {
+          "name": "camp-3",
+          "hp": 10,
+          "collected": [
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 181,
+            "ms": 420,
+            "p95": 676,
+            "calls": 220,
+            "triangles": 198754,
+            "geometries": 708,
+            "textures": 16
+          }
+        },
+        {
+          "name": "town-1",
+          "hp": 10,
+          "collected": [
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 24,
+            "ms": 563,
+            "p95": 1113,
+            "calls": 273,
+            "triangles": 173170,
+            "geometries": 784,
+            "textures": 24
+          }
+        },
+        {
+          "name": "return-1",
+          "hp": 10,
+          "collected": [
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 24,
+            "ms": 473,
+            "p95": 555,
+            "calls": 305,
+            "triangles": 267664,
+            "geometries": 784,
+            "textures": 24
+          }
+        },
+        {
+          "name": "town-2",
+          "hp": 10,
+          "collected": [
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 23,
+            "ms": 557,
+            "p95": 647,
+            "calls": 273,
+            "triangles": 173170,
+            "geometries": 784,
+            "textures": 24
+          }
+        },
+        {
+          "name": "return-2",
+          "hp": 10,
+          "collected": [
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 23,
+            "ms": 374,
+            "p95": 579,
+            "calls": 305,
+            "triangles": 267664,
+            "geometries": 784,
+            "textures": 24
+          }
+        },
+        {
+          "name": "town-3",
+          "hp": 10,
+          "collected": [
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 24,
+            "ms": 435,
+            "p95": 785,
+            "calls": 273,
+            "triangles": 173170,
+            "geometries": 781,
+            "textures": 24
+          }
+        },
+        {
+          "name": "return-3",
+          "hp": 10,
+          "collected": [
+            "rock-1",
+            "rock-2",
+            "rock-3",
+            "rock-5",
+            "rock-6"
+          ],
+          "all": {
+            "n": 24,
+            "ms": 346,
+            "p95": 466,
+            "calls": 305,
+            "triangles": 267664,
+            "geometries": 775,
+            "textures": 24
+          }
+        }
+      ]
+    }
+  },
+  "mineNote": "矿道经过主动攻击的岩兽，改前第三次回程未到达。改后第二次回营前生命从 2 回到 10，有复活迹象。这组早期探路记录只看实际到达点，不作无中断性能对照。北关走查另有逐帧位移和血量检查。"
+}

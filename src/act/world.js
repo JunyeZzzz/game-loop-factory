@@ -140,7 +140,7 @@ export function nextRun(meta, spec, { to = null, rest = false } = {}) {
 // place: the level's name (what is kept of it: chests opened, things on the ground, stock sold, under
 // state.world[place]); phase: day or night, whose count (stats.day, stats.night) says which day or night
 // it is, so a chest opened tonight is open until tomorrow night (样板关 SP.4)
-export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests: bounties = [], seed = 1, hero = null, combat: fight = null, place = 'level', phase = 'day' } = {}) {
+export function createWorld({ meta = emptyMeta(), start = null, items = [], loot = [], quests: bounties = [], seed = 1, hero = null, combat: fight = null, place = 'level', phase = 'day' } = {}) {
   // Replaying a night must not start with the purchases or captures of a failed attempt.
   const state = { ...emptyMeta(), ...structuredClone(meta), counts: {} };
   if (meta.crew) state.crew = cleanCrew(meta.crew);
@@ -206,6 +206,21 @@ export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests:
   const heal = (n) => { const h = combat?.hero; if (h && h.hp > 0) h.hp = Math.min(h.hpMax, h.hp + n); };
   const extra = {}; // what systems made after the world give a consumable's effects (provide: a blast, react.js)
   const bag = createBag({ state, items: table, emit, env: () => ({ state, emit, heal, ...extra }) });
+  // Only explicitly marked, non-tradeable starter tools are restored on
+  // load. A dropped tool belongs to the ground. A full pack defers delivery
+  // until a slot opens, without charging, overwriting or emitting loot.
+  const missing = (start?.bag || []).filter(({item,restore})=>{
+    const d=table.get(item);
+    return restore && d?.kind==='gear' && !d.value && state.equip[d.slot]!==item && !bag.count(item)
+      && !state.world[place]?.ground?.some(p=>p.item===item);
+  });
+  const restoreGear=()=>{
+    for(let i=missing.length-1;i>=0;i--) {
+      const id=missing[i].item;
+      if (state.equip[table.get(id).slot]===id || bag.count(id) || bag.give(id,1,{quiet:true})) missing.splice(i,1);
+    }
+  };
+  restoreGear();
   const modifiers = hero ? createModifiers({ hero, combat: fight }) : null;
   const equip = createEquip({ state, bag, items: table, modifiers, emit });
   // a level with weapons to wear: the hand holds only what is worn, nothing worn is bare fists (not a blade);
@@ -239,6 +254,7 @@ export function createWorld({ meta = emptyMeta(), items = [], loot = [], quests:
     /** after the systems have stepped: their events onto the bus */
     step() {
       events.splice(0, handed);
+      if (missing.length && bag.slots.length < bag.size) restoreGear();
       for (const e of combat?.events || []) fromFight(e);
       for (const e of mechs?.events || []) fromMech(e);
       for (const m of mods) for (const e of m.events) fromMod(m, e);

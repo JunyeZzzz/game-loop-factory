@@ -317,3 +317,21 @@ test('a weapon\'s feel: the spear slows the hero while held, back to the base wh
   assert.ok(WEAPONS.cutlass.combo.every((b, i) => b.windup < WEAPONS.blade.combo[i].windup), 'the cutlass swings quicker than the plain blade');
   assert.ok(pause('spear') > pause('cutlass') * 1.3, `spear ${pause('spear')} cutlass ${pause('cutlass')}`);
 });
+
+test('adjusting aim while picking a second target keeps the weapon raised, then a single press fires', () => {
+  const sc = makeScene(R, level(9), { combat:true });
+  try {
+    sc.world.equip.put('pistol');
+    const ray = rayAt(sc);
+    run(sc, 2.6, t => {
+      const aim = ray();
+      // Turn to the target after 1.65s. By the time we fire, the weapon
+      // has been raised over two seconds but inactive for under one.
+      aim.dir[0] += Math.max(0,1.9-Math.max(1.65,t))*12;
+      return {attack:t<.05,aim};
+    });
+    assert.ok(sc.cb.readout().aiming,'moving the reticle is active input');
+    const tr=run(sc,.7,t=>({attack:t<.05,aim:ray()}));
+    assert.ok(fired(tr) && landed(tr));
+  } finally { sc.cb.nav.dispose(); sc.phys.world.free(); }
+});

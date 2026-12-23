@@ -5,17 +5,18 @@
 // on it again on a phone. The ring's last slot is 物品: the things in the bag to use (药), used on letting go.
 //
 // The slots are kinds of weapon worked out from what the weapon does (combat.js WEAPONS), never from which one it
-// is: one that aims is a gun, one that is thrown is 投掷, any other is 近战. A new weapon falls into its kind with
+// is: one that aims is ranged, one that is thrown is 投掷, any other is 近战. A new weapon falls into its kind with
 // no change here. Each weapon shows bars of its own feel data (伤害, 距离, 出手, 装弹), the exemplar's look.
 //
 // wheelOf(world, weapons) -> { slots: [{ id, name, entries: [entry] }], center } is the ring as things stand;
 // createWheel() keeps the choosing (open, aim, cycle, close -> the choice); applyChoice does it.
 import { WEAPONS as ALL } from './combat.js';
+import { itemIcon } from './loadout.js';
 import { describeEffects } from './panel.js';
 
 export const KINDS = [
   { id: 'melee', name: '近战', of: (w) => !w.aim && !w.throw },
-  { id: 'gun', name: '枪', of: (w) => !!w.aim },
+  { id: 'gun', name: '远程', of: (w) => !!w.aim },
   { id: 'throw', name: '投掷', of: (w) => !!w.throw },
 ];
 export const DEAD = 0.35; // the pointer nearer the middle than this (of the ring's radius): 收起
@@ -113,7 +114,7 @@ export function applyChoice(c, { world, hero }) {
 }
 
 /** The ring drawn over the game (a browser): show(readout, { coarse }) each frame; onTap(i) a slot tapped (-1 the middle, null outside); onHover(i) the mouse over one. */
-export function createWheelView({ onTap = () => {}, onHover = () => {} } = {}) {
+export function createWheelView({ items, onTap = () => {}, onHover = () => {}, onCycle = () => {} } = {}) {
   const box = document.createElement('div'); box.className = 'hud wheel'; box.hidden = true;
   document.body.appendChild(box);
   let shown = '';
@@ -121,23 +122,31 @@ export function createWheelView({ onTap = () => {}, onHover = () => {} } = {}) {
   // a mouse not held by the page (an embedded frame) points by hovering
   box.addEventListener('mouseover', (e) => { const t = e.target.closest('[data-i]'); if (t) onHover(Number(t.dataset.i)); });
   box.addEventListener('click', (e) => { const t = e.target.closest('[data-i]'); e.stopPropagation(); onTap(t ? Number(t.dataset.i) : null); });
-  for (const ev of ['touchstart', 'mousedown', 'wheel']) box.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+  // A free cursor is over the wheel, outside the canvas that handles pointer lock.
+  box.addEventListener('wheel', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.deltaY) onCycle(Math.sign(e.deltaY));
+  }, { passive: false });
+  for (const ev of ['touchstart', 'mousedown']) box.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
   return {
     el: box,
-    show(r, { coarse = false } = {}) {
+    show(r, { coarse = false, pinned = false, spare = false } = {}) {
       if (!r) { if (!box.hidden) { box.hidden = true; shown = ''; } return; }
-      const n = r.slots.length; const R = 120;
+      const n = r.slots.length; const R = 128;
       const slots = r.slots.map((s, i) => {
         const a = i * (Math.PI * 2 / n); const x = Math.sin(a) * R; const y = -Math.cos(a) * R;
         const e = s.entries.length ? s.entries[(r.sub[s.id] || 0) % s.entries.length] : null;
         const more = s.entries.length > 1 ? `<i>${(r.sub[s.id] || 0) % s.entries.length + 1}/${s.entries.length}</i>` : '';
-        return `<button class="slot${i === r.at ? ' on' : ''}${e ? '' : ' empty'}${e?.worn ? ' worn' : ''}" data-i="${i}" style="transform:translate(${x.toFixed(0)}px,${y.toFixed(0)}px)"><small>${esc(s.name)}</small><b>${esc(e ? e.name : '—')}</b>${e?.n > 1 ? `<i>×${e.n}</i>` : more}</button>`;
+        return `<button class="slot${i === r.at ? ' on' : ''}${e ? '' : ' empty'}${e?.worn ? ' worn' : ''}" data-i="${i}" style="transform:translate(${x.toFixed(0)}px,${y.toFixed(0)}px)" title="${esc(e?.name || s.name)}">${e && items ? itemIcon(items.get(e.item)) : ''}<small>${esc(s.name)}${e?.worn?' · 已装备':''}</small><b>${esc(e ? e.name : '空')}</b>${e?.n > 1 ? `<i>×${e.n}</i>` : more}</button>`;
       }).join('');
       const c = r.pick;
       const bars = c?.bars ? c.bars.map((b) => `<div class="bar"><span>${b.name}</span>${b.v == null ? '<em>—</em>' : `<u><s style="width:${Math.round(b.v * 100)}%"></s></u>`}</div>`).join('') : '';
       const mid = c ? `<b>${esc(c.name)}</b>${c.kind === 'use' ? `<div>${esc(c.lines.join('，'))}</div>` : ''}${c.kind === 'away' ? '<div>手里空着</div>' : ''}${bars}` : '<b>这一格是空的</b>';
-      const hint = coarse ? '点一格看，点中间换上，点外面关' : '松开换上　滚轮换同一格里的';
-      const html = `<div class="ring">${slots}<button class="mid${r.at < 0 ? ' on' : ''}" data-i="-1">${mid}</button></div><div class="hint">${hint}</div>`;
+      const hint = coarse || pinned
+        ? '点选 · 再点换同类 · 点中央确认'+(spare ? (coarse?' · 长按背包快换':' · 长按 B 快换'):'')
+        : '松开确认 · 滚轮换同类'+(spare ? ' · 长按 B 快换':'');
+      const html = `<div class="ring">${slots}<button class="mid${r.at < 0 ? ' on' : ''}" data-i="-1">${mid}${pinned && c ? '<strong>'+(c.kind==='weapon'?'装备':c.kind==='use'?'使用':'收起')+'</strong>':''}</button></div><div class="hint">${hint}</div>`;
       if (html !== shown) { shown = html; box.innerHTML = html; }
       box.hidden = false;
     },

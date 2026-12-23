@@ -529,7 +529,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const body = bodyOf(f.def, bodies);
     // or one the game made of parts (made.js, SG.1)
     const m = body.frame === 'quad' ? createQuad(body, { color: look.color, scale: f.def.scale || 1 })
-      : body.frame === 'made' ? createMade(body, { color: look.color, scale: f.def.scale || 1 })
+      : body.frame === 'made' ? createMade(body, { color: look.color, scale: f.def.scale || 1, batch:!!f.lane && !f.pet })
         : createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon, shield: !!look.shield, states: body.states });
     scene.add(m.root);
     const shadow = new THREE.Mesh(new THREE.CircleGeometry((body.frame === 'quad' ? body.size.length * 0.5 : body.frame === 'made' ? body.collider.radius : 0.32) * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
@@ -723,7 +723,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       actorArt.restore();
       wardrobe.set(kit?.drawing, next.pin);
       team?.set(next.companion);
-      if (kit?.drawing === 'retro') actorArt.apply();
+      if (kit?.drawing === 'retro') {
+        // Stepped skins replace each source geometry. Restore the authored
+        // pieces before the skin takes ownership and don't LOD over it.
+        for(const {m} of foes) if(m.made) m.detail(0,true);
+        actorArt.apply();
+      }
       // A selection may have rendered while its models were still loading.
       if (land !== prior) {
         document.body.dataset.drawn = kit?.drawing || 'original';
@@ -890,7 +895,6 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       updateMechs?.(clock);
       updateWaters();
-      updateMods?.(feet, camera.position, dt, fromAbove);
       movers.forEach(({ mv, m }, i) => {
         const p = phys?.movers[i]?.pos || mv.at;
         m.position.set(p[0], p[1] + mv.half[1], p[2]);
@@ -926,13 +930,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         const ground2 = phys ? (fch) => (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, fch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : () => null;
         for (const v of foes) {
           const f = v.f;
-          if (trails && f.dormant) {
+          if (trails && (f.dormant || f.gone)) {
             v.m.root.visible=v.shadow.visible=v.bar.mesh.visible=false;
             continue;
           }
           const p = feetOf && f !== arrival ? feetOf(f) : f.ch.feet;
-          if (trails && v.m.detail) v.m.detail(Math.hypot(
-            camera.position.x-p[0],camera.position.y-p[1],camera.position.z-p[2])/(f.grow||1));
+          if (v.m.detail && land?.kit?.drawing!=='retro' && (trails || f.lane))
+            v.m.detail(trails ? Math.hypot(camera.position.x-p[0],camera.position.y-p[1],camera.position.z-p[2])/(f.grow||1) : 0, !!f.dye);
           v.m.root.position.set(p[0], p[1], p[2]); v.m.root.rotation.y = f.ch.yaw;
           v.m.root.scale.setScalar(f.grow || 1); // grown (a module may set it: mods/lanes.js, a ball of snow rolling)
           v.m.update(f.ch.anim, dt, { pos: p, yaw: f.ch.yaw, ground: ground2(f.ch) });
@@ -1002,6 +1006,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         const cy = tall ? (at.y < 0 ? -.47 : .47) : 0;
         camera.setViewOffset(w, h, (at.x - cx) * w / 2, (cy - at.y) * h / 2, w, h);
       }
+      // Pickup visibility uses this frame's final camera, including the
+      // offset used while a tactical sheet is open.
+      updateMods?.(feet, camera.position, dt, fromAbove, camera);
       // Lift the scenery fog by the same amount as the ground shader in
       // the planning view. Reset it on leaving, including after a zoom.
       if(trails && scene.fog) {

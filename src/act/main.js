@@ -52,7 +52,7 @@ import { nextThing } from './guide.js';
 import { createAudio, moodOf } from './audio.js';
 import { createPerformance } from './performance.js';
 import { artBar } from './artbar.js';
-import { actionFor, available, holds, createPress, management } from './actions.js';
+import { BUTTONS, actionFor, available, holds, createPress, management } from './actions.js';
 import { createPlays, nextWords } from './plays.js';
 import { createModeState, createTopView, targetsOf, nearestTarget, groundTargetOf, modeWords } from './modes.js';
 
@@ -148,7 +148,7 @@ const level = buildLevel(spec, { meta: meta0, phase: meta0?.stats?.raid ? 'night
 const phys = createPhysics(RAPIER, level);
 const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
 const cb = createCombat(phys, level, { hero: ch });
-const world = createWorld({ ...(meta0 ? { meta: meta0 } : {}), items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, place: level.name, phase: level.phase }); // the one event bus and the state (docs/21 3.1); conditions read it
+const world = createWorld({ ...(meta0 ? { meta: meta0 } : {}), start: spec.start, items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, place: level.name, phase: level.phase }); // the one event bus and the state (docs/21 3.1); conditions read it
 const mx = createMechs(phys, level, { hero: ch, combat: cb, world });
 cb.strikables = mx.strikables;
 const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
@@ -445,19 +445,13 @@ function showMode() {
   }
   const extras = mods.map((m) => m.extra?.()).filter(Boolean);
   if (command) extras.unshift({ name: (!hasBag && input.device === 'key' ? 'B · ' : '') + command.shortcut, icon: command.id, press: () => command.open() });
-  const sidearm = level.waves?.watch?.sidearm;
-  if (sidearm && modes.now.id === 'body' && hasBag) {
-    const target = world.state.equip.weapon === sidearm ? world.equip.spareWeapon() : sidearm;
-    if (target && world.bag.count(target)) extras.push({
-      name:target === sidearm ? '切手弩' : '换'+world.items.get(target).name,
-      press:() => {
-        if (world.equip.put(target)) hud.notify(target===sidearm ? '按攻击举弩 · 对准后再按发射' : '已换上'+world.items.get(target).name);
-      },
-    });
-  }
+  // Hold for directional selection, or open the very same wheel by click.
+  // Touch already has a 武器 button and the gamepad has LB.
+  if (hasBag && input.device === 'key' && modes.now.id === 'body' && world.equip.spareWeapon())
+    extras.push({name:BUTTONS.wheel.show+' · '+BUTTONS.wheel.touch,icon:'wheel',press:()=>{ wheelPinned=true; }});
   // Overhead hides the touch stick and all body buttons, including the bag.
   if (hasBag && (input.device === 'key' || modes.now.id === 'top'))
-    extras.push({ name: input.device === 'key' ? 'B · 背包' : '背包', icon: 'bag', press: openBag });
+    extras.push({ name: (input.device === 'key' ? BUTTONS.bag.show+' · ' : '')+BUTTONS.bag.touch, icon: 'bag', press: openBag });
   if (modes.list.length < 2 && !extras.length) { hud.setMode(null); return; }
   const w = modeWords(modes.now, { touch: input.device === 'touch', next: modes.list.length > 1 ? modes.after() : null,
     point: modes.now.id === 'top' ? pointHint() : '' });
@@ -501,9 +495,22 @@ let shownFocus = null; let pickTap = null; // use the option the player saw, eve
 const usedItems = usedOf([spec, campGame?.camp, ...Object.values(campGame?.dungeons || {})].filter(Boolean).map((sp) => ({ spec: sp })));
 // the weapon wheel (SR.4, wheel.js): held open (Tab / LB); on a phone the 武器 button opens it, a tap on a slot
 // shows it in the middle, a tap on the middle takes it up, a tap outside closes it
-const wheel = createWheel(); let wheelTouch = false;
-const wheelTake = () => { const word = applyChoice(wheel.close(), { world, hero: cb.hero }); wheelTouch = false; if (word) hud.notify(word); };
-const wheelView = hasBag ? createWheelView({ onTap: (i) => { if (i == null) { wheel.close(); wheelTouch = false; } else if (i < 0) wheelTake(); else wheel.point(i); }, onHover: (i) => { if (!document.pointerLockElement && input.device !== 'touch') wheel.point(i, { round: false }); } }) : null;
+const wheel = createWheel(); let wheelPinned = false, suppressWheel = false;
+const wheelTake = () => { const word = applyChoice(wheel.close(), { world, hero: cb.hero }); wheelPinned = false; if (word) hud.notify(word); };
+const wheelView = hasBag ? createWheelView({
+  items: world.items,
+  onCycle: dir => wheel.cycle(dir),
+  onTap(i) {
+    if (i == null) {
+      wheel.close(); wheelPinned = false; suppressWheel = true;
+    } else if (i < 0) {
+      wheelTake(); suppressWheel = true;
+    } else wheel.point(i);
+  },
+  onHover(i) {
+    if (!wheelPinned && !document.pointerLockElement && input.device !== 'touch') wheel.point(i, { round: false });
+  },
+}) : null;
 const MOUSE_PX = 0.0024; // input.js: radians of view per pixel of mouse
 const cardsMod = mods.find((m) => m.id === 'cards');
 const powersMod = mods.find((m) => m.id === 'powers');
@@ -555,10 +562,14 @@ function frame(now) {
   if (bench.open) { bench.frame(dt); last = now; requestAnimationFrame(frame); return; }
   const inp = input.read(dt);
 
+  if (!inp.down.wheel) suppressWheel = false; // Escape cancels until the held key is released
   const hadPanel = panel.isOpen();
   for (const k of inp.pressed) {
     // a panel open takes every key; I (Back on a gamepad) opens the bag
     if (panel.isOpen()) { panel.key(k); continue; }
+    if (wheel.isOpen && (k==='Escape' || (wheelPinned && k==='Tab'))) {
+      wheel.close(); wheelPinned=false; suppressWheel=true; continue;
+    }
     if (mapView?.open && (k === 'KeyM' || k === 'Escape')) { mapView.toggle(false); continue; }
     if (mapView?.open && level.waves?.watch?.places) continue;
     if (k === 'KeyM' && mapView && !dialog()) { mapView.toggle(); continue; }
@@ -590,7 +601,7 @@ function frame(now) {
   // situation (actions.js); a press begun while the game waited (a panel open, a choice) is not one
   const sit = situation();
   for (const b of ['bag', 'power']) {
-    if (hadPanel || waiting() || (b === 'power' && modes.now.id !== 'body')) { presses[b].cancel(inp.down[b]); continue; }
+    if (hadPanel || wheel.isOpen || waiting() || (b === 'power' && modes.now.id !== 'body')) { presses[b].cancel(inp.down[b]); continue; }
     const p = presses[b].step(inp.down[b], dt, holds(b, sit), inp.hit[b]);
     const a = p && actionFor(b, p, sit);
     if (!a) continue;
@@ -603,17 +614,18 @@ function frame(now) {
 
   // the wheel: open while its button is held (a phone's tap opens it until a choice); the mouse or the right stick
   // points, the mouse wheel goes round a slot; let go takes it. The view does not turn meanwhile
-  const wheelOk = !!actionFor('wheel', 'held', sit) && !waiting() && modes.now.id === 'body'; // the hero's own: not from above
-  if (wheelOk && inp.hit.wheel && input.device === 'touch') { if (wheel.isOpen) { wheel.close(); wheelTouch = false; } else wheelTouch = true; } // tapped again: closed, nothing changed
-  const wheelHeld = wheelOk && ((inp.down.wheel && input.device !== 'touch') || wheelTouch);
+  const wheelOk = !suppressWheel && !!actionFor('wheel', 'held', sit) && !waiting() && modes.now.id === 'body'; // the hero's own: not from above
+  if (wheelOk && inp.hit.wheel && input.device === 'touch') { if (wheel.isOpen) { wheel.close(); wheelPinned = false; } else wheelPinned = true; } // tapped again: closed, nothing changed
+  if (!wheelOk) wheelPinned=false;
+  const wheelHeld = wheelOk && ((inp.down.wheel && input.device !== 'touch') || wheelPinned);
   if (wheelHeld && !wheel.isOpen) wheel.open(wheelOf(world));
   if (wheel.isOpen) {
     wheel.aim(-inp.look[0] / MOUSE_PX, inp.look[1] / MOUSE_PX);
     if (inp.zoom) wheel.cycle(Math.sign(inp.zoom));
     inp.look = [0, 0]; inp.zoom = 0; inp.flick = 0;
-    if (!wheelOk) { wheel.close(); wheelTouch = false; } else if (!wheelHeld) wheelTake();
+    if (!wheelOk) { wheel.close(); wheelPinned = false; } else if (!wheelHeld) wheelTake();
   }
-  wheelView?.show(wheel.readout(), { coarse: input.device === 'touch' });
+  wheelView?.show(wheel.readout(), { coarse: input.device === 'touch', pinned:wheelPinned, spare:sit.otherWeapon });
 
   // F in a game with more than one way of playing: a tap is F as ever (on its release), held it goes to the next mode
   if (sit.hasModes) {
@@ -755,15 +767,14 @@ function frame(now) {
     const warning = (e.type==='rage' || e.type==='wardBreak') && level.waves?.watch?.chapters;
     if (warning && (finished || e.type==='wardBreak')) hud.dismiss('invasion');
     if (!finished || !warning) hud.notify(t, kindOf(hud.ui,e.type), warning ? 'invasion' : undefined); }
-  // A coach crosses empty space in one frame. Do not treat that jump as
-  // a very long strafe, or interpolate back through the sea and town walls.
-  if (level.waves?.watch?.focus && events.some(e=>e.type==='respawn' && e.to==='hero')) {
-    prevFeet=[...ch.feet];
-    cam.reset({target:ch.feet,yaw:ch.yaw});
-  }
-  if (mechEvents.some(e => e.type === 'ride')) {
+  // A respawn or ride crosses empty space in one step. Both cameras
+  // must follow the new position without sweeping through the world.
+  const revived = events.some(e => e.type === 'respawn' && e.to === 'hero');
+  const ride = mechEvents.find(e => e.type === 'ride');
+  if (revived || ride) {
     hud.dismiss('mode'); hud.dismiss('pet-search');
-    if (mechEvents.some(e => e.beacon)) mapView?.clearTrail();
+    if (revived && !finished) hud.notify('已回到复活点 · 生命已恢复');
+    if (ride?.beacon) mapView?.clearTrail();
     prevFeet = [...ch.feet];
     cb.lock = null;
     cam.reset({ target: ch.feet, yaw: ch.yaw });
@@ -855,13 +866,11 @@ function frame(now) {
   const fr = cb.readout();
   const talk = peopleMod?.readout();
   shownFocus = talk?.open?.kind === 'person' || fromAbove ? null : talk?.focus;
-  // the attack button says what it does with the weapon in hand; 换武器 while there is another
-  input.setGunUp?.(!!cb.hero?.wpn?.aim && !!cb.readout().aiming);
-  if (hasBag) {
-    const shot = cb.hero?.wpn?.combo?.[0]?.shot;
-    input.showWeapon(!shot ? '攻击' : fr.reload>0 ? '装填' : shot.bolt
-      ? (fr.aiming ? '放箭' : '举弩') : (fr.aiming ? '开枪' : '举枪'));
-  }
+  // Describe the equipped action. Weapon names and ownership come from the inventory.
+  input.setGunUp?.(!!cb.hero?.wpn?.aim && !!fr.aiming);
+  const primary = !sit.handAims ? BUTTONS.attack.touch : fr.reload>0 ? '装填' : fr.aiming ? '发射' : '瞄准';
+  const keyName = input.device==='pad' ? BUTTONS.attack.padShow : BUTTONS.attack.show;
+  if (hasBag) input.showWeapon(primary);
   // the phone's bag and power buttons: what a tap and a hold do now (actions.js), lit when a power is ready
   input.showButtons(available(sit), { power: !!powersMod && (powersMod.ready('thunder') || powersMod.ready('slow')) });
   const act = panel.isOpen() || chat?.isOpen() || fromAbove ? null : fAction(mods);
@@ -882,7 +891,7 @@ function frame(now) {
     gold: hasBag || command || level.line ? world.state.wallet?.gold : null,
     // nothing in the hand says so; a gun reloading says so (SC.17: empty, it fires nothing)
     weapon: wName && (fr.reload > 0 ? `${wName}　装填 ${fr.reload.toFixed(1)} 秒` :
-      input.device==='key' && cb.hero.wpn.combo[0].shot?.bolt ? wName+(fr.aiming?' · J 放箭':' · J 举弩') : wName),
+      input.device!=='touch' && sit.handAims ? wName+' · '+keyName+' '+primary : wName),
     night: rd?.night ? { left: rd.left } : null, alarm: !!cb.alarm, seen: !!w.seen, sus: w.sus || 0, wanted: rd?.wanted || 0,
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
     chips: [...plays.chips().filter(p=>!(level.waves?.watch?.chapters && p.id==='play-td')), ...mods.flatMap((m) => m.chips?.() || [])], // which run it is (第 2 夜), and any module's own line on the status bar
