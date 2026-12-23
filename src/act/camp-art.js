@@ -7,7 +7,7 @@ import { createThing, geometryOf } from './made.js';
 
 // One fixed batch and a turret rotating around a common axle. Off-centre
 // bow tips must turn with the stock. Flames keep their individual joints.
-export function watchTower(parts) {
+export function watchTower(parts, shared = null) {
   const result=createThing(parts.filter(p=>p.role==='flame'));
   for(const aim of [false,true]) {
     const group=parts.filter(p=>p.role!=='flame' && (p.role==='aim')===aim);
@@ -19,7 +19,7 @@ export function watchTower(parts) {
       if(p.turn)g.applyMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...p.turn.map(n=>n*Math.PI/180))));
       part(g,p.color || '#9a8a7a',...p.at,1,1,1);
     }
-    const mat=new T.MeshLambertMaterial({vertexColors:true});
+    const mat=shared || new T.MeshLambertMaterial({vertexColors:true});
     const piece=new T.Mesh(finish(),mat);
     result.mats.push(mat);
     result.root.add(piece);

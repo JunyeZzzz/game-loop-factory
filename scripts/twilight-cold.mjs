@@ -9,7 +9,7 @@ const { chromium }=createRequire(import.meta.url)('playwright');
 const [base,out,n='3',profile='net']=process.argv.slice(2);
 const url=new URL(base);
 assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out);
-assert.ok(['net','local','fallback','offline-art'].includes(profile));
+assert.ok(['net','local','fallback','offline-art','offline-nav'].includes(profile));
 assert.ok(Number.isInteger(+n) && +n>0);
 url.searchParams.set('level','twilight');
 const args=['--use-angle=swiftshader','--enable-unsafe-swiftshader'];
@@ -30,6 +30,7 @@ try {
     const client=await p.context().newCDPSession(p);
     await client.send('Network.enable');
     if(profile==='net') await client.send('Network.emulateNetworkConditions',network);
+    if(profile==='offline-nav')await p.route('**/*-nav-*.bin*',route=>route.abort());
     if(profile==='fallback')await p.route('**/runtime.bin*',route=>route.abort());
     if(profile==='offline-art')await p.route('**/*.glb*',route=>route.abort());
     await p.addInitScript(()=>{
@@ -62,9 +63,9 @@ try {
       const view=window.__act.view;
       view.scene.traverse(o=>afterMeshes+=!!o.isMesh);
       const res=performance.getEntriesByType('resource').map(r=>[
-        new URL(r.name).pathname.split('/act/').at(-1),Math.round(r.startTime),Math.round(r.responseEnd),r.encodedBodySize
+        new URL(r.name).pathname.split('/act/').at(-1),Math.round(r.startTime),Math.round(r.responseEnd),r.encodedBodySize,r.transferSize,r.initiatorType
       ]);
-      return {...window.measureEntry,afterMeshes,layout:view.drawing?.active,stream:view.residency?.(),
+      return {...window.measureEntry,drawing:view.drawing,nav:__act.cb.nav.stats,afterMeshes,layout:view.drawing?.active,stream:view.residency?.(),
         count:res.length,bytes:res.reduce((a,r)=>a+r[3],0),res};
     });
     results.push(record);
@@ -75,6 +76,15 @@ try {
     if(record.stream){
       if(profile==='fallback')assert.ok(record.res.some(r=>r[0]==='main.js'));
       else assert.ok(record.res.some(r=>r[0]==='runtime.bin' && r[3]>0));
+      if(record.nav) {
+        if(profile==='offline-nav') {
+          assert.equal(record.nav.restored,0);
+          assert.ok(record.nav.generated>0);
+        } else if(record.res.some(r=>r[0].includes('-nav-'))) {
+          assert.equal(record.nav.generated,0);
+          assert.ok(record.nav.restored>0);
+        }
+      }
       assert.ok(record.stream.created.length>0 && record.stream.created.length<record.stream.roster);
       assert.ok(record.stream.bodies<record.stream.roster);
       assert.equal(record.stream.labels,0);

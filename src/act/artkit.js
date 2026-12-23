@@ -200,7 +200,10 @@ export function furnish(entry, kit, level, pieces) {
     if (pieces[s.id] === 'crown') place(kit.maple, s.at, s.half[0] * 2.25, s.half[1] * 3, s.half[2] * 2.25, s.yaw);
     if (pieces[s.id] === 'chime') place(kit.lantern, s.at, s.r * 2.4, s.h * 2.15, s.r * 2.4, s.yaw);
   }
-  const houses=[];
+  // Travel can detach every house before the new district is mounted.
+  // Retain just the per-look materials, bounded by peak simultaneous
+  // residency, so releasing the last roof never evicts its shader.
+  const houses=[], roofMaterials=[];
   for (const room of level.rooms || []) {
     const [roof, ridge] = room.roof.map(id => byId.get(id));
     if (!roof || roof.fn !== 'roof' || roof.shape !== 'box' || ridge?.fn !== 'roof') continue;
@@ -232,7 +235,9 @@ export function furnish(entry, kit, level, pieces) {
         root.add(panel);
       }
       if (!kit.eaves) return;
-      const m = new T.Mesh(kit.eaves.geometry, mat.clone());
+      const surface = roofMaterials.pop() || mat.clone();
+      surface.opacity = 1; surface.depthWrite = true;
+      const m = new T.Mesh(kit.eaves.geometry, surface);
       m.castShadow = m.receiveShadow = true;
       m.material.transparent = true;
       xf.position.fromArray(roof.at); xf.rotation.y = roof.yaw;
@@ -263,7 +268,7 @@ export function furnish(entry, kit, level, pieces) {
         } else if(root && d>=exit) {
           root.removeFromParent();
           for(const m of root.children) if(m.isInstancedMesh)m.dispose();
-          roofs.get(roof.id)?.material.dispose();
+          if (roofs.has(roof.id)) roofMaterials.push(roofs.get(roof.id).material);
           roofs.delete(roof.id);
           rotors.delete(roof.id);
           root=null;

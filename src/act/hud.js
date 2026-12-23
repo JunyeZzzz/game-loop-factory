@@ -287,10 +287,22 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       return new Promise((r) => { clearTimeout(curtainT); curtainT = setTimeout(r, (ui.fade.out + (title ? ui.fade.card * 0.6 : 0)) * 1000); });
     },
     /** From black (the page has just come up): the card held a moment, then the game fades in. */
-    curtainUp({ title = '', sub = '' } = {}) {
+    curtainUp({ title = '', sub = '', elapsed = 0, ready = null } = {}) {
       cover(title, sub);
       curtain.style.transitionDuration = '0s'; curtain.classList.add('on');
-      setTimeout(() => { curtain.style.transitionDuration = `${ui.fade.in}s`; curtain.classList.remove('on'); }, (title ? ui.fade.card : 0.15) * 1000);
+      const hold = (title ? ui.fade.card : 0.15) * 1000;
+      const deadline = performance.now() + hold;
+      function uncover() {
+        // Shorten only after the real frame. Preserve the original
+        // whitebox deadline if optional art never arrives.
+        if (ready && !ready() && performance.now()<deadline) {
+          requestAnimationFrame(uncover);
+          return;
+        }
+        curtain.style.transitionDuration = `${ui.fade.in}s`;
+        curtain.classList.remove('on');
+      }
+      setTimeout(uncover,Math.max(0,hold-elapsed));
     },
     update(r, { fps, flags, dt, fight = null, mechs = null, mods = [], aim = null, talk = null, cards = null, status: st = {}, tasks = [], act = null, spot = null, project = null, fromAbove = false, minds = null, loud = 0 }) {
       const d = device();

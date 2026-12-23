@@ -21,8 +21,8 @@
 //   nav.nodeAt(p)          -> the point on the map under p, or null
 //   nav.closest(p)         -> the point of the map nearest p (a goal off it: as near as there is), or null
 //   nav.crowd              -> its DetourCrowd (behave.js: agents steer, the bodies move by the physics)
-import { init, NavMeshQuery, Crowd } from 'recast-navigation';
-import { generateTileCache } from 'recast-navigation/generators'; // (the page maps both to one module: act/vendor/recast)
+import { init, NavMeshQuery, Crowd, exportTileCache, importTileCache, Raw } from 'recast-navigation';
+import { generateTileCache, createDefaultTileCacheMeshProcess } from 'recast-navigation/generators'; // (the page maps both to one module: act/vendor/recast)
 
 await init();
 
@@ -86,15 +86,58 @@ export function trianglesOf(level) {
   return { positions: new Float32Array(pos), indices: new Uint32Array(idx) };
 }
 
+// The publisher and game must round to exactly the same cells.
+export function navProfile(body) {
+  const size = { radius: Math.ceil(body.radius / NAV.cs - 0.01) * NAV.cs, height: Math.ceil(body.height / 0.3 - 0.01) * 0.3, stepUp: Math.floor((body.stepUp + 0.01) / NAV.ch) * NAV.ch, maxSlope: Math.round(body.maxSlope / 5) * 5 };
+  const k = `${size.radius.toFixed(2)}|${size.height.toFixed(2)}|${size.stepUp.toFixed(2)}|${size.maxSlope}`;
+  return { key: k, size };
+}
+
+// Hash the coordinates consumed by Recast, not the level name. Edits, a
+// different seed or construction in a save can change walkable ground.
+// This is an invalidation key only. Archive integrity is checked by fetch.
+export function navStamp(tris) {
+  let h = 2166136261;
+  for (const a of [new Uint32Array(tris.positions.buffer), tris.indices]) {
+    h = Math.imul(h ^ a.length, 16777619);
+    for (let i = 0; i < a.length; i++) h = Math.imul(h ^ a[i], 16777619);
+  }
+  return [1, NAV.cs, NAV.ch, NAV.tile, NAV.obstacles, h >>> 0].join('/');
+}
+
 const HUBS = new WeakMap();
 /** The level's maps (one per size of body) and the things put down that every map keeps out of. */
 export function navs(phys) {
   if (HUBS.has(phys)) return HUBS.get(phys);
   const level = phys.level;
-  let tris = null;
+  let tris = null, stamp = null;
   const maps = new Map(); const terrainOnly = new Map(); const blocks = new Map();
   const hub = {
     version: 0, blocks, crowds: [],
+    stats: { restored: 0, generated: 0 },
+    stamp() {
+      tris ||= trianglesOf(level);
+      return stamp ??= navStamp(tris);
+    },
+    restore(expected, rows) {
+      if (hub.stamp() !== expected) return false;
+      for (const { size, overBodies, data } of rows) {
+        const cache = overBodies ? terrainOnly : maps;
+        const { key } = navProfile(size);
+        if (cache.has(key)) continue;
+        if (!data) {
+          // A failed optional download must not leave the first click or
+          // wave paying for generation. Only warm verified, matching maps.
+          hub.for(size,{overBodies});
+          continue;
+        }
+        const m = createNav(tris, level, size, overBodies ? new Map() : blocks, data);
+        cache.set(key, m);
+        hub.crowds.push(m.crowd);
+        hub.stats.restored++;
+      }
+      return true;
+    },
     // Dropping the WeakMap key does not release Detour's native allocations.
     // No crowd or navigation query may outlive the mesh it reads.
     dispose() {
@@ -110,12 +153,11 @@ export function navs(phys) {
       // A flier can cross a wall placed on a lane. It still has to go around a
       // trunk or a building. Keep that crowd independent of ground obstacles.
       const cache = overBodies ? terrainOnly : maps;
-      // bodies alike to the cell share one (a map is built in 0.1–0.5 s: one per size the level really has)
-      const size = { radius: Math.ceil(body.radius / NAV.cs - 0.01) * NAV.cs, height: Math.ceil(body.height / 0.3 - 0.01) * 0.3, stepUp: Math.floor((body.stepUp + 0.01) / NAV.ch) * NAV.ch, maxSlope: Math.round(body.maxSlope / 5) * 5 };
-      const k = `${size.radius.toFixed(2)}|${size.height.toFixed(2)}|${size.stepUp.toFixed(2)}|${size.maxSlope}`;
+      const { key: k, size } = navProfile(body);
       if (!cache.has(k)) {
         tris ||= trianglesOf(level);
         const m = createNav(tris, level, size, overBodies ? new Map() : blocks);
+        hub.stats.generated++;
         cache.set(k, m); if (m.crowd) hub.crowds.push(m.crowd);
       }
       return cache.get(k);
@@ -127,8 +169,7 @@ export function navs(phys) {
   return hub;
 }
 
-/** One body's map: a Recast navigation mesh in tiles, with its tile cache, a query and a crowd (Detour). */
-export function createNav(tris, level, { radius, height, stepUp, maxSlope }, blocks = new Map()) {
+function generate(tris, { radius, height, stepUp, maxSlope }) {
   const { cs, ch } = NAV;
   const cfg = {
     cs, ch, tileSize: NAV.tile, expectedLayersPerTile: 6, maxObstacles: NAV.obstacles,
@@ -137,6 +178,21 @@ export function createNav(tris, level, { radius, height, stepUp, maxSlope }, blo
   };
   const made = generateTileCache(tris.positions, tris.indices, cfg);
   if (!made.success) throw new Error(`寻路：导航网格没建成（${made.error || '?'}）`);
+  return made;
+}
+
+// Only bake the immutable mesh. Never copy obstacles, agents or query state.
+export function bakeNav(tris, size) {
+  const { navMesh, tileCache } = generate(tris, size);
+  try { return exportTileCache(navMesh, tileCache); }
+  finally { tileCache.destroy(); navMesh.destroy(); }
+}
+
+/** One body's map: a Recast navigation mesh in tiles, with its tile cache, a query and a crowd (Detour). */
+export function createNav(tris, level, size, blocks = new Map(), data = null) {
+  const { radius, height } = size;
+  const process = data && createDefaultTileCacheMeshProcess();
+  const made = data ? importTileCache(data, process) : generate(tris, size);
   const { navMesh, tileCache } = made;
   const query = new NavMeshQuery(navMesh);
   const half = v3(NAV.near);
@@ -195,11 +251,14 @@ export function createNav(tris, level, { radius, height, stepUp, maxSlope }, blo
   let disposed = false;
 
   return {
-    path, straight, put, take, query, crowd, radius, cell: cs,
+    path, straight, put, take, query, crowd, radius, cell: NAV.cs,
     dispose() {
       if (disposed) return;
       disposed = true;
       crowd.destroy(); query.destroy(); tileCache.destroy(); navMesh.destroy();
+      if (process) {
+        Raw.destroy(made.allocator); Raw.destroy(made.compressor); Raw.destroy(process.raw);
+      }
     },
     find: (from, to) => ({ goal: [...to], step: () => path(from, to) }),
     nodeAt: (p) => { const r = onMap(p); return r ? { x: r.point.x, y: r.point.y, z: r.point.z } : null; },

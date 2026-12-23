@@ -27,6 +27,11 @@ export function arrowView(scene, groundAt) {
     }
     return {shafts,ground};
   }
+  // Set the instance colour attribute before the first draw, even with
+  // zero live arrows. The renderer can now prepare the actual batch shader.
+  const first=group();
+  first.shafts.setColorAt(0,tint);
+  batches.push(first);
   return (arrows,overhead)=>{
     for(const b of batches) b.shafts.count=b.ground.count=0;
     for(let i=0;i<arrows.length;i++){

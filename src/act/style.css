@@ -92,6 +92,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: non
   #boot:not(.err)::before { animation: boot-glow 1.5s ease-in-out infinite alternate; }
 }
 @keyframes boot-glow { from { opacity: .5; } to { opacity: 1; } }
+#boot[data-title]:not(.err)::before {
+  content: attr(data-title); width: auto; height: auto; transform: none; animation: none;
+  border: 0; background: transparent; box-shadow: none; font-size: 34px; font-weight: 700; letter-spacing: 6px;
+}
 #boot.err { color: #ffd2bc; font-size: 14px; overflow-wrap: anywhere; }
 @media (pointer: coarse) { .help { display: none; } }
 @media (max-width: 700px), (pointer: coarse) {

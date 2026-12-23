@@ -169,7 +169,7 @@ test('远处房屋按需装卸，回头仍可淡出屋顶，未释放共享素�
   const eye=new T.Vector3().fromArray(level.solids.find(s=>s.id===id).at);
   const distant=new T.Vector3(900,50,900);
   const n=a.root.children.length;
-  let sharedFreed=0;
+  let sharedFreed=0, previous;
   const disposed=()=>sharedFreed++;
   kit.panel.geometry.addEventListener('dispose',disposed);
   try {
@@ -179,11 +179,16 @@ test('远处房屋按需装卸，回头仍可淡出屋顶，未释放共享素�
       const children=[];
       a.root.traverse(o=>{if(o.geometry===kit.eaves.geometry)children.push(o);});
       assert.equal(children.length,a.roofCount());
+      if (previous) assert.ok(children.every(m=>previous.has(m.material)));
+      previous=new Set(children.map(m=>m.material));
+      assert.equal(previous.size,children.length);
+      assert.ok(children.every(m=>m.material.opacity===1 && m.material.depthWrite));
       a.fade(id,0);
       assert.equal(children.filter(m=>!m.visible).length,1);
       a.spin?.(.04);
       a.fade(id,1);
       assert.ok(children.every(m=>m.visible));
+      a.fade(id,.1); // leaving a room mid-fade cannot dim a different roof
       a.houses(distant,67);
       assert.equal(a.roofCount(),0);
       assert.equal(a.root.children.length,n);

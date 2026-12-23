@@ -29,6 +29,24 @@ try{
   const p=await browser.newPage({viewport,deviceScaleFactor:device==='render'?.75:compact ? .7 : 1,hasTouch:touch,isMobile:touch});
   p.on('pageerror',e=>checks.errors.push(e.message));
   p.setDefaultTimeout(75000);
+  if (device==='story' || device==='revisit') await p.addInitScript(()=>{
+    const proto=WebGL2RenderingContext.prototype;
+    const attach=proto.attachShader, source=proto.shaderSource, link=proto.linkProgram;
+    const names=new WeakMap(), tags=new WeakMap();
+    window.latePrograms=[];
+    proto.shaderSource=function(shader,code) {
+      names.set(shader,code.split('\n').filter(l=>/^#define (SHADER_TYPE|USE_(COLOR|INSTANCING|FOG|MAP)|DOUBLE_SIDED|FLIP_SIDED|HAS_NORMAL|OPAQUE)/.test(l)).map(l=>l.slice(8)).join(' '));
+      return source.call(this,shader,code);
+    };
+    proto.attachShader=function(program,shader) {
+      tags.set(program,names.get(shader));
+      return attach.call(this,program,shader);
+    };
+    proto.linkProgram=function(program) {
+      if (window.__act?.view.drawing.calls) window.latePrograms.push([__act.steps,tags.get(program)]);
+      return link.call(this,program);
+    };
+  });
   const tap=el=>touch?el.tap():el.click();
   const pick=(where,text)=>{
     // A tap on ground may open the sheet on a later frame. Wait for the
@@ -441,8 +459,13 @@ try{
       }
       await p.locator('.hud.panel [data-x]').waitFor({state:'visible',timeout:300000});
       const trace=await endTrace(p);
+      Object.assign(trace,await p.evaluate(()=>({latePrograms:window.latePrograms, navigation:__act.cb.nav.stats})));
       await fs.writeFile(path.join(out,'night-'+(i+1)+'.json'),JSON.stringify(trace));
       console.log('night',i+1,JSON.stringify(trace.volley),trace.peakShooters);
+      if(device==='story' && await p.evaluate(()=>!!__act.build?.routes?.twilight && __act.view.drawing.active==='cel')){
+        assert.ok(trace.navigation?.restored>0 && trace.navigation.generated===0,'当夜应复用已发布体型的导航');
+        assert.deepEqual(trace.latePrograms,[],'当夜第一帧后不应再链接着色程序');
+      }
       const dawn=await shot('dawn-'+(i+1));
       assert.equal(dawn.hour,'dawn');
       assert.equal(dawn.wave,3);

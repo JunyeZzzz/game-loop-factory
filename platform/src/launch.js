@@ -9,6 +9,13 @@
     const b = await r.json();
     if (!b.commit || !b.built) throw new Error('版本信息不完整');
     const file = (name) => new URL(name + '?v=' + encodeURIComponent(b.commit + '-' + b.built), document.baseURI).href;
+    if (entry === 'boot.js' && b.runtime?.integrity) {
+      const hint = document.createElement('link');
+      hint.rel = 'preload'; hint.as = 'fetch'; hint.crossOrigin = 'anonymous';
+      hint.href = file(b.runtime.file); hint.integrity = b.runtime.integrity;
+      hint.fetchPriority = 'high';
+      document.head.append(hint);
+    }
     if (style) {
       const css = document.createElement('link');
       css.rel = 'stylesheet';

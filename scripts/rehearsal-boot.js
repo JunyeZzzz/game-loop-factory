@@ -1,48 +1,62 @@
 // Self-contained player on a plain static host. Never retry a game
 // which has already started. Keep the ordinary module entry for restricted browsers.
+import { unpack, decoder } from '../src/act/packs.js';
 const version = new URL(import.meta.url).search;
 const stage = message => {
   const el=document.getElementById('boot');
   if(el && !el.classList.contains('err'))el.textContent=message;
 };
-// Overlap the data for an explicit level with the engine. Only hint
-// ordinary local files. Links carrying inline creations have no level file.
-function preload(path) {
-  const link=document.createElement('link');
-  link.rel='preload'; link.as='fetch'; link.crossOrigin='anonymous';
-  link.href=path+version;
-  document.head.append(link);
-}
-preload('build.json');
-const hash=new URLSearchParams(location.hash.slice(1));
-const level=hash.get('level') || new URLSearchParams(location.search).get('level');
-if(!hash.has('spec') && /^[a-zA-Z0-9_-]+$/.test(level || ''))preload('levels/'+level+'.json');
+// An explicit level can be fetched while the engine is in flight. This
+// hint cannot replace edits, saves, a stage or an inline creation.
+const hash=new URLSearchParams(location.hash.slice(1)), query=new URLSearchParams(location.search);
+const level=hash.get('level') || query.get('level');
+const initial = !hash.has('spec') && /^[a-zA-Z0-9_-]+$/.test(level || '') &&
+  fetch('levels/'+level+'.json'+version).then(r => r.ok ? r.json() : null).catch(() => null);
+const hint=document.createElement('link');
+hint.rel='preload'; hint.as='fetch'; hint.crossOrigin='anonymous';
+hint.href='build.json'+version;
+document.head.append(hint);
+if (initial) initial.then(spec => {
+  if (!spec?.presentation?.trails?.frontier || query.has('as') || query.has('stage')) return;
+  // Start the browser's GPU process once, using the actual canvas. No
+  // second context and no game objects. Only the postprocess path can
+  // skip drawing-buffer MSAA. A plain scene keeps Three's default setup.
+  const drawing=query.get('drawing') || spec.parts?.artStyle;
+  if (!drawing || drawing==='original') return;
+  const canvas=document.getElementById('view');
+  const gl=canvas?.getContext('webgl2',{alpha:true,antialias:false,preserveDrawingBuffer:true});
+  if (gl) { gl.clear(gl.COLOR_BUFFER_BIT); gl.flush(); }
+}).catch(() => {});
 
 async function load(blob) {
   const url = URL.createObjectURL(blob);
   try { await import(version ? url + '#' + version.slice(1) : url); } finally { URL.revokeObjectURL(url); }
 }
 
-async function unpack() {
-  if (!globalThis.DecompressionStream || !URL.createObjectURL) return;
+async function compact() {
   try {
-    // Check the host's module policy before downloading the archive.
-    await load(new Blob(['export {}'], { type: 'text/javascript' }));
-    const integrity='ARCHIVE_INTEGRITY';
-    stage('加载游戏程序 · ARCHIVE_SIZE MB');
-    const key=version || '?asset='+encodeURIComponent(integrity.slice(-16));
-    const response = await fetch('runtime.bin' + key, { integrity, mode:'same-origin', cache:'force-cache' });
-    if (!response.ok) throw Error(String(response.status));
+    await load(new Blob(['export {}'], { type:'text/javascript' }));
+    const pack = __ARCHIVE__;
+    stage('加载游戏程序 · '+pack.mb+' MB');
+    const key = version || '?asset='+encodeURIComponent(pack.integrity.slice(-16));
+    const bytes = await unpack(pack.file+key,pack,'high');
     stage('正在准备游戏环境…');
-    const stream = response.body.pipeThrough(new DecompressionStream('gzip'));
-    const code = await new Response(stream).blob();
-    return code.slice(0, code.size, 'text/javascript');
+    // Pass binary bytes to the blob module once. The actual Rapier API and
+    // the plain ESM fallback stay unchanged. Never retry an executing game.
+    // Rapier accepts a promise for a native module. Compile while parsing
+    // the rest of the player and initializing Recast, with a bytes fallback.
+    const binary = bytes.subarray(0,pack.wasm);
+    const wasm = WebAssembly.compile(binary).catch(() => binary);
+    return { wasm, module:new Blob([bytes.subarray(pack.wasm)], { type:'text/javascript' }) };
   } catch (error) {
     stage('正在加载兼容版本…');
-    console.warn('无法使用压缩包，改用普通入口', error);
+    console.warn('无法使用压缩包，改用普通入口',error);
   }
 }
 
-const module = await unpack();
-if (module) await load(module);
-else await import('./main.js' + version);
+let app = await compact();
+if (app) {
+  const key = Symbol.for('act.boot');
+  globalThis[key] = { wasm:app.wasm, initial, level, decoder };
+  try { await load(app.module); } finally { delete globalThis[key]; app = null; }
+} else { const entry='./main.js'+version; await import(entry); }

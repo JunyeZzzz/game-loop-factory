@@ -38,6 +38,17 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
   const list = mods.filter((m) => m.shapes);
   if (!list.length) return null;
   const meshes = new Map();
+  // Three keys lit shaders by the number of lights. A fire trap must
+  // not cause the whole scene to recompile during a wave. Keep a small
+  // fixed set on the scene, even when no moving flame is in range.
+  const lamps = [], sources = [];
+  if (trails?.frontier && list.some(m=>m.id==='line')) {
+    for (let i=0;i<2;i++) {
+      const lamp=new THREE.PointLight('#ffb060',0,9,1.6);
+      lamps.push(lamp);
+      scene.add(lamp);
+    }
+  }
   // plain colours: the grid of the level's material turns a thin ring into mostly lines
   const flat = (color) => new THREE.MeshLambertMaterial({ color });
   const ringMat = flat(COLORS.ring); const hotMat = flat(COLORS.hot); const ropeMat = flat(COLORS.rope); const noMat = flat(COLORS.no);
@@ -233,7 +244,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
           g.userData.tip = tip.getCenter(new THREE.Vector3());
         }
       }
-      if (s.lit) { const l = new THREE.PointLight('#ffb060', 2.2, 9, 1.6); l.position.y = 1.4; g.add(l); g.userData.light = l; }
+      if (s.lit && !lamps.length) { const l = new THREE.PointLight('#ffb060', 2.2, 9, 1.6); l.position.y = 1.4; g.add(l); g.userData.light = l; }
       const back = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 0.02), new THREE.MeshBasicMaterial({ color: '#222', depthTest: false }));
       const fill = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 0.03), new THREE.MeshBasicMaterial({ color: '#e8a33a', depthTest: false }));
       fill.geometry.translate(0.5, 0, 0); fill.position.x = -0.5;
@@ -302,6 +313,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
     if(camera)focus.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     const packs=trails && styled();
     const seen = new Set();
+    sources.length = 0;
     for (const m of list) {
       for (const s of m.shapes()) {
         const id = `${m.id}:${s.id}`; seen.add(id);
@@ -468,6 +480,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
             }
           }
           for (const f of u.thing.flames) { const k = 0.85 + 0.25 * Math.sin(clock * 17 + f.id) * Math.sin(clock * 7.3); f.scale.set(1, k, 1); }
+          if (s.lit && lamps.length) sources.push(s.at);
           if (u.light) u.light.intensity = 2 + 0.5 * Math.sin(clock * 11);
           for (const m of u.thing.mats) m.emissive?.setRGB(s.hit ? 0.8 : 0, 0, 0);
           u.bar.visible = s.hp != null && s.hp < s.hpMax; if (u.bar.visible) { u.fill.scale.x = Math.max(0.001, s.hp / s.hpMax); if (eye) u.bar.lookAt(eye); }
@@ -496,6 +509,15 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
             : s.doing === 'sit' ? (s.talking ? 'sitTalk' : 'sit') : s.reply ? s.reply : s.talking || s.doing === 'talk' ? 'talk' : 'idle';
           g.userData.fig?.update({ pose, speed: s.speed || 0, t: clock, acc: 0, turn: 0, armed: false }, dt, null);
         }
+      }
+    }
+    if (lamps.length) {
+      const distance = at => (at[0]-feet[0])**2+(at[2]-feet[2])**2;
+      if (sources.length>lamps.length) sources.sort((a,b)=>distance(a)-distance(b));
+      for (const [i,lamp] of lamps.entries()) {
+        const at = sources[i];
+        lamp.intensity = at ? 2+0.5*Math.sin(clock*11) : 0;
+        if (at) lamp.position.set(at[0],at[1]+1.4,at[2]);
       }
     }
     for(const bin of piles.values()) for(const group of bin.groups){

@@ -219,3 +219,53 @@ test('a shared camera shift across all dressed versions still fails the whitebox
   good[1].zoom = { ...good[1].zoom, enemy: [507, 255] };
   assert.ok(check([plain, ...good]).some(gap => gap.includes('zoom')));
 });
+
+test('大图布防用同一组灯，增加、熄灭和拆除火焰不会改变灯的数量',async()=>{
+  const {addModMeshes}=await import('../src/act/modview.js');
+  const scene=new T.Scene(), shapes=[];
+  const update=addModMeshes(scene,[{id:'line',shapes:()=>shapes}],null,{trails:{frontier:true}});
+  const lights=()=>scene.children.filter(c=>c.isPointLight);
+  const original=lights();
+  assert.equal(original.length,2);
+  for(const x of [12,6,2]) {
+    shapes.push({id:'lamp-'+x,type:'parts',rank:0,at:[x,0,0],lit:true,
+      parts:[{shape:'box',at:[0,0,0],size:[1,1,1],color:'#f95'}]});
+    update([0,0,0]);
+    assert.deepEqual(lights(),original);
+  }
+  assert.deepEqual(lights().map(l=>l.position.x),[2,6]);
+  shapes.length=0;
+  update([0,0,0]);
+  assert.deepEqual(lights(),original);
+  assert.ok(lights().every(l=>l.visible && l.intensity===0));
+});
+
+for (const parallel of [false,true]) test('场景、俯视、画风和血条在第一次绘制前准备，重复帧不再提交编译 '+parallel,async()=>{
+  const scene=new T.Scene(), camera=new T.PerspectiveCamera(),hero={root:new T.Group()};
+  const work=[];
+  let complete,target;
+  const gate=new Promise(r=>{complete=r;});
+  const renderer={
+    domElement:{width:960,height:540},
+    info:{autoReset:true,reset(){},render:{},programs:[{getUniforms(){work.push('inspect');}}]},
+    extensions:{has:key=>parallel && key==='KHR_parallel_shader_compile'},
+    setRenderTarget(t){target=t;},
+    compile(){work.push(target?'world':'output');},
+    compileAsync(){this.compile();return gate;},
+    render(){work.push('draw');},
+  };
+  const pass=drawingPass(renderer,scene,false,[],new T.Group(),true);
+  pass.draw('cel',camera,hero);
+  assert.deepEqual(work.slice(0,4),['world','world','output','output']);
+  if(parallel) {
+    assert.equal(work.length,4);
+    assert.equal(target,null);
+    complete();
+    await new Promise(r=>setImmediate(r));
+  }
+  pass.draw('cel',camera,hero);
+  assert.equal(work[4],'inspect');
+  assert.equal(work[5],'draw');
+  assert.ok(work.slice(5).every(w=>w==='draw'));
+  pass.release();
+});

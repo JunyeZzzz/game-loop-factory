@@ -20,7 +20,36 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 const p=await browser.newPage({viewport:result.viewport,deviceScaleFactor:.7});
 p.setDefaultTimeout(60000);
+p.on('console',message=>{if(message.text().startsWith('途中编译'))console.log(message.text());});
 p.on('pageerror',e=>result.errors.push(e.message));
+await p.addInitScript(()=>{
+  window.routeFrames={slow:[],links:[]};
+  let previous;
+  const frame=()=>{
+    const now=performance.now();
+    if(previous && now-previous>150)window.routeFrames.slow.push([__act.steps,Math.round(now-previous)]);
+    if(window.__act?.view.drawing.calls)previous=now;
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  const gl=WebGL2RenderingContext.prototype, actual=gl.linkProgram;
+  const shaders=new WeakMap(),programs=new WeakMap(),source=gl.shaderSource,attach=gl.attachShader;
+  gl.shaderSource=function(shader,code) {
+    shaders.set(shader,code.split('\n').filter(l=>/^#define (SHADER_TYPE|USE_|HAS_NORMAL|FLIP_SIDED|DOUBLE_SIDED|OPAQUE)/.test(l)).map(l=>l.slice(8)));
+    return source.call(this,shader,code);
+  };
+  gl.attachShader=function(program,shader) {
+    programs.set(program,[...new Set([...(programs.get(program)||[]),...shaders.get(shader)])]);
+    return attach.call(this,program,shader);
+  };
+  gl.linkProgram=function(...args) {
+    if(window.__act?.view.drawing.calls) {
+      window.routeFrames.links.push([__act.steps,programs.get(args[0])]);
+      console.log('途中编译',__act.steps,programs.get(args[0]).join(' '));
+    }
+    return actual.apply(this,args);
+  };
+});
 const steps=async count=>p.waitForFunction(n=>__act.steps>=n,await p.evaluate(n=>__act.steps+n,count));
 const scatter=level.pieces.filter(d=>d.kind==='pickup' && d.item);
 const driver=level.pieces.find(d=>d.ride), fare=driver.ride;
@@ -30,7 +59,7 @@ const stop=async (name,where,tickets=0)=>{
     const {ch,world,cb,level,view,mods}=__act;
     let attached=0,instances=0;
     view.scene.traverse(m=>{if(m.isMesh)attached++;if(m.isInstancedMesh)instances++});
-    return {pos:[...ch.feet],hp:cb.hero.hp,day:level.cycle,gold:world.state.wallet.gold,
+    return {trace:structuredClone(window.routeFrames),navigation:cb.nav.stats,pos:[...ch.feet],hp:cb.hero.hp,day:level.cycle,gold:world.state.wallet.gold,
       bag:world.state.bag,models:view.residency?.(),attached,instances,remaining:mods.find(m=>m.id==='things').readout().pickups};
   });
   // Passing any number of times must not gather a plant or mine a deposit.
@@ -109,6 +138,9 @@ try {
       assert.equal(models.roofs,origin.roofs);
       assert.deepEqual(models.zones,origin.zones);
     }
+  }
+  if(route==='market' && await p.evaluate(()=>!!__act.build?.routes?.twilight && __act.view.drawing.active==='cel')) {
+    assert.deepEqual(result.stops.at(-1).trace.links,[],'小镇往返不应重建着色程序');
   }
   assert.deepEqual(result.errors,[]);
   result.passed=true;

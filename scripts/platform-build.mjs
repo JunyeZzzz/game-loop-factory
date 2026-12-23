@@ -63,7 +63,7 @@ for (const page of ['index.html', 'blind.html', 'act/index.html', 'act/preview.h
   if (!module) throw new Error(`${page}: missing entry module`);
   const loader = page.startsWith('act/') ? 'launch.js' : 'act/launch.js';
   const tag = `<script src="${loader}" data-entry="${module[1]}"${style ? ` data-style="${style[1]}"` : ''}></script>`;
-  await fs.writeFile(file, html.replace(style?.[0] || '', '').replace(module[0], tag));
+  await fs.writeFile(file, html.replace(/<link data-player [^>]+>/,'').replace(style?.[0] || '', '').replace(module[0], tag));
 }
 await fs.copyFile(at('src/act/specgen.js'), path.join(out, 'act/specgen.js'));
 await fs.cp(at('docs/img/act'), path.join(out, 'img'), { recursive: true });

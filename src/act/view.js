@@ -293,9 +293,17 @@ function watchLighting(scene, ambient, sun, glow) {
   };
 }
 
-export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [], worn = null, presentation = null, flowers = 'classic', low = false } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1 : 2));
+export function createView(canvas, level, { combat = null, lib, mechs = null, mods = [], worn = null, presentation = null, flowers = 'classic', packedModels = new Map(), low = false, autoDetail = false, initialDrawing = 'original' } = {}) {
+  // The drawing pass resolves a single-sample offscreen buffer onto one
+  // fullscreen quad. MSAA on that quad never smooths the scene edges.
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: initialDrawing === 'original', preserveDrawingBuffer: true });
+  if (autoDetail) {
+    const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const gpu = ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
+    if (/swiftshader|llvmpipe|software rasterizer|microsoft basic render/i.test(gpu)) low = true;
+  }
+  const ratio = Math.min(devicePixelRatio || 1, low ? 1 : 2);
+  renderer.setDrawingBufferSize(canvas.clientWidth || 1,canvas.clientHeight || 1,ratio);
   const scene = new THREE.Scene();
   // the hour (样板关 SP.6): night is dim and blue, lamps light warm pools; a level that is not night stays as it was
   const night = level.phase === 'night';
@@ -325,7 +333,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     SKY.lamps.value.forEach((v, i) => { const l = near[i]?.[0]; if (l && (night || litAtDusk)) v.set(l.at[0], l.at[1], l.at[2], l.r); else v.set(0, -999, 0, 0); });
   };
   feedLamps(level.spawn);
-  const camera = new THREE.PerspectiveCamera(62, 1, 0.05, 900);
+  const camera = new THREE.PerspectiveCamera(62, (canvas.clientWidth || 1) / (canvas.clientHeight || 1), 0.05, 900);
   const ambient = new THREE.HemisphereLight(night ? '#6d7fae' : '#ffffff', night ? '#1c2231' : '#8a939c', night ? (level.lit ? 1.6 : 0.7) : 2.2);
   scene.add(ambient);
   const ambientHome = ambient.color.clone();
@@ -484,10 +492,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   let assetsOn = false;
   const loadModel = (url) => {
     if (!loaded.has(url)) {
-      loaded.set(url, import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new Promise((ok, no) => new GLTFLoader().load(url, (g) => {
+      loaded.set(url, import('three/addons/loaders/GLTFLoader.js').then(async ({ GLTFLoader }) => {
+        const loader = new GLTFLoader(), bytes = await packedModels.get(url);
+        packedModels.delete(url);
+        const g = bytes ? await loader.parseAsync(bytes.buffer, url.slice(0,url.lastIndexOf('/')+1)) : await loader.loadAsync(url);
         const b = new THREE.Box3().setFromObject(g.scene);
-        ok({ scene: g.scene, bounds: { min: b.min.toArray(), max: b.max.toArray() } });
-      }, undefined, no))).catch(error => { loaded.delete(url); throw error; }));
+        return { scene: g.scene, bounds: { min: b.min.toArray(), max: b.max.toArray() } };
+      }).catch(error => { loaded.delete(url); throw error; }));
     }
     return loaded.get(url);
   };
@@ -552,6 +563,34 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const dress = combat && worn ? dressFigure(hero.rig) : null;
   let portrait = null, preview = null;
   const fortIcons = new WeakMap();
+  // A thumbnail uses the same shader for all towers. Releasing the last
+  // material after every card would drop and immediately relink its program.
+  const iconMaterial = new THREE.MeshLambertMaterial({vertexColors:true});
+  function fortIcon(parts, drawing, deferred = false) {
+    const existing = fortIcons.get(parts);
+    if (existing && existing.drawing === drawing) return existing;
+    const canvas = document.createElement('canvas');
+    const icon = {canvas,drawing};
+    const m = watchTower(parts, iconMaterial);
+    try {
+      preview ??= modelPreview(renderer, low);
+      const done = preview(canvas,{m,fort:true},{icon:true,t:0,pulse:0,yaw:.58,drawing,deferred});
+      if (done) icon.pending = done.then(() => { icon.pending = null; }, () => {
+        if (fortIcons.get(parts) === icon) fortIcons.delete(parts);
+        icon.failed = true;
+      });
+      fortIcons.set(parts,icon);
+    } finally {
+      m.root.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
+      for (const mat of m.mats) if (mat !== iconMaterial) mat.dispose();
+    }
+    return icon;
+  }
+  // Read the visible page asynchronously while scenery and navigation
+  // are prepared. Build-only thumbnails never own a live model.
+  if (stream && initialDrawing !== 'original') {
+    for (const b of level.line?.builds?.slice(0,8) || []) if (b.parts?.length) fortIcon(b.parts,initialDrawing,true);
+  }
   // the foes: a mannequin, a shadow and a health bar each
   // Keep personal colour on the individual, never on the species, shared
   // wardrobe or combat material. The portrait shares these live materials.
@@ -685,7 +724,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     get drawing() {
       const finish=hero.rig.inHand?.children.find(c=>c.visible);
       const skin=finish?.userData.finish || (finish?.name==='pixelBlade' ? land?.kit?.drawing : null);
-      return { ...display?.sample, weaponArt: skin, adorned: wardrobe.count, steppedParts: actorArt.count, id: technique, active: land?.kit?.drawing || 'original',
+      return { ...display?.sample, low, weaponArt: skin, adorned: wardrobe.count, steppedParts: actorArt.count, id: technique, active: land?.kit?.drawing || 'original',
         state: !art.world ? 'off' : technique === 'original' || land?.kit?.drawing === technique ? 'ready' :
           sketches.get(technique)?.failed || packs.get(art.world)?.state === 'fallback' || !art.world.pack ? 'fallback' : 'loading' };
     },
@@ -834,23 +873,15 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     preview(canvas, id, pose) {
       preview ??= modelPreview(renderer, low);
       if (pose.parts) {
-        // Cache just the thumbnail by definition, never a live tower or
-        // purchased state. A second visit does not read back from WebGL.
         const drawing = land?.kit?.drawing;
-        let icon = fortIcons.get(pose.parts);
-        if (!icon || icon.drawing !== drawing) {
-          const m = watchTower(pose.parts);
-          icon = { canvas: document.createElement('canvas'), drawing };
-          try {
-            preview(icon.canvas, { m, fort:true }, { ...pose, drawing });
-            fortIcons.set(pose.parts, icon);
-          } finally {
-            m.root.traverse(o => { if (o.isMesh) o.geometry.dispose(); });
-            for (const mat of m.mats) mat.dispose();
-          }
-        }
-        canvas.width = canvas.height = icon.canvas.width;
-        canvas.getContext('2d').drawImage(icon.canvas, 0, 0);
+        const icon = fortIcon(pose.parts,drawing);
+        const paint = () => {
+          const source = icon.failed ? fortIcon(pose.parts,drawing).canvas : icon.canvas;
+          canvas.width = canvas.height = source.width;
+          canvas.getContext('2d').drawImage(source,0,0);
+        };
+        if (icon.pending) icon.pending.then(paint);
+        else paint();
         return;
       }
       const f = roster.find(v => v.id === id);
@@ -1149,7 +1180,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       team?.frame(clock, dt, camera, fromAbove);
       if (drawing) {
-        display ??= drawingPass(renderer, scene, low, foes, worldText);
+        display ??= drawingPass(renderer, scene, low, foes, worldText, stream && !!level.line);
         display.draw(drawing, camera, hero);
       } else renderer.render(scene, camera);
     },

@@ -32,7 +32,7 @@ export function modelPreview(renderer, low) {
     wings = (actor.m.rig?.wings || []).map(w => ({ ...w, joint: copy[children.indexOf(w.joint)] }));
     pivot.add(model);
   }
-  return (canvas, actor, { yaw, t, pulse, icon, drawing }) => {
+  return (canvas, actor, { yaw, t, pulse, icon, drawing, deferred = false }) => {
     const pixel = drawing === 'pixel' || drawing === 'retro';
     if (!actor) return;
     if (actor !== current || surface !== canvas || lastDrawing !== drawing) {
@@ -48,18 +48,27 @@ export function modelPreview(renderer, low) {
       target.texture.colorSpace = T.SRGBColorSpace;
       targets.set(n, { target, image: new ImageData(n, n), bytes: new Uint8Array(n * n * 4) });
     }
-    const { target, image, bytes } = targets.get(n);
+    const {target,image,bytes} = targets.get(n);
+    let pending;
     const before = renderer.getRenderTarget(), alpha = renderer.getClearAlpha();
     try {
       renderer.setRenderTarget(target); renderer.setClearAlpha(0);
       renderer.render(scene, cam);
-      renderer.readRenderTargetPixels(target, 0, 0, n, n, bytes);
+      if (deferred) {
+        // WebGL 2 pixel-pack buffer + fence. Each outstanding read owns
+        // its destination, so a second card can reuse the same target now.
+        pending = renderer.readRenderTargetPixelsAsync(target,0,0,n,n,new Uint8Array(bytes.length));
+      } else renderer.readRenderTargetPixels(target,0,0,n,n,bytes);
     } finally {
       renderer.setRenderTarget(before); renderer.setClearAlpha(alpha);
     }
-    const stride = n * 4;
-    for (let i = 0; i < n; i++) image.data.set(bytes.subarray(i * stride, (i + 1) * stride), (n - i - 1) * stride);
-    if (canvas.width !== n) canvas.width = canvas.height = n;
-    canvas.getContext('2d').putImageData(image, 0, 0);
+    function paint(pixels) {
+      const stride = n * 4;
+      for (let i = 0; i < n; i++) image.data.set(pixels.subarray(i * stride, (i + 1) * stride), (n - i - 1) * stride);
+      if (canvas.width !== n) canvas.width = canvas.height = n;
+      canvas.getContext('2d').putImageData(image, 0, 0);
+    }
+    if (pending) return pending.then(paint);
+    paint(bytes);
   };
 }

@@ -110,8 +110,10 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
 export function createPerformance(context, { audio, view, reduced, audit, combatOnly = false }) {
   const trace = audit ? { events: [], rendered: [] } : null;
   let frame = 0, lean = 0, recoil = 0, landing = 0, previous = context.ch.yaw;
-  // Allocate the effect batch on the first visible action, never at boot.
-  let effects;
+  // For a streaming defense scene prepare the one shared batch before
+  // shader compilation, retaining lazy allocation elsewhere.
+  const makeEffects = () => createEffects(view.scene, reduced, () => view.presentation.id, () => view.drawing?.active);
+  let effects = context.warm ? makeEffects() : null;
   const waves = combatOnly ? null : context.mods.find(m => m.id === 'waves');
   const marks = waves && approachMarks(view.scene, context.level, reduced);
   const sample = bladeTrack(reduced);
@@ -187,7 +189,7 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
             if (q.seq != null) q.body = body;
           }
         }
-        effects ??= createEffects(view.scene, reduced, () => view.presentation.id, () => view.drawing?.active);
+        effects ??= makeEffects();
         effects.start(q, q.fx, q.sound);
       }
       effects?.frame(camera, dt, trace, frame);

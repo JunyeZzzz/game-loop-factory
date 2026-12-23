@@ -9,6 +9,7 @@
 //   #spec=...       a level or dungeon spec handed over in the link, base64url of its UTF-8 JSON
 //   ?stage=fight    a part of the game on its own stage (stage.js, SU.19): ?level=<game>&stage=<part>[&as=<draft>][&name=<what the game calls it>]
 import RAPIER from '@dimforge/rapier3d-compat';
+import { unpack, prepareRoutes, initial, initialName } from './packs.js';
 import { published } from './release.js';
 import { buildLevel } from './level.js';
 import { createPhysics } from './physics.js';
@@ -64,6 +65,10 @@ const boot = document.getElementById('boot');
 const say = (t) => { if (boot) boot.textContent = t; };
 say('加载关卡…');
 const loadLevel = async (name) => {
+  if (initial && name === initialName) {
+    const early = await initial;
+    if (early) return structuredClone(early);
+  }
   const r = await fetch(published(`levels/${encodeURIComponent(name)}.json`));
   if (!r.ok) throw new Error(`读不到关卡 ${name}（${r.status}）`);
   return r.json();
@@ -133,15 +138,32 @@ const staged = stageId ? await (async () => {
 const spec = staged ? staged.spec : withParts(campSpec && levelName !== root ? withGame(resolved, campSpec) : resolved);
 // the game a sentence changes: the camp and the dungeons behind its gates (as they are now)
 const campGame = campSpec && !handed ? await gameOf(root, (n) => fromGame(game, n), { camp: structuredClone(campSpec) }) : null;
+// the save (save.js, W2.11): what is kept between runs, one per game (a level by its name, one handed over in the link
+// by its name; a camp and the dungeons entered from it share the camp's: trip.js). Read before the level is built:
+// what stands in it (a smithy paid for) and whether it is night (a raid under way) come from it (样板关 SP.4)
+const saved = readSave(staged ? null : progress, saveSlot, { items: itemTable(spec.items || []), quests: (spec.quests || []).map((q) => q.id) });
+const meta0 = staged ? startMeta(spec) : saved.meta || (trial ? trial.start(spec) : tried ? tryMeta(tried, startMeta(spec)) : spec.start ? startMeta(spec) : null);
+// Let the player read the title during setup, with the loading status
+// still visible. Keep the full transition for a changed day/night title.
+const titleStart = spec.presentation?.trails?.frontier && spec.title && boot ? performance.now() : null;
+if (titleStart != null) boot.dataset.title = spec.title;
+const prepare = !staged && spec.presentation?.trails?.frontier && build?.routes &&
+  prepareRoutes(build.routes,handed ? null : levelName,meta0?.stats?.cycle || 0);
 // Fetch only the selected look in parallel with physics and world creation.
 // Do not delay control for a slow or unavailable optional model.
 const direction = directionOf(spec, params.get('cues'));
 const drawing = params.get('drawing') || spec.parts?.artStyle;
 const requestedArt = params.get('art') || direction.style || (drawing && drawing !== 'original' ? 'valley' : null);
 const pack=appearance(requestedArt).world?.pack;
+const models = new Map();
 if(pack) {
   const id=drawingOf(drawing).id;
   for(const path of [pack, ...(id!=='original' ? ['assets/drawing-'+id+'.glb'] : [])]) {
+    const entry = build?.models?.[path];
+    if (entry) {
+      models.set(published(path), unpack(published(entry.file),entry,'high').catch(() => null));
+      continue;
+    }
     const hint=document.createElement('link');
     hint.rel='preload'; hint.as='fetch'; hint.crossOrigin='anonymous';
     hint.href=published(path);
@@ -155,15 +177,14 @@ const [animationData] = await Promise.all([
 ]);
 const lib = loadLibrary(animationData);
 
-// the save (save.js, W2.11): what is kept between runs, one per game (a level by its name, one handed over in the link
-// by its name; a camp and the dungeons entered from it share the camp's: trip.js). Read before the level is built:
-// what stands in it (a smithy paid for) and whether it is night (a raid under way) come from it (样板关 SP.4)
-const saved = readSave(staged ? null : progress, saveSlot, { items: itemTable(spec.items || []), quests: (spec.quests || []).map((q) => q.id) });
-const meta0 = staged ? startMeta(spec) : saved.meta || (trial ? trial.start(spec) : tried ? tryMeta(tried, startMeta(spec)) : spec.start ? startMeta(spec) : null);
 const level = buildLevel(spec, { meta: meta0, phase: meta0?.stats?.raid ? 'night' : null });
 const phys = createPhysics(RAPIER, level);
 const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
 const cb = createCombat(phys, level, { hero: ch });
+const navigation = prepare && prepare(cb.nav);
+// Construction from a save may check routes during initialization. Fresh
+// starts can overlap the transfer with world, HUD and WebGL setup.
+if (saved.meta) await navigation;
 const world = createWorld({ ...(meta0 ? { meta: meta0 } : {}), start: spec.start, items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, place: level.name, phase: level.phase }); // the one event bus and the state (docs/21 3.1); conditions read it
 const mx = createMechs(phys, level, { hero: ch, combat: cb, world });
 cb.strikables = mx.strikables;
@@ -184,7 +205,8 @@ const cam = createFollowCamera(phys, { exclude: ch.collider, first: firstPerson 
 const canvas = document.getElementById('view');
 const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7)
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, presentation: spec.presentation,
-  low: params.get('detail') === 'low',
+  low: params.get('detail') === 'low', autoDetail: !params.has('detail'), packedModels: models,
+  initialDrawing: drawingOf(drawing).id,
   flowers: params.get('flowers') || spec.parts?.flowers,
   worn: () => wornLooks(world.state.equip, world.items, cb.weapon, wearLooks) });
 // B / I opens the bag where available, otherwise the active module's shortcut.
@@ -347,7 +369,10 @@ const place = spec.title || null;
   let came = false; try { came = !!sessionStorage.getItem('glf-curtain'); sessionStorage.removeItem('glf-curtain'); } catch { /* */ }
   const night = level.phase === 'night';
   const card = hud.ui.debug ? {} : titleCard({ why: night && /夜|天黑/.test(back || '') ? 'night' : !night && /天亮/.test(back || '') ? 'day' : 'level', place, night, cycle: meta0?.stats?.cycle, nightName: level.night?.hud || null });
-  if (came || card.title) hud.curtainUp(card); else hud.curtainUp();
+  if (titleStart != null && card.title === spec.title) {
+    hud.curtainUp({...card, elapsed:performance.now()-titleStart, ready:() => view.drawing.calls>0});
+  } else if (came || card.title) hud.curtainUp(card);
+  else hud.curtainUp();
   const said = back || saved.note;
   if (said) setTimeout(() => hud.notify(said, 'banner'), (card.title ? hud.ui.fade.card + hud.ui.fade.in : 0.5) * 1000);
 }
@@ -540,7 +565,7 @@ let nextAt = 0; let next = null;
 const audio = createAudio({ drawing: () => view.drawing.active, store: (() => { try { return localStorage; } catch { return null; } })() });
 const art = artBar({ view, audio, legacy: params.get('compare') === 'legacy', pets: !!level.pets, notify: (s) => hud.notify(s) });
 const cues = direction.cues;
-const performanceCues = direction.combat ? createPerformance({ cb, ch, mods, level }, {
+const performanceCues = direction.combat ? createPerformance({ cb, ch, mods, level, warm: !!(spec.presentation?.trails?.frontier && level.line) }, {
   audio, view, reduced, combatOnly: !cues, audit: params.get('trace') === 'cues',
 }) : null;
 const pets = mods.find(m => m.id === 'pets');
@@ -936,6 +961,7 @@ function frame(now) {
   con?.frame(dt);
   requestAnimationFrame(frame);
 }
+await navigation;
 requestAnimationFrame(frame);
 // A requested preview may decorate an already playable frame. Never await a model or a texture to start.
 if (drawing) art.draw(drawing);

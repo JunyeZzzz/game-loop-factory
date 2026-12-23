@@ -62,6 +62,7 @@ const vendor = cdn ? [] : [
   [path.join(three, 'three.core.js'), 'vendor/three/three.core.js'],
   [path.join(three, '..', 'LICENSE'), 'vendor/three/LICENSE'],
   // the model loader for the asset slot (props.js), with the two helpers it imports
+  [path.join(three, '..', 'examples', 'jsm', 'libs', 'zstddec.module.js'), 'vendor/three-addons/libs/zstddec.module.js'],
   [path.join(three, '..', 'examples', 'jsm', 'loaders', 'GLTFLoader.js'), 'vendor/three-addons/loaders/GLTFLoader.js'],
   [path.join(three, '..', 'examples', 'jsm', 'utils', 'BufferGeometryUtils.js'), 'vendor/three-addons/utils/BufferGeometryUtils.js'],
   [path.join(three, '..', 'examples', 'jsm', 'utils', 'SkeletonUtils.js'), 'vendor/three-addons/utils/SkeletonUtils.js'],
@@ -97,9 +98,7 @@ files.add('build.json');
 if (build.dirty) console.log('note: src/act has uncommitted changes; the page shows the version as', `${build.commit}+`);
 
 if (!cdn) {
-  await compactPlayer(out);
-  files.add('runtime.bin');
-  files.add('boot.js');
+  for (const file of await compactPlayer(out)) files.add(file);
 }
 const all = [...files, ...(await fs.readdir(path.join(out, 'levels'))).map((f) => `levels/${f}`), ...vendor.map(([, to]) => to)];
 let bytes = 0;

@@ -1,6 +1,7 @@
 // Rebuild the independent SU.59 playtest from the previous wish.
 // No branches on the name of this work exist in the runtime.
 import fs from 'node:fs';
+import { publishRoutes } from './bake-nav.mjs';
 import { twilight } from './twilight.mjs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -176,6 +177,12 @@ function writeSample(target, s, version) {
   fs.mkdirSync(path.join(target, 'act/levels'), { recursive: true });
   fs.writeFileSync(path.join(target, 'act/levels', s.name + '.json'), JSON.stringify(s));
   fs.writeFileSync(path.join(target, s.name + '.glf.json'), file.body);
+  const dir = path.join(target, 'act'), fileBuild = path.join(dir, 'build.json');
+  if (s.presentation?.trails?.frontier && fs.existsSync(fileBuild)) {
+    const build = JSON.parse(fs.readFileSync(fileBuild));
+    (build.routes ??= {})[s.name] = publishRoutes(dir,s);
+    fs.writeFileSync(fileBuild, JSON.stringify(build,null,2)+'\n');
+  }
 }
 export function writeDaybreak(target) {
   writeSample(target, daybreak(), 'SU.59');

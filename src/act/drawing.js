@@ -102,7 +102,7 @@ function indexedOutput(depth) {
   return { cells, material, size };
 }
 
-export function drawingPass(renderer, scene, low, foes, worldText) {
+export function drawingPass(renderer, scene, low, foes, worldText, warm = false) {
   // Keep the one-quad bars at native pixel resolution, including the fill and border.
   const overlays = new T.Scene();
   // Copy scene depth in the resolve pass so native text still hides behind geometry.
@@ -118,7 +118,51 @@ export function drawingPass(renderer, scene, low, foes, worldText) {
   };
   const shaders = new Map(), quad = new T.Mesh(new T.PlaneGeometry(2,2),null);
   quad.frustumCulled=false;display.add(quad);
-  let indexed;
+  let indexed, prepared, waiting = false;
+  const variants = new T.Group();
+  if (warm) {
+    // Selection rings, the translucent build ghost and the fading roofs.
+    // Retain the programs while their real meshes come and go between zones.
+    // The projected area has positions only. The selection ring also has normals.
+    for (const geometry of [new T.BufferGeometry(),new T.RingGeometry(0.8,1,3)]) {
+      variants.add(new T.Mesh(geometry,new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide})));
+    }
+    // Translucent shields appear only when a fighter raises them.
+    variants.add(new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({transparent:true,vertexColors:true})));
+    variants.add(new T.Mesh(new T.PlaneGeometry(),new T.MeshLambertMaterial({transparent:true,vertexColors:true})));
+  }
+  function prepare(camera) {
+    // Batch links before the first expensive draw, with the actual scene
+    // lighting, output colour space, overlays and postprocess target.
+    const jobs = [], parallel = renderer.extensions.has('KHR_parallel_shader_compile');
+    const compile = (...args) => {
+      if (parallel) jobs.push(renderer.compileAsync(...args));
+      else renderer.compile(...args);
+    };
+    const ready = () => {
+      // Three defers uniform and attribute discovery until first bind. Do
+      // that here, before a query could wait on a full world frame.
+      for (const p of renderer.info.programs) {
+        p.getUniforms?.();
+        p.getAttributes?.();
+      }
+      waiting = false;
+    };
+    renderer.setRenderTarget(target);
+    try {
+      compile(scene,camera);
+      compile(variants,camera,scene);
+    } finally { renderer.setRenderTarget(null); }
+    compile(display,eye);
+    compile(overlays,camera);
+    if (!parallel) ready();
+    else {
+      waiting = true;
+      Promise.all(jobs).then(ready, () => { waiting = false; });
+    }
+    sample.parallel = parallel;
+    sample.prepared = renderer.info.programs.length;
+  }
 
   return {
     sample,
@@ -137,6 +181,11 @@ export function drawingPass(renderer, scene, low, foes, worldText) {
       uniforms.screenScale.value=Math.max(1,h/690);
       uniforms.focus.value=camera.position.distanceTo(hero.root.position);
       if (retro) uniforms.palette.value ??= indexedPalette();
+      if (warm && prepared !== id) {
+        prepared = id;
+        prepare(camera);
+      }
+      if (waiting) return;
       const auto = renderer.autoClear, reset = renderer.info.autoReset;
       renderer.info.autoReset = false;
       renderer.info.reset();
@@ -168,6 +217,7 @@ export function drawingPass(renderer, scene, low, foes, worldText) {
       for (const f of foes) scene.add(f.bar.mesh);
       for (const material of shaders.values()) material.dispose();
       indexed?.cells.dispose(); indexed?.material.dispose();
+      for (const m of variants.children) { m.geometry.dispose(); m.material.dispose(); }
       quad.geometry.dispose(); target.dispose();uniforms.palette.value?.dispose();
     },
   };
