@@ -2,7 +2,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createHealthBar, separateBars } from '../src/act/healthbar.js';
+import { createHealthBar, separateBars, barOccluded, coversRaider } from '../src/act/healthbar.js';
+
+test('隔墙不能看到整排血条，越过矮墙的身体和俯视信息不裁切',()=>{
+  const phys={ray:([,y],[,dy,dz],d)=>d*dz>4 && y+dy*(4/dz)<2 ? {tag:'solid'} : null};
+  const eye={x:0,y:1.6,z:0};
+  const feet={x:0,y:0,z:8};
+  assert.equal(barOccluded(phys,eye,feet,2),true);
+  assert.equal(barOccluded(phys,eye,feet,3.7),false);
+  assert.equal(barOccluded(phys,eye,{...feet,z:3},1.7),false);
+});
 
 const foe = () => ({ ch: { T: { height: 1.2 } }, hp: 40, hpMax: 40, aware: false, side: 'foe' });
 const size = { width: 1200, height: 720 };
@@ -90,4 +99,15 @@ test('交叠时优先集火、首领、伤员，空开后回到原本身体上�
   squad[2].f.def.boss=false;
   assert.deepEqual(render(0),[false,true,false]);
   assert.deepEqual(render(3),[true,true,true]);
+});
+
+test('两条血槽已错开时，伙伴的字仍可能挡住后排。遮挡只检查画面上可见的来敌',()=>{
+  const ally={mesh:{scale:{y:.1}},rect:{x:12,y:20,w:23,h:4}};
+  const b={mesh:{visible:true},rect:{x:30,y:55,w:14,h:4,body:26}};
+  const actors=[{f:{lane:'road'},bar:b}];
+  assert.ok(coversRaider(actors,ally,.45,4));
+  b.rect.x=92;
+  assert.ok(!coversRaider(actors,ally,.45,4));
+  b.rect.x=12;b.mesh.visible=false;
+  assert.ok(!coversRaider(actors,ally,.45,4));
 });

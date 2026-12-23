@@ -5,6 +5,16 @@ import * as THREE from 'three';
 const quad = new THREE.PlaneGeometry(1, 1);
 const back = new THREE.Color('#1e2228');
 
+// The bar is one unbroken quad. Test sight to the actual body rather
+// than clipping half a label off at the roof. Bodies do not block sight.
+export function barOccluded(phys,eye,feet,height){
+  const x=feet.x-eye.x,y=feet.y+height*.85-eye.y,z=feet.z-eye.z;
+  const d=Math.hypot(x,y,z);
+  if(d<=.3)return false;
+  const hit=phys.ray([eye.x,eye.y,eye.z],[x/d,y/d,z/d],d-.3);
+  return !!hit;
+}
+
 export function createHealthBar(f, hover = 0, cap = Infinity) {
   const color = new THREE.Color(f.side === 'ally' ? '#38e2a8' : f.pet ? '#ffd873' : '#d94b3d');
   const ink = new THREE.Vector3(); // left, bottom and right of the filled area, in UVs
@@ -71,11 +81,26 @@ export function createHealthBar(f, hover = 0, cap = Infinity) {
     rect.x=p.x/pixel;
     rect.y=p.y/pixel;
     rect.w=w;rect.h=h;
+    rect.body=(2*half+.35)/pixel;
     p.applyMatrix4(camera.matrixWorld);
     mesh.scale.set(w * pixel, h * pixel, 1);
     mesh.quaternion.copy(camera.quaternion);
   }
   return { mesh, rect, update, bind(actor) { f=actor; mesh.visible=false; rect.hidden=false; } };
+}
+
+// Both rectangles use drawing-buffer coordinates from the interpolated
+// anchors. A name above a pet may cover a second row even with separated bars.
+export function coversRaider(actors,bar,height,ratio){
+  const r=bar.rect, half=height*r.h/bar.mesh.scale.y/2;
+  const y=r.y+r.h/2+half*1.46;
+  for(const {f,bar:other} of actors){
+    if(!f.lane || f.side==='ally' || !other.mesh.visible)continue;
+    const q=other.rect;
+    if(Math.abs(q.x-r.x)<half*ratio+q.w/2+2 &&
+       y-half<q.y+q.h/2+2 && y+half>q.y-q.body-2)return true;
+  }
+  return false;
 }
 
 // Apply only to a live formation. Keep the focused body, leader, wounded

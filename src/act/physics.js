@@ -53,6 +53,12 @@ export function createPhysics(R, level) {
   world.step();
   let t = 0;
 
+  const blocksCamera = c => notBody(c) && !info.get(c.handle)?.cameraFade;
+  function sweep(origin, dir, max, r, exclude, accept) {
+    return world.castShape(v3(origin), { x: 0, y: 0, z: 0, w: 1 }, v3(dir), new R.Ball(r), 0, max, false, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, accept);
+  }
+  const travel = (hit, max) => hit ? hit.time_of_impact ?? hit.timeOfImpact : max;
+
   const phys = {
     R, world, level, info, movers,
     get time() { return t; },
@@ -91,8 +97,17 @@ export function createPhysics(R, level) {
 
     /** How far a ball of radius r can travel from origin along dir (unit) before touching something (solid: only what stays put, nav.js). */
     sweepBall(origin, dir, max, r, exclude = null, solid = false) {
-      const hit = world.castShape(v3(origin), { x: 0, y: 0, z: 0, w: 1 }, v3(dir), new R.Ball(r), 0, max, false, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, solid ? stays : notBody);
-      return hit ? hit.time_of_impact ?? hit.timeOfImpact : max;
+      return travel(sweep(origin, dir, max, r, exclude, solid ? stays : notBody), max);
+    },
+    // The shoulder camera can pass through a prop that fades between the
+    // hero and lens. Keep the physical stop for sight and aiming. Only
+    // sweep again if that prop was the first obstacle.
+    cameraBoom(origin, dir, max, r, exclude) {
+      const hit = sweep(origin, dir, max, r, exclude, notBody);
+      const stop = travel(hit, max);
+      const free = hit && info.get(hit.collider.handle)?.cameraFade
+        ? travel(sweep(origin, dir, max, r, exclude, blocksCamera), max) : stop;
+      return { stop, free };
     },
 
     /** Does an upright cylinder body (feet at p) overlap anything (solid: only what stays put, nav.js)? */

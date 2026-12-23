@@ -64,7 +64,7 @@ const hue = hex => new THREE.Color(hex).toArray();
 const pearl = hue('#fffbd7'), ember = hue('#ff692b');
 const lilac = hue('#e4adff'), earth = hue('#eacc8f'), ice = hue('#a5e4ff');
 const life = { dust: 0.32, skid: 0.34, lift: 0.34, arc: 0.24, sparks: 0.32, tracer: .21,
-  footprint:.96, bind:.8, cast:.34, gnaw:.72, breach:.51, reaction:.53, shield:.36, chip:.22,
+  footprint:.96, bind:.8, cast:.34, gnaw:.72, breach:.51, supply:1.05, reaction:.53, shield:.36, chip:.22,
   flare: .28, blossom: 1.2, sunrise: 1.6, glint: 0.8, raise: 0.8, anchor: 0.7 };
 
 const paints=Object.fromEntries(Object.entries(ART_SETS).map(([id,s])=>[id,

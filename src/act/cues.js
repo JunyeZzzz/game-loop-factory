@@ -28,6 +28,7 @@ export const CUES = {
   track:    { fx: 'footprint' },
   gnaw:     { fx: 'gnaw' },
   breach:   { fx: 'breach' },
+  supply:   { fx: 'supply' },
   react:    { fx: 'reaction' },
   bind:     { fx: 'bind' },
   stop:     { fx: 'chip' },

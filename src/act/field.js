@@ -197,6 +197,20 @@ export function createField({phys,level,hero,combat,react,world}) {
     }
     return aim(at);
   }
+  const deliveries=[];
+  function applyScroll(key,at,r){
+    if(key==='fire')release(at,r);
+    surfaces.apply(key,at,r);
+  }
+  // A delivered scroll uses the same ground, inventory and reactions as
+  // hand casting. Resolve in the field tick so notices survive this frame.
+  function deliverScroll(item,impact){
+    const key=keys.find(k=>scrolls?.[k]===item), at=ground(impact);
+    if(!key || !at || phys.waterAt(at)!=null || !world.bag.take(item))return false;
+    world.emit('used',{item});
+    deliveries.push({key,at});
+    return true;
+  }
   function cast(at){
     const t=aim(at);
     if(!t?.ok)return tell(t?.word || '请选择落点',hero.feet);
@@ -206,8 +220,7 @@ export function createField({phys,level,hero,combat,react,world}) {
     if(!scrolls?.[key] || !world.bag.take(scrolls[key]))return tell('卷轴不足，请先购买',hero.feet);
     world.emit('used',{item:scrolls[key]});
     cooldown=cfg.cooldown ?? 3;
-    if(key==='fire')release(t.at,t.r);
-    surfaces.apply(key,t.at,t.r);
+    applyScroll(key,t.at,t.r);
   }
   function palette(top,notice=''){
     const wallet=world.state.wallet.gold;
@@ -228,7 +241,7 @@ export function createField({phys,level,hero,combat,react,world}) {
     return !error;
   }
   return {
-    events,buy,
+    events,buy,deliverScroll,
     join(mods){
       line=mods.find(m=>m.id==='line');pets=mods.find(m=>m.id==='pets');
       if(cfg.vendor)shop=mods.find(m=>m.id==='people')?.shop(cfg.vendor);
@@ -279,6 +292,8 @@ export function createField({phys,level,hero,combat,react,world}) {
     pointAt(at){if(armed)pending={at};},
     step(dt,it={}) {
       events.length=0;
+      for(const {key,at} of deliveries)applyScroll(key,at,key==='water'?2.3:1.8);
+      deliveries.length=0;
       if(initial){initial=false;for(const m of cargo)restore(m);}
       if(combat?.events.some(e=>e.type==='respawn' && e.to==='hero')){
         if(held)restore(held);

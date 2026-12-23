@@ -64,6 +64,28 @@ export function battlePaint({vertex,band,offset,ring,right,up,reduced}) {
         ring(r-.14,.27,.12,dust,yaw-span*.88,span*1.76);
         break;
       }
+      case 'supply': {
+        // Receipt of a completed transaction. No persistent range discs.
+        const fort=q.kind==='fort', scroll=q.kind==='shot';
+        const ink=fort?gold:scroll?volt:leaf, h=scroll?.45:fort?2.2:1.65;
+        const end=rise(a,h);
+        const v=1-k;
+        if(!reduced && v<.65)for(let i=0;i<4;i++){
+          const t=(v-.042*i)/.51;
+          if(t<0 || t>1)continue;
+          const p=rise(mix(rise(q.source,1.8),end,t),1.8*4*t*(1-t));
+          const r=(.14-i*.022)*w;
+          band(offset(p,0,r),offset(p,-r,0),offset(p,0,-r),offset(p,r,0),i?ink:white,.96);
+        }
+        if(reduced || v>.4){
+          const p=rise(end,reduced?0:(v-.4)*.7),r=.29*w;
+          const bar=(x,y,X,Y,width)=>stroke(offset(p,x*r,y*r),offset(p,X*r,Y*r),width*r,width*r,ink,1);
+          if(fort)for(const d of [-.45,.35]){bar(-1,d,0,d+.62,.23);bar(0,d+.62,1,d,.23);}
+          else if(scroll)for(const sign of [-1,1]){bar(0,-1.3,sign,0,.22);bar(sign,0,0,1.3,.22);}
+          else {bar(-1,0,1,0,.32);bar(0,-1,0,1,.32);}
+        }
+        break;
+      }
       case 'breach': {
         // A short inward slash on the damaged side, never a whole-screen flash.
         const r=Math.max(.48,Math.min(q.r,3));

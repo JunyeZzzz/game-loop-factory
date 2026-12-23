@@ -123,3 +123,35 @@ test('近战镜头让开主角后背，锁定目标仍在画面中线，前进�
     assert.equal(cam.aimRay().dir[0],0);
   }finally{phys.world.free();}
 });
+
+test('背靠工场转向弩塔时肩后镜头能退到工场外。屋墙仍挡镜头，前面的掩体仍挡射线',t=>{
+  const phys=createPhysics(R,buildLevel(flat));
+  t.after(()=>phys.world.free());
+  const target=[0,0,0];
+  const fort=id=>({tag:'fort',id,cameraFade:true});
+  phys.addBox(fort('shop'),[0,0,-1.4],[1.2,1.6,1]);
+  const wall=phys.addBox({tag:'solid',id:'wall'},[0,0,-4],[3,2,.25]);
+  phys.addBase(fort('tower'),[0,0,1.6],.58,2.3);
+  phys.step(1/60);
+  const cam=createFollowCamera(phys);
+  cam.reset({target,pitch:0});
+  const frame=cam.update(1/60,{target});
+  assert.ok(!frame.tooClose && frame.pos[2]<-2.4 && frame.pos[2]>-3.75);
+  assert.ok(phys.sweepBall([0,1.5,0],[0,0,-1],5,.22)<.4);
+  const ray=cam.aimRay();
+  assert.deepEqual(ray.from,frame.sightFrom);
+  assert.ok(ray.from[2]>-.4 && ray.from[2]<=0);
+  assert.equal(phys.ray(ray.from,ray.dir,8).id,'tower');
+  assert.equal(phys.ray(frame.pos,ray.dir,8).id,'shop');
+  phys.removeSolid(wall);phys.step(1/60);
+  cam.reset({target,pitch:0});
+  assert.ok(cam.cur>4.5);
+  for(let i=0;i<60;i++)cam.update(1/60,{target,aim:true,lockAt:[0,0,8],aimHeight:1.6});
+  const {from,dir}=cam.aimRay();
+  assert.ok(from[2]>-.4);
+  const d=Math.hypot(from[0],from[1]-1.6,8-from[2]);
+  assert.ok(Math.abs(from[0]+dir[0]*d)<1e-6);
+  const first=createFollowCamera(phys,{first:true});
+  first.reset({target});
+  assert.deepEqual(first.aimRay().from,first.pos);
+});

@@ -29,7 +29,9 @@ export function observeBattle({cb,mods},emit) {
   }
   return ()=>{
     if(!line?.lost)line?.eachWalker?.(walk);
-    for(const e of line?.events || [])if(e.type==='breach' || e.type==='gnaw'){
+    for(const e of line?.events || [])if(e.type==='supply'){
+      emit('supply',e.by,e.at,{target:e.to,kind:e.kind,source:e.from});
+    }else if(e.type==='breach' || e.type==='gnaw'){
       const actor=e.type==='gnaw' ? cb.foes.find(f=>f.id===e.by) : null;
       emit(e.type,e.by,e.at,{target:e.to,r:e.r,actor,site:e.at,yaw:Math.atan2(e.from[0]-e.at[0],e.from[2]-e.at[2])});
     }

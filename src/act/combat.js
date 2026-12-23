@@ -888,6 +888,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
 
   // ------------------------------------------------------------ the hero
 
+  let lockMissUntil = 0;
   const lockRange = () => H.wpn.aim?.lock || C.lockRange;
   function pickLock(camYaw) {
     let best = null; let bestScore = Infinity;
@@ -956,7 +957,12 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (input.rollPressed) H.buf.roll = C.buffer;
     // lock-on: press to lock the best foe in view, again to let go; a flick moves it along. With the weapon away
     // and a person in front, 对准 is for the person (people.js sets lockBlock, SR.3)
-    if (input.lockPressed && !cb.lockBlock?.(input.camYaw ?? ch.yaw)) cb.lock = cb.lock ? null : pickLock(input.camYaw ?? ch.yaw);
+    if (input.lockPressed && !cb.lockBlock?.(input.camYaw ?? ch.yaw)) {
+      const releasing = !!cb.lock;
+      cb.lock = releasing ? null : pickLock(input.camYaw ?? ch.yaw);
+      // A refusal must not tell a player if anyone is hiding behind cover.
+      lockMissUntil = !releasing && !cb.lock ? time + 0.4 : 0;
+    }
     if (cb.lock && (!alive(cb.lock) || flatDist(H, cb.lock) > Math.max(C.lockKeep,lockRange()+1))) cb.lock = null;
     if (cb.lock && input.lockSwitch) switchLock(Math.sign(input.lockSwitch));
     const lockYaw = cb.lock ? yawTo(ch.feet, cb.lock.ch.feet) : null;
@@ -1559,7 +1565,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     // is walking somewhere (f.steer: mods/line.js) keeps coming, the hero's fall does not stop an attack (SG.1)
     for (const f of foes) if ((!felled(f) || f.dormant) && !(f.steer && !f.dormant)) resetFoe(f);
     cb.alarm = false; cb.marks = [];
-    arrows.length = 0; cb.lock = null;
+    arrows.length = 0; cb.lock = null; lockMissUntil = 0;
     emit('respawn', { to: H.id });
   }
   const felled = (f) => f.gone || (f.act?.kind === 'down' && !f.def.rooted && !f.def.still);
@@ -1739,6 +1745,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     aiming: H.act?.kind === 'aim' || (H.act?.kind === 'swing' && !!H.act.aimAt), aimOn: H.act?.kind === 'aim' ? H.act.line?.on?.id ?? H.act.line?.mark ?? null : null,
     act: H.act?.kind === 'swing' ? `${blowName(H.act)} · ${{ windup: '前摇', active: '出手', recover: '收招' }[swingPhase(H.act).phase]}` : '',
     lock: cb.lock ? cb.lock.id : null, armed: H.armed,
+    ...(time < lockMissUntil && !cb.lock ? { lockMiss: true } : {}),
   });
 
   /** Foes back home, healed; revive: the felled ones too (the level as it starts). */

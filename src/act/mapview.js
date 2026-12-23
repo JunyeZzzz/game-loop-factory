@@ -164,7 +164,7 @@ export function createMapView(level, { coarse = false } = {}) {
       viaButton.hidden=!outdoors() || nearby() || last.defending;
       viaButton.textContent=picking?'取消选择':waypoint?'修改途经点':'加途经点';
       viaButton.classList.toggle('selecting',picking||!!waypoint);
-      if(performance.now()>=invalidUntil) hint.textContent=last.defending?'守夜中 · 引路优先显示来敌':!outdoors()?'选商铺引路 · 进店找店主':nearby()?'点一处引路 · 领取后可直接回营 · 也可直接开战':picking?'选一个途经点 · 地图和列表都可以选'
+      if(performance.now()>=invalidUntil) hint.textContent=last.defending?'守夜中 · 先看受袭位置，再看来敌':!outdoors()?'选商铺引路 · 进店找店主':nearby()?'点一处引路 · 领取后可直接回营 · 也可直接开战':picking?'选一个途经点 · 地图和列表都可以选'
         :waypoint?'先到'+waypoint[0]+' · 再选终点':route?'引路中　'+(leg?leg[0]+' → ':'')+route[0]+'　·　点地图改道'
         :'点地点沿路走　·　点空地直指旗标　·　金色野生　青色伙伴';
     }
@@ -360,7 +360,14 @@ export function createMapView(level, { coarse = false } = {}) {
       ctx.font = `${12 * s}px sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3 * s; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.fillStyle = '#222';
       for (const lb of level.labels || []) { const [x, y] = toCanvas(lb.at); ctx.strokeText(lb.text, x, y - 6 * s); ctx.fillText(lb.text, x, y - 6 * s); }
     }
-    if (next?.at) {
+    if (next?.why==='breach') {
+      // A shield, distinct from every red dot, at the actual impact site.
+      const [x,y]=toCanvas(next.at);
+      ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+      ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(6,-5);ctx.lineTo(5,3);ctx.lineTo(0,8);ctx.lineTo(-5,3);ctx.lineTo(-6,-5);ctx.closePath();
+      ctx.lineWidth=1.6;ctx.strokeStyle='#fff4c3';ctx.fillStyle='#bd3024';ctx.fill();ctx.stroke();
+      ctx.fillStyle='#fff4c3';ctx.fillRect(-1,-4,2,5);ctx.fillRect(-1,2,2,2);ctx.restore();
+    }else if (next?.at) {
       const [x, y] = toCanvas(next.at); const t = (performance.now() / 600) % 1;
       ctx.beginPath(); ctx.arc(x, y, (6 + 6 * t) * s, 0, Math.PI * 2); ctx.strokeStyle = `rgba(230,40,30,${1 - t})`; ctx.lineWidth = 2.5 * s; ctx.stroke();
       ctx.beginPath(); ctx.arc(x, y, 3.5 * s, 0, Math.PI * 2); ctx.fillStyle = next.why === 'wild' ? '#ffd444' : '#e6281e'; ctx.fill();
@@ -460,7 +467,7 @@ export function createMapView(level, { coarse = false } = {}) {
     },
     toggle,
     /** Each frame: feet, yaw (the hero's), camYaw, next (guide.js nextThing), spots and foes as they are now. */
-    update({ feet, yaw, camYaw, next, spots = [], foes = [], lit = [], outings = [], defending = false, overhead }) {
+    update({ feet, yaw, camYaw, next, spots = [], foes = [], lit = [], outings = [], defending = false, overhead, pressure }) {
       if (list) {
         const town=watch.town && (ride?.to && ride.mapRadius
           ? Math.hypot(feet[0]-ride.to[0],feet[2]-ride.to[2])<ride.mapRadius
@@ -502,7 +509,7 @@ export function createMapView(level, { coarse = false } = {}) {
         } else if(route && !stops.length) {route=null;leg=null;}
         if (defending) {
           clearTrail();
-          next=threatGuide(foes,overhead,level.line?.guard?.at);
+          next=pressure ? {...pressure,origin:overhead?.focus} : threatGuide(foes,overhead,level.line?.guard?.at);
         }
         if(route && next?.why!=='cargo') {
           const [x,z]=stops[0];
@@ -515,6 +522,7 @@ export function createMapView(level, { coarse = false } = {}) {
       if(!list || panel.hidden)drawMini();
       if(!panel.hidden)drawBig();
       goal.hidden = !next;
+      goal.classList.toggle('breach',next?.why==='breach');
       if (next) {
         if (gText.textContent !== next.text) gText.textContent = next.text;
         if (next.at) {

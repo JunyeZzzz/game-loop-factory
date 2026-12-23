@@ -978,7 +978,7 @@ function frame(now) {
     mx.step(DT);
     mechEvents.push(...mx.events);
     const point = pendingPoint; pendingPoint = null; // a place pointed at from above, to this step (modes.js)
-    stepMods(mods, DT, auto ? { camYaw: cam.yaw, aim: cam.aimRay() } : fromAbove ? { camYaw: cam.yaw, aim: cam.aimRay(), point } : { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk || !!demonstration?.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, optMove: edge.optMove, optPick: edge.optPick });
+    stepMods(mods, DT, auto ? { camYaw: cam.yaw, aim: cam.aimRay() } : fromAbove ? { camYaw: cam.yaw, aim: cam.aimRay(), point } : { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk || !!demonstration?.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, viewYaw: cam.viewYaw, optMove: edge.optMove, optPick: edge.optPick });
     const site=line?.visitSite();
     if(site){estate.open(site);acc=0;}
     practice?.observe();
@@ -1284,7 +1284,7 @@ function frame(now) {
     const foes = actorsForMap(cb, ch.feet, line?.seen);
     mapView.update({ feet, outings:tr.outings, lit: tr.lit, yaw: ch.yaw, camYaw: fromAbove ? topView.yaw : cam.viewYaw, next, spots, foes,
       overhead:fromAbove ? {focus:topView.focus,inside:view.onField} : null,
-      defending });
+      defending, pressure:defending ? line?.pressure?.() : null });
   }
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   con?.frame(dt);

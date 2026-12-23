@@ -42,6 +42,7 @@ export const MODS = [tide, hook, people, cards, things, raid, town, tricks, stor
  * selection. An open interaction has zero distance, an unavailable one Infinity.
  */
 export function stepMods(mods, dt, intent) {
+  if(intent.camYaw!=null)for(const m of mods)m.look?.(intent.viewYaw ?? intent.camYaw);
   const to = intent.talkPressed ? fTarget(mods) : null;
   for (const m of mods) m.step(dt, m === to || !intent.talkPressed ? intent : { ...intent, talkPressed: false });
   // a place pointed at from above (modes.js): { mod, id }; after the step, so what it says is heard this step

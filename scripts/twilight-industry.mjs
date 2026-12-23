@@ -102,4 +102,12 @@ export function industry(s) {
     {name:'补给材料',items:[{item:'berry',n:10},{item:'amber',n:10},{item:'tonic',n:3},{item:'ranger',n:1}]},
     {name:'卷轴各加 5 张',items:Object.values(s.field.scrolls).map(item=>({item,n:5}))},
   ]};
+  const support={
+    garden:{to:'ally',items:['berry'],radius:16,threshold:.6,fraction:.45},
+    mill:{to:'fort',items:['amber'],radius:16,threshold:.6,fraction:.4},
+    apothecary:{to:'hero',items:['tonic'],radius:16,threshold:.5},
+    scribe:{to:'shot',items:Object.values(s.field.scrolls),radius:16},
+  };
+  for(const b of s.line.camp.builds)b.support=support[b.id];
+  s.line.camp.repair={item:'amber',fraction:.4,cooldown:2};
 }

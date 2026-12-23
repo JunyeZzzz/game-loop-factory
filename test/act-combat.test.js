@@ -366,3 +366,18 @@ test('the boss: at half its health it rages (quicker, a sweep into the downswing
   sc.cb.resetFoes();
   assert.ok(!b.raged); assert.equal(b.def.speed, 2.4); assert.equal(b.hp, 40);
 });
+
+test('锁不到时同一种短提示，不透露遮挡后的目标。成功、主动解锁和对准人物不误报',()=>{
+  const foe={kind:'foe',type:'dummy',at:[0,0,6],id:'target'};
+  const press=(sc,camYaw=0)=>run(sc,.1,t=>({lock:tap(0)(t),camYaw}));
+  const miss=sc=>!!sc.cb.readout().lockMiss;
+  for(const sc of [fight([]),fight([foe],{extra:[{kind:'box',at:[0,1,3],size:[4,4,1]}]})]){
+    press(sc);assert.equal(sc.cb.lock,null);assert.ok(miss(sc));
+    run(sc,.45);assert.ok(!miss(sc));
+    sc.cb.lockBlock=()=>true;press(sc);assert.ok(!miss(sc));
+  }
+  const sc=fight([foe]);
+  press(sc,Math.PI);assert.ok(miss(sc));
+  press(sc);assert.equal(sc.cb.lock?.id,'target');assert.ok(!miss(sc));
+  press(sc);assert.equal(sc.cb.lock,null);assert.ok(!miss(sc));
+});

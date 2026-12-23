@@ -178,7 +178,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const bearing = at => Math.round(Math.atan2(at[0]-guard.at[0],at[2]-guard.at[2])*4/Math.PI)*Math.PI/4;
   let moving = null, marked = null;
   const put = () => [...placer.things.values()].filter((t) => !t.unit && t.hp > 0);
-  let sources = []; let waves, supplyPlace;
+  let sources = []; let waves, supplyPlace, field;
   const finished = () => !!lost || !!(level.plays?.includes('td') && waves?.held);
   const available = () => sources.flatMap((m) => m.deployables());
   const unlocked = b => !b.when || holds(b.when, { state: world?.state });
@@ -257,9 +257,11 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     if (dmg>0 && !attacker.obscured && seen(attacker))
       events.push({ type:'breach', by:attacker.id, ...frontage(t),
         at:t.at, from:[...attacker.ch.feet] });
+    if(dmg>0 && campaign)t.attacked=clock;
     t.hp = Math.max(0, t.hp - dmg); t.hitT = 0.2;
     if (t === guard) { if (t.hp <= 0 && !lost) lose(by); return; }
     if (t.hp <= 0) {
+      if(t.base)industry?.broken(t);
       events.push({type:'broken',id:t.id,text:t.def.name+'被'+by+'毁了'});
       deactivate(t);
       if(t.base)placer.drop(t.id);
@@ -399,23 +401,67 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     }
   }
 
+  // On foot a turn of the camera selects between neighbouring structures.
+  // Reach still ends at the physical edge, including on rotated walls.
+  let looking;
+  const fighting=()=>waves?.hour==='night' && !waves.intermission && !finished();
+  const canPatch=t=>C.hero.hp>0 && industry.canRepair(t);
+  const prefer=(p,d)=>{
+    if(looking==null)return d;
+    const yaw=Math.atan2(p.at[0]-hero.feet[0],p.at[2]-hero.feet[2]);
+    return d+.8*(1-Math.cos(yaw-looking));
+  };
+  const recent=t=>t.attacked!=null && clock-t.attacked<2.4;
+  function pressure(){
+    if(!campaign || !fighting())return null;
+    let t=recent(guard)?guard:null;
+    if(!t)for(const b of works()){
+      if(!recent(b) || (t && b.hp/b.hpMax>=t.hp/t.hpMax))continue;
+      t=b;
+    }
+    return t ? {text:(t===guard?guard.name:t.def.name)+'受袭',at:t.at,why:'breach'} : null;
+  }
   // Compare the reachable face of a building with the actual post marker.
   // A wide shop can have its centre farther away than the empty post behind it.
-  const distanceTo=p=>p?.base?.recipes && p.def.span ? edgeDistance(hero.feet,p.at,p.def.span,p.yaw) :
-    hyp(p.at[0]-hero.feet[0],p.at[2]-hero.feet[2]);
+  const distanceTo=p=>p.def?.span ? edgeDistance(hero.feet,p.at,p.def.span,p.yaw) :
+    Math.max(0,hyp(p.at[0]-hero.feet[0],p.at[2]-hero.feet[2])-(p.def?footOf(p.def):0));
+  // An occupied socket always remains selectable. If a workshop covers
+  // an empty one, stop snapping to it. Keep the surrounding ground free.
+  function availablePost(p){
+    if(!camp)return true;
+    const place={at:p.at,spot:p.id,yaw:0};
+    if(moving)return !placer.obstacle(moving.t.def,{...place,yaw:moving.yaw},moving.t);
+    for(const b of choices)if(unlocked(b)){
+      if(!b.span){
+        if(!placer.obstacle(b,place))return true;
+      }else for(let i=0;i<4;i++){
+        place.yaw=i*Math.PI/4;
+        if(!placer.obstacle(b,place))return true;
+      }
+    }
+    return sources.some(m=>m.canDeploy?.() && !placer.obstacle({foot:m.deploymentFoot?.() ?? PLACE.foot},place));
+  }
   const nearPost = () => {
     let best = null; let d0 = N.reach;
-    if(industry?.open)for(const t of placer.things.values()){
-      if(!t.base?.recipes || t.hp<=0)continue;
-      const d=distanceTo(t);
-      if(d<Math.min(d0,1.25)){d0=d;best=t;}
+    if(camp){
+      const battle=fighting();
+      let score=Infinity;
+      for(const t of placer.things.values()){
+        if(battle ? !canPatch(t) : t.base?.recipes ? !industry.open : !arranging())continue;
+        if(Math.abs(t.at[1]-hero.feet[1])>2)continue;
+        const d=distanceTo(t);
+        if(d>1.35)continue;
+        const rank=prefer(t,d);
+        if(rank<score){score=rank;best=t;}
+      }
+      if(best || battle || !arranging())return best;
     }
     if(finished())return best;
     const empty = canFill();
     for (const p of posts) {
-      if(best?.spot===p.id || (!empty && !placer.onSpot(p.id)))continue;
+      if(camp ? !empty || placer.onSpot(p.id) : !empty && !placer.onSpot(p.id))continue;
       const d = hyp(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]);
-      if (d < d0) { d0 = d; best = p; }
+      if (d < d0 && availablePost(p)) { d0 = d; best = p; }
     }
     return best;
   };
@@ -452,7 +498,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   // footprint by itself gives a floor trap an invisible wall.
   function solid(id, at, def, yaw) {
     if (!def.solid || !C.phys) return null;
-    const meta = { tag:'fort', id, flyOver:def.solid };
+    const meta = { tag:'fort', id, flyOver:def.solid, cameraFade:!!camp };
     return def.span
       ? C.phys.addBox(meta, at, [def.span[0]/2, def.solid/2, def.span[1]/2], yaw)
       : C.phys.addBase(meta, at, footOf(def), def.solid);
@@ -523,7 +569,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     ? '请建在营火周围 '+camp.radius+' 米内' : null;
   let requested=null;
   const industry=camp ? createIndustry({
-    plan:camp,world,placed:put,canBuild:arranging,buildable,
+    plan:camp,world,placed:put,canBuild:arranging,buildable,now:()=>clock,
     resting:()=>!lost && !!(arranging() || (waves?.held && waves.canExplore())),
     cleared:()=>waves?.intermission || waves?.held ? waves.readout().wave : 0,
     locate(id){
@@ -572,7 +618,9 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   }
   let recorded = false;
   return {
-    industry,
+    industry,pressure,
+    summary:()=>industry?.summary() || [],
+    look(yaw){looking=yaw;},
     visitSite(){const id=requested;requested=null;return id;},
     events, seen, shotDmg, placements: put, routeIssue: placer.routeIssue,
     get moving() {return moving;},
@@ -648,6 +696,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     join(mods) {
       sources = mods.filter(m=>m.deployables);
       waves = mods.find(m=>m.id==='waves');
+      field = mods.find(m=>m.id==='field');
       supplyPlace = mods.find(m=>m.supplyPlace)?.supplyPlace;
     },
     station(id, dest, quiet = false) {
@@ -663,7 +712,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       if (lost) { picking = null; return; }
       if(intent.talkPressed && !picking) {
         const target=nearPost();
-        if(target?.base?.recipes)requested=target.base.id;
+        if(target?.base && fighting()){
+          industry.repair(C.hero,target,events);
+        }else if(target?.base?.recipes)requested=target.base.id;
+        else if(target?.def)picking={thing:target};
         else if(target)open(placeOf(target));
       }
       clock += dt;
@@ -695,12 +747,15 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       }
       for(const b of batteries)if(b.hp>0)crew(b,dt);
       for (const b of put()) stepBuild(b, dt);
+      if(industry?.hasOrders && fighting())
+        industry.support(waves.readout().wave,C,works(),events,field);
       if (own) react.step(dt);
     },
     /** The posts and the things put anywhere, to be pointed at from above (modes.js): each says what pointing does. */
     targets() {
       if (finished()) return [];
-      const shown = canFill() ? posts : posts.filter(p => placer.onSpot(p.id));
+      const empty=canFill();
+      const shown=posts.filter(p=>placer.onSpot(p.id) || (empty && availablePost(p)));
       const out = shown.map((p) => { const t = placer.onSpot(p.id); return { id: p.id, at: p.at, name: p.name || '布防位', word: t ? t.def.name : action, ...markOf(t),
         ...(L.free ? { pickRadius: t ? Math.max(.68, footOf(t.def)) : .98 } : {}) }; });
       for (const t of placer.things.values()) if (!t.spot) out.push({ id: t.id, at: t.at, name: t.def.name, word: t.def.name, ...markOf(t), pickRadius: Math.max(.68, footOf(t.def)) });
@@ -724,7 +779,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
           if(!place)return null;
           const issue=tooFar(t.def,place);
           const c=issue?{ok:false,why:[issue]}:placer.can(t.def,{...place,yaw},{pay:false,moving:moving.freshBuild?null:t,preview:true});
-          return { ...place, yaw, span:t.def.span, r:footOf(t.def), reach:t.unit?.range, ok:c.ok, word:c.ok?(t.unit?'派驻':'放下')+t.def.name:c.why[0] };
+          return { ...place, yaw, span:t.def.span, r:footOf(t.def), reach:t.unit?.range ?? t.def.support?.radius ?? t.def.shoots?.r, ok:c.ok, word:c.ok?(t.unit?'派驻':'放下')+t.def.name:c.why[0] };
         }
         let foot = PLACE.foot;
         if (campaign) {
@@ -814,16 +869,22 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     remove(id) { const t = placer.things.get(id); if (!t || t.unit || finished()) return false; picking = { thing: t, direct: true }; this.choose(menu(t).findIndex((o) => o.do === 'remove')); return true; },
     placer,
     reach() { const p=nearPost(); return p ? distanceTo(p) : Infinity; },
-    act() { const p = nearPost(); return p?.base?.recipes ? '经营'+p.def.name : p && !placer.onSpot(p.id) ? action : '看看'; },
+    act() {
+      const p=nearPost();
+      if(p?.base && fighting())return '抢修'+p.def.name+' · '+world.bag.def(camp.repair.item).name+'×1';
+      if(p?.def)return (p.base?.recipes?'经营':'查看')+p.def.name;
+      return p && !placer.onSpot(p.id) ? action : '看看';
+    },
     spot() { const p = nearPost(); return p ? { at: p.at, h: 1.2 } : null; },
     next() { return lost; },
     reset() {},
     shapes() {
       const out = [{ id: 'guard', type: 'parts', at: guard.at, parts: guard.parts || DEFAULT_GUARD, hp: guard.hp, hpMax: guard.hpMax, hit: guard.hitT > 0, lit: true }];
-      if (canFill() && !finished()) for (const p of posts) if (!placer.onSpot(p.id)) out.push({ id: `post:${p.id}`, type: 'post', at: p.at,
+      if (canFill() && !finished() && !(camp && fighting())) for (const p of posts)
+        if (!placer.onSpot(p.id) && availablePost(p)) out.push({ id: `post:${p.id}`, type: 'post', at: p.at,
         ...(level.waves?.watch?.regroup ? { guide:!!(waves?.waitingForCall() || waves?.intermission) } : {}) });
       for (const t of works()) out.push({ id: t.id, type: 'parts', ...(t.manned!=null ? {crewed:t.manned}:{} ), at: t.at, ...markOf(t), parts: t.def.parts || DEFAULT_PUT[PROPS.find((k) => t.def[k])], hp: t.hp, hpMax: t.hpMax, hit: t.hitT > 0, aim: t.aim, lit: !!t.def.fire,
-        ranged: !!t.def.shoots, hire: !!t.def.contract,
+        recent:recent(t), ranged: !!t.def.shoots, hire: !!t.def.contract,
         ...(campaign && t.def.shoots?.muzzle ? {muzzle:t.def.shoots.muzzle,
           load:1-Math.max(0,Math.min(1,t.cool/t.def.shoots.every))} : {}),
         reach: t.def.slows?.r || t.def.fire?.r || (!campaign && t === picking?.thing ? t.def.shoots?.r : 0),

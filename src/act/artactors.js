@@ -1,6 +1,7 @@
 // Costumes attach to existing joints, including the wings of custom bodies. No replacement controller.
 import * as THREE from 'three';
 import { signalOf } from './presentation.js';
+import { coversRaider } from './healthbar.js';
 
 const round = (a, b, h) => new THREE.CylinderGeometry(a, b, h, 12);
 const wool = () => new THREE.SphereGeometry(1, 12, 8);
@@ -181,7 +182,7 @@ export function companions(actors, mods, scene, makeLabel, play) {
     rebind(mods) {
       pets=mods.find(m=>m.id==='pets');
       catching=mods.find(m=>m.id==='catch');
-      for(const v of views) {badge(v,null);v.state=null;v.nod=0;}
+      for(const v of views) {badge(v,null);v.state=null;v.nod=0;v.quiet=0;}
     },
     set(s) {
       theme = s;
@@ -193,7 +194,7 @@ export function companions(actors, mods, scene, makeLabel, play) {
         if (!s) { badge(v, null); v.state = null; v.nod = 0; }
       }
     },
-    frame(t, dt, camera, above) {
+    frame(t, dt, camera, above, defending=false) {
       if (!theme) return;
       const candidate = catching?.candidate();
       for (const v of views) {
@@ -211,9 +212,15 @@ export function companions(actors, mods, scene, makeLabel, play) {
         v.nod = Math.max(0, v.nod - dt);
         v.skin?.pose(state, t, Math.sin(Math.PI * v.nod / 0.46));
         const dist = camera.position.distanceTo(m.root.position);
-        badge(v, !above && bar.mesh.visible && dist < 15 && cue ? cue.label : null);
+        const size = THREE.MathUtils.clamp(dist * 0.05, 0.12, 0.64);
+        const label=!above && bar.mesh.visible && dist<15 && cue ? cue.label : null;
+        badge(v,label);
+        if(label){
+          if(defending && f.side==='ally' && coversRaider(actors,bar,size,v.ratio))v.quiet=.2;
+          else v.quiet=defending ? Math.max(0,(v.quiet || 0)-dt) : 0;
+          v.badge.visible=!v.quiet;
+        }
         if (v.badge?.visible) {
-          const size = THREE.MathUtils.clamp(dist * 0.05, 0.12, 0.64);
           v.badge.position.copy(bar.mesh.position).applyMatrix4(camera.matrixWorldInverse);
           v.badge.position.y += size * 0.73 + bar.mesh.scale.y / 2;
           v.badge.position.applyMatrix4(camera.matrixWorld);
@@ -222,6 +229,6 @@ export function companions(actors, mods, scene, makeLabel, play) {
       }
     },
     caption(id) { return views.find(v=>v.badge?.visible && v.actor.f.id===id)?.badge; },
-    read() { return views.map((v) => ({ id: v.actor.f.id, state: v.state, label: v.label || null })); },
+    read() { return views.map((v) => ({ id: v.actor.f.id, state: v.state, label: v.badge?.visible ? v.label : null })); },
   };
 }

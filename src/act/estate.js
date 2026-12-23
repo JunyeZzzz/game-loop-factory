@@ -42,7 +42,8 @@ export function estateMenu({current,preview,place,notify}) {
       const canvas=node(btn,'canvas');
       preview(canvas,site.id,{icon:true,parts:(built?.def||site).parts});
       node(btn,'b',site.name);
-      node(btn,'small',built?(built.lv+1)+' 级':site.cost+' 金');
+      const note=row.armed && camp.canBuild ? bag.count(row.armed)?' · 已备':' · 缺货' : '';
+      node(btn,'small',built?(built.lv+1)+' 级'+note:site.cost+' 金');
     }
     const row=node(left,'div',null,'row');
     node(row,'h3',b.name);
@@ -54,7 +55,7 @@ export function estateMenu({current,preview,place,notify}) {
     }else if(next){
       button(row,camp.canBuild?'扩建 · '+next.cost+' 金':'明日可扩建',()=>finish(camp.upgrade(b.id),'扩建完成，每班多产一份'),!camp.canBuild?'明日可建':next.cost>stock.gold?'金币不足':null);
     }else node(row,'b','已扩建');
-    node(left,'p',b.about+(t?' 耐久 '+Math.ceil(t.hp)+'/'+t.hpMax+(next?'，扩建每班多产一份。':''):' 每种限建一座。'));
+    const about=node(left,'p',b.about+(t?' 耐久 '+Math.ceil(t.hp)+'/'+t.hpMax+(next?'，扩建每班多产一份。':''):' 每种限建一座。'));
     for(const [i,r] of b.recipes.entries()){
       const q=camp.quote(b.id,i), out=q.out || r.make;
       const goods=node(left,'div',null,'row goods');
@@ -64,6 +65,29 @@ export function estateMenu({current,preview,place,notify}) {
       node(product,'small',[...r.need.map(requirement),...(r.fee?[r.fee+' 金']:[])].join(' · '));
       if(t)button(goods,q.why || '开工',()=>finish(camp.work(b.id,i),'已入包　'+name(out)),q.why);
       else node(goods,'small','背包 '+bag.count(out[0]));
+    }
+    const r=b.support;
+    const {armed,last}=sites.find(s=>s.b===b);
+    if(r && (camp.canBuild || last)){
+      const box=node(store,'div',null,'reserve');
+      if(matchMedia('(max-width:670px)').matches)about.after(box);
+      const to={hero:'主角',ally:'伙伴',fort:'其他建筑'}[r.to];
+      node(box,'b',(camp.canBuild?'今夜支援 · '+r.radius+' 米内':'本夜支援')+(last?'　已用 '+last.count+' 次':''));
+      if(last)node(box,'small','第 '+last.round+' 波 · '+bag.def(last.item).name+(last.amount?'　+'+Math.ceil(last.amount):' · 随弩箭落地'));
+      if(camp.canBuild){
+        node(box,'small',r.to==='shot'?'弩塔命中时，在落点用卷。':
+          to+(r.to==='fort'?'耐久':'生命')+' ≤ '+Math.round(r.threshold*100)+'% 时，'+
+          (r.to==='hero'?'按药效治疗。':'恢复 '+Math.round(r.fraction*100)+'%。'));
+        node(box,'small','每波最多一次，触发时从背包扣一份。');
+        const options=node(box,'div',null,'supplies');
+        for(const item of r.items){
+          const on=item===armed, title=bag.def(item).name;
+          const btn=button(options,(on?'停用':'启用')+title+' · 余'+bag.count(item),
+            ()=>finish(camp.assign(b.id,on?null:item),on?'已停用':'今夜已安排 · '+title),
+            !t?'请先建造':!on && !bag.count(item)?'背包缺货':null);
+          btn.setAttribute('aria-pressed',String(on));
+        }
+      }
     }
     const label=node(store,'div',null,'row');
     node(label,'h3','商队今日收购');
@@ -76,7 +100,9 @@ export function estateMenu({current,preview,place,notify}) {
       for(const item of o.need)node(trade,'small',requirement(item));
       button(goods,o.why || '交货',()=>finish(camp.ship(i),'交给商队　+'+o.gold+' 金'),o.why);
     }
-    node(store,'p','交货从背包扣货，不占工班。采集和战利品也能交货。');
+    node(store,'small','交货从背包扣货，不占工班。');
+    if(camp.maintenance && r?.to==='fort')node(left,'small','战时靠近受损建筑，互动可花 1 份'+
+      bag.def(camp.maintenance.item).name+'抢修 '+Math.round(camp.maintenance.fraction*100)+'%。');
     const foot=node(dlg,'footer');
     node(foot,'strong',message || '开工一批用一班人手，守完一波补一班。').setAttribute('role','status');
     node(foot,'small',camp.canBuild?'可在营火周围 '+camp.radius+' 米内建造。俯视点工场可搬迁或拆除，守住就能留到明天。':'今天还可以开工和交货，明早再建新工场。');

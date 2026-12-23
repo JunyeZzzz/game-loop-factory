@@ -138,6 +138,19 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
     hub.block(key,place.at,footOf(def),box);
   }
 
+  // Cheap enough for markers. Do not mutate navigation or probe a route.
+  function obstacle(def,place,moving=null,restoring=false){
+    // A hand-placed object can overlap a post in either order. Authored
+    // posts keep their original spacing relative to each other.
+    for (const t of things.values()) {
+      // Legacy saves could buy a fixed post after a nearby free build.
+      // Do not silently discard the second purchase when the next day loads.
+      if (t===moving || (place.spot && (restoring || (t.spot && !def.span && !t.def.span)))) continue;
+      if (crowded(def,place,t,P.gap)) return t;
+    }
+    return null;
+  }
+
   /** Can def go at a place (from whereFor)? { ok, why: [words for a person] }. pay: false leaves the gold out. */
   function can(def, place, { pay = true, restoring = false, moving = null, preview = false } = {}) {
     const why = [];
@@ -145,14 +158,8 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
     if (pay && purse.gold() < def.cost) why.push(`${def.name}要 ${def.cost} 金，还差 ${def.cost - purse.gold()} 金`);
     if (place.spot) { const t = onSpot(place.spot); if (t && t!==moving) why.push(`这里已经有${nameOf(t)}了`); }
     const at = place.at; const foot = footOf(def);
-    // A hand-placed object can overlap a post in either order. Authored
-    // posts keep their original spacing relative to each other.
-    for (const t of things.values()) {
-      // Legacy saves could buy a fixed post after a nearby free build.
-      // Do not silently discard the second purchase when the next day loads.
-      if (t===moving || (place.spot && (restoring || (t.spot && !def.span && !t.def.span)))) continue;
-      if (crowded(def,place,t,P.gap)) { why.push(`离${nameOf(t)}太近`); break; }
-    }
+    const other=obstacle(def,place,moving,restoring);
+    if(other)why.push(`离${nameOf(other)}太近`);
     if (!place.spot || (def.span && !restoring)) {
       // its own ground: a body could stand there (the map), nothing else on it, no wall, no body in it
       const node = map?.nodeAt(at);
@@ -282,7 +289,7 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
   }
 
   return {
-    things, whereFor, routeIssue, can, put, move, station, upgrade, remove, drop, menu, nextOf, waysOf, onSpot,
+    things, whereFor, routeIssue, obstacle, can, put, move, station, upgrade, remove, drop, menu, nextOf, waysOf, onSpot,
     get free() { return free; },
     reset() { for (const id of [...things.keys()]) drop(id); n = 0; },
   };

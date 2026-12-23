@@ -513,7 +513,10 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
           preview(canvas, option.model, {icon:true,t:0,yaw:.35,pulse:0});
         });
       }
-      cross.hidden = !aim; if (aim) cross.classList.toggle('ok', !!aim.ok);
+      const missed = !!fight?.lockMiss && !fromAbove && !o && !fo && !cc && !placing;
+      cross.hidden = !aim && !missed;
+      cross.classList.toggle('missed', missed);
+      cross.classList.toggle('ok', !missed && !!aim?.ok);
       if (stats.hidden) return;
       const fp = r.fight ? FIGHT_NAMES[r.fight] : null;
       const f = (v, dd = 2) => (Number.isFinite(v) ? v.toFixed(dd) : '—');

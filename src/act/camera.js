@@ -45,7 +45,7 @@ const angleTo = (a, b) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI;
 
 export function createFollowCamera(phys, { exclude = null, tune = {}, first = false } = {}) {
   const C = { ...CAMERA, ...tune };
-  let pairAngle = 0, converge = 0;
+  let pairAngle = 0, converge = 0, inset = 0;
   const cam = {
     C, first, yaw: 0, pitch: C.pitch, dist: C.dist, cur: C.dist, idle: 0, last: null, aimK: 0, counterK: 0,
     // Forward still approaches the target. In a close fight the camera
@@ -65,6 +65,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
   const forward = (yaw=cam.viewYaw) => [Math.sin(yaw) * Math.cos(cam.pitch), -Math.sin(cam.pitch), Math.cos(yaw) * Math.cos(cam.pitch)];
 
   function place(snap) {
+    inset = 0;
     const f = forward(cam.yaw + pairAngle);
     if (cam.first) { // the eye is the hero's: nothing to pull in, nothing over the shoulder
       cam.pos = [cam.focus[0], cam.focus[1] + C.eye, cam.focus[2]]; cam.cur = 0;
@@ -88,10 +89,12 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
     }
     const dist = cam.dist + (C.aimDist - cam.dist) * cam.aimK;
     // how far back the camera can go before touching geometry
-    const free = phys.sweepBall(from, back, dist, C.ballR, exclude);
+    const boom = phys.cameraBoom?.(from, back, dist, C.ballR, exclude);
+    const free = boom?.free ?? phys.sweepBall(from, back, dist, C.ballR, exclude);
     const allowed = Math.max(0.2, free - C.margin);
     if (snap || allowed < cam.cur) cam.cur = allowed;
     cam.cur = Math.min(cam.cur, dist);
+    if (boom && boom.stop < free) inset = Math.max(0, cam.cur - Math.max(0, boom.stop - C.margin));
     cam.pos = [from[0] + back[0] * cam.cur, from[1] + back[1] * cam.cur, from[2] + back[2] * cam.cur];
     cam.look = [from[0] + f[0], from[1] + f[1], from[2] + f[2]];
   }
@@ -99,7 +102,10 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
   /** The line through the middle of the screen: { from, dir }. */
   cam.aimRay = () => {
     const dir=cam.look.map((v,i)=>v-cam.pos[i]), len=Math.hypot(...dir);
-    return {from:[...cam.pos],dir:len>1e-6 ? dir.map(v=>v/len) : forward()};
+    const unit = len>1e-6 ? dir.map(v=>v/len) : forward();
+    // Start on the hero's side of any faded scenery behind the shoulder.
+    // The ray stays on the centre line. Cover ahead still stops the shot.
+    return {from:inset ? cam.pos.map((v,i)=>v+unit[i]*inset) : [...cam.pos],dir:unit};
   };
 
   cam.update = (dt, { target, indoors = false, counter = false, focusHeight = C.height, look = [0, 0], zoom = 0, lockAt = null, aimHeight = null, framePair = false, closeLock = false, aim = false, fighting = false }) => {
@@ -171,7 +177,8 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
       cam.look = cam.pos.map((v,i)=>v+ray[i]);
     }
     if (sight) cam.look=sight;
-    return { pos: cam.pos, look: cam.look, tooClose: cam.cur < C.nearHero };
+    return { pos: cam.pos, look: cam.look, tooClose: cam.cur < C.nearHero,
+      ...(inset ? {sightFrom:cam.aimRay().from} : {}) };
   };
 
   /** Turns stick input (x right, y forward) into a world direction [x, z] relative to the camera. */

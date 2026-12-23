@@ -122,3 +122,54 @@ test('俯视提示只取屏外威胁，按离守点的距离排序。步行按�
   assert.deepEqual(guide.origin,camera.focus);
   assert.equal(threatGuide(marks,{...camera,inside:()=>true},[0,0]),null);
 });
+
+test('营地支援沿真实来源和受益点投递，普通与减弱动效均能显示，未触发不预画',()=>{
+  const line={id:'line',events:[]};
+  for(const reduced of [false,true]){
+    const camera=new T.PerspectiveCamera();
+    camera.position.set(0,6,-4);camera.lookAt(0,0,0);camera.updateMatrixWorld();
+    const scene=new T.Scene(),fx=createEffects(scene,reduced),trace={rendered:[]};
+    let seq=0;
+    const observe=observeBattle({cb:{events:[]},mods:[line]},(key,subject,at,detail)=>{
+      fx.start({seq:seq++,subject,at,...detail},key);
+    });
+    const mesh=scene.children[0];
+    line.events.length=0;observe();
+    assert.equal(seq,0);
+    for(const kind of ['shot','fort','hero','ally'])line.events.push({
+      type:'supply',kind,by:'home',to:kind,at:[0,0,3],from:[2,0,0]});
+    observe();
+    for(let i=0;i<13;i++){fx.frame(camera,.1,trace,i);mesh.onAfterRender();}
+    assert.equal(trace.rendered.filter(e=>e.fx==='supply').length,4);
+    assert.deepEqual(trace.rendered.map(e=>e.target).sort(),['ally','fort','hero','shot']);
+    assert.equal(mesh.visible,false);
+  }
+});
+
+test('贴近工场时阵位名只跟着可用的圆环，建筑挡住、交战或换夜后都不留下旧名字',()=>{
+  const post={id:'post:harbor',type:'post',guide:true,at:[1,0,0]};
+  const shapes=[post];
+  const tick=addModMeshes(new T.Group(),[{id:'line',shapes:()=>shapes}],null,{trails:true});
+  const shown=()=>{tick([0,0,0]);return tick.postVisible('harbor');};
+  assert.ok(shown());
+  shapes.length=0;
+  assert.ok(!shown());
+  shapes.push(post);assert.ok(shown());
+  post.guide=false;assert.ok(!shown());
+  post.guide=true;assert.ok(shown());
+  tick.rebind([{id:'line',shapes:()=>[]}]);assert.ok(!shown());
+});
+
+test('伸出的弩臂越过主角时，前面的弩仍看得清。转到背后挡人时淡出，转回来恢复',()=>{
+  const scene=new T.Group(),feet=[0,0,0];
+  const fort={id:'placed',type:'parts',at:[0,0,1.2],rank:0,
+    parts:[{shape:'box',at:[0,1.3,0],size:[1,.8,3],color:'#405460',role:'aim'}]};
+  const frame=addModMeshes(scene,[{id:'line',shapes:()=>[fort]}],null,{trails:true,styled:()=>false});
+  const opacity=z=>{
+    frame(feet,new T.Vector3(0,1.5,z));
+    return scene.children.find(o=>o.userData.thing).userData.thing.mats[0].opacity;
+  };
+  assert.equal(opacity(-4),1);
+  assert.ok(opacity(4)<.2);
+  assert.equal(opacity(-4),1);
+});

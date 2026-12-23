@@ -18,7 +18,7 @@ import { modelPreview } from './model-preview.js';
 import { published } from './release.js';
 import { DEG } from './level.js';
 import { createFigure } from './figure.js';
-import { createHealthBar, separateBars } from './healthbar.js';
+import { createHealthBar, separateBars, barOccluded } from './healthbar.js';
 import { actorWardrobe } from './finery.js';
 import { arrowView } from './arrow-view.js';
 import { raiders, fragments, squadGear } from './watch-fight.js';
@@ -595,10 +595,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const updateMods = addModMeshes(scene, mods, mat, { lib, trails, debris, ground:level.groundAt, states: bodies.man.states, styled: () => SKY.styled.value, kit: () => land?.kit });
   let clock = 0;
   const worldText = new THREE.Group(); scene.add(worldText);
-  const labels = new THREE.Group(); worldText.add(labels);
+  const labels = new THREE.Group(), postNames=[]; worldText.add(labels);
   for (const l of level.labels) {
     const s = l.resident ? residentLabel(l.text) : labelSprite(l.text);
-    if (l.post) s.userData.post = l.post;
+    if (l.post) {
+      s.userData.post = l.post;
+      if(level.line?.camp && level.line.free)postNames.push(s);
+    }
     if (stream && l.resident) s.userData.resident=l.resident;
     s.position.set(...l.at);
     labels.add(s);
@@ -761,7 +764,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     }
     if(count!==foes.length)styleActors(land?.kit,art);
   }
-  const v3 = new THREE.Vector3();
+  const v3 = new THREE.Vector3(), sightOrigin = new THREE.Vector3();
   return {
     camera, scene, labels, lines,
     // A new watch changes the simulation. The landscape, WebGL programs,
@@ -1321,6 +1324,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       // offset used while a tactical sheet is open.
       updateMods?.(feet, camera.position, dt, fromAbove, camera, performanceCues?.reduced,
         watch?.hour==='night' && !watch.intermission, !!performanceCues);
+      for(const tag of postNames)if(tag.visible)tag.visible=!!updateMods?.postVisible(tag.userData.post);
       if(debris)debris.step(dt,land?.kit?.drawing==='cel' && !performanceCues?.reduced);
       // Lift the scenery fog by the same amount as the ground shader in
       // the planning view. Reset it on leaving, including after a zoom.
@@ -1340,11 +1344,19 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         sun.target.position.set(Math.round(feet[0] * 32) / 32, Math.round(feet[1]), Math.round(feet[2] * 32) / 32);
         sun.position.set(18, 24, 14).add(sun.target.position);
       }
+      const barEye = cam.sightFrom && !arrival ? sightOrigin.fromArray(cam.sightFrom) : camera.position;
       if(trails)heroCentre.set(feet[0],feet[1]+.93,feet[2]).applyMatrix4(camera.matrixWorldInverse);
       for (const v of foes) {
         if((trails || watchActors) && (v.f.dormant || v.f.gone || v.away)) continue;
         v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio());
         if(trails && v.f===arrival) v.bar.mesh.visible=false;
+        // A formation beyond a wall used to look shootable from indoors.
+        // Skip off-screen actors and keep tactical overview intelligence.
+        if(!fromAbove && phys && v.f.lane && v.bar.mesh.visible &&
+           Math.abs(v.bar.rect.x)<canvas.width*.5+v.bar.rect.w &&
+           Math.abs(v.bar.rect.y)<canvas.height*.5+v.bar.rect.h &&
+           barOccluded(phys,barEye,v.m.root.position,v.f.ch.T.height*(v.f.grow||1)))
+          v.bar.mesh.visible=false;
         // A follower can enter the short indoor camera boom. Cull the near
         // body and its badge together, never the enemy being aimed at. The
         // animated model sets visibility afresh on its next update.
@@ -1372,7 +1384,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         lockMark.scale.setScalar(radius/.13);
         lockMark.rotation.y = combat.time * 3;
       }
-      team?.frame(clock, dt, camera, fromAbove);
+      team?.frame(clock,dt,camera,fromAbove,watch?.hour==='night' && !watch.intermission);
       if (drawing) {
         display ??= drawingPass(renderer, scene, low, foes, worldText, stream && !!level.line);
         display.draw(drawing, camera, hero);

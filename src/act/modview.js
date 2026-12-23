@@ -323,6 +323,10 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
     const box = g.userData.bounds;
     ray.origin.copy(eye).sub(g.position).applyAxisAngle(Y, -g.rotation.y);
     if (box.containsPoint(ray.origin)) return 0;
+    // A bow or awning can overhang the hero even when its base is in
+    // front. Do not ghost the thing the player is turning to inspect.
+    if (g.userData.fort && (g.position.x-feet[0])*(eye.x-feet[0]) +
+        (g.position.z-feet[2])*(eye.z-feet[2]) < 0) return 1;
     ray.direction.set(feet[0], feet[1] + 1.25, feet[2]).sub(eye).applyAxisAngle(Y, -g.rotation.y);
     const length = ray.direction.lengthSq();
     ray.direction.normalize();
@@ -522,7 +526,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
           g.position.set(...s.at);
           g.userData.fuse.visible = Math.sin(clock * 20) > -0.3;
         } else if (s.type === 'post') {
-          if(trails && !fromAbove && Math.hypot(s.at[0]-feet[0],s.at[2]-feet[2])>2.1){
+          if(s.guide===false || (trails && !fromAbove && Math.hypot(s.at[0]-feet[0],s.at[2]-feet[2])>2.1)){
             g.visible=false; continue;
           }
           if(g.userData.pin) {
@@ -590,7 +594,10 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
             const glow=(arm.material || arm.children[0]?.material)?.emissive;
             glow?.set(s.pierced?'#68deff':'#ffb333').multiplyScalar(s.glow*.95);
           }
-          u.bar.visible = s.hp != null && s.hp < s.hpMax; if (u.bar.visible) { u.fill.scale.x = Math.max(0.001, s.hp / s.hpMax); if (eye) u.bar.lookAt(eye); }
+          u.bar.visible = s.hp != null && s.hp < s.hpMax && opacity===1 &&
+            (!defending || !trails || s.id==='guard' || s.recent || s.hp<=s.hpMax*.35 ||
+             Math.hypot(s.at[0]-feet[0],s.at[2]-feet[2])<3);
+          if (u.bar.visible) { u.fill.scale.x = Math.max(0.001, s.hp / s.hpMax); if (eye) u.bar.lookAt(eye); }
           if (u.band) {
             const show=!!s.reach && !defending && (fromAbove || !trails?.frontier);
             const painted=show && trails?.frontier && styled();
@@ -653,6 +660,9 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
       g.visible = false;
     }
   }
+  // A free socket's name belongs to the ring. It must disappear in the
+  // same frame as that ring, including when a camp building covers it.
+  update.postVisible=id=>!!meshes.get('line:post:'+id)?.visible;
   update.rebind=mods=>list.splice(0,list.length,...mods.filter(m=>m.shapes));
   update.people=()=>[...meshes].filter(([,g])=>g.userData.fig && g.visible && g.parent).map(([id])=>id);
   return update;
