@@ -578,6 +578,13 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {}, dor
       // too steep to climb, the controller steps up it)
       ? [ch.vel[0] * dt, (ch.vel[1] - 0.3) * dt, ch.vel[2] * dt]
       : [ch.vel[0] * dt, wasGrounded && !rising ? 0 : (vyStart + ch.vel[1]) / 2 * dt, ch.vel[2] * dt];
+    if(ch.overBodies && phys.flyOver){
+      const rise=phys.flyOver(ch.feet,T.radius+1.1)+.15-ch.feet[1];
+      if(rise>-.08) {
+        ch.vel[1]=0;
+        want3[1]=Math.max(0,Math.min(6*dt,rise));
+      }
+    }
     const vyBefore = ch.vel[1];
     const res = kccMove(want3, ch.braced);
 
@@ -809,6 +816,7 @@ export function createCharacter(phys, { pos = [0, 0, 0], yaw = 0, tune = {}, dor
       default:
         if (ch.powerSlide) pose = 'powerSlide';
         else if (ch.land > 0) pose = ch.landHard ? 'landHard' : 'land';
+        else if (ch.carrySpeed) pose = 'carry';
         else if (ch.crouch) pose = sp > 0.3 ? 'crouchWalk' : 'crouch';
         else if (ch.skid) pose = 'skid';
         else if (ch.blocked > 0.15 || ch.pushing) pose = 'push';

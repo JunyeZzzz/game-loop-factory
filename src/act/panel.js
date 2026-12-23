@@ -82,14 +82,26 @@ export function createPanel({ coarse = false } = {}) {
     const trail=spec.progress ? '<div class="milestones">'+Array.from({length:spec.progress[1]},(_,i)=>
       '<i class="'+(i<spec.progress[0]?'lit':'')+'"></i>').join('')+'</div>' : '';
     const collect = spec.exchange && spec.available() ? '<button data-all="1">'+(coarse?'':'<kbd>F</kbd>')+'全部拿取</button>' : '';
-    const offsets=spec.exchange && [...(box.querySelectorAll?.('.cells .list') || [])].map(o=>o.scrollTop);
+    const offsets=[...(box.querySelectorAll?.('.cells,.cells .list,.tabs') || [])].map(o=>[o.scrollTop,o.scrollLeft]);
+    const remembered = box.contains?.(document.activeElement) && document.activeElement?.dataset;
     box.className = `hud panel${spec.exchange ? ' exchange' : ''}${spec.full ? ' full' : ''}${spec.loadout ? ' loadout' : ''}${spec.fitting ? ' fitting' : ''}${spec.dawn ? ' dawn' : ''}${spec.supplies ? ' supplies' : ''}`;
     box.innerHTML = `<div class="top"><b>${esc(spec.title)}</b><span>${esc(spec.info?.() || '')}</span>${collect}<button class="x" data-x="1">${coarse ? '' : '<kbd>B</kbd>'}${esc(spec.closeText || '关闭')}</button></div>${tabBar}
       <div class="body">${aside ? `<div class="aside">${aside}</div>` : ''}<div class="cells">${parts.join('')}</div><div class="detail">${trail}${detail}${note ? `<div class="note">${esc(note)}</div>` : ''}</div></div>`;
     if (spec.portrait) spec.portrait(box.querySelector('.pack-portrait'), cells[at]);
     const stack = box.querySelector?.('.cells');
-    if(offsets) box.querySelectorAll?.('.cells .list').forEach((o,i)=>{o.scrollTop=offsets[i] || 0;});
-    if (stack && (offsets || stack.scrollHeight > stack.clientHeight)) stack.querySelector('.on')?.scrollIntoView?.({ block: 'nearest' });
+    box.querySelectorAll?.('.cells,.cells .list,.tabs').forEach((o,i)=>{
+      if(offsets[i]) [o.scrollTop,o.scrollLeft]=offsets[i];
+    });
+    if(stack && (spec.exchange || stack.scrollHeight>stack.clientHeight))
+      stack.querySelector('.on')?.scrollIntoView?.({block:'nearest',inline:'nearest'});
+    const activeTab=box.querySelector?.('.tab.on');
+    activeTab?.scrollIntoView?.({block:'nearest',inline:'nearest'});
+    if(remembered) {
+      // Never transfer focus from a confirmation to an unrelated action.
+      const target=asking ? box.querySelector('[data-no]') : remembered.t!=null ? activeTab
+        : remembered.a!=null ? box.querySelector('[data-a="'+remembered.a+'"]') : stack?.querySelector('.on');
+      target?.focus?.({preventScroll:true});
+    }
   }
   function takeAll() {
     if (!spec?.exchange || !spec.available()) return;

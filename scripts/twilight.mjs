@@ -134,8 +134,6 @@ function fortifications(s) {
   Object.assign(bow.shoots,   { muzzle:[0,1.58,1], speed:18, grav:22 });
   Object.assign(heavy.shoots, { muzzle:[0,1.97,1.05], speed:23, grav:24 });
   Object.assign(guard.shoots, { muzzle:[-.25,1.23,1.17], speed:20, grav:21 });
-  wall.cover=1.3;
-  wall.span=[2.2,.7]; // timber runs along local X, the brass heads face local +Z
   const timber='#964934';
   bow.parts=[drum(0,.092,0,1.536,.18,seam),drum(0,.207,0,1.379,.074,amber),
     drum(0,.75,0,.87,1.121,timber),drum(0,1.27,0,1.256,.19,pine),
@@ -298,6 +296,29 @@ export function twilight(s) {
     arrowWard:'棘盾', fears:'fire', text:'铁棘王张开棘盾 · 挥剑、伙伴或火油破盾'
   });
   s.line.builds.find(b=>b.id==='oil').about='灼烧岩甲兽和风刃 · 可破棘盾 · 半径 4 米';
+  // Physical rules live in the whitebox. The kit above dresses the same bases.
+  Object.assign(s.line.guard,{foot:1.29, solid:1.04});
+  for (const [id,solid,foot] of [['turret',1.34,.58],['ballista',1.56,.68],['longbow',1.1,.4]])
+    Object.assign(s.line.builds.find(b=>b.id===id),{solid,foot,way:'around'});
+  Object.assign(s.line.builds.find(b=>b.id==='barricade'),{solid:1.3,cover:1.3,span:[2.2,.7]});
+  s.field={
+    range:17, cooldown:3, cargo:[
+      {id:'well',name:'水箱',at:[8.4,5.9],fill:'water'},
+      {id:'lamp',name:'油箱',at:[-5.4,6],fill:'oil'},
+      {id:'cut',name:'方石',at:[4.3,12],stone:true},
+      {id:'quarry',name:'方石',at:[11,-3.2],stone:true},
+      {id:'hunter',name:'水箱',at:[14,6],fill:'water'},
+      {id:'store',name:'油箱',at:[-15,-2],fill:'oil'}
+    ]
+  };
+  for(const b of s.line.builds) {
+    if(b.slows)b.prime='ice';
+    if(b.fire)b.prime='fire';
+  }
+  for(const k of Object.values(s.pets.kinds)) {
+    const key={冰:'ice',雷:'thunder',火:'fire'}[k.element];
+    if(key)for(const skill of k.skills)skill.contact=key;
+  }
   fortifications(s);
   // Keep the plaza open. Pair the inner posts along the four verges.
   const verges=[[3.5,7.5],[-3.5,7.5],[2.5,-7.5],[-7.5,7.5],[-2.5,-7.5],[7.5,-3.5],[-7.5,-3.5]];

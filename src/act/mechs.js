@@ -43,6 +43,18 @@ function nearestOn(at, half, yaw, p) {
   return [at[0] + qx * c + qz * s, at[1], at[2] - qx * s + qz * c];
 }
 
+/** The hero leaning on a crate: the axis it would go along (unit [x, 0, z]) or null. */
+export function pushedBy(m, ch, M = MECH) {
+  if (ch.mode !== 'ground' || !ch.grounded || !ch.wish || ch.crouch) return null;
+  if (Math.abs(m.pos[1] - ch.feet[1]) > 0.3) return null; // not on the same floor
+  const q = nearestOn(m.pos, m.half, 0, ch.feet);
+  if (hyp(q[0] - ch.feet[0], q[2] - ch.feet[2]) > ch.T.radius + M.touch) return null;
+  // the face the hero is at: the axis it sticks out of the crate along most
+  const dx = ch.feet[0] - m.pos[0]; const dz = ch.feet[2] - m.pos[2];
+  const ax = Math.abs(dx) - m.half[0] > Math.abs(dz) - m.half[2] ? [-Math.sign(dx), 0, 0] : [0, 0, -Math.sign(dz)];
+  return ch.wish[0] * ax[0] + ch.wish[2] * ax[2] > 0.7 ? ax : null;
+}
+
 export function createMechs(phys, level, { hero, combat = null, world = null, tune = {} } = {}) {
   const M = { ...MECH, ...tune };
   const list = level.mechs.map((m) => ({ ...m, name: m.name || NAMES[m.kind] }));
@@ -107,17 +119,6 @@ export function createMechs(phys, level, { hero, combat = null, world = null, tu
     m.pos = to; phys.placeBox(m.collider, to, m.half);
     return true;
   }
-  /** The hero leaning on a crate: the axis it would go along (unit [x, 0, z]) or null. */
-  function pushedBy(m, ch) {
-    if (ch.mode !== 'ground' || !ch.grounded || !ch.wish || ch.crouch) return null;
-    if (Math.abs(m.pos[1] - ch.feet[1]) > 0.3) return null; // not on the same floor
-    const q = nearestOn(m.pos, m.half, 0, ch.feet);
-    if (hyp(q[0] - ch.feet[0], q[2] - ch.feet[2]) > ch.T.radius + M.touch) return null;
-    // the face the hero is at: the axis it sticks out of the crate along most
-    const dx = ch.feet[0] - m.pos[0]; const dz = ch.feet[2] - m.pos[2];
-    const ax = Math.abs(dx) - m.half[0] > Math.abs(dz) - m.half[2] ? [-Math.sign(dx), 0, 0] : [0, 0, -Math.sign(dz)];
-    return ch.wish[0] * ax[0] + ch.wish[2] * ax[2] > 0.7 ? ax : null;
-  }
   function stepCrate(m, dt) {
     const s = support(m, 0.6);
     if (s.n === 0) {
@@ -135,7 +136,7 @@ export function createMechs(phys, level, { hero, combat = null, world = null, tu
     m.tip = null;
     // settled on a plate: it stays until the stick lets go or turns away
     if (m.settled && (!hero.wish || hero.wish[0] * m.settled[0] + hero.wish[2] * m.settled[2] < 0.5)) m.settled = null;
-    const ax = pushedBy(m, hero);
+    const ax = pushedBy(m, hero, M);
     if (!ax) { m.pushT = 0; m.stuck = false; return; }
     hero.pushing = m.id;
     // the body is kept straight behind a crate that gives (not one settled on a plate or against a wall)

@@ -43,6 +43,8 @@ export function checkPlaceable(b, where = '') {
   if (!(b?.cost > 0)) bad.push(`${w}：价钱要大于 0`);
   if (!(b?.hp > 0)) bad.push(`${w}：血要大于 0`);
   if (b?.foot != null && !(b.foot > 0 && b.foot < 10)) bad.push(`${w}：占地（foot）是半径，0 到 10 米`);
+  if (b?.solid != null && !(Number.isFinite(b.solid) && b.solid > 0 && b.solid < 10))
+    bad.push(`${w}：实体高度（solid）要在 0 到 10 米之间`);
   if (!WAYS.includes(b?.way)) bad.push(`${w}：挡路的方式（way）只能是 chew（被啃）或 around（绕开）`);
   if (b?.span != null && (!Array.isArray(b.span) || b.span.length !== 2 || !b.span.every(n=>Number.isFinite(n) && n>0 && n<20)))
     bad.push(w+'：长条占地要写两条边的长度');
@@ -158,8 +160,13 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
       if (!place.spot && !overOld && map && (!node || Math.abs(node.y - at[1]) > 0.5 || hyp(node.x - at[0], node.z - at[2]) > 0.5)) why.push('这里站不住东西（不平、是水、或太靠墙）');
       for (const k of keep) if ((def.span ? edgeDistance(k.at,at,def.span,place.yaw) :
           hyp(k.at[0]-at[0],k.at[2]-at[2])-foot) < (k.r || 0) + P.gap) { why.push(`离${k.name}太近`); break; }
+    }
+    // A fixed socket can still have a person or a movable obstacle standing on it.
+    // Restoring must not invalidate old saves because of a fresh spawn.
+    if (!place.spot || (!restoring && (def.span || def.solid))) {
       const hit = phys?.overlaps([at[0], at[1] + 0.1, at[2]], def.span
-        ? [def.span[0]/2, P.tall/2, def.span[1]/2] : [foot * 0.8, P.tall / 2, foot * 0.8],def.span ? place.yaw || 0 : 0) || [];
+        ? [def.span[0]/2, P.tall/2, def.span[1]/2] : [foot * 0.8, P.tall / 2, foot * 0.8],def.span ? place.yaw || 0 : 0,
+        moving?.collider, def.solid && !def.span ? foot : 0) || [];
       if (hit.some((o) => o.body)) why.push('有人站在这里');
       else if (hit.some((o) => o.tag !== 'ground')) why.push('压着别的东西');
     }
@@ -168,10 +175,17 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
       const key = `place:try`;
       block(key,def,place);
       try {
-        for (const r of routes()) if (!map?.path(r.from, r.to)?.reached) { why.push(`会把${r.name ? `从${r.name}过来` : ''}的路堵死`); break; }
+        const issue = routeIssue();
+        if (issue) why.push(issue);
       } finally { hub.unblock(key); }
     }
     return { ok: !why.length, why };
+  }
+
+  function routeIssue() {
+    for (const r of routes()) if (!map?.path(r.from, r.to)?.reached)
+      return `会把${r.name ? `从${r.name}过来` : ''}的路堵死`;
+    return null;
   }
 
   // Validate against the destination with the old obstacle temporarily out
@@ -258,7 +272,7 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
   }
 
   return {
-    things, whereFor, can, put, move, station, upgrade, remove, drop, menu, nextOf, waysOf, onSpot,
+    things, whereFor, routeIssue, can, put, move, station, upgrade, remove, drop, menu, nextOf, waysOf, onSpot,
     get free() { return free; },
     reset() { for (const id of [...things.keys()]) drop(id); n = 0; },
   };

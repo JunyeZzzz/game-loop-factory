@@ -559,7 +559,9 @@ export function campArt(entry,level,art) {
     for(let i=0;i<art.signals?.length;i+=2){
       const [x,z]=art.signals[i], b=art.signals[i+1];
       if(!b || b[1]!==z) continue;
-      daily.push(site([(x+b[0])/2,level.groundAt(x,z)??0,z],0,46,()=>gateCord(Math.abs(b[0]-x),level.cycle)));
+      const cord=site([(x+b[0])/2,level.groundAt(x,z)??0,z],0,46,()=>gateCord(Math.abs(b[0]-x),level.cycle));
+      cord.overhead=true;
+      daily.push(cord);
     }
   }
   const planks=(art.bridge || []).map(id=>level.ghosts?.find(p=>p.id===id)).filter(Boolean);
@@ -604,7 +606,7 @@ export function campArt(entry,level,art) {
       const [tx,tz]=art.signals.at(-1);
       const dx=tx-x,dz=tz-(z-1.24);
       const span=Math.hypot(dx,dz), rise=(level.groundAt(tx,tz)??y)-y;
-      site([x,y,z-1.24],Math.atan2(-dz,dx),46,()=>festivalLine(span,rise));
+      site([x,y,z-1.24],Math.atan2(-dz,dx),46,()=>festivalLine(span,rise)).overhead=true;
     }
   }
   for(const [i,key] of (art.cabins || []).entries()){
@@ -625,6 +627,19 @@ export function campArt(entry,level,art) {
   // Keep the skyline. Small interiors drop out first. Hysteresis prevents
   // a camera at the edge of a district from repeatedly baking its meshes.
   const sparks=level.line?.guard && embers(entry,level);
+  // A strand can cross the camera away from its midpoint. Check the whole
+  // span against the camera-to-shoulder segment in the strand's own frame.
+  const sight=new T.Ray(),hit=new T.Vector3();
+  function hidesHero(s,eye,feet) {
+    sight.origin.copy(eye);
+    sight.direction.set(feet[0],feet[1]+1.2,feet[2]);
+    const length=sight.direction.sub(eye).lengthSq();
+    sight.direction.normalize();
+    sight.applyMatrix4(s.inverse);
+    const box=s.mesh.visible?s.bounds:s.margin;
+    return box.containsPoint(sight.origin) ||
+      (!!sight.intersectBox(box,hit) && sight.origin.distanceToSquared(hit)<length);
+  }
   const town=level.spots.find(p=>p.ride?.returnFocus)?.ride;
   const update=(eye,dt,feet,top,reduced,room)=>{
     if(distant && forest.visible) for(const part of forest.children){
@@ -645,11 +660,18 @@ export function campArt(entry,level,art) {
         const mesh=s.mesh=new T.Mesh(s.bake(),material);
         mesh.position.fromArray(s.at);
         mesh.rotation.y=s.angle || 0;
+        if(s.overhead){
+          mesh.updateMatrix();
+          s.inverse=mesh.matrix.clone().invert();
+          mesh.geometry.computeBoundingBox();
+          s.bounds=mesh.geometry.boundingBox.clone().expandByScalar(.42);
+          s.margin=s.bounds.clone().expandByScalar(.21);
+        }
         mesh.receiveShadow=true; mesh.castShadow=true;
         entry.root.add(mesh);
       }
       if(!s.mesh)continue;
-      let blocked=false;
+      let blocked=near && !top && s.overhead && hidesHero(s,eye,feet);
       if(near && s.clearance && !top && length>.01){
         const x=s.at[0]-eye.x,z=s.at[2]-eye.z;
         const t=(x*dx+z*dz)/length;

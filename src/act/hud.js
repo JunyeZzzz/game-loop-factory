@@ -4,12 +4,18 @@
 // over what F works on; the curtain (black, a title card) between places; the red at the edges.
 // The debug numbers (pose, speed, height…) and the places list are the test field's: in a game they wait
 // behind the menu button.
+import { BUTTONS } from './actions.js';
 import { reading } from './loadout.js';
 import { uiOf, screenKind, zones, flowBelow, chip, keyify, promptHtml, promptPoint, createNotices, statusChips, kindOf, KEYS, markOf, noiseStep } from './ui.js';
 import { createDefenseView } from './defense-view.js';
 import { createCollection } from './collection.js';
 
 const fortIcons = {
+  stone:'M3 12 14 5l15 5v13l-12 5-14-5ZM3 12l14 5 12-7M17 17v11M10 9l13 5',
+  oil:'M9 5h14v5l4 4v13H5V14l4-4ZM9 10h14M12 21l4-6 4 6-4 3Z',
+  water:'M16 3C14 9 6 14 6 19a10 10 0 0 0 20 0c0-6-7-11-10-16ZM11 20q1 4 6 4',
+  thunder:'M17 3 6 18h9l-3 11 15-18h-9l4-8Z',
+  ice:'M16 3v26M5 9l22 14M5 23L27 9M11 6l5 5 5-5M11 26l5-5 5 5M4 15l6-3-2-6M24 26l-2-6 6-3',
   ore:'M5 10L11 4h11l5 6-11 18ZM5 10h22M11 4l5 24 6-24',
   coin:'M16 3a13 13 0 1 1-.01 0M16 10l5 6-5 6-5-6Z',
   sell:'M6 10h20M13 6h6M8 10l2 17h12l2-17M14 15v7m4-7v7',
@@ -120,7 +126,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   if (onChat) item('chat', '说一句改游戏', onChat);
   if (onMute) item('mute', '静音 / 开声音', onMute);
   if (whitebox?.art) item('art', '画风对照', whitebox.art);
-  item('keys', '按键说明', () => toggleHelp());
+  item('keys', level.field && level.waves?.watch?.regroup?'守夜手册':'按键说明', () => toggleHelp());
   // the whitebox's debug looks (props.js): names and what each thing is for, the colliders, the models from the asset list
   if (whitebox) {
     const wb = el('div', 'sec', list); wb.textContent = '白模';
@@ -154,6 +160,26 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const drawHelp = () => {
     const d = device();
     const k = (a) => (KEYS[a] ? chip(a, d) : `<kbd class="key ${d}">${esc(a)}</kbd>`);
+    if(level.field && level.waves?.watch?.regroup){
+      const touch=d==='touch';
+      const lines=[
+        [touch?'移动':'WASD','移动时可转动视角。贴矮墙跳能翻越，顶住箱子可以推。'],
+        [touch?'攻击':'J / 左键','近战连击，按住蓄力。远程按一次瞄准，再按发射，自动装填。'],
+        [touch?'防御':'K / E','按住格挡，抓准时机弹开攻击，翻滚躲避。'],
+        ['开战','按自己的节奏开始。每波结束可拾取、修整，再点下一波。'],
+        [touch?'俯视':'俯视 / 长按 F','点空地布防，点设施升级或搬移。拒马可转向，战时可指定集火。'],
+        [touch?'互动':'F','靠近搬起，再按放下。持续顶住可推，方石挡路，飞行敌人能越过。'],
+        [touch?'倒水 / 泼油':'搬运时按 '+BUTTONS.power.show,'水箱和油箱能铺一条带。地上的油箱遇火会烧，水箱能灭火。'],
+        [touch?'元素':BUTTONS.power.show,'选择后按互动施放，或在俯视点地面。面板里可标记最近的箱子和石块。'],
+        [touch?'武器':'Tab','点选类别，重复点同一格换同类武器，点中央确认。'],
+        [touch?'背包':'B','查看装备、补给和材料。开补给箱时两边都能选。'],
+        [touch?'地图':'M','选短途路线或标记途经点，点营地可以引路回家。'],
+        [touch?'伙伴':'伙伴','在图鉴找栖息地，入队后可培养、跟随或驻守。']
+      ];
+      help.innerHTML='<div class="title">守夜手册<button type="button" class="leave">关闭</button></div>'+
+        lines.map(([label,text])=>'<div><b>'+esc(label)+'</b><span>'+esc(text)+'</span></div>').join('');
+      return;
+    }
     help.innerHTML = `<div class="title">按键${d === 'touch' ? '（点一下关上）' : ''}</div>${HELP.filter(([as]) => d !== 'touch' || as.every((a) => KEYS[a]?.touch)).map(([as, v]) => `<div>${as.map(k).join('')}<span>${v}</span></div>`).join('')}${ui.debug && d !== 'touch' ? DEBUG_KEYS.map(([a, v]) => `<div>${k(a)}<span>${v}</span></div>`).join('') : ''}`;
   };
   drawHelp();
@@ -241,14 +267,22 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       if (!m) return;
       modeGo.onclick = (e) => { e.stopPropagation(); (m.press || onMode)?.(); };
       modeGo.hidden = !m.go;
-      for (const b of modeBar.querySelectorAll('.extra')) b.remove();
-      for (const x of m.extras || []) {
-        const b = document.createElement('button');
-        b.className = 'extra'; b.textContent = x.name;
-        if (x.icon) b.dataset.icon = x.icon;
-        b.onclick = (e) => { e.stopPropagation(); x.press(); };
-        modeLine.before(b);
+      // Keep mounted buttons (and their pressed/focus state) through
+      // countdowns and changes to the current wave or active order.
+      const old = new Map([...modeBar.querySelectorAll('.extra')].map(b=>[b.dataset.key,b]));
+      let prev=modeGo;
+      for (const [i,x] of (m.extras || []).entries()) {
+        const key=x.icon || 'slot-'+i;
+        const b=old.get(key) || document.createElement('button');
+        old.delete(key);
+        b.className='extra'; b.dataset.key=key;
+        if(b.textContent!==x.name)b.textContent=x.name;
+        if(x.icon)b.dataset.icon=x.icon;
+        b.onclick=e=>{e.stopPropagation();x.press();};
+        if(prev.nextElementSibling!==b)prev.after(b);
+        prev=b;
       }
+      for(const b of old.values())b.remove();
       modeBar.dataset.mode = m.id; modeGo.textContent = m.go; modeLine.textContent = m.line;
     },
     /** The place pointed at from above (modes.js): { at, h, word, name } under the pointer, or null. */
@@ -267,6 +301,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       const h = `<b>${esc(p.word)}</b>` + (p.name && p.name !== p.word ? `<span>${esc(p.name)}</span>` : '');
       if (pchip.dataset.h !== h) { pchip.dataset.h = h; pchip.innerHTML = h; }
     },
+    get reading(){return !help.hidden;},
+    get menuOpen(){return !list.hidden;},
     toggleMenu() { fold(list.hidden); },
     // Controls are specific to the view. Never replay their old instructions
     // after switching, even if an alert put them at the back of the queue.
@@ -380,7 +416,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         if (active) shown = shown.filter(c => c.text !== active);
       }
       const chips = shown.map((c) => `<span class="c ${c.tone || ''}"${campaign ? ' data-chip="'+esc(c.id || '')+'"' : ''}>${esc(c.text)}</span>`).join('');
-      if (chipsEl.innerHTML !== chips) chipsEl.innerHTML = chips;
+      if (chipsEl.dataset.stamp !== chips) { chipsEl.dataset.stamp=chips; chipsEl.innerHTML = chips; }
       // the bounties under way
       const tl = tasks.map((t) => `<div>${keyify(t, d)}</div>`).join('');
       if (taskList.innerHTML !== tl) taskList.innerHTML = tl;
@@ -426,7 +462,11 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       choiceBox.classList.toggle('arrival', !!cc?.arrival && document.body.hasAttribute('data-cues'));
       const about = cc?.about ? `<div class="about">${esc(cc.about)}</div>` : '';
       choiceBox.classList.toggle('fort', !!cc?.fort);
-      const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => `<button data-i="${i}" class="${op.short ? 'short' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
+      choiceBox.classList.toggle('elements',!!cc?.elemental);
+      const loads = cc?.options.map((op,i)=>op.cargo?
+        `<button data-i="${i}" data-mark="${op.mark}" class="material">${fortIcon(op.mark)}<b>${esc(op.name)}</b><span>${esc(op.text)}</span></button>`:'').join('');
+      const cargo = loads ? '<div class="supplies">标记搬运物 · 靠近搬起，持续顶住可推</div><div class="find">'+loads+'</div>' : '';
+      const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => op.cargo?'':`<button data-i="${i}" class="${op.short ? 'short' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${cargo}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
       // the way out of a choice: a button, so a phone can leave it too (Esc on a keyboard); a module names it (skip)
       if (placing || cards?.choice?.collection) choiceShown = null;
       else if (cHtml !== choiceShown) {

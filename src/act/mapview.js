@@ -493,7 +493,7 @@ export function createMapView(level, { coarse = false } = {}) {
           const threat=foes.filter(f=>f.invader).sort((a,b)=>a.range-b.range)[0];
           if (threat) next={text:'来敌',at:threat.at};
         }
-        if(route) {
+        if(route && next?.why!=='cargo') {
           const [x,z]=stops[0];
           const chest=cacheTarget && x===cacheTarget.at[0] && z===cacheTarget.at[2];
           next={text:current && !leg ? current.text : leg?leg[0]+' → '+route[0]:route[0]+(chest?' · 补给箱':stops.length>1?' · 途经点':''),at:[x,0,z]};
@@ -511,7 +511,7 @@ export function createMapView(level, { coarse = false } = {}) {
           // the arrow turned as the camera looks: facing +z (north), -x (east) is on the right (three.js)
           const rel = Math.atan2(dx, dz) - camYaw;
           // At a shop, three metres can still put the player outside the wall.
-          const near=d<(route?(region===watch.town?1.04:1.8):3);
+          const near=d<(next.why==='cargo'?1.7:route?(region===watch.town?1.04:1.8):3);
           arrow.style.transform = `rotate(${-rel}rad)`; arrow.hidden = near;
           gFar.textContent = near ? '就在这儿' : `${Math.round(d)} 米`;
         } else { arrow.hidden = true; gFar.textContent = ''; }

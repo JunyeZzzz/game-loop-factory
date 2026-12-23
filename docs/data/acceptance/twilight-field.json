@@ -1,0 +1,361 @@
+{
+  "date": "2026-12-23",
+  "item": "SU.61",
+  "base": "1ba3391",
+  "method": "独立进度的 Chromium，以键盘、鼠标和模拟触控输入。只读状态留证。不同阶段分列。使用软件渲染，不能据此推算真机帧率。",
+  "story": {
+    "stage": "本轮先接实体和飞行越障后，早于成带泼洒、按键和遮挡细节调整",
+    "script": "scripts/twilight-check.mjs story",
+    "viewport": {
+      "width": 920,
+      "height": 560
+    },
+    "level": "8dc349d9928ce741dbbd142f3ba686628384a90d7f5817356cb12b5f43b3d1f2",
+    "errors": [],
+    "cleanup": {
+      "before": 15,
+      "after": 14
+    },
+    "siege": {
+      "name": "铁棘王",
+      "hp": 41,
+      "max": 89,
+      "shown": true,
+      "text": "铁棘王41 / 89棘盾 · 挥剑、伙伴或火油破盾",
+      "hint": "棘盾",
+      "fill": "scaleX(0.460674)"
+    },
+    "gift": {
+      "before": {
+        "opened": false,
+        "seal": 0,
+        "tonic": 0,
+        "prompt": true
+      },
+      "after": {
+        "opened": true,
+        "seal": 1,
+        "tonic": 2,
+        "prompt": false
+      },
+      "reloaded": true
+    },
+    "passed": true,
+    "shots": 25,
+    "nights": [
+      {
+        "night": 1,
+        "peakShooters": 2,
+        "peakArrows": 2,
+        "latePrograms": [],
+        "navigation": {
+          "restored": 4,
+          "generated": 0
+        }
+      },
+      {
+        "night": 2,
+        "peakShooters": 5,
+        "peakArrows": 5,
+        "latePrograms": [],
+        "navigation": {
+          "restored": 4,
+          "generated": 0
+        }
+      },
+      {
+        "night": 3,
+        "peakShooters": 5,
+        "peakArrows": 5,
+        "latePrograms": [],
+        "navigation": {
+          "restored": 5,
+          "generated": 0
+        }
+      }
+    ],
+    "checks": [
+      "每夜三波、波间手动开始",
+      "夜末保留战利品，关闭战报继续拾取",
+      "原页面和场景继续整备",
+      "三夜后重开再领谢礼"
+    ]
+  },
+  "touch": {
+    "stage": "加入地表与新面板后。模拟浏览器触控",
+    "script": "scripts/twilight-check.mjs touch",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "level": "8dc349d9928ce741dbbd142f3ba686628384a90d7f5817356cb12b5f43b3d1f2",
+    "errors": [],
+    "passed": true,
+    "shots": [
+      "touch-camp.jpg",
+      "touch-nearby.jpg",
+      "touch-wheel.jpg",
+      "touch-raise.jpg",
+      "touch-shot.jpg",
+      "touch-atlas.jpg",
+      "touch-detour.jpg",
+      "touch-flag.jpg",
+      "touch-route.jpg",
+      "touch-town.jpg",
+      "touch-adopt.jpg",
+      "touch-return.jpg",
+      "touch-book.jpg",
+      "touch-overhead.jpg",
+      "touch-build.jpg",
+      "touch-wall.jpg",
+      "touch-upgrade.jpg",
+      "touch-adjacent.jpg"
+    ]
+  },
+  "field": {
+    "script": "scripts/twilight-field.mjs",
+    "values": [
+      "仿真步",
+      "手中物",
+      "地表",
+      "带电片数"
+    ],
+    "touchStage": "三片水带与手机界面，早于最后一次键盘与旗绳修正",
+    "touch": {
+      "mode": "touch",
+      "errors": [],
+      "actions": [
+        "camp",
+        "elements",
+        "carry",
+        "pour",
+        "ice",
+        "melt",
+        "storm",
+        "options",
+        "help",
+        "bag",
+        "gear",
+        "team",
+        "book"
+      ],
+      "observed": {
+        "carry": [
+          246,
+          "well",
+          [],
+          0
+        ],
+        "pour": [
+          449,
+          null,
+          [
+            "water",
+            "water",
+            "water"
+          ],
+          0
+        ],
+        "ice": [
+          563,
+          null,
+          [
+            "ice",
+            "ice",
+            "ice"
+          ],
+          0
+        ],
+        "melt": [
+          786,
+          null,
+          [
+            "water",
+            "water",
+            "water"
+          ],
+          0
+        ],
+        "storm": [
+          1002,
+          null,
+          [
+            "water",
+            "water",
+            "water"
+          ],
+          3
+        ]
+      }
+    },
+    "desktopStage": "U 键、取消、阻止误挥、放下提示与旗绳调整之后",
+    "desktop": {
+      "mode": "desktop",
+      "errors": [],
+      "actions": [
+        "camp",
+        "elements",
+        "carry",
+        "pour",
+        "ice",
+        "melt",
+        "storm",
+        "options",
+        "help",
+        "bag",
+        "gear",
+        "team",
+        "book",
+        "stone",
+        "obstacle",
+        "blaze",
+        "line",
+        "clear"
+      ],
+      "observed": {
+        "carry": [
+          191,
+          "well",
+          [],
+          0
+        ],
+        "pour": [
+          299,
+          null,
+          [
+            "water",
+            "water",
+            "water"
+          ],
+          0
+        ],
+        "ice": [
+          371,
+          null,
+          [
+            "ice",
+            "ice",
+            "ice"
+          ],
+          0
+        ],
+        "melt": [
+          559,
+          null,
+          [
+            "water",
+            "water",
+            "water"
+          ],
+          0
+        ],
+        "storm": [
+          734,
+          null,
+          [
+            "water",
+            "water",
+            "water"
+          ],
+          3
+        ],
+        "stone": [
+          919,
+          "cut",
+          [
+            "water",
+            "water",
+            "water"
+          ],
+          0
+        ],
+        "obstacle": [
+          1048,
+          null,
+          [
+            "water",
+            "water",
+            "water"
+          ],
+          0
+        ],
+        "blaze": [
+          1114,
+          null,
+          [
+            "water",
+            "water",
+            "water",
+            "blaze"
+          ],
+          0
+        ],
+        "clear": [
+          1964,
+          null,
+          [
+            "water",
+            "water",
+            "water"
+          ],
+          0
+        ]
+      }
+    },
+    "roadReplays": [
+      {
+        "stage": "搬运改道及油箱",
+        "intermissionStep": 1977,
+        "errors": []
+      },
+      {
+        "stage": "更新落点提示和施放期间的输入",
+        "intermissionStep": 1874,
+        "errors": []
+      },
+      {
+        "stage": "旗绳遮挡处理",
+        "intermissionStep": 1964,
+        "errors": []
+      }
+    ]
+  },
+  "whitebox": {
+    "tests": "test/act-field.test.js",
+    "northRoad": {
+      "from": [
+        0,
+        7
+      ],
+      "to": [
+        0,
+        15
+      ],
+      "placed": [
+        0,
+        11
+      ],
+      "straight": [
+        true,
+        false,
+        true
+      ],
+      "detourX": 1.2,
+      "reached": true
+    },
+    "boundaries": [
+      "卸掉 field 可走原关",
+      "直行、绕行、搬走恢复",
+      "弩口和底座分开、拒马尺寸与朝向",
+      "飞行者真实抬升",
+      "离散水面断开、隔离待命敌人",
+      "伙伴以命中事件验证，地阵按已建设施验证"
+    ]
+  },
+  "open": [
+    "本人试玩反馈",
+    "真机性能和小屏布局",
+    "真实伙伴驻守与密集阵地连用",
+    "跨愿望生成及连续追改"
+  ]
+}

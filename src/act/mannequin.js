@@ -248,6 +248,14 @@ function poseFor(a, g, dt, weapon) {
       // feet planted ahead, body back, arms out: braking hard before turning round
       p.hipY = -0.16; p.lean = -0.25; p.lHip = 0.75; p.lKnee = 0.35; p.lAnk = 0.25; p.rHip = -0.1; p.rKnee = 1.0; p.rAnk = -0.3;
       p.lSh = 0.6; p.rSh = -0.2; p.lShOut = p.rShOut = 0.55; p.lEl = p.rEl = 0.5; break;
+    case 'carry': {
+      const stride = Math.min(1,a.speed*.45) * Math.sin(a.dist*4.2);
+      p.lean = -.09; p.hipY = -.055 + .02*Math.cos(t*3);
+      p.lHip = .14 + stride*.52; p.rHip = .14 - stride*.52;
+      p.lKnee = .21 + Math.max(0,stride)*.53; p.rKnee = .21 + Math.max(0,-stride)*.53;
+      p.lSh = p.rSh = .64; p.lShOut = p.rShOut = .52; p.lEl = p.rEl = 1.14;
+      break;
+    }
     case 'push': {
       // leaning into what stops it, hands against it, the feet working at the ground
       const w = Math.sin(t * 5);

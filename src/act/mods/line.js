@@ -368,7 +368,18 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     events.push({ type: 'station', id: unit.id, text: `${unit.name}驻守${place.name}，可以随时召回` });
     return true;
   }
+  // Solids are opt-in gameplay data. Neither a visible mesh nor a placement
+  // footprint by itself gives a floor trap an invisible wall.
+  function solid(id, at, def, yaw) {
+    if (!def.solid || !C.phys) return null;
+    const meta = { tag:'fort', id, flyOver:def.solid };
+    return def.span
+      ? C.phys.addBox(meta, at, [def.span[0]/2, def.solid/2, def.span[1]/2], yaw)
+      : C.phys.addBase(meta, at, footOf(def), def.solid);
+  }
+  solid('guard',guard.at,guard);
   const deactivate = t => {
+    if (t.collider) { C.phys.removeSolid(t.collider); t.collider = null; }
     t.fire?.off();
     if (cover.has(t)) {
       C.projectileTargets.delete(cover.get(t));
@@ -377,6 +388,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   };
   const lightUp = t => {
     deactivate(t);
+    t.collider = solid(t.id,t.at,t.def,t.yaw);
     if (t.def.cover) {
       const shape = {id:t.id, at:t.at, radius:t.def.blocks || t.def.foot, height:t.def.cover, span:t.def.span, yaw:t.yaw};
       cover.set(t,shape); C.projectileTargets.add(shape);
@@ -447,7 +459,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   }
   let recorded = false;
   return {
-    events, seen, shotDmg, placements: put,
+    events, seen, shotDmg, placements: put, routeIssue: placer.routeIssue,
     get moving() {return moving;},
     get marked() {return marked;},
     get threats() {return walkers.filter(visibleThreat);},

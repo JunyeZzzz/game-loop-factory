@@ -1625,3 +1625,103 @@ body .hud.panel.exchange:not([hidden]) {
   .hud.panel.exchange .detail { flex:0 0 34%; max-height:57dvh; overflow:auto; }
   .hud.panel.exchange .cells .list {max-height:49dvh;}
 }
+
+/* Keep the icon, material name and result together at every screen size. */
+.hud.choice.elements:not([hidden]) {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(520px,94vw);gap:9px;max-height:94dvh;
+  background:linear-gradient(155deg,#214755,#102630 60%);border:1px solid #cfbd90;color:#fff2d0;
+  border-radius:18px;padding:18px;box-shadow:0 12px 50px #06161f80,0 0 0 100vmax #06161f55;
+}
+.hud.choice.elements :is(.title,.about,.skip){grid-column:1/-1}
+.hud.choice.elements .title{font-size:21px;letter-spacing:.09em}
+.hud.choice.elements .about{color:#c6e4de}
+.hud.choice.elements button[data-i]{
+  width:100%;height:100%;min-height:96px;box-sizing:border-box;display:grid;grid-template-columns:32px 1fr;
+  gap:5px 9px;align-content:center;align-items:center;padding:12px;color:var(--tint);
+  background:linear-gradient(120deg,color-mix(in srgb,var(--tint) 17%,#132e3a),#14303c);
+  border:1px solid color-mix(in srgb,var(--tint) 50%,#24444c);border-radius:12px;
+}
+.hud.choice.elements [data-mark=water]{--tint:#6dedff}
+.hud.choice.elements [data-mark=ice]{--tint:#b4d9ff}
+.hud.choice.elements [data-mark=fire]{--tint:#ffae74}
+.hud.choice.elements [data-mark=thunder]{--tint:#d8adff}
+.hud.choice.elements button[data-i] svg {width:30px;height:30px;grid-row:1/3}
+.hud.choice.elements button[data-i] b{color:inherit;font-size:16px}
+.hud.choice.elements button[data-i] span{line-height:1.5;color:#ecf6f4}
+.hud.choice.elements button.skip{min-height:38px;justify-content:center;border-color:#628384;background:#193940;color:#f3ebd8}
+body.watch-story .modebar button.extra[data-icon=element]{background:#354774;color:#f5edff;border-color:#aaaee9;min-width:78px;justify-content:center}
+@media (max-width:520px) {
+  .hud.choice.elements:not([hidden]){padding:12px;gap:7px}
+  .hud.choice.elements button[data-i]{grid-template-columns:25px 1fr;gap:6px;padding:10px}
+  .hud.choice.elements button[data-i] svg{grid-row:1/2;width:23px;height:23px}
+  .hud.choice.elements button[data-i] span{grid-column:1/-1}
+  body.watch-story[data-art][data-drawing] .modebar[data-mode=body]:has(.extra){gap:5px;padding:4px}
+  body.watch-story[data-art][data-drawing] .modebar[data-mode=body] button{font-size:13px;padding:6px 10px;min-height:38px;min-width:unset}
+}
+@media(max-height:375px){
+  .hud.choice.elements:not([hidden]){padding:10px;gap:6px}
+  .hud.choice.elements button[data-i]{min-height:64px;padding:6px}
+}
+.hud.choice.elements .supplies{grid-column:1/-1;color:#c3e6dd;font-size:13px;margin-top:3px}
+.hud.choice.elements .find{grid-column:1/-1;display:flex;gap:6px}
+.hud.choice.elements [data-mark=oil]{--tint:#ffbb7d}
+.hud.choice.elements [data-mark=stone]{--tint:#d8dfec}
+.hud.choice.elements .find button.material{
+  flex:1;grid-template-columns:26px 1fr;min-height:50px;gap:1px 6px;padding:7px 9px;
+}
+.hud.choice.elements .find button.material svg{width:24px;height:24px;grid-row:1/3}
+.hud.choice.elements .find button.material b{font-size:14px}
+.hud.choice.elements .find button.material span{grid-column:2;font-size:12px}
+@media(max-width:390px){
+  .hud.choice.elements .find button.material{grid-template-columns:19px auto;padding:6px;gap:2px}
+  .hud.choice.elements .find button.material svg{width:17px;height:18px}
+}
+@media(max-height:425px){
+  .hud.choice.elements:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr));width:min(730px,95vw);padding:9px;gap:5px}
+  .hud.choice.elements button[data-i]{grid-template-columns:24px 1fr;gap:3px}
+  .hud.choice.elements button[data-i] span{grid-column:1/-1;font-size:12px}
+  .hud.choice.elements button[data-i] svg{grid-row:1/2;width:20px;height:20px}
+}
+
+/* Only the active layer accepts input. Keep the live view behind it for context. */
+body.watch-story:has(:is(.hud.choice,.panel,.mappanel,.help):not([hidden])) :is(.touch-btn,.stick,.modebar,.views,.fchip,.pchip,.minimap,.artbar,.z.toasts,.z.notice,.crosshair,.watch-target),
+body.watch-story:has(:is(.hud.choice:not(.deploy),.panel,.mappanel,.help):not([hidden])) :is(.z.status,.z.task,.mark,.z.talkbox,.z.prompt),
+body.watch-story:has(.views.open) :is(.touch-btn,.modebar,.fchip,.pchip,.artbar,.crosshair),
+body.watch-story[data-hauling] :is(.touch-btn:not(.talk),.crosshair),
+body.watch-story[data-casting] :is(.touch-btn:not(.talk),.crosshair){visibility:hidden}
+body.watch-story[data-hauling] .modebar:has(.go[hidden]):not(:has(.extra)){display:none}
+body.watch-story :is(.panel,.choice,.mappanel,.help,.views,.wheel) button{touch-action:manipulation}
+body.watch-story .hud button:focus-visible{outline:3px solid #ffe193;outline-offset:-3px}
+body.watch-story :is(.choice,.panel,.views,.mappanel) :is(.list,.cells,.tabs,.details,.destinations,section,nav){overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#77afaa transparent}
+body.watch-story :is(.panel,.choice,.mappanel,.views,.help,.wheel,.modebar) button:not([disabled]){transition:filter .12s ease,box-shadow .12s ease}
+@media(hover:hover){
+  body.watch-story .hud button:not([disabled]):hover{filter:brightness(1.17)}
+}
+body.watch-story .hud button:not([disabled]):active{filter:brightness(.84);box-shadow:inset 0 0 0 2px #ffeeac8c}
+body.watch-story .hud :is(.skip,.leave,.x,.map-actions button,.tab,.acts button,.cmd,.destinations button,.talkbox button){min-height:38px;box-sizing:border-box}
+body.watch-story .hud.views.open,body.watch-story .hud.help{
+  padding:14px;box-sizing:border-box;color:#f8f3db;border:1px solid #bfaf80;border-radius:16px;
+  background:linear-gradient(135deg,#234751,#102933);box-shadow:0 8px 24px #071b2f66,0 0 0 100vmax #081b2455;
+}
+body.watch-story .hud.views.open{min-width:220px;max-width:93vw}
+body.watch-story .hud.views.open .bar{position:sticky;top:-14px;z-index:1;background:#1e3d47;padding:6px 0}
+body.watch-story .hud.views.open button:not(.head),body.watch-story .hud.help .leave{
+  padding:7px 11px;border:1px solid #77b8b533;border-radius:8px;background:#275462;color:#effffc;min-height:38px;cursor:pointer
+}
+body.watch-story .hud.views.open .sec{color:#e9c78b;font-size:13px}
+body.watch-story .hud.views.open .list button.wipe{background:#572c2d;color:#ffcec2;margin-block:6px}
+body.watch-story .hud.help{width:min(485px,94vw);max-height:90dvh;overscroll-behavior:contain}
+body.watch-story .hud.help .title{display:flex;align-items:center;justify-content:space-between;padding-bottom:8px}
+body.watch-story .hud.help>div:not(.title){display:grid;grid-template-columns:minmax(74px,24%) 1fr;padding:8px 4px;line-height:1.5;font-size:13px;border-top:1px solid #a2bfbe40}
+body.watch-story .hud.help b{color:#ffdb95}
+@media(prefers-reduced-motion:reduce){
+  body.watch-story .hud button{transition:none!important}
+}
+/* Position is owned by each panel, including left-anchored placement.
+   Never tween a centered transform onto a different anchor. */
+@keyframes watchOpen{from{opacity:.6;translate:0 5px}}
+body.watch-story .hud:is(.choice,.panel,.help,.mappanel):not([hidden]),
+body.watch-story :is(.fchip,.pchip){animation:watchOpen .13s ease-out}
+body.watch-story .hud.choice.deploy:not([hidden]){animation:fadeIn .1s ease-out}
+body.watch-story .hud.help .title {position:sticky;top:-14px;padding-top:10px;background:#1e414b;z-index:2}
+body.watch-story[data-hauling] .modebar .extra[data-icon=element]{background:#174b51;border-color:#91e2cb}

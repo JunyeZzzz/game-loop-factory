@@ -43,8 +43,8 @@ function effect(d, prev) {
   const delta = (a, b) => a != null && a !== b ? a + ' → ' + b : b;
   const s = d.shoots, old = prev?.shoots;
   if (s) return `${delta(old?.dmg, s.dmg)} 点${s.pierce ? '穿甲' : '伤害'} · ${delta(old?.every, s.every)} 秒一发`;
-  if (d.slows) return `地面移速降至 ${Math.round(d.slows.by * 100)}% · 持续 ${d.slows.secs} 秒`;
-  if (d.fire) return `每秒 ${delta(prev?.fire?.dps, d.fire.dps)} 点灼烧 · 可破棘盾`;
+  if (d.slows) return `地面移速降至 ${Math.round(d.slows.by * 100)}% · 持续 ${d.slows.secs} 秒`+(d.prime==='ice'?' · 冻结水洼':'');
+  if (d.fire) return `每秒 ${delta(prev?.fire?.dps, d.fire.dps)} 点灼烧 · 可破棘盾`+(d.prime==='fire'?' · 点燃油迹':'');
   if (d.blocks) return `耐久 ${delta(prev?.hp, d.hp)} · ${d.way === 'around' ? '迫使地面敌人绕行' : '挡住地面敌人'}`;
   return d.about || '';
 }

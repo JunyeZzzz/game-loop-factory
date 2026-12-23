@@ -23,6 +23,7 @@
 // Meshes are made the first time a shape's id is seen and hidden when it is not there; a ring the
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
 import * as THREE from 'three';
+import { cargoMesh, surfaceMesh } from './field-view.js';
 import { fieldSign } from './outing-art.js';
 import { createFigure } from './figure.js';
 import { fitLabel, labelSprite } from './view.js';
@@ -115,7 +116,9 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
   }
   function make(s) {
     const g = new THREE.Group(); scene.add(g);
-    if(s.type==='fieldSign') g.add(fieldSign(s.model,s.aim));
+    if(s.type==='cargo')g.userData.cargo=cargoMesh(g,s,finish);
+    else if(s.type==='surface')g.userData.pool=surfaceMesh(g);
+    else if(s.type==='fieldSign') g.add(fieldSign(s.model,s.aim));
     else if (s.type === 'beacon') {
       const basin = new THREE.Mesh(new THREE.CylinderGeometry(.84,.4,.53,8),flat('#ad6136'));
       basin.position.y=.765;g.add(basin);
@@ -388,7 +391,9 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
         const g = meshes.get(id);
         if(!g.parent)scene.add(g);
         g.visible = true;
-        if(s.type==='fieldSign'){
+        if(s.type==='cargo')g.userData.cargo(s,packs);
+        else if(s.type==='surface')g.userData.pool(s,reduced?0:clock);
+        else if(s.type==='fieldSign'){
           g.position.fromArray(s.at);
           g.rotation.y = s.aim && eye ? Math.atan2(eye.x-s.at[0],eye.z-s.at[2]) : s.yaw;
           const pulse=g.children[0].userData.pulse;

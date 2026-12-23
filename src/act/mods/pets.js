@@ -4,7 +4,7 @@
 // element and moves but falls normally, so a wave can always finish.
 import { reactions } from '../tactics-rules.js';
 import { activeActor, activeFoe } from '../react.js';
-import { PETS, cleanCrew, petStats, skillWords } from '../crew.js';
+import { PETS, cleanCrew, petStats, skillWords, contactWords } from '../crew.js';
 import { PET_COMPONENTS, TRAIL } from '../pet-config.js';
 import { dirWord } from '../spawns.js';
 import { CATCH } from './catch.js';
@@ -280,7 +280,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         f.slowT = Math.max(f.slowT || 0, skill.slow.secs);
         f.slowBy = Math.min(f.slowBy ?? 1, skill.slow.by);
       }
-      events.push({ type: 'skill', by: a.id, to: f.id, skill: skill.id, strong, dmg: actual, res });
+      events.push({ type: 'skill', by: a.id, to: f.id, skill: skill.id, strong, dmg: actual, res,
+        ...(actual && skill.contact ? {contact:skill.contact,at:[...f.ch.feet]} : {}) });
       if (!owner || !actual) continue;
       if (directed && !owner.faced.has(f.id)) {
         const effect=[strong?'克制 ×'+cfg.advantage:'',skill.slow?'减速':'',skill.pierce&&f.def.plate?'穿甲':'',hits.length>1?'波及 '+hits.length+' 只':''].filter(Boolean).join(' · ');
@@ -489,7 +490,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       return { type, element: d.element, home: d.home, known,
         ...(typeof note==='string'?{note,skills:d.skills.map(s=>({
           name:s.name, effect:[s.slow?'减速':null,s.pierce?'穿甲':null,s.splash?'范围':null,
-            s.beats?'克'+s.beats:null].filter(Boolean).join(' · '),
+            s.beats?'克'+s.beats:null,contactWords[s.contact]].filter(Boolean).join(' · '),
           equipped:caught.some(p=>p.skill===s.name),
           learned:caught.some(p=>units.get(p.id)?.record?.learned?.includes(s.id))
         }))}:{}),

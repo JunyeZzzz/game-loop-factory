@@ -73,6 +73,7 @@ import { KIT, expandKit } from './kit.js';
 import { isProp, propParts } from './props.js';
 import { test as holds } from './rules.js';
 import { bodiesOf, checkBodies } from './bodies.js';
+import { checkField } from './field.js';
 import { checkLine } from './mods/line.js';
 import { checkPets } from './crew.js';
 import { checkGrow, treeBuilds, boughtNodes } from './mods/grow.js';
@@ -118,6 +119,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     cycle: meta?.stats?.cycle || 0, harder: spec.harder || null, // which round of the sea this is, and what each round adds
     modes: spec.modes || null, // the ways of playing it keeps out, the one it starts in (modes.js, SB.2): { off?, start? }
     plays: spec.plays || null, // the gameplays it is (plays.js, SB.5): [id], e.g. ['td']: what it is won and lost by, its modes by phase
+    field: spec.field || null,
     react: spec.react || null, // the game's own reactions over the table's (react.js, SB.1): [{ on, has, does, far? }]
     grow: spec.grow || null, // getting stronger in a run: the hero's levels, boons, combos and streaks (mods/grow.js, SB.5b)
     pets: spec.pets || null,
@@ -148,6 +150,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
   for (const p of spec.pieces || []) if (p.kind === 'foe' && p.behave != null) { const bad = checkBehave(p.behave, `${p.id || p.type}的行为`); if (bad.length) throw new Error(bad.join('；')); }
   if (spec.grow) { const bad = checkGrow(spec.grow, spec.items || []); if (bad.length) throw new Error(`越打越强：${bad.join('；')}`); }
   { const bad = checkPets(spec); if (bad.length) throw new Error(`伙伴：${bad.join('；')}`); }
+  if (spec.field) checkField(spec.field);
   if (spec.line) { const bad = checkLine(spec.line, (spec.pieces || []).filter((p) => p.kind === 'post')); if (bad.length) throw new Error(`守线：${bad.join('；')}`); }
   // the harder sea: from its round on, a kind of foe is another
   const swaps = (out.harder?.swap || []).filter((w) => out.cycle >= (w.at ?? 1));

@@ -1003,7 +1003,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (!p) { if (pickRing) pickRing.visible = false; return; }
       if (!pickRing) { pickRing = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 40), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.85, depthWrite: false, depthTest: false, side: THREE.DoubleSide })); pickRing.rotation.x = -Math.PI / 2; pickRing.renderOrder = 16; scene.add(pickRing); }
       pickRing.visible = true; pickRing.position.set(p.at[0], (p.at[1] ?? 0) + 0.07, p.at[2]); pickRing.scale.setScalar(p.r || 0.9);
-      pickRing.material.color.set(p.ok ? '#5fe08a' : '#ff5a4d');
+      pickRing.material.color.set(p.ok ? (p.color || '#5fe08a') : '#ff5a4d');
     },
     get whitebox() { return debugTags.visible; },
     /**

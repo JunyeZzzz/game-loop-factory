@@ -30,6 +30,7 @@ import { MOD as life } from './life.js';
 import { MOD as line } from './line.js';
 import { MOD as grow } from './grow.js';
 import { MOD as pets } from './pets.js';
+import { createField } from '../field.js';
 import { createReact } from '../react.js';
 import { pointAt } from '../modes.js';
 
@@ -54,6 +55,7 @@ export function fSpot(mods) { const m = fTarget(mods); return m?.spot?.() || nul
 export function fTarget(mods) {
   let to = null; let best = Infinity; let fallback = null; let distance = Infinity;
   for (const m of mods) {
+    if (m.priority === true) return m;
     if (!m.reach) continue;
     const d = m.reach();
     if (m.fallback) {
@@ -84,6 +86,8 @@ export function createMods(ctx) {
   const list = [named('react', '性质和反应', react), ...MODS.filter((m) => m.uses(ctx.level)).map((m) =>
     named(m.id, m.name, m.create({ ...ctx, react, tune: { ...(ctx.level.tune?.[m.id] || {}), ...(ctx.tune?.[m.id] || {}) } })))];
   list.react = react;
+  // Optional environment, like reactions. Works without a defence line.
+  if (ctx.level.field) list.push(named('field','搬运与地表',createField({...ctx,react})));
   for (const m of list) m.join?.(list); // a module that works with another (mods/grow.js calls the waves early) is handed the scene's
   ctx.world?.provide?.({ blast: (o) => !!react.bomb(o) }); // a consumable's { blast } (rules.js)
   ctx.combat?.syncPoses?.(); // modules may reserve companions at spawn, or bring them back from a save

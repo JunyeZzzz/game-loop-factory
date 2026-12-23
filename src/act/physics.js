@@ -96,6 +96,18 @@ export function createPhysics(R, level) {
       return blocked;
     },
 
+    /** Temporary obstacles omitted from a flier's map still have physical
+     * height. Steer the actual body up before its rim meets one. */
+    flyOver(p,r) {
+      let top=-Infinity;
+      world.intersectionsWithShape(v3(p),quatY(0),new R.Cylinder(2.2,r),c=>{
+        const h=info.get(c.handle)?.flyOver;
+        if(h)top=Math.max(top,c.translation().y+h/2);
+        return true;
+      },R.QueryFilterFlags.EXCLUDE_SENSORS);
+      return top;
+    },
+
     /** The moving platform overlapping an upright cylinder body (feet at p), or null. */
     moverInBody(p, radius, height, exclude = null) {
       let found = null;
@@ -115,14 +127,25 @@ export function createPhysics(R, level) {
       info.set(c.handle, meta);
       return c;
     },
+    /** Upright base. The swept arms and decorative overhang of a turret stay clear. */
+    addBase(meta, at, radius, height) {
+      const c = world.createCollider(R.ColliderDesc.cylinder(height / 2, radius)
+        .setTranslation(at[0], at[1] + height / 2, at[2]).setFriction(0));
+      info.set(c.handle, meta);
+      return c;
+    },
+    removeSolid(c) {
+      info.delete(c.handle);
+      world.removeCollider(c, true);
+    },
     /** Puts such a box's bottom-centre at p. */
     placeBox(c, p, half) { c.setTranslation({ x: p[0], y: p[1] + half[1], z: p[2] }); },
 
     /** What overlaps a box (bottom-centre at, half extents, yaw), but `exclude`: [{ tag, id, body }]. */
-    overlaps(at, half, yaw = 0, exclude = null) {
+    overlaps(at, half, yaw = 0, exclude = null, radius = 0) {
       const out = [];
       world.intersectionsWithShape(
-        { x: at[0], y: at[1] + half[1], z: at[2] }, quatY(yaw), new R.Cuboid(...half),
+        { x: at[0], y: at[1] + half[1], z: at[2] }, quatY(yaw), radius ? new R.Cylinder(half[1], radius) : new R.Cuboid(...half),
         (c) => { const m = info.get(c.handle) || {}; out.push({ tag: m.tag || 'solid', id: m.id, body: bodies.has(c.handle) }); return true; },
         R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined,
       );

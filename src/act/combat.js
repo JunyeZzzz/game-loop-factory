@@ -1135,8 +1135,9 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function safeAhead(f, dir) {
     const p = f.ch.feet; const r = f.ch.T.radius + 0.45;
     const at = [p[0] + dir[0] * r, p[1] + 0.6, p[2] + dir[1] * r];
-    const hit = phys.ray(at, [0, -1, 0], 2.0, f.ch.collider);
-    return !!hit && hit.dist < 1.6 && phys.waterAt([at[0], p[1] + 0.2, at[2]]) == null;
+    const step = f.ch.overBodies ? 3.6 : 1.6;
+    const hit = phys.ray(at, [0, -1, 0], step+.4, f.ch.collider);
+    return !!hit && hit.dist < step && phys.waterAt([at[0], p[1] + 0.2, at[2]]) == null;
   }
 
   /** A line over its head (sense.js lines), for the screen. */
@@ -1489,10 +1490,11 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     return land({ id: by, side: 'world', dmgMul: 1 }, t, { knock: 0, poise: 0, ...blow }, from, { arrow: true });
   };
 
-  cb.thunder = (r = C.thunderR, blow = C.thunder) => {
+  cb.thunder = (r = C.thunderR, blow = C.thunder, at = H.ch.feet, conducts = null) => {
     const hits = [];
     for (const f of foes) {
-      if (!alive(f) || f.dormant || hyp(f.ch.feet[0] - H.ch.feet[0], f.ch.feet[2] - H.ch.feet[2]) > r || Math.abs(f.ch.feet[1] - H.ch.feet[1]) > 5) continue;
+      if (!alive(f) || f.dormant || f.obscured || Math.abs(f.ch.feet[1] - at[1]) > 5) continue;
+      if (hyp(f.ch.feet[0] - at[0], f.ch.feet[2] - at[2]) > r && !conducts?.(f)) continue;
       if (hasProp(f, 'shield')) f.shieldT = Math.max(f.shieldT, C.shieldDown);
       f.asleep = false; f.aware = true;
       const res = land(H, f, { ...blow, poise: blow.poise }, [f.ch.feet[0], f.ch.feet[1], f.ch.feet[2] + 0.01], { arrow: true });
@@ -1500,7 +1502,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       if (f.act?.kind !== 'down' && !f.def.boss && !f.def.fixed) { f.act = { kind: 'stagger', t: 0, dur: C.staggerTime, knock: null }; f.guard = false; }
     }
     cb.flash = Math.max(cb.flash, C.flashTime);
-    emit('thunder', { by: H.id, at: [...H.ch.feet], hits });
+    emit('thunder', { by: H.id, at: [...at], hits });
     return hits;
   };
 
@@ -1560,7 +1562,11 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       else if (!f.gone) tickAct(f, dtOf(f));
     }
     // the hero
-    H.ch.step(heroThink(input, dt), dt);
+    const load = H.ch.carrySpeed;
+    const body = heroThink(load ? {...input, sprint:false, jump:false, jumpPressed:false, rollPressed:false,
+      attack:false, attackPressed:false, guard:false} : input, dt);
+    if (load) body.speedCap = Math.min(body.speedCap ?? Infinity,load);
+    H.ch.step(body, dt);
     // what the guards hear of it (sense.js): its steps, by how it moves; a landing, by how far it fell
     cb.heroLoud = Math.max(0, cb.heroLoud - dt * 10);
     underfoot(); cb.hidden = !!H.ch.crouch && hideAt(H.ch.feet);
@@ -1659,7 +1665,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const anim = f.ch.anim;
     anim.fight = fightAnim(f);
     anim.freeze = f.freeze > 0;
-    anim.armed = f.armed;
+    anim.armed = f.armed && !f.ch.carrySpeed;
     anim.mind = f.mind; anim.asleep = !!f.asleep; anim.barkT = f.barkT ?? 9;
   }
   cb.syncPoses = () => fighters.forEach(syncPose);
@@ -1667,6 +1673,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   function fightAnim(f) {
     const a = f.act;
     if (f.gone) return f.body ? { pose: 'down', u: 1 } : { pose: 'gone' };
+    if (f.ch.carrySpeed && !a) return null;
     if (f.asleep && !a) return { pose: 'down', u: 1 }; // slumped where it stood
     // reloading a gun (SR.2): the reload clip, standing or with 对准 still held (it comes back up after)
     if (f === H && f.reloadT > 0 && f.wpn.reload && f.reloadT <= f.wpn.reload && (!a || a.kind === 'aim')) return { pose: 'reload', form: H.wpn.combo[0].form, u: 1 - f.reloadT / f.wpn.reload };

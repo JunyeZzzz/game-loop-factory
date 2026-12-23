@@ -81,9 +81,11 @@ export function petStats(d, record, cfg) {
   return { lv, hp: Math.round(d.hp * boost) + (record.vigor || 0) * 8, dmg: skill.dmg * boost + (record.fang || 0), skill };
 }
 
+export const contactWords={ice:'冻结水洼',thunder:'水面导雷',fire:'点燃油迹'};
+
 export function skillWords(s, power = s.dmg, { current = false } = {}) {
   const dmg = +power.toFixed(2);
   const damage = current ? `当前伤害 ${dmg}` : `${dmg} 伤害`;
   return [`${damage} · ${s.r} 米 · ${s.every} 秒一次`, s.beats ? `克${s.beats}` : '', s.pierce ? '穿甲' : '', s.splash ? `波及 ${s.splash} 米` : '',
-    s.slow ? `减速 ${Math.round(100 * (1 - s.slow.by))}%，持续 ${s.slow.secs} 秒` : ''].filter(Boolean).join(' · ');
+    contactWords[s.contact], s.slow ? `减速 ${Math.round(100 * (1 - s.slow.by))}%，持续 ${s.slow.secs} 秒` : ''].filter(Boolean).join(' · ');
 }

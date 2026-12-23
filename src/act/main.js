@@ -498,14 +498,24 @@ const situation = () => ({
   handThrows: !!WEAPONS[cb.weapon]?.throw,
   handAims: !!WEAPONS[cb.weapon]?.aim,
   hasModes: modes.list.length > 1,
-  hasOrders: !!command,
+  hasOrders: !!command, hasField:!!level.field,
 });
 // going to the next way of playing (held F, or the bar's button): nothing is lost on the way; the hero waits where
 // he stands, the world goes on; back in the body the view is where it was
 let pendingPoint = null; let hoverT = null; let modeShown = '';
 const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.hero, portrait: view.portrait }));
 let line=mods.find(m=>m.id==='line');
+let field=mods.find(m=>m.id==='field');
 let focusingFire=false;
+function useElement() {
+  if(!field || waiting() || turning || line?.moving || finished)return;
+  focusingFire=false;
+  if(field.cooldown>0 && !field.held) {
+    hud.notify('元素还需 '+Math.ceil(field.cooldown)+' 秒恢复','toast');
+    return;
+  }
+  field.open(modes.now.id==='top');
+}
 const aimFlag=document.createElement('div');
 if(regroup){
   aimFlag.className='watch-target'; aimFlag.hidden=true;
@@ -552,12 +562,22 @@ function showMode() {
   // Overhead hides the touch stick and all body buttons, including the bag.
   if (hasBag && (input.device === 'key' || modes.now.id === 'top'))
     extras.push({ name: (input.device === 'key' ? BUTTONS.bag.show+' · ' : '')+BUTTONS.bag.touch, icon: 'bag', press: openBag });
+  if(field && !finished && !line?.moving){
+    const bound=actionFor('power','tap',situation())?.id==='element';
+    const key=input.device==='key' && bound ? BUTTONS.power.show+' · ' : '';
+    if(field.held || field.armed)extras.length=0;
+    const name=field.held ? (field.held.fill==='water'?'倒水':field.held.fill==='oil'?'泼油':null)
+      : field.armed?'取消施放':field.cooldown>0?'恢复 '+Math.ceil(field.cooldown)+'s':'元素';
+    if(name)extras.splice(2,0,{name:key+name,icon:'element',press:useElement});
+  }
   if (modes.list.length < 2 && !extras.length) { hud.setMode(null); return; }
   const w = modeWords(modes.now, { touch: input.device === 'touch', next: modes.list.length > 1 ? modes.after() : null,
     point: modes.now.id === 'top' ? pointHint() : '' });
   if(regroup && modes.now.id==='top' && line) {
     const move=line.moving;
-    if(move) {
+    if(field?.armed) {
+      w.line='点地面施放 · 以主角为中心';
+    } else if(move) {
       extras.length=0;
       if(move.t.def.span)extras.push({name:'↻ 45°',press:()=>orderFort('turn')});
       extras.push({name:'取消搬移',press:()=>orderFort('cancel')});
@@ -578,11 +598,13 @@ function showMode() {
     if(level.waves.watch.focus)extras.push({name:'看营火',press:centreCamp});
     extras.push({name:'转视角',press:()=>{topView.yaw+=Math.PI/2;}});
   }
+  if(field?.held) w.go='';
   const m = { id: modes.now.id, ...w,
     extras: extras.map((x) => ({ name: x.name, icon: x.icon, press: () => { if (!waiting() && !turning) x.press(); } })) };
   const k = JSON.stringify(m); if (k !== modeShown) { modeShown = k; hud.setMode(m); }
 }
 function enterMode() {
+  field?.cancel();
   focusingFire=false;
   line?.order('cancel');
   if (modes.now.id === 'top') {
@@ -602,6 +624,7 @@ function enterMode() {
 }
 function switchMode() {
   if (waiting()) return;
+  if(field?.held)return hud.notify('先放下'+field.held.name,'toast');
   const was = modes.now; if (modes.next() === was) return;
   enterMode(); hud.modeHint(modes.now.id === 'body' ? '回到主角' : pointHint() || modes.now.name);
 }
@@ -685,7 +708,7 @@ async function resumeWatch(meta,won) {
   ({hasBag,command}=management(world,mods));
   const mod=id=>mods.find(m=>m.id===id);
   hookMod=mod('hook');peopleMod=mod('people');cardsMod=mod('cards');powersMod=mod('powers');
-  line=mod('line');
+  line=mod('line');field=mod('field');
   stormMod=mod('storm');thingsMod=mod('things');pets=mod('pets');
   pets?.useGallery(direction.gallery);
   saver=watchSaver();
@@ -722,7 +745,7 @@ function chooseOption(index) {
 }
 const choosing = () => !!chooser();
 // the game waits while a choice or a panel is open (one rule for both): nothing pressed meanwhile carries over
-const dialog = () => choosing() || panel.isOpen() || !!chat?.isOpen();
+const dialog = () => (regroup && (hud.menuOpen || hud.reading)) || choosing() || panel.isOpen() || !!chat?.isOpen();
 const waiting = () => (seamless && advancing) || dialog() || !!(level.waves?.watch?.places && mapView?.open);
 let pausedBackdrop = null;
 
@@ -742,10 +765,19 @@ function frame(now) {
     if (wheel.isOpen && (k==='Escape' || (wheelPinned && k==='Tab'))) {
       wheel.close(); wheelPinned=false; suppressWheel=true; continue;
     }
+    if (regroup && hud.reading) {
+      if(k==='Escape' || k==='KeyH' || k==='Pad9')hud.toggleHelp();
+      continue;
+    }
+    if (regroup && hud.menuOpen) {
+      if(k==='Escape' || k==='Pad9')hud.fold(false);
+      continue;
+    }
     if (mapView?.open && (k === 'KeyM' || k === 'Escape')) { mapView.toggle(false); continue; }
     if (mapView?.open && level.waves?.watch?.places) continue;
     if (k === 'KeyM' && mapView && !dialog()) { mapView.toggle(); continue; }
     if (k === 'KeyN' && !flags.暂停) { hud.notify(audio.toggleMute() ? '静音' : '声音开了'); continue; }
+    if(field?.armed && k==='Escape' && !dialog()){field.cancel();continue;}
     if(regroup && k==='Escape' && (line?.moving || focusingFire)) {
       focusingFire=false; orderFort('cancel');continue;
     }
@@ -760,7 +792,7 @@ function frame(now) {
     if (k === 'Backslash') wb.colliders();
     if (k === 'KeyY') wb.tags();
     if (k === 'Quote') wb.assets();
-    if (k === 'KeyH') hud.toggleHelp();
+    if (k === 'KeyH' && !dialog()) hud.toggleHelp();
     if (k === 'Escape' && !choosing() && peopleMod?.dismiss()) continue;
     if ((k === 'Escape' && !choosing() && !mapView?.open) || k === 'Pad9') hud.toggleMenu();
     if (k === 'Backquote') { if (con) con.toggle(); else feel.toggle(); }
@@ -780,21 +812,24 @@ function frame(now) {
   // the buttons with a tap and a hold (the bag, the great powers): which action a press is depends on the
   // situation (actions.js); a press begun while the game waited (a panel open, a choice) is not one
   const sit = situation();
+  const fieldPower = actionFor('power','tap',sit)?.id==='element';
   for (const b of ['bag', 'power']) {
-    if (hadPanel || wheel.isOpen || waiting() || (b === 'power' && modes.now.id !== 'body')) { presses[b].cancel(inp.down[b]); continue; }
+    const environment=b==='power' && fieldPower;
+    if (hadPanel || (!environment && field?.priority) || wheel.isOpen || waiting() || (b === 'power' && !environment && modes.now.id !== 'body')) { presses[b].cancel(inp.down[b]); continue; }
     const p = presses[b].step(inp.down[b], dt, holds(b, sit), inp.hit[b]);
     const a = p && actionFor(b, p, sit);
     if (!a) continue;
     if (a.id === 'bag') openBag();
     else if (a.id === 'orders' && !finished) command.open();
     else if (a.id === 'swap') { const id = world.equip.swapWeapon(); hud.notify(id ? `拿起${world.items.get(id)?.name || id}` : '背包里没有别的武器'); }
+    else if (a.id === 'element') useElement();
     else if (a.id === 'thunder') edge.power = true;
     else if (a.id === 'slow') edge.slow = true;
   }
 
   // the wheel: open while its button is held (a phone's tap opens it until a choice); the mouse or the right stick
   // points, the mouse wheel goes round a slot; let go takes it. The view does not turn meanwhile
-  const wheelOk = !suppressWheel && !!actionFor('wheel', 'held', sit) && !waiting() && modes.now.id === 'body'; // the hero's own: not from above
+  const wheelOk = !field?.priority && !suppressWheel && !!actionFor('wheel', 'held', sit) && !waiting() && modes.now.id === 'body'; // the hero's own: not from above
   if (wheelOk && inp.hit.wheel && input.device === 'touch') { if (wheel.isOpen) { wheel.close(); wheelPinned = false; } else wheelPinned = true; } // tapped again: closed, nothing changed
   if (!wheelOk) wheelPinned=false;
   const wheelHeld = wheelOk && ((inp.down.wheel && input.device !== 'touch') || wheelPinned);
@@ -823,6 +858,7 @@ function frame(now) {
     const g = at && !waiting() ? groundAt(at[0], at[1]) : null;
     // a place there, else the ground itself where things go anywhere (place.js): its word says why not, when not
     const under = (p,xy) => {
+      if(field?.armed)return field.aim(p);
       if(focusingFire) return targetUnder(...xy);
       if(!p) return null;
       const target=nearestTarget(ts,p,reach);
@@ -830,6 +866,7 @@ function frame(now) {
     };
     const point=t=>{
       if (!t || t.ok===false) return hud.notify(t?.word || (focusingFire?'点选可见的敌人':'这里没有能摆、能建的地方'),'toast');
+      if(field?.armed){field.pointAt(t.at);return;}
       if (t.foe) {orderFort('focus',t.foe);focusingFire=false;return;}
       if (line?.moving) {orderFort('land',t);return;}
       pendingPoint=t;
@@ -882,7 +919,7 @@ function frame(now) {
     phys.step(DT);
     cb.step(auto ? autoIntent() : modes.body({
       move, jump: inp.jump, crouch: inp.crouch, sprint: inp.sprint, walk: inp.walk, jumpPressed: edge.jump, crouchPressed: edge.crouch,
-      attack: inp.attack, attackPressed: edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, centerYaw: cam.viewYaw + inp.look[0],
+      attack: !field?.armed && inp.attack, attackPressed: !field?.armed && edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, centerYaw: cam.viewYaw + inp.look[0],
       view: firstPerson ? 'first' : cameraMelee && !fromAbove ? 'shoulder' : null, aim: cam.aimRay(),
     }), DT);
     mx.step(DT);
@@ -951,7 +988,9 @@ function frame(now) {
     }
   }
   for (const e of mechEvents) {
-    if (e.type === 'hook') audio.sfx('hook');
+    if (e.type==='field' && e.kind==='water')audio.sfx('splash');
+    else if (e.type==='field' && e.kind==='thunder')audio.sfx('thunder',{near:true});
+    else if (e.type === 'hook') audio.sfx('hook');
     else if (e.type === 'flash') audio.sfx('thunder', { near: false });
     else if (e.type === 'wave') audio.sfx('wave');
     else if (e.type === 'power') audio.sfx(e.id === 'slow' ? 'slow' : 'thunder', { near: true });
@@ -1028,7 +1067,7 @@ function frame(now) {
   }
   for (const e of mechEvents) {
     if (seamless && turning && (e.type==='lost' || e.type==='play-lost')) continue;
-    if (regroup && e.type==='wave-next' && e.n>1) continue; // the persistent intermission chip already lists the approach
+    if (regroup && e.type==='wave-next') continue; // the persistent intermission chip already lists the approach
     const text = { pickup: `拿到${e.name}`, unlock: '用钥匙开了门', switch: '开关打开了', break: '墙碎了', crack: `墙裂了（还要 ${e.hp} 下）`, checkpoint: '到了存档点', goal: '通关！' }[e.type] || e.text;
     if (cues && pets && ['spotted-wild', 'escaped', 'caught'].includes(e.type)) {
       const group = 'wild:' + e.id;
@@ -1040,6 +1079,12 @@ function frame(now) {
       if (!search || pets?.guide()?.why !== 'wild')
         hud.modeHint(text, kindOf(hud.ui, e.type), search ? 'pet-search' : 'mode');
     }
+    else if (e.type === 'field') {
+      // Keep only the current instruction. A pour can change three patches
+      // in one step, replacing the same load's landing hint.
+      hud.dismiss('field');
+      hud.notify(text, 'toast', 'field');
+    }
     else if (text) hud.notify(text, kindOf(hud.ui, e.type));
   }
   const a = acc / DT;
@@ -1048,7 +1093,7 @@ function frame(now) {
   const feetOf = (f) => lerp3(prevOf.get(f) || f.ch.feet, f.ch.feet);
   const focusHeight = ch.crouch ? 0.95 : ch.mode === 'swim' ? (ch.headUnder ? 0.9 : 1.25) : 1.55;
   // the camera frames a foe locked on, or a person 对准 picks (SR.3)
-  const fo = peopleMod?.readout().focus; const foAt = fo ? peopleMod.shapes().find((x) => x.id === fo.id)?.at : null;
+  const fo = !field?.priority && peopleMod?.readout().focus; const foAt = fo ? peopleMod.shapes().find((x) => x.id === fo.id)?.at : null;
   const lk = cb.lock; const lockAt = lk ? feetOf(lk) : foAt ? [...foAt] : null;
   // a stage that is watched or walked round turns slowly round by itself while nobody turns it (stage.js)
   const turnBy = auto && !inp.look[0] && !inp.look[1] && !flags.暂停 ? [0.35 * dt, 0] : inp.look;
@@ -1060,7 +1105,10 @@ function frame(now) {
   const swordAim = cameraMelee && !auto && !fromAbove && !cb.hero.wpn.aim &&
     ['swing', 'charge'].includes(cb.hero.act?.kind);
   const room = roomAt(level.rooms, ch.feet);
-  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, indoors: !!room, counter: counters.has(room?.id) || cabins.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aimHeight: lk && gunAim ? lk.ch.T.height*.6 : null, framePair: !lk && !!foAt, aim: aiming, fighting: swordAim });
+  const held=field?.held;
+  const preview=!fromAbove && field?.preview(cam.yaw);
+  const follow=held && preview?.ok ? feet.map((v,i)=>v+(preview.at[i]-v)*.42) : feet;
+  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: follow, focusHeight:held?1.37:focusHeight, indoors: !!room, counter: counters.has(room?.id) || cabins.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aimHeight: lk && gunAim ? lk.ch.T.height*.6 : null, framePair: !lk && !!foAt, aim: aiming, fighting: swordAim });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
@@ -1072,37 +1120,44 @@ function frame(now) {
   const welcome = cues && pets?.arrival && ch0 === pets ? pets.arrival : null;
   const arrival = performanceCues?.welcome(welcome);
   if (cues && pets && (arrival || (!fromAbove && pets.guide()?.why === 'wild'))) hud.dismiss('pet-search');
-  // Both menus pause the world. Their previews draw separately over the
-  // frozen field. Clear the old hovering footprint before freezing it.
-  const still = cardsOut?.choice?.deployment ? 'site' : cardsOut?.choice?.collection ? 'book' : '';
+  // Modal panels own their previews. Reuse the field underneath while
+  // simulation is paused. Leave dialogue and scripted arrivals animated.
+  const still = cardsOut?.choice?.deployment ? 'site' : cardsOut?.choice?.collection ? 'book'
+    : regroup && !arrival && (panel.isOpen() || mapView?.open || hud.reading || hud.menuOpen || cardsOut?.choice?.elemental)
+      ? 'overlay' : '';
   const backdrop = still && still + innerWidth + 'x' + innerHeight + '/' + view.drawing.active + '/' + view.presentation.id;
   // While the title card is opaque, avoid compiling and uploading a whole
   // temporary whitebox that the player will never see. Once uncovered the
   // playable base always draws, including when art is offline.
   const covered = view.awaitingLook && document.getElementById('curtain')?.classList.contains('on');
   if (!covered && (!backdrop || backdrop !== pausedBackdrop)) {
+    if(!fromAbove && field)view.setPick(waiting()?null:preview);
     if (still === 'site') view.setPick(null);
     view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
       room, roofTime: hud.ui.fade.roof, performanceCues, arrival, site: cardsOut?.choice?.deployment?.at });
   }
   pausedBackdrop = covered ? null : backdrop;
   const fr = cb.readout();
-  const talk = peopleMod?.readout();
+  const talk = field?.priority ? null : peopleMod?.readout();
   shownFocus = talk?.open?.kind === 'person' || fromAbove ? null : talk?.focus;
   // Describe the equipped action. Weapon names and ownership come from the inventory.
   input.setGunUp?.(!!cb.hero?.wpn?.aim && !!fr.aiming);
+  if(field){
+    document.body.toggleAttribute('data-hauling',!!held);
+    document.body.toggleAttribute('data-casting',!!field.armed);
+  }
   const primary = !sit.handAims ? BUTTONS.attack.touch : fr.reload>0 ? '装填' : fr.aiming ? '发射' : '瞄准';
   const keyName = input.device==='pad' ? BUTTONS.attack.padShow : BUTTONS.attack.show;
   if (hasBag) input.showWeapon(primary);
   // the phone's bag and power buttons: what a tap and a hold do now (actions.js), lit when a power is ready
-  input.showButtons(available(sit), { power: !!powersMod && (powersMod.ready('thunder') || powersMod.ready('slow')) });
+  input.showButtons(available(sit).filter(b=>b.button!=='power' || !fieldPower), { power: !!powersMod && (powersMod.ready('thunder') || powersMod.ready('slow')) });
   const act = panel.isOpen() || chat?.isOpen() || cardsOut?.choice || fromAbove ? null : fAction(mods);
   // A click on a foe leaves the pointer resting on its feet. Do not draw
   // the empty-ground building prompt over the target or its health bar.
   const focus=fromAbove && line?.marked;
   const hint=fromAbove && !(focus && hoverT?.ground && !line.moving) && hoverT;
   hud.pointing(hint ? { ...hint, h: 1.4 } : null, view.project); showMode();
-  view.setPick(hint?.at && !waiting() ? { ...hint, ok:hint.ok!==false } : null);
+  if(fromAbove || !field)view.setPick(hint?.at && !waiting() ? { ...hint, ok:hint.ok!==false } : null);
   if(regroup){
     const pos=focus && !waiting() && view.project(focus.ch.feet.map((x,i)=>i===1?x+focus.ch.T.height+1.25:x));
     aimFlag.hidden=!pos;
@@ -1132,7 +1187,7 @@ function frame(now) {
   if (mapView) {
     // The quest route may be cached. A live marker must disappear as soon
     // as its target is lost or recruited, including when a choice pauses play.
-    const live = mods.map((m) => m.guide?.()).find(Boolean);
+    const live = field?.guide() || mods.map((m) => m.guide?.()).find(Boolean);
     nextAt -= dt;
     if (live || nextAt <= 0) {
       nextAt = live ? 0 : 0.25;

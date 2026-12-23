@@ -46,6 +46,7 @@ export const SYSTEM = {
 };
 
 export const FLAGS = {
+  hasField: '能搬运和施放地表元素',
   hasThunder: '背包里有能放雷击的东西',
   hasSlow: '背包里有能放慢时间的东西',
   hasBag: '这一关有背包',
@@ -80,6 +81,9 @@ export const ACTIONS = [
   // held, F goes to the next way of playing and back (modes.js, SB.2): from above to put things, then the body again
   { id: 'mode', button: 'use', press: 'hold', name: '换操作模式（从上面看 / 回到主角）', when: ['hasModes'] },
   // the great powers share one button: a tap is thunder; a hold slows time (a tap, when thunder is not had)
+  // The environment uses the power shortcut only if it is vacant. Its
+  // explicit toolbar control remains reachable alongside relic abilities.
+  { id: 'element', button: 'power', press: 'tap', name: '元素', when: ['hasField'], not: ['hasThunder','hasSlow'] },
   { id: 'thunder', button: 'power', press: 'tap', name: '雷击', when: ['hasThunder'] },
   { id: 'slow', button: 'power', press: 'hold', name: '放慢时间', when: ['hasSlow', 'hasThunder'] },
   { id: 'slow', button: 'power', press: 'tap', name: '放慢时间', when: ['hasSlow'], not: ['hasThunder'] },
