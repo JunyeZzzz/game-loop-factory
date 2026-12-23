@@ -1395,13 +1395,14 @@ body:has(.atlas:not([hidden])) :is(.touch-btn,.z,.artbar,.modebar,.views) { visi
 .watch-story .z.notice.phase span, .watch-story .z.notice.mode span { font-size:14px; padding:5px 12px; }
 
 body.watch-story[data-art][data-drawing][data-screen=tall]:has(.modebar[data-mode=body] [data-icon=pets]) .z.task {
-  top:253px !important; width:calc(100vw - 142px) !important; left:135px !important; padding:0; translate:none;
+  /* Under the minimap, clear of the fourth (sidearm) control. */
+  top:274px !important; width:calc(100vw - 130px) !important; left:12px !important; padding:0; translate:none;
 }
 body.watch-story[data-screen=tall] .z.status .chips { gap:3px; }
 body.watch-story[data-screen=tall] .z.status.campaign .chips .c { font-size:11px; padding:3px 6px; }
 body.watch-story[data-screen=tall] .z.status.campaign .chips .c[data-chip=waves-next] { max-width:156px; white-space:normal; }
 body.watch-story[data-screen=tall]:has(.modebar) .z.notice {
-  top:301px !important; left:12px !important; width:calc(100vw - 24px) !important; margin:0; padding:0; translate:none;
+  top:320px !important; left:12px !important; width:calc(100vw - 24px) !important; margin:0; padding:0; translate:none;
 }
 body.watch-story[data-screen=tall]:has(.modebar) .z.notice span { font-size:12px; padding:6px 10px; }
 body.watch-story[data-screen=desk] .z.notice:not(.alert) {top:17% !important;}
@@ -1479,4 +1480,18 @@ body[data-deploy] :is(.z, .touch-btn, .stick, .crosshair, .mark, .minimap, .fchi
 }
 @media (max-width:360px),(max-height:460px) {
   .hud.choice.deploy header .fort-model { display:none; }
+}
+
+.atlas .scope {color:#ffda89;white-space:nowrap}
+.atlas .destinations em {display:block;font:600 13px/1.5 system-ui;color:#ffdf96}
+.atlas.local-trips .destinations {grid-template-columns:1fr;gap:10px;align-content:safe center}
+.atlas.local-trips .destinations button {padding:14px 9px;font-weight:700;line-height:1.6}
+.atlas.local-trips .destinations small {font-weight:400}
+.atlas:has(.scope:not([hidden])) .map-actions {gap:5px}
+.atlas:has(.scope:not([hidden])) .map-actions button {font-size:13px;padding:9px 8px}
+@media(max-height:510px),(max-width:720px){
+  .atlas.local-trips .destinations {gap:5px;align-content:start;padding:0}
+  .atlas.local-trips .destinations button {padding:7px 10px;line-height:1.45;gap:10px}
+  .atlas.local-trips .destinations em {display:block;font-size:12px}
+  .atlas.local-trips .destinations small {display:inline-block;margin-left:8px}
 }

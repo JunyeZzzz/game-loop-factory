@@ -445,6 +445,16 @@ function showMode() {
   }
   const extras = mods.map((m) => m.extra?.()).filter(Boolean);
   if (command) extras.unshift({ name: (!hasBag && input.device === 'key' ? 'B · ' : '') + command.shortcut, icon: command.id, press: () => command.open() });
+  const sidearm = level.waves?.watch?.sidearm;
+  if (sidearm && modes.now.id === 'body' && hasBag) {
+    const target = world.state.equip.weapon === sidearm ? world.equip.spareWeapon() : sidearm;
+    if (target && world.bag.count(target)) extras.push({
+      name:target === sidearm ? '切手弩' : '换'+world.items.get(target).name,
+      press:() => {
+        if (world.equip.put(target)) hud.notify(target===sidearm ? '按攻击举弩 · 对准后再按发射' : '已换上'+world.items.get(target).name);
+      },
+    });
+  }
   // Overhead hides the touch stick and all body buttons, including the bag.
   if (hasBag && (input.device === 'key' || modes.now.id === 'top'))
     extras.push({ name: input.device === 'key' ? 'B · 背包' : '背包', icon: 'bag', press: openBag });
@@ -740,7 +750,7 @@ function frame(now) {
     audio.setMood(moodOf({ phase: level.waves?.watch && mods.find(m => m.id === 'waves')?.hour === 'night' ? 'night' : level.phase, alarm: cb.alarm, boss, storm: level.weather === 'storm' }));
   }
   // what happened, said on screen by its weight (ui.js kinds: a banner, an alert that jumps the queue, a toast)
-  const FIGHT_SAY = { parry: (e) => e.by === 'hero' && '弹开！', rage: (e) => e.text, wardBreak: (e) => e.text, down: (e) => e.to === 'hero' && '倒下了…', guardBreak: (e) => e.to === 'hero' && '防被破了', drown: (e) => e.to === 'hero' && '淹没了…', takedown: () => '从背后放倒了', spotted: () => '被发现了！', bark: () => '狗叫了！', phase: (e) => e.text };
+  const FIGHT_SAY = { bounced:e=>e.text, parry: (e) => e.by === 'hero' && '弹开！', rage: (e) => e.text, wardBreak: (e) => e.text, down: (e) => e.to === 'hero' && '倒下了…', guardBreak: (e) => e.to === 'hero' && '防被破了', drown: (e) => e.to === 'hero' && '淹没了…', takedown: () => '从背后放倒了', spotted: () => '被发现了！', bark: () => '狗叫了！', phase: (e) => e.text };
   for (const e of events) { const t = FIGHT_SAY[e.type]?.(e); if (!t) continue;
     const warning = (e.type==='rage' || e.type==='wardBreak') && level.waves?.watch?.chapters;
     if (warning && (finished || e.type==='wardBreak')) hud.dismiss('invasion');
@@ -820,7 +830,7 @@ function frame(now) {
   const swordAim = cameraMelee && !auto && !fromAbove && !cb.hero.wpn.aim &&
     ['swing', 'charge'].includes(cb.hero.act?.kind);
   const room = roomAt(level.rooms, ch.feet);
-  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, indoors: !!room, counter: counters.has(room?.id) || cabins.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, framePair: !lk && !!foAt, aim: aiming, fighting: swordAim });
+  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: feet, focusHeight, indoors: !!room, counter: counters.has(room?.id) || cabins.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aimHeight: lk && gunAim && cb.hero.wpn.combo[0].shot?.bolt ? lk.ch.T.height*.6 : null, framePair: !lk && !!foAt, aim: aiming, fighting: swordAim });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
@@ -847,7 +857,11 @@ function frame(now) {
   shownFocus = talk?.open?.kind === 'person' || fromAbove ? null : talk?.focus;
   // the attack button says what it does with the weapon in hand; 换武器 while there is another
   input.setGunUp?.(!!cb.hero?.wpn?.aim && !!cb.readout().aiming);
-  if (hasBag) { const H = cb.hero; const gun = !!H?.wpn?.combo?.[0]?.shot; const up = !!cb.readout().aiming; input.showWeapon(gun ? (H.reloadT > 0 ? '装弹' : up ? '开枪' : '举枪') : '攻击'); }
+  if (hasBag) {
+    const shot = cb.hero?.wpn?.combo?.[0]?.shot;
+    input.showWeapon(!shot ? '攻击' : fr.reload>0 ? '装填' : shot.bolt
+      ? (fr.aiming ? '放箭' : '举弩') : (fr.aiming ? '开枪' : '举枪'));
+  }
   // the phone's bag and power buttons: what a tap and a hold do now (actions.js), lit when a power is ready
   input.showButtons(available(sit), { power: !!powersMod && (powersMod.ready('thunder') || powersMod.ready('slow')) });
   const act = panel.isOpen() || chat?.isOpen() || fromAbove ? null : fAction(mods);
@@ -867,7 +881,8 @@ function frame(now) {
   const status = {
     gold: hasBag || command || level.line ? world.state.wallet?.gold : null,
     // nothing in the hand says so; a gun reloading says so (SC.17: empty, it fires nothing)
-    weapon: wName && (fr.reload > 0 ? `${wName}　装弹 ${fr.reload.toFixed(1)} 秒` : wName),
+    weapon: wName && (fr.reload > 0 ? `${wName}　装填 ${fr.reload.toFixed(1)} 秒` :
+      input.device==='key' && cb.hero.wpn.combo[0].shot?.bolt ? wName+(fr.aiming?' · J 放箭':' · J 举弩') : wName),
     night: rd?.night ? { left: rd.left } : null, alarm: !!cb.alarm, seen: !!w.seen, sus: w.sus || 0, wanted: rd?.wanted || 0,
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
     chips: [...plays.chips().filter(p=>!(level.waves?.watch?.chapters && p.id==='play-td')), ...mods.flatMap((m) => m.chips?.() || [])], // which run it is (第 2 夜), and any module's own line on the status bar
@@ -885,7 +900,7 @@ function frame(now) {
     const tr = thingsMod?.readout?.() || {}; const opened = new Set(tr.opened || []); const gates = tr.gates || {};
     const spots = level.spots.map((s) => ({ id:s.id, kind: s.kind, at: s.at, opened: opened.has(s.id), open: s.kind === 'gate' ? gates[s.id] === 'open' : undefined }));
     const foes = actorsForMap(cb, ch.feet);
-    mapView.update({ feet, lit: tr.lit, yaw: ch.yaw, camYaw: fromAbove ? topView.yaw : cam.viewYaw, next, spots, foes,
+    mapView.update({ feet, outings:tr.outings, lit: tr.lit, yaw: ch.yaw, camYaw: fromAbove ? topView.yaw : cam.viewYaw, next, spots, foes,
       defending: level.waves?.watch && mods.some(m => m.id==='waves' && m.hour==='night') });
   }
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);

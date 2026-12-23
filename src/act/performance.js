@@ -72,15 +72,15 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
 
   function defense() {
     let lastHit;
+    for (const e of cb.events)
+      if (e.type==='shoot' && built.has(e.by)) emit('fire',e.by,e.at,{target:e.to,projectile:e.projectile});
     for (const e of line.events) if (e.type === 'shot' || e.type === 'bounced') {
-      const tower = built.get(e.by);
       const f = cb.foes.find(v => v.id === e.to);
-      if (!tower || !f || f.obscured) continue;
-      const end = at(f);
-      emit('fire', e.by, above(tower.at, 1.55), { end, target: e.to });
+      if (!f || f.obscured) continue;
+      const end = e.at || at(f);
       const result = shotResult(e, cb.events);
       if (result === 'strike') lastHit = end;
-      if (result) emit(result, e.by, end, { target: e.to });
+      if (result) emit(result, e.by, end, { target:e.to, projectile:e.projectile, elapsed:e.elapsed });
     }
     if (!line.lost && waves?.held && waves.events.some(e => e.type === 'held'))
       emit('hold', 'guard', lastHit || ch.feet);
@@ -120,7 +120,8 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
   const actions = observeActions(context, (key, subject, at, detail = {}) => {
     if (queue.length >= 96) return;
     const seq = trace && trace.events.length < 1500 ? trace.events.length : null;
-    if (seq != null) trace.events.push({ key, subject, target: detail.target ?? null, frame });
+    if (seq != null) trace.events.push({ key, subject, target: detail.target ?? null, frame,
+      ...(detail.projectile ? {projectile:detail.projectile, elapsed:detail.elapsed} : {}) });
     queue.push({ key, subject, ...detail, at: [...at], seq });
   }, combatOnly);
 

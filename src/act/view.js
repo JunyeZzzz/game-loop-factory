@@ -19,6 +19,7 @@ import { DEG } from './level.js';
 import { createFigure } from './figure.js';
 import { createHealthBar } from './healthbar.js';
 import { actorWardrobe } from './finery.js';
+import { arrowView } from './arrow-view.js';
 import { dressFigure } from './gear.js';
 import { createQuad } from './quad.js';
 import { bodyOf, bodiesOf } from './bodies.js';
@@ -539,8 +540,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   });
   const lockMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#e8402f', depthTest: false }));
   lockMark.renderOrder = 22; lockMark.visible = false; scene.add(lockMark);
-  const arrowGeo = new THREE.BoxGeometry(0.03, 0.03, 0.75); const arrowMat = new THREE.MeshLambertMaterial({ color: '#4a3b2c' });
-  const arrowMeshes = [];
+  const paintArrows = arrowView(scene,level.terrains?.length ? level.groundAt : null);
   let heroHitT = 0;
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.3, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; scene.add(blob);
@@ -925,7 +925,14 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         hero.tint(...cue(combat.hero, heroHitT));
         const ground2 = phys ? (fch) => (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, fch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : () => null;
         for (const v of foes) {
-          const f = v.f; const p = feetOf && f !== arrival ? feetOf(f) : f.ch.feet;
+          const f = v.f;
+          if (trails && f.dormant) {
+            v.m.root.visible=v.shadow.visible=v.bar.mesh.visible=false;
+            continue;
+          }
+          const p = feetOf && f !== arrival ? feetOf(f) : f.ch.feet;
+          if (trails && v.m.detail) v.m.detail(Math.hypot(
+            camera.position.x-p[0],camera.position.y-p[1],camera.position.z-p[2])/(f.grow||1));
           v.m.root.position.set(p[0], p[1], p[2]); v.m.root.rotation.y = f.ch.yaw;
           v.m.root.scale.setScalar(f.grow || 1); // grown (a module may set it: mods/lanes.js, a ball of snow rolling)
           v.m.update(f.ch.anim, dt, { pos: p, yaw: f.ch.yaw, ground: ground2(f.ch) });
@@ -942,14 +949,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         const lk = combat.lock;
         lockMark.visible = !!lk;
         if (lk) { const p = feetOf ? feetOf(lk) : lk.ch.feet; lockMark.position.set(p[0], p[1] + lk.ch.T.height + 0.62 + 0.05 * Math.sin(combat.time * 6), p[2]); lockMark.rotation.y = combat.time * 3; }
-        combat.arrows.forEach((ar, i) => {
-          if (!arrowMeshes[i]) { arrowMeshes[i] = new THREE.Mesh(arrowGeo, arrowMat); scene.add(arrowMeshes[i]); }
-          const m = arrowMeshes[i]; m.visible = true;
-          m.position.set(...ar.pos);
-          m.scale.z = ar.spec.thrown ? 2.8 : 1; // a thrown spear is long
-          m.lookAt(ar.pos[0] + ar.vel[0], ar.pos[1] + ar.vel[1], ar.pos[2] + ar.vel[2]);
-        });
-        for (let i = combat.arrows.length; i < arrowMeshes.length; i++) arrowMeshes[i].visible = false;
+        paintArrows(combat.arrows,fromAbove);
         // where the captain's lightning will fall: a ring on the ground that fills as it comes (a roll gets out)
         const marks = combat.marks || [];
         marks.forEach((mk, i) => {
@@ -1026,6 +1026,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
       if(trails)heroCentre.set(feet[0],feet[1]+.93,feet[2]).applyMatrix4(camera.matrixWorldInverse);
       for (const v of foes) {
+        if(trails && v.f.dormant) continue;
         v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio());
         if(trails && v.f===arrival) v.bar.mesh.visible=false;
         // A follower can enter the short indoor camera boom. Cull the near

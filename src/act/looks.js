@@ -48,6 +48,10 @@ export const LOOKS = {
     part([0.04, 2.4, 0.04], [0, 0.75, 0], WOOD), part([0.07, 0.26, 0.025], [0, 2.07, 0], STEEL), part([0.09, 0.05, 0.05], [0, 1.92, 0], DARK)] },
   // a flintlock pistol (SR.2): held in one fist, the grip through it (+y), the barrel out over the knuckles
   // (the hand bone's length, -z here) the way the forearm points; holstered at the hip
+  crossbow: { name: '猎手弩', socket:'hand', sheath:'hip', parts:[
+    part([.076,.09,.61],[0,.06,-.13],WOOD), part([.062,.18,.065],[0,-.023,.023],DARK),
+    part([.64,.051,.05],[0,.09,-.32],WOOD), part([.04,.034,.58],[0,.117,-.19],BRASS),
+    part([.68,.018,.016],[0,.09,-.27],STEEL)] },
   pistol: { name: '燧发手枪', socket: 'hand', sheath: 'hip', parts: [
     part([0.032, 0.032, 0.3], [0, 0.055, -0.13], '#4a4f55'), part([0.04, 0.13, 0.05], [0, -0.02, 0.02], WOOD),
     part([0.03, 0.045, 0.07], [0, 0.06, 0.03], BRASS)] },

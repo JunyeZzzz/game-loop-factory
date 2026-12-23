@@ -57,7 +57,7 @@ const TAU = 2 * Math.PI, { sin, cos } = Math;
 const hue = hex => new THREE.Color(hex).toArray();
 const pearl = hue('#fffbd7'), ember = hue('#ff692b');
 const lilac = hue('#e4adff'), earth = hue('#eacc8f'), ice = hue('#a5e4ff');
-const life = { dust: 0.32, skid: 0.34, lift: 0.34, arc: 0.24, sparks: 0.32, tracer: 0.22,
+const life = { dust: 0.32, skid: 0.34, lift: 0.34, arc: 0.24, sparks: 0.32, tracer: 0.13,
   flare: 0.36, blossom: 1.2, sunrise: 1.6, glint: 0.8, raise: 0.8, anchor: 0.7 };
 
 const paints=Object.fromEntries(Object.entries(ART_SETS).map(([id,s])=>[id,
@@ -77,8 +77,8 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
   const mesh = new THREE.Mesh(geo, material);
   mesh.name = 'action accents'; mesh.frustumCulled = false; mesh.renderOrder = 12; mesh.visible = false;
   scene.add(mesh);
-  const right = new THREE.Vector3(), up = new THREE.Vector3(), eye = new THREE.Vector3();
-  const v = new THREE.Vector3(), side = new THREE.Vector3();
+  const right = new THREE.Vector3(), up = new THREE.Vector3();
+  const v = new THREE.Vector3();
   const active = [];
   let n, base, alpha;
   function vertex(point, c, a = 1) {
@@ -140,12 +140,6 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
       vertex(at, pearl); vertex(point(i), color); vertex(point(i + 1), color);
     }
   }
-  function beam(end, w, color) {
-    side.fromArray(end).sub(v.fromArray(base)).cross(eye).normalize().multiplyScalar(w);
-    const edge = (e, k) => v.fromArray(e).addScaledVector(side, k).toArray();
-    band(edge(base, -1), edge(base, 1), edge(end, 1), edge(end, -1), color, 0.8);
-  }
-
   function paint(q) {
     const { fx, yaw = 0 } = q;
     base = q.at;
@@ -153,7 +147,7 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
     const u = reduced ? 0.22 : 1 - k * k;
     alpha = reduced ? 0.74 * k : Math.min(1, 1.8 * k);
     if (fx === 'tracer') {
-      beam(q.end, 0.09 * k, gold); beam(q.end, 0.035 * k, pearl);
+      // The shaft is a live projectile. Only flash its nock at release.
       star(base, 0.29 * k, gold);
     } else if (fx === 'arc') {
       const tail = q.samples;
@@ -233,7 +227,6 @@ export function createEffects(scene, reduced, style = () => null, drawing = () =
       if (motif) { sky=paintSet.edge;gold=paintSet.gold;glimmer=paintSet.flash; }
       right.set(1, 0, 0).applyQuaternion(camera.quaternion);
       up.set(0, 1, 0).applyQuaternion(camera.quaternion);
-      eye.set(0, 0, 1).applyQuaternion(camera.quaternion);
       const delivered = [];
       n = 0;
       for (let i = active.length - 1; i >= 0; i--) {

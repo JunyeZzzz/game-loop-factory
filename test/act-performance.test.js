@@ -39,6 +39,10 @@ test('committed placement only once, a deflection never counts as a hit and a lo
   const waves = { id: 'waves', held: true, events: [{ type: 'held' }] };
   const { events, driver, cb } = sample(line, waves);
   driver.buildings(); driver.buildings();
+  cb.events = [{type:'shoot',by:'south',at:[1,3.5,3]}];
+  driver.step();
+  assert.deepEqual(events,[['build','south'],['fire','south']]);
+  cb.events = [];
   line.events = [{ type: 'bounced', by: 'south', to: 'runner' }];
   driver.step();
   assert.deepEqual(events, [['build', 'south'], ['fire', 'south'], ['deflect', 'south']]);

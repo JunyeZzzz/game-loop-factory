@@ -8,6 +8,7 @@
 // grip in the palm; sheathed, it hangs across the back with the hilt over the
 // right shoulder. An archer holds a bow in the left hand.
 import * as THREE from 'three';
+import { craft } from './finery.js';
 import { LOOKS } from './looks.js';
 
 const BODY = '#eeeeee'; const DARK = '#3a3f45'; const LIMB = '#d9dde2';
@@ -92,11 +93,41 @@ export function createRig(lib, { color = BODY, scale = 1, weapon = null, shield 
     const back = new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z).setPosition(-0.2, 1.56, -0.17);
     attach(B('spine_03'), onBack, back);
   } else if (weapon === 'bow') {
-    const bow = new THREE.Group();
-    // upright in the fist: along the thumb, like the blade
-    bow.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.05, 1.15), material('#7a5a3a')));
+    // Recurved limbs, binding and bowstring in the hand's resting axes.
+    const batch = art => {
+      const mat=material('#ffffff'); mat.vertexColors=true;
+      return new THREE.Mesh(art.finish(),mat);
+    };
+    const wood='#673523', brass='#efac4e', hide='#553134', scarf='#95392a';
+    const arc=craft();
+    arc.box(hide,0,0,0,.062,.08,.34);
+    for(const s of [-1,1]){
+      arc.box(wood,0,-.034,s*.26,.056,.065,.31,0,s*.26);
+      arc.box(brass,0,-.009,s*.149,.065,.085,.049);
+      arc.box(wood,0,-.135,s*.495,.047,.054,.266,0,s*.57);
+      arc.box(brass,0,-.19,s*.62,.046,.046,.091,0,-s*.25);
+    }
+    arc.box('#ffdcb0',0,-.183,0,.013,.013,1.25);
+    const bow = batch(arc);
     bow.position.set(0, GRIP.along, 0);
     B('hand_l').add(bow);
+    const hood=craft();
+    hood.petal(hide,0,.123,-.025,.366,.373,.361);
+    hood.petal(color,0,.224,.018,.398,.206,.412);
+    hood.box(scarf,0,.069,.118,.263,.125,.153);
+    hood.box(brass,0,.225,.202,.053,.059,.04,.76);
+    hood.gem(brass,.125,.308,-.098,.092,.295,.12,-.27,.35);
+    attach(B('Head'),batch(hood),new THREE.Matrix4().setPosition(P.Head));
+    const pack=craft();
+    pack.box(hide,.13,.02,-.19,.149,.53,.12,-.44);
+    for(let i=0;i<3;i++) {
+      pack.box(wood,.215+i*.048,.265,-.192,.024,.273,.023,-.44);
+      pack.gem('#ffd882',.263+i*.048,.363,-.192,.05,.127,.044,-.44);
+    }
+    pack.box(wood,0,.032,.124,.069,.483,.049,.76);
+    pack.box(brass,0,.038,.157,.068,.069,.034,.74);
+    pack.box(scarf,0,.162,0,.407,.075,.276);
+    attach(B('spine_03'),batch(pack),new THREE.Matrix4().setPosition(P.spine_03));
   } else if (weapon === 'pistol') {
     // a flintlock pistol in the fist (SR.2: the musketeer on the hero's pistol clips): the grip through the fist,
     // the barrel out over the knuckles; the same boxes as the hero's (looks.js pistol)

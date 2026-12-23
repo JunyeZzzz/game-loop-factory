@@ -194,7 +194,7 @@ export function createWaves({ level, hero, combat, world }) {
       if (chapters && this.waitingForCall()) return [
         {id:'waves',text:chapter ? `第${level.cycle+1}夜 · ${chapter.name}` : '守灯已完成 · 自由守夜'},
         {id:'waves-next',text:chapter?.brief || (w.watch.reunion && level.spots.some(p=>p.id===w.watch.reunion) && level.cycle===chapters.length ? '青篷车已抵达 · 地图选商队谢礼' : next)},
-        {id:'waves-route',text:hour()==='dusk'?'黄昏 · 准备好再开战':'白昼 · 点地图选路线'},
+        {id:'waves-route',text:hour()==='dusk'?'黄昏 · 准备好再开战':w.watch.outings?'点地图选短途 · 可直接开战':'白昼 · 点地图选路线'},
       ];
       if (this.waitingForCall()) return [{ id: 'waves', text: !w.watch ? '准备好再开战' : hour() === 'dusk' ? '黄昏 · 点开战入夜' : level.pets ? '白昼 · 探索或布防' : '白昼 · 准备布防' }, ...ahead, supplyHint()].filter(Boolean);
       if (i < 0) return ready != null ? [{ id: 'waves', text: `${Math.ceil(ready)} 秒后来第一波`, tone: ready < 10 ? 'warn' : null }, ...ahead] : [];

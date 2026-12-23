@@ -507,7 +507,7 @@ test('野外不误开战，回营沿原路过桥，取消、引路、原地开�
   } finally {close(sc)}
 });
 
-test('改造换实物，一根轴转动，拆掉时释放旧模型和飞矢，原位重建不继承旧外观',()=>{
+test('改造换实物，一根轴转动，拆掉时释放旧模型并保留独立飞行的箭，原位重建不继承旧外观',()=>{
   const buildings=spec.line.builds;
   const scene=new Group();
   let shapes=[];
@@ -520,7 +520,7 @@ test('改造换实物，一根轴转动，拆掉时释放旧模型和飞矢，�
       let freed=false;
       old.userData.thing.mats[0].addEventListener('dispose',()=>{freed=true;});
       s.rank=1;s.parts=u.parts;
-      if(d.shoots){s.shot=[8,0,6];s.flash=.6;}
+      if(d.shoots){s.flash=.6;}
       tick([0,0,0]);
       const group=scene.children[0];
       assert.ok(freed);
@@ -529,7 +529,8 @@ test('改造换实物，一根轴转动，拆掉时释放旧模型和飞矢，�
       assert.equal(group.userData.thing.aims.length,d.shoots?1:0);
       if(d.shoots){
         assert.ok(group.userData.tip.z>0);
-        assert.ok(Number.isFinite(group.userData.bolt.position.x));
+        assert.equal(group.userData.bolt,undefined, 'no beam to an intended victim');
+        assert.ok(group.userData.thing.aims[0].position.z < 0, 'recoil on release');
       }
       shapes=[];tick([0,0,0]);
       assert.equal(scene.children.length,0);

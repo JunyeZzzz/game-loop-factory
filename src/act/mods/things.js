@@ -39,6 +39,8 @@ const checkDrop = (d, items, where) => {
   return [];
 };
 
+import { createOutings } from '../outings.js';
+
 export function createThings({ phys, level, hero, combat = null, world, tune = {} }) {
   if (!world) throw new Error('things need the world (its bag and wallet)');
   const T = { ...THINGS, ...tune };
@@ -97,10 +99,21 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   const lie = (p) => { if (K) K.ground.push({ id: p.id, at: p.at, ...(p.gold !== undefined ? { gold: p.gold } : { item: p.item, n: p.n || 1 }) }); };
   const gone = (p) => { if (!K) return; if (p.placed) K.taken[p.id] = now; else K.ground = K.ground.filter((g) => g.id !== p.id); };
 
+  const travel = to => {
+    const [x,z] = to.land;
+    hero.teleport([x,level.groundAt(x,z)+.08,z],Math.atan2(x-to.at[0],z-to.at[2]));
+    pets?.travelWithHero?.();
+    journey = null;
+    events.push({type:'ride',text:to.home?'已回营 · 可以布防或开战':'抵达'+to.name+' · 驿火已接通',beacon:to.id});
+  };
+  const camp = fires.find(b=>b.home);
+  const trips = camp && combat && level.waves.watch.outings?.length ? createOutings({
+    level, hero, combat, world, events, waiting:()=>waves?.waitingForCall(), home:()=>travel(camp),
+  }) : null;
   const mid = () => [hero.feet[0], hero.feet[1] + hero.T.height / 2, hero.feet[2]];
   const dist = (x, up = 0.5) => { const m = mid(); return Math.abs(m[1] - (x.at[1] + up)) > 1.6 ? Infinity : hyp(x.at[0] - m[0], x.at[2] - m[2]); };
   // a chest or a board in reach (an opened chest is done with)
-  const usable = () => [...chests.filter((c) => !c.opened), ...boards, ...fires];
+  const usable = () => [...chests.filter((c) => !c.opened), ...boards, ...fires, ...(trips?.nearby() || [])];
   const nearest = () => {
     let best = null; let bd = T.reach;
     for (const x of usable()) { const d = dist(x); if (d <= bd) { best = x; bd = d; } }
@@ -177,6 +190,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   function readout() {
     const n = nearest();
     return {
+      ...(trips ? { outings:trips.status() } : {}),
       ...(fires.length ? { lit:fires.filter(lit).map(b => b.id) } : {}),
       near: n ? { id: n.id, kind: n.kind, name: n.kind === 'chest' ? '箱子' : n.name } : null,
       pickups: pickups.filter((p) => !p.taken).map((p) => p.id),
@@ -190,7 +204,9 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     events, readout,
     ...(fires.length ? {
       join(mods) { waves = mods.find(m => m.id === 'waves'); pets = mods.find(m => m.id === 'pets'); },
+      ...(trips ? { guide:()=>trips.guide() } : {}),
       choice() {
+        if (trips?.choice()) return trips.choice();
         if (!journey) return null;
         const from = journey;
         const others = fires.filter(b => b !== from && lit(b));
@@ -201,24 +217,22 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
         return {title:from.name + ' · 已点亮',about,skip:'留在这里',
           options:danger ? [] : others.map(b=>({name:'前往'+b.name,text:'驿火相连 · 免费'}))};
       },
-      cancel() { journey = null; },
+      cancel() { journey = null; trips?.cancel(); },
       choose(i) {
+        if (trips?.choose(i)) return;
         const to = fires.filter(b=>b!==journey && lit(b))[i];
         if (!journey || !to || !waves?.waitingForCall() || dist(journey)>T.reach) return;
-        const [x,z] = to.land;
-        hero.teleport([x,level.groundAt(x,z)+.08,z],Math.atan2(x-to.at[0],z-to.at[2]));
-        pets?.travelWithHero?.();
-        journey = null;
-        events.push({type:'ride',text:'抵达'+to.name+' · 驿火已接通',beacon:to.id});
+        travel(to);
       },
     } : {}),
     /** How near the hero is to what F would work on here (0: something is open), Infinity: nothing. */
     reach() { const n = nearest(); return n ? dist(n) : Infinity; },
-    spot() { const n = nearest(); return n ? { at: n.at, h: n.kind === 'board' ? 2.3 : 1.3, ...((n.collectOnOpen || n.kind==='beacon') && n.name ? { name:n.name } : {}) } : null; },
+    spot() { const n = nearest(); return n ? { at: n.at, h: n.kind === 'board' ? 2.3 : 1.3, ...((n.collectOnOpen || n.kind==='beacon' || n.kind==='stash') && n.name ? { name:n.name } : {}) } : null; },
     /** F's word for the touch button: 开箱 by a chest, 悬赏 by a board (mods/index.js fAction). */
-    act() { const n = nearest(); return n ? (n.kind === 'beacon' ? lit(n) ? '借火远行' : '点亮驿火' : n.kind === 'board' ? '悬赏' : n.lock ? '撬锁' : n.collectOnOpen && n.name ? '打开'+n.name : '开箱') : null; },
+    act() { const n = nearest(); return n ? (n.kind === 'stash' ? '领取'+world.bag.def(n.area.item).name : n.kind === 'beacon' ? lit(n) ? '借火远行' : '点亮驿火' : n.kind === 'board' ? '悬赏' : n.lock ? '撬锁' : n.collectOnOpen && n.name ? '打开'+n.name : '开箱') : null; },
     step(dt, intent = {}) {
       events.splice(0, handed); // what came between steps (a throw from the bag panel) is this step's too
+      trips?.step();
       for (const e of combat?.events || []) {
         // a weapon thrown (SC.7): it leaves the slot, and lies where it lands; taken up again it goes back in the hand
         if (e.type === 'throw') { const id = world.equip.slots.weapon; if (id) { world.equip.lose('weapon'); inFlight.set(e.n, id); } continue; }
@@ -240,7 +254,8 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       if (full && !pickups.some((p) => p.id === full && !p.taken && dist(p, 0.2) <= T.pick)) full = null;
       if (intent.talkPressed) {
         const n = nearest();
-        if (n?.kind === 'beacon') {
+        if (n?.kind === 'stash') trips.take(n);
+        else if (n?.kind === 'beacon') {
           if (!lit(n)) {
             world.state.flags[n.id] = true;
             events.push({type:'lit',id:n.id,text:n.name+'已点亮 · 营地驿火可以往返'});
@@ -261,7 +276,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       handed = events.length;
     },
     reset() {
-      events.length = 0; handed = 0; full = journey = null;
+      events.length = 0; handed = 0; full = journey = null; trips?.cancel();
       if (K) return; // a kept world stays as it was left
       looted.clear();
       for (let i = pickups.length - 1; i >= 0; i--) if (!pickups[i].placed) pickups.splice(i, 1);
@@ -282,6 +297,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
       return [
         ...pickups.filter((p) => !p.taken).map((p) => ({ id: p.id, type: 'pickup', at: p.at, form: p.form, gold: p.gold !== undefined, kind: p.item && bag.has(p.item) ? bag.def(p.item).kind : null })),
         ...chests.map((c) => ({ id: c.id, type: 'chest', at: c.at, yaw: c.yaw, size: T.chest, opened: c.opened })),
+        ...(trips?.shapes() || []),
         ...fires.map(b=>({id:b.id,type:'beacon',at:b.at,lit:lit(b)})),
         ...boards.map((b) => ({ id: b.id, type: 'board', at: b.at, yaw: b.yaw, size: T.board })),
         ...gates.map((g) => ({ id: g.id, type: 'gate', at: g.at, yaw: g.yaw, gate: G, open: st[g.id] === 'open' })),

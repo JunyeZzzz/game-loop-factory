@@ -81,3 +81,19 @@ test('a growing roller keeps its visible centre above its feet through a full ro
     assert.ok(centre.distanceTo(expected) < 1e-6, `frame ${i}: ${centre.toArray()}`);
   }
 });
+
+test('远处圆面降细分，近处恢复，共用关节和材质，临界距离不反复换',()=>{
+  const m=createMade(roller);
+  let sphere;
+  m.root.traverse(o=>{if(o.geometry?.isSphereGeometry || o.geometry?.type==='SphereGeometry') sphere=o;});
+  const {geometry:full,material,parent}=sphere;
+  m.detail(40);
+  const far=sphere.geometry;
+  assert.ok(far.index.count<full.index.count);
+  assert.equal(far.parameters.radius,full.parameters.radius);
+  m.detail(27);assert.equal(sphere.geometry,far);
+  m.detail(12);assert.equal(sphere.geometry,full);
+  m.detail(27);assert.equal(sphere.geometry,full);
+  m.detail(42);assert.equal(sphere.geometry,far);
+  assert.equal(sphere.material,material);assert.equal(sphere.parent,parent);
+});

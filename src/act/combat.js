@@ -34,6 +34,7 @@ import { surfaceAt } from './props.js';
 import { colliderOf, bodiesOf } from './bodies.js';
 import { propsOfFoe } from './react.js';
 import { createBehave, BEHAVE, BEHAVES, doingOf, localBehaviour } from './behave.js';
+import { advance, contact, shotVelocity } from './ballistics.js';
 import { navs } from './nav.js';
 
 // what a fighter is (react.js properties): its shield, its wings are read here, not off its kind's own fields, so a
@@ -158,6 +159,12 @@ export const WEAPONS = {
     combo: [{ dmg: 0, knock: 0, poise: 0, windup: 0.04, active: 0.05, recover: 0.45, lunge: 0, swing: 'thrust', form: 'pistol',
       shot: { dmg: 6, knock: 5, poise: 4, speed: 60 } }],
   },
+  crossbow: {
+    name: '猎手弩', reach: 1.5, arc: 100, stopsArrows:false, reload:.74,
+    aim: { speed:2.8, range:22 },
+    combo:[{ dmg:0, knock:0, poise:0, windup:.05, active:.05, recover:.23, lunge:0, swing:'thrust', form:'pistol',
+      shot:{ bolt:true, lead:true, dmg:4, knock:4, poise:2, speed:24, grav:22 } }],
+  },
   // nothing in the hand: fists. Where a level has weapons to wear, this is what the hero fights with until one is on
   // (world.js setBare): short, light, quick: a jab, a cross, a hook; held, a big hook
   fists: {
@@ -224,7 +231,7 @@ export const FOES = {
   },
   archer: {
     name: '射手', hp: 4, poise: 1, speed: 3.6, scale: 0.95, notice: 22, keep: 9, cooldown: [1.4, 2.4],
-    shot: { dmg: 1, knock: 3, poise: 1, windup: 0.85, recover: 0.9, speed: 24 },
+    shot: { dmg: 1, knock: 3, poise: 1, windup: 0.85, recover: 0.9, speed: 24, grav: 18, bolt: true },
   },
   // the fort's men (样板关 SP.16, act 2). The musketeer: a long aim, then one heavy ball, then a long reload
   // (the time to close in); it hits hard and far but is soft up close
@@ -438,7 +445,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     setBare(id) { bareId = WEAPONS[id] ? id : 'blade'; },
     get bare() { return bareId; },
     /** The hero's weapon, by name in WEAPONS (the bare hand's when the name is unknown or none). */
-    setWeapon(id) { const k = WEAPONS[id] ? id : bareId; if (k !== H.wpnId) { H.wpnId = k; H.wpn = WEAPONS[k]; H.reloadT = 0; H.stopsArrows = !!H.wpn.stopsArrows; emit('weapon', { to: k }); } },
+    setWeapon(id) { const k = WEAPONS[id] ? id : bareId; if (k !== H.wpnId) { if (H.act?.kind==='aim') H.act=null; H.wasAiming=false; H.wpnId = k; H.wpn = WEAPONS[k]; H.reloadT = 0; H.stopsArrows = !!H.wpn.stopsArrows; emit('weapon', { to: k }); } },
     get weapon() { return H.wpnId; },
   };
   // how lit a point is, 0..1: day is light; at night the dark, and pools of light round the lamps (kit.js)
@@ -978,12 +985,27 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       let dist = hit ? hit.dist : W.aim.range; let on = null;
       // the nearest foe the line passes through, short of the wall (the level's ray does not see the bodies)
       for (const g of foes) {
-        if (!alive(g)) continue;
+        if (!alive(g) || g.dormant) continue;
         const f = g.ch.feet; const c = [f[0] - ray.from[0], f[1] + g.ch.T.height / 2 - ray.from[1], f[2] - ray.from[2]];
         const t = c[0] * dir[0] + c[1] * dir[1] + c[2] * dir[2];
         if (t <= 0 || t >= dist) continue;
         const q = [ray.from[0] + dir[0] * t, ray.from[1] + dir[1] * t, ray.from[2] + dir[2] * t];
         if (hyp(q[0] - f[0], q[2] - f[2]) < g.ch.T.radius + 0.15 && q[1] > f[1] - 0.1 && q[1] < f[1] + g.ch.T.height + 0.1) { dist = t; on = g; }
+      }
+      // Physical weak points use the same volume as the flying tip. Keep
+      // the aim point inside it so gravity compensation converges there.
+      if (W.combo[0].shot?.bolt) {
+        const delta = dir.map(v=>v*dist);
+        let nearest = 1, spot;
+        for (const o of obstacles) if (o.aim && o.active) {
+          const t = contact(ray.from,delta,o.at,o.radius,o.height);
+          if (t < nearest) { nearest=t; spot=o; }
+        }
+        if (spot) {
+          const [x,y,z]=spot.at;
+          return { point:[x,y+spot.height/2,z], mark:spot.id,
+            yaw:Math.atan2(dir[0],dir[2]), pitch:Math.asin(clamp(dir[1],-1,1)) };
+        }
       }
       const point = [ray.from[0] + dir[0] * dist, ray.from[1] + dir[1] * dist, ray.from[2] + dir[2] * dist];
       return { point, on, yaw: Math.atan2(dir[0], dir[2]), pitch: Math.asin(clamp(dir[1], -1, 1)) };
@@ -1337,53 +1359,73 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   // ------------------------------------------------------------ arrows
 
   let throws = 0;
+  // A world object (e.g. portable cover) can also intercept a shot. The
+  // caller owns its lifetime and any game-specific effect at the impact.
+  let serial = 0;
+  const obstacles = cb.projectileTargets = new Set();
+  cb.launch = ({ from, origin, pivot, target, point, spec, accepts, impact }) => {
+    const c = target?.ch;
+    const end = point || [c.feet[0], c.feet[1] + c.T.height*.6, c.feet[2]];
+    const vel = shotVelocity(origin,end,spec.speed,spec.grav,point ? null : c.vel);
+    const ar = { id:++serial, pos:[...origin], vel, t:0, from, spec, accepts, impact, stuck:-1 };
+    // Check the short distance between the hand/axle and the tip too.
+    // Pushing a long bow through a wall must never bypass its collision.
+    if (pivot) {
+      const d=origin.map((x,i)=>x-pivot[i]), len=Math.hypot(...d);
+      const wall=len>.001 && phys.ray(pivot,d.map(x=>x/len),len,from.ch?.collider);
+      if (wall) { ar.pos=wall.point; ar.stuck=0; }
+    }
+    arrows.push(ar);
+    emit('shoot', { by:from.id, projectile:ar.id, to:target?.id, ball:from === H && !spec.grav, at:ar.pos });
+    if (ar.stuck>=0) {
+      if (spec.thrown) dropThrown(ar,ar.pos);
+      emit('arrowStuck',{ projectile:ar.id, by:from.id, at:ar.pos });
+    }
+    return ar;
+  };
+
   function fire(f, s, at = f === H ? null : H, point = null) {
     const yaw = f.act?.yaw ?? f.ch.yaw;
-    const o = [f.ch.feet[0] + Math.sin(yaw) * 0.4, f.ch.feet[1] + f.ch.T.height * 0.8, f.ch.feet[2] + Math.cos(yaw) * 0.4];
-    let tgt;
-    if (point) tgt = point; // aimed: where the crosshair is
-    else if (at && alive(at)) {
-      const d0 = hyp(at.ch.feet[0] - o[0], at.ch.feet[2] - o[2]);
-      // lead the target by half the flight
-      const lead = (d0 / s.speed) * 0.5;
-      tgt = [at.ch.feet[0] + at.ch.vel[0] * lead, at.ch.feet[1] + at.ch.T.height * 0.64, at.ch.feet[2] + at.ch.vel[2] * lead];
-    } else tgt = [o[0] + Math.sin(yaw) * 20, o[1], o[2] + Math.cos(yaw) * 20];
-    const d = [tgt[0] - o[0], tgt[1] - o[1], tgt[2] - o[2]]; const l = Math.hypot(...d);
-    arrows.push({ pos: o, vel: [d[0] / l * s.speed, d[1] / l * s.speed, d[2] / l * s.speed], t: 0, from: f, spec: s, stuck: -1 });
-    emit('shoot', { by: f.id, ball: f === H });
+    const o = [f.ch.feet[0] + Math.sin(yaw)*.4, f.ch.feet[1] + f.ch.T.height*.8, f.ch.feet[2] + Math.cos(yaw)*.4];
+    const target = at && alive(at) ? at : null;
+    // An empty reticle aims at the point under it. On a body, the bow
+    // compensates for motion measured at release. A later turn can evade.
+    if (target && s.lead) point = null;
+    if (!point && !target) point = [o[0]+Math.sin(yaw)*20, o[1], o[2]+Math.cos(yaw)*20];
+    cb.launch({ from:f, origin:o, pivot:[f.ch.feet[0],o[1],f.ch.feet[2]], target, point, spec:s });
   }
 
-  // a thrown weapon comes to rest: the things lay it there as a pickup (mods/things.js); flown off, at the thrower's feet
-  const dropThrown = (ar, at) => { if (!ar.dropped) { ar.dropped = true; emit('thrownLanded', { ...ar.spec.thrown, at: [...at] }); } };
+  const validTarget = (g,ar) => alive(g) && !g.dormant && !friendly(g,ar.from)
+    && !ar.passed?.has(g) && (!ar.accepts || ar.accepts(g));
+  function arrowLands(ar,g,from) {
+    let result;
+    if (ar.impact) result = ar.impact(g,from,ar);
+    else if (g.arrowWard && ar.spec.bolt) {
+      result = 'block';
+      emit('bounced',{ by:ar.from.id, to:g.id, ward:g.arrowWard, text:g.arrowWard+' · 用近战破除' });
+    } else result = land(ar.from,g,ar.spec,from,{arrow:true});
+    if (result !== 'dodge') {
+      emit('arrowHit',{ projectile:ar.id, by:ar.from.id, to:g.id, at:ar.pos, result });
+      if (ar.spec.thrown) dropThrown(ar,g.ch.feet);
+    }
+    return result;
+  }
 
+  const dropThrown = (ar, at) => { if (!ar.dropped) { ar.dropped = true; emit('thrownLanded', { ...ar.spec.thrown, at: [...at] }); } };
+  const shotRay = phys.ray.bind(phys);
   function stepArrows(heroDt, foeDt = heroDt) {
     for (const ar of arrows) {
       const dt = ar.from.side === 'foe' ? foeDt : heroDt;
       ar.t += dt;
       if (ar.stuck >= 0) { ar.stuck += dt; continue; }
-      const seg = [ar.vel[0] * dt, ar.vel[1] * dt, ar.vel[2] * dt]; const sl = Math.hypot(...seg);
-      // fighters of the other side
-      let landed = false;
-      for (let i = 1; i <= 4 && !landed; i++) {
-        const p = [ar.pos[0] + seg[0] * i / 4, ar.pos[1] + seg[1] * i / 4, ar.pos[2] + seg[2] * i / 4];
-        for (const g of fighters) {
-          if (friendly(g, ar.from) || !alive(g)) continue;
-          const f = g.ch.feet;
-          if (hyp(p[0] - f[0], p[2] - f[2]) < g.ch.T.radius + 0.1 && p[1] > f[1] && p[1] < f[1] + g.ch.T.height) {
-            const r = land(ar.from, g, ar.spec, ar.pos, { arrow: true });
-            if (r === 'dodge') continue;
-            emit('arrowHit', { to: g.id, result: r });
-            if (ar.spec.thrown) dropThrown(ar, [f[0], f[1], f[2]]);
-            ar.done = true; landed = true; break;
-          }
-        }
+      advance(ar,dt,shotRay,obstacles,fighters,validTarget,arrowLands);
+      if (ar.stuck >= 0) {
+        if (ar.spec.thrown) dropThrown(ar,ar.pos);
+        emit('arrowStuck',{ projectile:ar.id, by:ar.from.id, at:ar.pos });
+      } else if (ar.t > 2.5) {
+        ar.done = true;
+        if (ar.spec.thrown) dropThrown(ar,ar.from.ch.feet);
       }
-      if (landed) continue;
-      const hit = phys.ray(ar.pos, [seg[0] / sl, seg[1] / sl, seg[2] / sl], sl, ar.from.ch.collider);
-      if (hit) { ar.pos = hit.point; ar.stuck = 0; if (ar.spec.thrown) dropThrown(ar, ar.pos); continue; }
-      ar.pos = [ar.pos[0] + seg[0], ar.pos[1] + seg[1], ar.pos[2] + seg[2]];
-      if (ar.spec.grav) ar.vel[1] -= ar.spec.grav * dt;
-      if (ar.t > 2.5) { ar.done = true; if (ar.spec.thrown) dropThrown(ar, ar.from.ch.feet); }
     }
     for (let i = arrows.length - 1; i >= 0; i--) if (arrows[i].done || arrows[i].stuck > 1.5) arrows.splice(i, 1);
   }
@@ -1652,7 +1694,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   const blowName = (a) => (a.heavy ? '重击' : a.spec.dash ? '冲刺斩' : a.spec.air ? '跳劈' : `第 ${a.step + 1} 击`) + (a.spec.draw ? '（拔刀）' : '');
   cb.readout = () => ({
     hp: H.hp, hpMax: H.hpMax, stamina: H.stamina, staminaMax: H.staminaMax, weapon: H.wpnId, weaponName: H.wpn.name, reload: H.reloadT, reloadMax: H.wpn.reload || 0,
-    aiming: H.act?.kind === 'aim' || (H.act?.kind === 'swing' && !!H.act.aimAt), aimOn: H.act?.kind === 'aim' ? H.act.line?.on?.id ?? null : null,
+    aiming: H.act?.kind === 'aim' || (H.act?.kind === 'swing' && !!H.act.aimAt), aimOn: H.act?.kind === 'aim' ? H.act.line?.on?.id ?? H.act.line?.mark ?? null : null,
     act: H.act?.kind === 'swing' ? `${blowName(H.act)} · ${{ windup: '前摇', active: '出手', recover: '收招' }[swingPhase(H.act).phase]}` : '',
     lock: cb.lock ? cb.lock.id : null, armed: H.armed,
   });

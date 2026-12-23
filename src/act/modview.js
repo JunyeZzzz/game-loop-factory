@@ -19,10 +19,11 @@
 //   post    a place to put a thing on (mods/line.js): a ring on the ground, breathing
 //   parts   a thing made of plain parts (made.js createThing: what is put on a line, the kept thing): its 'aim' parts
 //           turn to `aim`, its 'flame' parts flicker; `lit`: a light in it; `hit`: it flashes red; a bar over it
-//           while hp < hpMax; `shot`: a bolt from it to that point for a moment
+//           while hp < hpMax; `flash`: release recoil, the projectile belongs to combat
 // Meshes are made the first time a shape's id is seen and hidden when it is not there; a ring the
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
 import * as THREE from 'three';
+import { fieldSign } from './outing-art.js';
 import { createFigure } from './figure.js';
 import { fitLabel, labelSprite } from './view.js';
 import { harvest, watchTower, spoils } from './camp-art.js';
@@ -92,18 +93,17 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
     return hat;
   }
 
-  // The camp's batched structures and their projectile own their geometry
+  // The camp's batched structures and own their geometry
   // and materials. Sell, destroy or rebuild without retaining invisible towers.
   function releaseFort(id, g) {
-    for (const root of [g, g.userData.bolt]) {
-      root.removeFromParent();
-      root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
-    }
+    g.removeFromParent();
+    g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
     meshes.delete(id);
   }
   function make(s) {
     const g = new THREE.Group(); scene.add(g);
-    if (s.type === 'beacon') {
+    if(s.type==='fieldSign') g.add(fieldSign(s.model));
+    else if (s.type === 'beacon') {
       const basin = new THREE.Mesh(new THREE.CylinderGeometry(.84,.4,.53,8),flat('#ad6136'));
       basin.position.y=.765;g.add(basin);
       const rim = new THREE.Mesh(new THREE.TorusGeometry(.78,.088,6,16),flat('#ffca66'));
@@ -243,10 +243,6 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
       const top = Math.max(...s.parts.map((p) => p.at[1] + (p.shape === 'ball' ? p.size[0] / 2 : p.size[1] / 2)));
       bar.position.y = top + 0.5; g.add(bar); Object.assign(g.userData, { bar, fill });
       const bright = color => new THREE.MeshBasicMaterial({color,transparent:true,depthWrite:false});
-      const bolt = new THREE.Mesh(new THREE.CylinderGeometry(.024,.071,1,6), bright('#ffe191'));
-      bolt.visible = false; scene.add(bolt); g.userData.bolt = bolt;
-      const burst = new THREE.Mesh(new THREE.OctahedronGeometry(1), bright('#fff4a2'));
-      bolt.add(burst); g.userData.burst = burst;
       if (s.ranged || s.reach) {
         const band = new THREE.Mesh(new THREE.RingGeometry(.97,1,52),bright(s.frost?'#65eef8':s.lit?'#ff833f':'#f2ce76'));
         band.rotation.x=-Math.PI/2; band.position.y=.11; g.add(band);
@@ -291,7 +287,16 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
         if (old?.userData.fort && old.userData.fort !== s.parts) releaseFort(id, old);
         if (!meshes.has(id)) meshes.set(id, make(s));
         const g = meshes.get(id); g.visible = true;
-        if (s.type === 'beacon') {
+        if(s.type==='fieldSign'){
+          g.position.fromArray(s.at);
+          g.rotation.y = s.model==='ore' && eye ? Math.atan2(eye.x-s.at[0],eye.z-s.at[2]) : s.yaw;
+          const pulse=g.children[0].userData.pulse;
+          if(pulse) {
+            const k=Math.sin(4*clock);
+            pulse.halo.position.y=pulse.h+.09*k;
+            pulse.halo.scale.setScalar(1+.13*k);
+          }
+        } else if (s.type === 'beacon') {
           g.position.set(...s.at);
           const {fire,heart,spark}=g.userData;
           fire.visible=heart.visible=s.lit;
@@ -455,23 +460,6 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
               u.band.material.opacity = fromAbove ? .62 : .24;
             }
           }
-          u.bolt.visible = !!s.shot;
-          if (s.shot) {
-            const a = new THREE.Vector3(s.at[0], s.at[1] + 1.5, s.at[2]); const b = new THREE.Vector3(s.shot[0], s.shot[1] + 0.6, s.shot[2]);
-            if (u.tip) {
-              const axis = u.thing.aims[0];
-              a.copy(u.tip).applyQuaternion(axis.quaternion).add(axis.position).applyQuaternion(g.quaternion).add(g.position);
-            }
-            const d = b.clone().sub(a), len = Math.max(.1,d.length());
-            const k = s.flash ?? 1, weight = s.pierced ? 1.6 : 1;
-            u.bolt.position.copy(a).addScaledVector(d, .5);
-            u.bolt.scale.set(weight,len,weight); u.bolt.quaternion.setFromUnitVectors(Y,d.normalize());
-            u.bolt.material.color.set(s.pierced ? '#79edff' : '#ffcf58');
-            u.bolt.material.opacity = k;
-            const radius = .36 * Math.sqrt(k);
-            u.burst.position.y=.5; u.burst.scale.set(radius,radius*1.6/len,radius);
-            u.burst.material.color.copy(u.bolt.material.color);
-          }
         } else if (s.type === 'gate') {
           g.position.set(...s.at); g.rotation.y = s.yaw || 0;
           g.userData.wall.material = s.open ? g.userData.lit : g.userData.shut;
@@ -494,7 +482,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, states = null, trai
     }
     for (const [id, g] of meshes) if (!seen.has(id)) {
       if (g.userData.fort) { releaseFort(id, g); continue; }
-      g.visible = false; if (g.userData.bolt) g.userData.bolt.visible = false;
+      g.visible = false;
     }
   };
 }

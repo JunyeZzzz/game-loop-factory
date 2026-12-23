@@ -13,12 +13,12 @@ import { digest } from './review-receipt.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const [base,out,device='desktop']=process.argv.slice(2);
 const url=new URL(base);
-assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out && ['desktop','touch','story','forest','retry','hover','render'].includes(device));
+assert.ok(['localhost','127.0.0.1'].includes(url.hostname) && out && ['desktop','touch','story','forest','retry','hover','render','sortie'].includes(device));
 url.searchParams.set('level','twilight');
 const spec=twilight(workshop());
 const level=await (await fetch(new URL('levels/twilight.json',url))).json();
 assert.equal(digest(level),digest(spec));
-const touch=device==='touch', compact=['story','forest','retry','hover'].includes(device);
+const touch=device==='touch', compact=['story','forest','retry','hover','sortie'].includes(device);
 const viewport=device==='render'?{width:960,height:600}:touch?{width:390,height:844}:compact?{width:920,height:560}:{width:1080,height:668};
 const checks={device,viewport,level:digest(level),shots:[],errors:[]};
 await fs.mkdir(out,{recursive:true});
@@ -200,10 +200,78 @@ try{
     await pick('.choice','松木连弩');
     await steps();
     assert.deepEqual((await shot('rebuild')).towers,['turret']);
+  } else if (device==='sortie') {
+    const trip=spec.waves.watch.outings.find(a=>a.kind==='tracks');
+    const { steps:tracks,hide }=trip.days[0];
+    const walk=async points=>{
+      await p.keyboard.down('Shift');
+      try { for (const [x,z] of points) await walkTo(p,false,x,z); }
+      finally { await p.keyboard.up('Shift'); }
+      await steps(12);
+    };
+    await tap(p.locator('canvas.minimap'));
+    assert.equal(await p.locator('.destinations button').count(),3);
+    await shot('shortlist');
+    await pick('.destinations',trip.name);
+    await pick('.modebar','切手弩');
+    await walk([[4,4],[-4,6],[-10,11]]);
+    await shot('tracks');
+    await walk(tracks);
+    const key=code=>p.keyboard.press(code,{delay:165});
+    await key('q');
+    await key('j');
+    await p.waitForFunction(id=>__act.cb.readout().aimOn===id,trip.enemy,{timeout:12000});
+    await shot('lock');
+    for(let i=0;i<4;i++){
+      if(await p.evaluate(id=>__act.cb.foes.find(f=>f.id===id).hp<=0,trip.enemy))break;
+      await key('j');
+      await steps(64);
+    }
+    assert.ok(await p.evaluate(id=>__act.cb.foes.find(f=>f.id===id).hp<=0,trip.enemy));
+    await walk([hide]);
+    await shot('hide');
+    await talk();
+    await p.locator('.choice').waitFor({state:'visible'});
+    const prize=await shot('loot');
+    assert.ok(prize.bag.some(b=>b.item===trip.item && b.n===1));
+    await pick('.choice','带收获回营');
+    await steps();
+    const back=await shot('home');
+    assert.equal(back.wave,0);
+    assert.ok(Math.hypot(back.feet[0],back.feet[2])<10);
+    await pick('.modebar','俯视');
+    await steps();
+    await choosePost('post1');
+    await pick('.choice','长弓林卫');
+    await steps();
+    const paid=await shot('hire');
+    assert.equal(paid.gold,start.gold-1);
+    assert.ok(!paid.bag.some(b=>b.item===trip.item));
+    await pick('.modebar','开战');
+    await steps(90);
+    await pick('.modebar','俯视');
+    // Observe a single release. The view can skip simulation steps.
+    checks.flight=await p.evaluate(async()=>{
+      const rows=[];
+      let id;
+      const start=__act.steps;
+      do {
+        await new Promise(requestAnimationFrame);
+        const a=__act.cb.arrows.find(x=>id ? x.id===id : x.from.id.endsWith('-longbow'));
+        if (!a) { if(id) break; continue; }
+        id=a.id;rows.push({id,by:a.from.id,t:a.t,at:a.pos,vy:a.vel[1]});
+      } while(__act.steps<start+900);
+      return rows;
+    });
+    const flight=checks.flight;
+    assert.ok(flight.length>=2 && flight[0].vy>flight.at(-1).vy);
+    assert.ok(flight[0].t<flight.at(-1).t);
+    await shot('defense');
   } else if (device==='forest') {
     // Start at the actual spawn. Picking a destination must not move the
     // hero, and the low tree crown should no longer block this approach.
     await tap(p.locator('canvas.minimap'));
+    await pick('.atlas','全部地点');
     await pick('.atlas','林地');
     await steps();
     const route=await shot('route');
@@ -268,11 +336,39 @@ try{
     assert.equal(saved.cycle,end.cycle);
     assert.equal(saved.gold,end.gold);
     await tap(p.locator('canvas.minimap'));
+    await pick('.atlas','全部地点');
     await p.locator('.atlas button').filter({hasText:'商队谢礼'}).first().waitFor({state:'visible'});
     await shot('gift');
   } else {
     await tap(p.locator('canvas.minimap'));
     await p.locator('.atlas').waitFor({state:'visible'});
+    assert.equal(await p.locator('.destinations button').count(),3);
+    assert.match(await p.locator('.destinations').innerText(),/手弩/);
+    await shot('nearby');
+    if(touch){
+      const cards=await p.locator('.destinations button').evaluateAll(bs=>bs.map(b=>b.getBoundingClientRect().bottom));
+      assert.ok(cards.every(edge=>edge<viewport.height));
+      await pick('.destinations','晶矿');
+      await steps();
+      await pick('.modebar','切手弩');
+      await steps();
+      const trigger=p.locator('.touch-btn.attack');
+      await tap(trigger);
+      await steps(12);
+      await shot('raise');
+      assert.ok(await p.evaluate(()=>__act.cb.readout().aiming));
+      const goal=await p.locator('.z.task .goal').boundingBox();
+      const sidearm=await p.locator('.modebar button').filter({hasText:'换营地佩剑'}).boundingBox();
+      assert.ok(goal.x+goal.width<sidearm.x || goal.y>sidearm.y+sidearm.height);
+      await tap(trigger);
+      await p.waitForFunction(()=>__act.cb.hero.reloadT>0);
+      await shot('shot');
+      await pick('.modebar','换营地佩剑');
+      await steps(16);
+      assert.equal(await p.evaluate(()=>__act.cb.hero.wpnId),'blade');
+      await tap(p.locator('canvas.minimap'));
+    }
+    await pick('.atlas','全部地点');
     assert.match(await p.locator('.found-caches').innerText(),/0 *\/ *13/);
     await shot('atlas');
     await pick('.atlas','加途经点');

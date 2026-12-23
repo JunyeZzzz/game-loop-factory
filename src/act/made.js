@@ -40,12 +40,15 @@ export function createMade(body, { color = '#c8ccd2', scale = 1 } = {}) {
   const spinAt = new THREE.Group(); spinAt.position.y = r; lift.add(spinAt); // a roller turns about its middle
   const spin = new THREE.Group(); spin.position.y = -r; spinAt.add(spin);
   const mats = []; const wings = []; const legs = [];
+  const spheres = [];
+  let far=false;
   for (const p of body.parts) {
     const m = new THREE.MeshLambertMaterial({ color: p.color || color }); mats.push(m);
     const joint = new THREE.Group(); joint.position.set(...p.at);
     if (p.turn) joint.rotation.set(p.turn[0] * DEG, p.turn[1] * DEG, p.turn[2] * DEG);
     const mesh = new THREE.Mesh(geometryOf(p), m); if (p.off) mesh.position.set(...p.off);
     mesh.userData.role = p.role;
+    if (p.shape==='ball') spheres.push({mesh,full:mesh.geometry});
     joint.add(mesh);
     (body.move === 'roll' && p.role !== 'keep' ? spin : lift).add(joint);
     const side = Math.sign(p.at[0]) || 1;
@@ -57,6 +60,17 @@ export function createMade(body, { color = '#c8ccd2', scale = 1 } = {}) {
   return {
     root, rig: { root, mats, wings, legs, lift }, made: true,
     state: () => st.state,
+    // Only the tessellation of distant small round parts changes. Keep
+    // joints, pigments, silhouettes, badges and combat volumes in place.
+    detail(distance) {
+      const next = distance > (far ? 24 : 29) * scale;
+      if (next===far) return;
+      far=next;
+      for(const s of spheres) {
+        if(far) s.low ??= new THREE.SphereGeometry(s.full.parameters.radius,9,7);
+        s.mesh.geometry=far ? s.low : s.full;
+      }
+    },
     tint(hex, k) {
       if (k === tintK) return; tintK = k;
       const c = new THREE.Color(hex);

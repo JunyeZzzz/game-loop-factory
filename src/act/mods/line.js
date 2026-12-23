@@ -32,6 +32,7 @@
 //   foe kind: { flies?, seeks?: 'fire', fears?: 'fire', grows?: per m, growMax?, bursts?: dmg, gnaw?: per s, worth? }
 import { inspectPost, fortMark } from '../defense.js';
 import { test as holds } from '../rules.js';
+import { swivelOrigin } from '../ballistics.js';
 import { createReact, activeFoe as up } from '../react.js';
 import { createPlacer, checkPlaceable, footOf, PLACE } from '../place.js';
 
@@ -86,6 +87,13 @@ export function checkLine(line, posts = []) {
   }
   for (const b of line.builds || []) {
     bad.push(...checkPlaceable(b, '能摆的东西 '));
+    if (b.cover!=null && !(Number.isFinite(b.cover) && b.cover>0 && (b.blocks>0 || b.foot>0)))
+      bad.push(b.name+'：掩体需要高度和占地');
+    const s = b.shoots;
+    if (s?.speed != null && !(Number.isFinite(s.speed) && s.speed>0)) bad.push(b.name+'：箭速须为正数');
+    if (s?.grav != null && !(Number.isFinite(s.grav) && s.grav>=0)) bad.push(b.name+'：重力须为非负数');
+    if (s?.muzzle != null && !(Array.isArray(s.muzzle) && s.muzzle.length===3 && s.muzzle.every(Number.isFinite)))
+      bad.push(b.name+'：发射位置要写横向、高度和前伸距离');
     if (!PROPS.some((k) => b[k]) && !b.reveals) bad.push(`${b.name || b.id}：会射（shoots）、带火（fire）、挡路（blocks）、减速（slows）、照出躲着的（reveals）至少要有一样`);
   }
   if ((line.builds || []).length && !posts.length && !line.free) bad.push('有能摆的东西，但没有布防位（kind: post），也没写随处能摆（free）');
@@ -104,6 +112,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const builds = new Map((L.builds || []).map((b) => [b.id, b]));
   const posts = level.spots.filter((s) => s.kind === 'post');
   const events = [];
+  // Combat runs before the line. Publish the contact in the same tick,
+  // even when its shooter has been dismantled in the meantime.
+  const impacts = [];
+  const cover = new Map();
   const gold0 = world ? world.state.wallet.gold : 0;
   let lost = null; let picking = null; let clock = 0; // the place whose choice is open ({ place } or { thing })
   const C = combat;
@@ -193,7 +205,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const hurtThing = (t, dmg, by) => {
     t.hp = Math.max(0, t.hp - dmg); t.hitT = 0.2;
     if (t === guard) { if (t.hp <= 0 && !lost) lose(by); return; }
-    if (t.hp <= 0) { events.push({ type: 'broken', id: t.id, text: `${t.def.name}被${by}毁了` }); t.fire?.off(); placer.drop(t.id); }
+    if (t.hp <= 0) { events.push({ type: 'broken', id: t.id, text: `${t.def.name}被${by}毁了` }); deactivate(t); placer.drop(t.id); }
   };
 
   function lose(by) {
@@ -244,6 +256,15 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   /** How hard a shot lands on a foe (T6): a plated one loses its plate of each, unless the shot pierces. */
   const shotDmg = (S, f) => (react.has(f, 'plated') && !S.pierce ? Math.max(0, S.dmg - (f.def.plate || 0)) : S.dmg);
 
+  // Split fire when another shaft is already on its way. Reservations
+  // only inform aim: a miss releases the target, never awards damage.
+  const reservations = new Map();
+  function priority(shot,f,b) {
+    const range = hyp(f.ch.feet[0]-b.at[0], f.ch.feet[2]-b.at[2]);
+    const remaining = f.hp - (reservations.get(f) || 0);
+    const hazard = f.lane ? hyp(f.ch.feet[0]-guard.at[0], f.ch.feet[2]-guard.at[2]) : range;
+    return hazard + range*.12 + (remaining <= 0 ? 1000 : 0) + (!shotDmg(shot,f) ? 2000 : 0);
+  }
   function stepBuild(b, dt) {
     b.hitT = Math.max(0, b.hitT - dt); b.shotT = Math.max(0, (b.shotT || 0) - dt);
     const D = b.def;
@@ -252,19 +273,33 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       b.cool -= dt;
       if (b.cool <= 0) {
         const t = C.foes.filter((f) => up(f) && canHit(D, f) && hyp(f.ch.feet[0] - b.at[0], f.ch.feet[2] - b.at[2]) < D.shoots.r)
-          .sort((p, q) => hyp(p.ch.feet[0] - b.at[0], p.ch.feet[2] - b.at[2]) - hyp(q.ch.feet[0] - b.at[0], q.ch.feet[2] - b.at[2]))[0];
+          .sort((p,q) => priority(D.shoots,p,b)-priority(D.shoots,q,b))[0];
         if (t) {
-          b.cool = D.shoots.every; b.aim = Math.atan2(t.ch.feet[0] - b.at[0], t.ch.feet[2] - b.at[2]);
-          b.shot = [...t.ch.feet]; b.shotT = 0.15;
-          const dmg = shotDmg(D.shoots, t);
-          t.touchedAt = clock; // touched by a thing put (mods/grow.js: the hero finishing it pays more)
-          if (t.arrowWard) {
-            events.push({ type:'bounced', by:b.id, to:t.id, ward:t.arrowWard, text:'' });
-          } else if (dmg <= 0) {
-            events.push({ type: 'bounced', by: b.id, to: t.id, text: t.armorNotice ? '' : t.name + '弹开弩箭 · 改用穿甲或近战' });
-            t.armorNotice = true;
-          } // the plate held (T6)
-          else { const res = C.strike(t.id, { dmg, knock: D.shoots.knock ?? 2, poise: 1 }, [b.at[0], b.at[1] + 1, b.at[2]], b.id); events.push({ type: 'shot', by: b.id, to: t.id, dmg, res }); }
+          const shot = { speed:30, grav:26, bolt:true, ...D.shoots };
+          b.cool = shot.every;
+          const {origin,pivot}=swivelOrigin(b.at,shot.muzzle || [0,1.5,.4],t,shot.speed,shot.grav);
+          const ar = C.launch({
+            from:{ id:b.id, side:'world' }, origin, pivot, target:t, spec:shot,
+            accepts:f => up(f) && canHit(D,f),
+            impact:(f,from,arrow) => {
+              const contact = { by:b.id, to:f.id, at:arrow.pos, projectile:arrow.id, elapsed:arrow.t };
+              const dmg = shotDmg(shot,f);
+              f.touchedAt = clock;
+              if (f.arrowWard || dmg <= 0) {
+                const text = f.arrowWard || f.armorNotice ? '' : f.name + '弹开弩箭 · 改用穿甲或近战';
+                impacts.push({ type:'bounced', ...contact, ward:f.arrowWard, text });
+                if (!f.arrowWard) f.armorNotice = true;
+                return 'block';
+              }
+              const res = C.strike(f.id,{ dmg, knock:shot.knock ?? 2, poise:1 },from,b.id);
+              if (res !== 'dodge') impacts.push({ type:'shot', ...contact, dmg, res });
+              return res;
+            },
+          });
+          ar.anticipated = t;
+          reservations.set(t,(reservations.get(t) || 0) + shotDmg(shot,t));
+          b.aim = Math.atan2(ar.vel[0],ar.vel[2]);
+          b.shotT = .15;
         }
       }
     }
@@ -307,7 +342,20 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     events.push({ type: 'station', id: unit.id, text: `${unit.name}驻守${place.name}，可以随时召回` });
     return true;
   }
-  const lightUp = (t) => { t.fire?.off(); t.fire = t.def.fire ? react.source({ id: t.id, on: 'fire', at: t.at, r: t.def.fire.r, far: t.def.fire.lure || t.def.fire.r * 3, dps: t.def.fire.dps, by: t.id }) : null; };
+  const deactivate = t => {
+    t.fire?.off();
+    if (cover.has(t)) {
+      C.projectileTargets.delete(cover.get(t));
+      cover.delete(t);
+    }
+  };
+  const lightUp = t => {
+    deactivate(t);
+    if (t.def.cover) {
+      const shape = {id:t.id, at:t.at, radius:t.def.blocks || t.def.foot, height:t.def.cover};
+      cover.set(t,shape); C.projectileTargets.add(shape);
+    }
+    t.fire = t.def.fire ? react.source({ id: t.id, on: 'fire', at: t.at, r: t.def.fire.r, far: t.def.fire.lure || t.def.fire.r * 3, dps: t.def.fire.dps, by: t.id }) : null; };
   function putAt(place, b) {
     if (finished()) return null;
     if (!offer().includes(b)) { events.push({ type: 'cannot', text: `${b.name}现在还不能摆` }); return null; } // a later round's thing (when)
@@ -317,7 +365,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     const r = placer.put(b, place);
     if (!r.ok) { events.push({ type: r.why[0]?.includes('金') ? 'poor' : 'cannot', text: r.why[0] }); return null; }
     if (b.contract) world.bag.take(b.contract);
-    const t = Object.assign(r.thing, { cool: 0, hitT: 0, aim: 0, shot: null, shotT: 0 });
+    const t = Object.assign(r.thing, { cool: 0, hitT: 0, aim: 0, shotT: 0 });
     lightUp(t); // a thing with fire is a fire on the reaction table for as long as it stands
     events.push({ type: 'put', id: t.id, text: `摆好了${b.name}` });
     return t;
@@ -338,7 +386,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       if (!placer.upgrade(t.id, Math.max(0,k), { restoring: true }).ok) break;
     }
     if (Number.isFinite(row.paid)) t.paid = Math.min(t.paid, Math.max(0, row.paid));
-    Object.assign(t, { cool: 0, hitT: 0, aim: 0, shot: null, shotT: 0 });
+    Object.assign(t, { cool: 0, hitT: 0, aim: 0, shotT: 0 });
     lightUp(t);
   }
   // While the menu is open the world waits. Check actual footprints and
@@ -387,6 +435,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     },
     step(dt, intent = {}) {
       events.length = 0;
+      if (impacts.length) { events.push(...impacts); impacts.length = 0; }
       if (lost) { picking = null; return; }
       clock += dt;
       guard.hitT = Math.max(0, guard.hitT - dt);
@@ -406,6 +455,11 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         picking = null; return;
       }
       for (const f of walkers) stepWalker(f, dt);
+      reservations.clear();
+      for (const ar of C.arrows) if (ar.anticipated && ar.stuck < 0) {
+        const f = ar.anticipated;
+        reservations.set(f,(reservations.get(f) || 0) + shotDmg(ar.spec,f));
+      }
       for (const b of put()) stepBuild(b, dt);
       if (own) react.step(dt);
       if (intent.talkPressed && !picking) { const p = nearPost(); if (p) open(placeOf(p)); }
@@ -494,7 +548,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
           const r = placer.upgrade(t.id, o.way || 0, o.material ? { material: () => world.bag.take(stock.item, stock.n) } : undefined);
           if (!r.ok) { events.push({ type: 'poor', text: r.why[0] }); return; }
           lightUp(t); events.push({ type: 'upgraded', id: t.id, lv: t.lv, way: o.fork ? t.way : null, text: `${t.def.name}升到 ${t.lv + 1} 级` });
-        } else { t.fire?.off(); const back = placer.remove(t.id); events.push({ type: 'removed', id: t.id, text: `拆了${t.def.name}，退回 ${back} 金` }); }
+        } else { deactivate(t); const back = placer.remove(t.id); events.push({ type: 'removed', id: t.id, text: `拆了${t.def.name}，退回 ${back} 金` }); }
         return;
       }
       const options = offer(); const b = options[i];
@@ -521,7 +575,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
         ranged: !!t.def.shoots, hire: !!t.def.contract,
         reach: t.def.slows?.r || t.def.fire?.r || (!campaign && t === picking?.thing ? t.def.shoots?.r : 0),
         frost: !!t.def.slows, flash: t.shotT / .15, pierced: !!t.def.shoots?.pierce,
-        rank: t.lv, shot: t.shotT > 0 ? t.shot : null });
+        rank: t.lv });
       return out;
     },
     readout() { return { guard: { hp: guard.hp, hpMax: guard.hpMax }, put: put().map((b) => ({ id: b.id, kind: b.base.id, lv: b.lv, way: b.way ?? null, hp: b.hp, at: b.at })), lost: !!lost, picking: picking ? (picking.thing?.id || picking.place.spot || 'ground') : null, walkers: walkers.map((f) => ({ id: f.id, up: up(f), li: f.li, grow: f.grow })) }; },

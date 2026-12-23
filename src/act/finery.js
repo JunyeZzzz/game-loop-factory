@@ -179,7 +179,20 @@ export function dressPart(drawing, look) {
     for(const s of [-1,1]) gem(cloth,0,.126,s*.144,.07,.117,.06);
     return finish();
   }
-  if(id==='pistol'){
+  if(id==='crossbow'){
+    box(dark,0,.06,-.13,.084,.084,.61);
+    box(cloth,0,-.023,.023,.062,.18,.065,0,.19);
+    box(metal,0,.098,-.166,.089,.029,.53);
+    for (const s of [-1,1]) {
+      part(new T.BoxGeometry().rotateY(s*.32),dark,s*.156,.084,-.30,.352,.062,.131);
+      box(metal,s*.312,.084,-.25,.039,.067,.07);
+      part(new T.BoxGeometry().rotateY(s*.65),light,s*.151,.104,-.134,.396,.014,.022);
+      box(metal,s*.033,.133,-.028,.018,.068,.044);
+    }
+    box(cloth,0,.119,-.19,.022,.024,.58);
+    mark(stone,0,.121,-.47,.065,.059,.142);
+    for(let i=0;i<3;i++)box(metal,0,.059,.066+i*.036,.091,.089,.014);
+  } else if(id==='pistol'){
     box(dark,0,.051,-.12,.063,.064,.308);
     box(metal,0,.076,-.126,.064,.025,.3);
     box(cloth,0,-.02,.02,.05,.15,.064,0,.2);

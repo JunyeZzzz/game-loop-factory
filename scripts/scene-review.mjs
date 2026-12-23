@@ -35,14 +35,28 @@ export function sceneGaps(spec, run) {
       gaps.push('误报、重复、对象或帧不符、静音仍发声');
     else replies.set(r.seq, r);
   }
+  // Older recordings paired fire and strike in one frame. With actual
+  // flight, the first body hit may be someone other than the aimed target.
+  const airborne = new Map(), fired = new Set();
   let last = -1;
   for (const [i, e] of events.entries()) {
     if (!e || !Object.hasOwn(CUES, e.key) || !id(e.subject) || !Number.isSafeInteger(e.frame) || e.frame < last)
       return [...gaps, '事件缺少来源或时间倒流'];
     last = e.frame;
     if (!omitted.has(e.key) && !replies.has(i)) gaps.push(e.key + ' 缺反馈');
-    if (e.key === 'strike' && !events.slice(0, i).some(s =>
-      s.key === 'fire' && s.subject === e.subject && id(e.target) && s.target === e.target && s.frame === e.frame))
+    if (e.projectile != null) {
+      if (!Number.isSafeInteger(e.projectile) || e.projectile<1) gaps.push('飞行物编号无效');
+      if (e.key==='fire') {
+        if(fired.has(e.projectile)) gaps.push('同一发重复出手');
+        fired.add(e.projectile);
+        airborne.set(e.projectile,e.subject);
+      } else if(e.key==='strike' || e.key==='deflect') {
+        if (!id(e.target) || airborne.get(e.projectile)!==e.subject ||
+            !Number.isFinite(e.elapsed) || e.elapsed<=0) gaps.push('缺少同一发箭的出手或飞行时间');
+        airborne.delete(e.projectile);
+      }
+    } else if (e.key === 'strike' && !events.slice(0, i).some(s =>
+      s.key === 'fire' && s.projectile==null && s.subject === e.subject && id(e.target) && s.target === e.target && s.frame === e.frame))
       gaps.push('没有对应开火就命中');
     if (e.key === 'hold' && run.outcome !== 'held') gaps.push('未守住却报捷');
   }

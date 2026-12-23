@@ -1,5 +1,6 @@
 // The authored campaign. Its map, night order, route names and cast belong
 // to this work. The old morning-market and fitting studies stay playable.
+import { shortTrips } from './twilight-outings.mjs';
 import { frontier } from './twilight-frontier.mjs';
 const amber='#ffb843', bone='#fff0c6', seam='#392946', pine='#12695a', scale='#3b5661';
 const sides=[-1,1];
@@ -128,6 +129,11 @@ function fortifications(s) {
         ['#ff5734','#fff5ac','#ff841f'][i%3],-z*15,16*x,'flame'));
   }
   const [bow,wall,heavy,ice,oil]=s.line.builds;
+  // Socket relative to the rotating weapon [side, height, forward].
+  Object.assign(bow.shoots,   { muzzle:[0,1.58,1], speed:18, grav:22 });
+  Object.assign(heavy.shoots, { muzzle:[0,1.97,1.05], speed:23, grav:24 });
+  Object.assign(guard.shoots, { muzzle:[-.25,1.23,1.17], speed:20, grav:21 });
+  wall.cover=1.3;
   const timber='#964934';
   bow.parts=[drum(0,.092,0,1.536,.18,seam),drum(0,.207,0,1.379,.074,amber),
     drum(0,.75,0,.87,1.121,timber),drum(0,1.27,0,1.256,.19,pine),
@@ -158,6 +164,9 @@ function fortifications(s) {
   // Upgrades change the silhouette, even seen from above. Parts that share
   // an axle are merged into one rotating mesh by watchTower at runtime.
   const [wheel,lance]=bow.upgrades[0].pick;
+  wheel.shoots.muzzle=[0,1.759,1.044];
+  lance.shoots.muzzle=[0,1.736,1.6];
+  heavy.upgrades[0].shoots.muzzle=[0,2.16,1.63];
   const steel='#9cd6df', red='#cc4430', teal='#179aaa';
   const swivel=p=>({...p,role:'aim'});
   const cable=(x,y,z,span,slant)=>part('box',[x,y,z],[span,.029,.029],bone,[0,slant,0],'aim');
@@ -339,5 +348,10 @@ export function twilight(s) {
     freight:'supply-cart', reunion:'return-coach',
   };
   frontier(s);
+  s.items.push({id:'field-bow',name:'猎手弩',kind:'gear',slot:'weapon',value:0,
+    fight:{weapon:'crossbow'},about:'点一次举弩，再按攻击向准星发射。自动装填，换回剑可近身破盾。'});
+  (s.start.bag ||= []).push({item:'field-bow',n:1});
+  s.waves.watch.sidearm='field-bow';
+  shortTrips(s);
   return s;
 }
