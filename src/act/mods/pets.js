@@ -224,8 +224,9 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     if (done) return [];
     const companions = team();
     return [...units.values()].filter(deployable).map((u) => ({
-      id: u.id, name: companionName(u, companions), model:u.f.id, foot: u.f.ch.T.radius, range: stats(u).skill.r,
-      about: `${stats(u).lv} 级 · ${u.kind.element} · ${stats(u).skill.name} · 召回可腾出位置`,
+      id: u.id, name: companionName(u, companions), model:u.f.id, foot: u.f.ch.T.radius, collider:u.f.ch.collider,
+      get range(){return stats(u).skill.r;},
+      get about(){return `${stats(u).lv} 级 · ${u.kind.element} · ${stats(u).skill.name} · 召回可腾出位置`;},
       station(t, leave) {
         u.waiting = false; u.target = null; u.at = t; u.leave = leave;
         moveTo(u.f, t.at); combat.order([u.f.id], t.at); flashes.delete(u.f.id);
@@ -419,6 +420,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       if (state.joined) add('跟随出战', `跟在身边，用${v.skill.name}迎敌${benefit(u)}`, () => notice(`${u.f.name}跟随你`));
       if (activeActor(u.f)) {
         if (u.at || u.target || u.waiting) add('召回跟随', '回到身边，原来的位置可以再用', () => recall(u.id));
+        if (line?.canDispatch) add(u.at?'更换哨位':'派去驻守',u.at?'点新位置再换岗，取消时留在原处':'俯视点空位 · 守住附近 '+v.skill.r+' 米', () => ({deploy:u.id}), 'dispatch');
         if (mayWait && !u.at && !u.waiting) add('留在原地', '在这里等你，仍会对付射程内的敌人', () => stay(u));
         const targets = combat.foes.filter(f => attackable(f) && (f === combat.lock || near(combat.hero, f, Math.max(cfg.sight, v.skill.r || 0) + 6))).sort((a, b) => Number(b === combat.lock) - Number(a === combat.lock)
           || dist(a.ch.feet, hero.feet) - dist(b.ch.feet, hero.feet));
@@ -590,7 +592,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         const ok = pick.press();
         const message = pending[mark]?.text;
         page = { id: before.id, feedback: { ok, message, before, serial: (page.feedback?.serial || 0) + 1 } };
-      } else { page = null; pick.press(); }
+      } else { page = null; const result=pick.press(); if(result?.deploy)return result; }
     },
     cancel() { page = null; },
     targets() {
@@ -602,8 +604,12 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     chips() {
       if (done) return [];
       const close = nearest(wild.filter((f) => activeFoe(f) && !f.obscured && near(combat.hero, f, cfg.sight)));
+      const assigned=line && level.waves?.watch?.regroup ? team().filter(u=>u.at) : [];
+      const crewChip=assigned.length
+        ? {id:'station',text:assigned.length>1?'驻守 '+assigned.length+' 位':assigned[0].f.name+' · '+assigned[0].at.name+'驻守'}
+        : {id:'crew',text:'图鉴 '+book().size+'/'+Object.keys(kinds).length};
       if (directed) {
-        const chips=[{id:'crew',text:'图鉴 '+book().size+'/'+Object.keys(kinds).length}];
+        const chips=[crewChip];
         const info=text=>chips.push({id:'wild',text});
         if (close) {
           const what=close.asleep?'走近捉住':close.dazed>0?'快捉 · '+Math.ceil(close.dazed)+' 秒':
@@ -616,7 +622,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
           else if(prey && level.waves?.watch?.chapters && knownDistance(prey)>20) return chips;
           else if(prey) info(kinds[prey.type].home+' · '+kinds[prey.type].element+'系 · '+(prey.def.reaction==='熟睡'?'靠近捉':'打晕再捉'));
           else if(!line&&!readout().complete) info('伙伴 · 培养或学招');
-          else if(line) info('回营 · 驻守或跟随');
+          else if(line && !assigned.length) info('回营 · 驻守或跟随');
+          else if(line) return chips;
           else info('已集齐 · 自由探索');
         }
         return chips;
@@ -624,7 +631,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const hint = close ? `${close.name} · ${close.asleep ? '靠近捉住' : close.dazed > 0 ? '快捉 · ' + Math.ceil(close.dazed) + ' 秒' : '打晕再捉'}`
         : !crew.roster.length ? '打开伙伴找栖息地'
           : !line && !crew.roster.some((r) => r.training || r.learned.length || r.xp >= cfg.xpStep) ? '打开伙伴培养一次' : '';
-      return [{ id: 'crew', text: `图鉴 ${book().size}/${Object.keys(kinds).length}` }, ...(hint ? [{ id: 'wild', text: hint }] : [])];
+      return [crewChip, ...(hint ? [{ id: 'wild', text: hint }] : [])];
     },
     summary() { return roster().map((r) => `${r.name} ${r.lv} 级 · ${r.hits} 次命中 · ${r.assists} 次助攻`); },
     reset() { page = null; flashes.clear(); stunned.clear(); bearings.clear(); for (const u of team()) if (u.at || u.target || u.waiting) recall(u.id); },

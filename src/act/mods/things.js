@@ -190,7 +190,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     }
     const list=()=>[...c.stock,...c.stored];
     return {
-      name:c.name || '物资箱', id:c.id, at:c.at, once:c.restock==='never',
+      name:c.name || '物资箱', id:c.id, at:c.at, once:c.restock==='never', keepsDeposits:!!(K && level.line?.keepSupplies),
       list, stock:()=>c.stock,
       put(item,n) {
         if(!Number.isSafeInteger(n) || n<=0 || !bag.has(item) || bag.def(item).kind==='quest' || !bag.take(item,n)) return false;

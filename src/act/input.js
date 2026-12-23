@@ -187,11 +187,21 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
     showAct(word, name = '') {
       const b = document.querySelector('.touch-btn.talk'); if (!b) return;
       if (b.hidden !== !word) b.hidden = !word;
-      if (word && b.textContent !== word) b.textContent = word;
+      // The target already has a nameplate. Leave only the verb on the thumb
+      // button when "打开训练补给箱" would spill into the guard button.
+      const verb = name && word?.length>3 && word.endsWith(name) ? word.slice(0,-name.length).trim() : word;
+      const action = verb || word || '互动';
+      if (b.textContent !== action) {
+        b.textContent = action;
+        b.classList.toggle('long',action.length>3);
+      }
       if (b.dataset.target !== name) b.dataset.target = name;
-      const label = name ? `${word} · ${name}` : word || '互动';
+      const label = name && !action.includes(name) ? `${action} · ${name}` : action;
       if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
     },
+    // Once an aimed action is confirmed, wait for the next pointer motion
+    // before showing a different action under the same, stationary cursor.
+    clearHover() { hover=null; },
     /** The way of playing (modes.js): from above ('top') the pointer points; anything else is the body's input. */
     setMode(id) { top = id === 'top'; pdown = null; pinch = null; taps = []; dragPx = [0, 0]; touch.move = null; touch.look = null; hover = null; },
     /** A gun is up (SR.2): a drag of the thumb on 攻击 turns the view, the crosshair with it. */

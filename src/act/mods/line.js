@@ -34,7 +34,7 @@ import { inspectPost, fortMark } from '../defense.js';
 import { test as holds } from '../rules.js';
 import { swivelOrigin } from '../ballistics.js';
 import { createReact, activeFoe as up } from '../react.js';
-import { createPlacer, checkPlaceable, footOf, PLACE } from '../place.js';
+import { createPlacer, checkPlaceable, footOf, PLACE, stationDef } from '../place.js';
 
 export const LINE = { reach: 2.2, turn: 3.5, gnaw: 1, tick: 0.5, guardR: 2.5, growMax: 2.2, burstR: 1.2, see: 6, lose: '守的东西没了。这一夜重来' };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
@@ -158,7 +158,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   const choices = [...builds.values()];
   const offer = () => choices.filter(unlocked);
   const canFill = () => choices.some(unlocked) || sources.some(m => m.canDeploy?.() ?? m.deployables().length);
-  const campaign = !!level.waves?.watch?.chapters;
+  const campaign = !!(level.waves?.watch?.chapters || level.waves?.watch?.regroup);
   const action = builds.size ? '布防' : '派驻伙伴';
 
   // the foes with a way: they walk it (combat.js foeThink asks f.steer first)
@@ -438,9 +438,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   function relocate(place) {
     if (!moving || !arranging()) return;
     const {t,yaw}=moving;
-    const r=placer.move(t,{...place,yaw});
+    const r=moving.fresh ? placer.station(t.unit,place) : placer.move(t,{...place,yaw});
     if (!r.ok) return r.why[0];
-    lightUp(t);
+    if(t.unit) events.push({type:'station',id:t.unit.id,text:t.unit.name+'驻守'+place.name});
+    else lightUp(t);
     moving=null;
   }
   function markOf(t) {
@@ -461,6 +462,16 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   return {
     events, seen, shotDmg, placements: put, routeIssue: placer.routeIssue,
     get moving() {return moving;},
+    get canDispatch() {return !!arranging() && !finished();},
+    dispatch(id) {
+      if (!this.canDispatch || picking) return false;
+      const old=placer.things.get('unit:'+id);
+      const unit=old?.unit || available().find(u=>u.id===id);
+      if(!unit)return false;
+      // Keep the original assignment until a new, legal destination is chosen.
+      moving={t:old || {unit,def:stationDef(unit)},fresh:!old,yaw:0};
+      return true;
+    },
     get marked() {return marked;},
     get threats() {return walkers.filter(visibleThreat);},
     order(key,place) {
@@ -495,7 +506,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     // as targets() and ground(). An occupied post no longer has a ring.
     pointHint() {
       if (finished()) return '';
-      if (moving) return '点新位置放下'+moving.t.def.name;
+      if (moving) return moving.t.unit ? '给'+moving.t.def.name+'选驻守位置' : '点新位置放下'+moving.t.def.name;
       if (canFill()) {
         if (L.free) return '点空地' + action + (L.showApproach && waves?.incoming?.size ? ' · 红箭头为下波来向' : '');
         if (posts.some(p => !placer.onSpot(p.id))) return '点金圈' + action;
@@ -577,13 +588,13 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     ...(L.free ? {
       /** A piece of ground under the pointer, from above: where a thing would stand, and can one (why not). */
       ground(at, target) {
-        if (finished() || !canFill()) return null;
+        if (finished() || (!moving && !canFill())) return null;
         const post=target && posts.find(p=>p.id===target.id);
         const place = post ? placeOf(post) : placer.whereFor(at, 0);
         if (moving) {
           const {t,yaw}=moving;
           const c=placer.can(t.def,{...place,yaw},{pay:false,moving:t,preview:true});
-          return { ...place, yaw, span:t.def.span, r:footOf(t.def), ok:c.ok, word:c.ok?'放下'+t.def.name:c.why[0] };
+          return { ...place, yaw, span:t.def.span, r:footOf(t.def), reach:t.unit?.range, ok:c.ok, word:c.ok?(t.unit?'派驻':'放下')+t.def.name:c.why[0] };
         }
         let foot = PLACE.foot;
         if (campaign) {
@@ -607,7 +618,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       if (picking.menu) return picking.menu;
       if (picking.thing) {
         const t = picking.thing;
-        if (t.unit) return { title: `${t.unit.name}正在驻守`, options: [{ name: '召回', text: '回到身边战斗，这里可以重新布防' }], skip: '继续驻守' };
+        if (t.unit) return { title: t.unit.name+' · '+t.name+'驻守中', about:t.unit.about, options: [
+          { name:'召回',text:'回到身边战斗，腾出位置',model:t.unit.model },
+          ...(this.canDispatch?[{name:'更换哨位',text:'选好新位置再离开这里'}]:[])
+        ], skip:'继续驻守' };
         const improve = campaign;
         const actions=menu(t);
         const about=actions.some(o=>o.fork) ? '金币或材料任选其一 · 分岔路线选定后不可更换' : '';
@@ -646,7 +660,9 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       }
       picking = null;
       if (pk.thing) {
-        const t = pk.thing; const o = menu(t)[i]; if (!o) return;
+        const t = pk.thing;
+        if (t.unit && i===1 && this.canDispatch) return {deploy:t.unit.id};
+        const o = menu(t)[i]; if (!o) return;
         if (t.unit) { t.unit.recall(); events.push({ type: 'recall', id: t.unit.id, text: `${t.unit.name}回到身边` }); return; }
         if (o.do === 'upgrade') {
           const r = placer.upgrade(t.id, o.way || 0, o.material ? { material: () => world.bag.take(stock.item, stock.n) } : undefined);

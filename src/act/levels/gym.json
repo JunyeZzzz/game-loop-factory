@@ -1,6 +1,7 @@
 {
   "name": "测试场",
-  "ui": { "debug": true, "help": true, "places": true },
+  "practice": { "hall": "yard" },
+  "ui": { "debug": true, "help": false, "places": true },
   "spawn": [0, 0, -3],
   "spawnYaw": 0,
   "killY": -20,

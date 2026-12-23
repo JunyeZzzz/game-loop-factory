@@ -61,7 +61,7 @@ export function createDefenseView(box, { esc, icon, preview, coarse, ground }) {
   function card(r, i) {
     const why = r.pay.filter(p => !inlineGap(p)).map(p => p.reason).filter(s => s && s !== plan.material?.reason).join(' · ');
     const payment = r.pay.map(p => payButton(r, p)).join('<small>或</small>');
-    return `<div class="fort-row" data-row="${i}">
+    return `<div class="fort-row${r.mark==='paw'?' crew-row':''}" data-row="${i}">
       <button data-peek="${i}" aria-label="预览${esc(r.name)}">
         ${icon(r.mark)}<div><strong>${esc(r.name)}</strong><small>${esc(r.effect)}</small></div>
       </button>
@@ -75,6 +75,8 @@ export function createDefenseView(box, { esc, icon, preview, coarse, ground }) {
     const hint = plan.ground ? `${plan.rows.length} 项 · 点名称看范围 · 点右侧${plan.rows.some(r => r.mark === 'paw') ? '建造或派驻' : '建造'}`
       : plan.confirm ? '拆除后不能撤回，已用物品不退还'
       : plan.fork ? '两种改造只能选一种' : m ? '用金币或材料升级' : '已升到最高级';
+    // Bring available units into view without shifting the purchase hotkeys.
+    const order=plan.rows.map((r,i)=>i).sort((a,b)=>Number(plan.rows[b].mark==='paw')-Number(plan.rows[a].mark==='paw'));
     const info = !plan.confirm && m?.reason ? ' · ' + m.reason : '';
     const title = plan.ground ? plan.title + ' · 布防' : plan.title;
     const note = [plan.post, plan.health].filter(Boolean).join(' · ');
@@ -85,7 +87,7 @@ export function createDefenseView(box, { esc, icon, preview, coarse, ground }) {
       </header>
       <div class="fort-scope" aria-live="polite"></div>
       <div class="fort-hint">${esc(hint + info)}</div>
-      <section>${!plan.confirm && plan.rows.length ? plan.rows.map(card).join('') : '<p>' + esc(plan.current.effect) + '</p>'}</section>
+      <section>${!plan.confirm && plan.rows.length ? order.map(i=>card(plan.rows[i],i)).join('') : '<p>' + esc(plan.current.effect) + '</p>'}</section>
       ${refund ? `<footer>
         ${!plan.confirm && plan.arrange && fromAbove ? '<button data-order="move">搬移</button>' : ''}
         ${!plan.confirm && plan.arrange && plan.current.span ? '<button data-order="turn">↻ 45°</button>' : ''}
@@ -106,7 +108,7 @@ export function createDefenseView(box, { esc, icon, preview, coarse, ground }) {
       box.querySelectorAll('[data-peek]').forEach(b => illustrate(b, plan.rows[+b.dataset.peek]));
       if (plan.current) illustrate(box.querySelector('header'), plan.current);
     }
-    selected = plan.rows.find(r => r.pay.some(p => !p.reason)) || plan.rows[0] || plan.current;
+    selected = order.map(i=>plan.rows[i]).find(r => r.pay.some(p => !p.reason)) || plan.rows[0] || plan.current;
     if (plan.confirm) selected = plan.current;
     else if(plan.turned) selected=plan.rows.find(r=>r.span) || plan.current || selected;
   }

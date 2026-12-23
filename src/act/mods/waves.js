@@ -201,7 +201,7 @@ export function createWaves({ level, hero, combat, world }) {
       if (w.watch?.regroup && (done || this.intermission)) {
         const n=things?.spoils?.length || 0;
         return [{id:'waves',tone:'good',text:done?'天亮了 · 守住了':'第 '+(i+1)+'/'+of+' 波已清退'},
-          {id:'waves-loot',text:(n ? '战利品 '+n+' 份 · ' : '')+(done ? '拾取后再回营' : '整备好再叫下一波')},
+          {id:'waves-loot',text:(n ? '战利品 '+n+' 份 · ' : '')+(done ? (level.plays?.includes('td')?'拾取后再回营':'可自由活动') : '整备好再叫下一波')},
           ...(!done && next ? [{id:'waves-next',text:'下一波 · '+next}] : [])];
       }
       if (done) return [{ id: 'waves', text: w.watch ? '天亮了 · 守住了' : '守住了', tone: 'good' }];

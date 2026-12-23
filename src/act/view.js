@@ -354,7 +354,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const watchLight = watch && watchLighting(scene, ambient, sun, glow);
   const markMeshes = [];
   let pickSpan=null;
-  let pickRing = null; // where a thing would go, from above (setPick)
+  let pickRing = null, pickReach=null; // where a thing would go, from above (setPick)
   // the rain: drops in a box that follows the camera, falling and slanting with the wind
   let rain = null;
   if (storm) {
@@ -984,6 +984,18 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     /** Where a thing would go, pointed at from above (modes.js, place.js): a ring on the ground, green when it can
      * go there, red when not (the reason is the word beside it); null: none. p: { at, ok, r? } */
     setPick(p) {
+      if(pickReach)pickReach.visible=false;
+      if(p?.reach) {
+        if(!pickReach){
+          pickReach=new THREE.Mesh(new THREE.RingGeometry(.991,1,88).rotateX(-Math.PI/2),
+            new THREE.MeshBasicMaterial({transparent:true,opacity:.85,depthWrite:false,depthTest:false,side:THREE.DoubleSide}));
+          pickReach.renderOrder=15;scene.add(pickReach);
+        }
+        pickReach.visible=true;
+        pickReach.position.fromArray(p.at);
+        pickReach.scale.setScalar(p.reach);
+        pickReach.material.color.set(p.ok?'#a7ffe1':'#ff9b80');
+      }
       if (pickSpan) pickSpan.visible=false;
       if(p?.span) {
         if(pickRing) pickRing.visible=false;

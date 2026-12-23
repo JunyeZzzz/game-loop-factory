@@ -13,6 +13,14 @@ export function createPhysics(R, level) {
   // ground under the feet, ledges, the camera) look through them
   const bodies = new Set();
   const notBody = (c) => !bodies.has(c.handle);
+  // Casting on the ground must not move the cursor when a carried stone
+  // or a tower crosses the ray. Combat, building picks and movement still
+  // collide with those same bodies.
+  const groundAim = (c) => {
+    if(!notBody(c))return false;
+    const tag=info.get(c.handle)?.tag;
+    return tag!=='cargo' && tag!=='fort';
+  };
   // what stays put: not a body, a moving platform or a person (they come and go; nav.js maps only the rest)
   const stays = (c) => { if (bodies.has(c.handle)) return false; const m = info.get(c.handle); return !m?.mover && m?.tag !== 'person'; };
 
@@ -67,9 +75,10 @@ export function createPhysics(R, level) {
       world.step();
     },
 
+    groundRay(origin, dir, max) { return this.ray(origin, dir, max, null, groundAim); },
     /** First hit along a ray (characters' bodies are looked through): { dist, point, normal, tag, id, mover, nohook } or null. */
-    ray(origin, dir, max, exclude = null) {
-      const hit = world.castRayAndGetNormal(new R.Ray(v3(origin), v3(dir)), max, true, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, notBody);
+    ray(origin, dir, max, exclude = null, accept = notBody) {
+      const hit = world.castRayAndGetNormal(new R.Ray(v3(origin), v3(dir)), max, true, R.QueryFilterFlags.EXCLUDE_SENSORS, undefined, exclude || undefined, undefined, accept);
       if (!hit) return null;
       const d = hit.timeOfImpact;
       const meta = info.get(hit.collider.handle) || {};

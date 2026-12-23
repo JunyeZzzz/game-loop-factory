@@ -185,7 +185,7 @@ export function createField({phys,level,hero,combat,react}) {
     },
     targets(){
       return cargo.filter(m=>m.collider).map(m=>({id:m.id,at:m.pos,pickRadius:m.half[0]+.13,
-        name:m.name,word:(tracked===m?'取消标记':'标记')+' · '+m.name}));
+        name:m.name,word:tracked===m?'取消标记':'标记'}));
     },
     point(id){
       const m=cargo.find(m=>m.id===id && m.collider);

@@ -173,8 +173,9 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         [touch?'元素':BUTTONS.power.show,'选择后按互动施放，或在俯视点地面。面板里可标记最近的箱子和石块。'],
         [touch?'武器':'Tab','点选类别，重复点同一格换同类武器，点中央确认。'],
         [touch?'背包':'B','查看装备、补给和材料。开补给箱时两边都能选。'],
-        [touch?'地图':'M','选短途路线或标记途经点，点营地可以引路回家。'],
-        [touch?'伙伴':'伙伴','在图鉴找栖息地，入队后可培养、跟随或驻守。']
+        ...(level.waves.watch.places?[[touch?'地图':'M','选短途路线或标记途经点，点营地可以引路回家。']]:[]),
+        ['地阵','同一滩水只会被同一座阵触发一次。火融冰后可接雷。两阵重叠时，新泼的水先遇火，化成蒸汽。'],
+        ...(level.pets?[['伙伴','在伙伴面板选派去驻守。点已驻守的伙伴可召回，白天和波间还可换岗。']]:[])
       ];
       help.innerHTML='<div class="title">守夜手册<button type="button" class="leave">关闭</button></div>'+
         lines.map(([label,text])=>'<div><b>'+esc(label)+'</b><span>'+esc(text)+'</span></div>').join('');
@@ -184,13 +185,13 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   };
   drawHelp();
   const toggleHelp = () => { drawHelp(); help.hidden = !help.hidden; };
-  const stats = el('div', 'hud stats'); stats.hidden = !ui.debug;
+  const stats = el('div', 'hud stats'); stats.hidden = !ui.debug || coarse;
   const toggleDebug = () => { stats.hidden = !stats.hidden; };
 
   // ---- a choice (an altar's cards): one button each, also 1/2/3 on a keyboard (main.js)
   const choiceBox = el('div', 'hud choice'); choiceBox.hidden = true;
   let choiceShown = '';
-  const campaign=!!level.waves?.watch?.chapters;
+  const campaign=!!(level.waves?.watch?.chapters || level.waves?.watch?.regroup);
   const bossBar=el('div','hud siege-health',status);
   bossBar.hidden=true;
   bossBar.innerHTML='<div><b></b><span></span></div><em><i></i></em><small></small>';
@@ -298,7 +299,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       pchip.style.left = `${left}px`;
       pchip.style.top = `${below ? Math.max(sp[1] + 36, reserved) : sp[1]}px`;
       pchip.style.transform = below ? 'translateX(-50%)' : '';
-      const h = `<b>${esc(p.word)}</b>` + (p.name && p.name !== p.word ? `<span>${esc(p.name)}</span>` : '');
+      const h = `<b>${esc(p.word)}</b>` + (p.name && !p.word?.includes(p.name) ? `<span>${esc(p.name)}</span>` : '');
       if (pchip.dataset.h !== h) { pchip.dataset.h = h; pchip.innerHTML = h; }
     },
     get reading(){return !help.hidden;},

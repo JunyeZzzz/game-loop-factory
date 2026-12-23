@@ -37,7 +37,7 @@ export function createSurfaces({combat, react, release, tell}) {
   // Slots are bounded in both simulation and view, even during free exploration.
   function add(kind,at,r) {
     if(pools.length===16) remove(pools.reduce((a,b)=>a.left<b.left?a:b));
-    const p={id:'surface-'+serial++,at:[...at],r};
+    const p={id:'surface-'+serial++,at:[...at],r,activated:new WeakSet()};
     set(p,kind);pools.push(p);
     return p;
   }
@@ -49,10 +49,10 @@ export function createSurfaces({combat, react, release, tell}) {
     return found;
   }
   function live(f) { return activeActor(f) && !f.pet && !f.obscured && !react.has(f,'flies'); }
-  function apply(key,at,r=1.8,contact=false) {
+  function apply(key,at,r=1.8,contact=false,emitter=null) {
     // Passive contacts only transform an existing material. A pet never
     // leaves a new area of damage on every ordinary shot.
-    const touched=pools.filter(p=>near(p.at,at,p.r+(contact?r:.32)));
+    const touched=pools.filter(p=>near(p.at,at,p.r+(contact?r:.32)) && !(emitter && p.activated.has(emitter)));
     if(key==='thunder') {
       const water=connected(touched.filter(p=>p.kind==='water'),'water');
       if(contact && !water.size)return;
@@ -74,13 +74,16 @@ export function createSurfaces({combat, react, release, tell}) {
       if(!next || next===p.kind || changed.has(p))continue;
       const group=next==='blaze' ? connected([p],'oil')
         : (next==='ice' && p.kind==='water') || (next==='water' && p.kind==='ice') ? connected([p],p.kind) : [p];
-      for(const q of group){set(q,next);changed.add(q);}
+      for(const q of group){
+        if(emitter)q.activated.add(emitter);
+        set(q,next);changed.add(q);
+      }
     }
     if(!changed.size && !contact) {
       const kind=key==='ice'?'frost':key;
       const old=touched.find(p=>p.kind===kind && dist(p.at,at)<.8);
       const p=old || add(kind,at,r);
-      if(old) set(old,kind);
+      if(old) {old.activated=new WeakSet();set(old,kind);}
       changed.add(p);
     }
     if(changed.size) {
@@ -100,12 +103,16 @@ export function createSurfaces({combat, react, release, tell}) {
     if(tick<.25)return;
     const elapsed=tick;tick=0;
     // A permanent heat/cold source only consumes fresh material once.
-    for(const b of builds) {
+    // Heat takes precedence on fresh water where traps overlap. Building
+    // the same two traps in reverse order must give the same result.
+    for(const hot of [true,false]) for(const b of builds) {
       const key=b.def.prime;
-      if(!key)continue;
+      if(!key || (key==='fire')!==hot)continue;
       const r=b.def.fire?.r ?? b.def.slows?.r;
       if(key==='fire') release(b.at,r);
-      if(pools.length)apply(key,b.at,r,true);
+      // A new pour, another trap, or a moved trap can prime this patch.
+      // Do not undo a player's melt every quarter second or refresh it forever.
+      if(pools.length)apply(key,b.at,r,true,b.at);
     }
     for(const p of [...pools]) if(burning(p.kind)) release(p.at,p.r);
     if(!combat || !pools.length)return;

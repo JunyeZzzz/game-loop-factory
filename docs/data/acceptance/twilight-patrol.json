@@ -1,0 +1,584 @@
+{
+  "date": "2026-12-23",
+  "item": "SU.61",
+  "base": "5d98218",
+  "scope": "本轮分阶段实测。调岗局先修复地阵反复触发。守北局在原坐标复现后增补对地施法射线和火霜优先级，重新从空进度走。随后收起施法后光标静止时的布防提示。各段结果只说明当时所走的操作。",
+  "camp": {
+    "script": "scripts/twilight-patrol.mjs",
+    "browser": "Chromium / SwiftShader，940 × 580，每局空进度，按键、鼠标和界面操作，不写游戏状态。每次清波手动点下一波，战报后主动回营。",
+    "excluded": "三次排查止于第三夜布阵，两次结冰失败，一次虽结冰但落点偏了 0.84 米。最后一次查明页面仍在用改动前的运行包，重新打包后从头跑。未完成的走查均不计。",
+    "runs": [
+      {
+        "route": "orders",
+        "stationFrom": "伙伴面板，首夜试派、取消一次换岗，再换至北哨",
+        "nights": [
+          {
+            "night": 1,
+            "stoneXZ": [
+              0.74,
+              9.84
+            ],
+            "post": "post2",
+            "iceBeforeCall": true,
+            "towersByWaveEnd": [
+              1,
+              1,
+              2
+            ],
+            "traps": [
+              "tar"
+            ],
+            "companionHits": 20,
+            "guardByWaveEnd": [
+              60,
+              60,
+              54
+            ],
+            "returnCycle": 1,
+            "sameDocumentAndScene": true,
+            "fortsKept": 3,
+            "held": true
+          },
+          {
+            "night": 2,
+            "stoneXZ": [
+              0.35,
+              11.06
+            ],
+            "post": "post5",
+            "iceBeforeCall": true,
+            "towersByWaveEnd": [
+              4,
+              5,
+              5
+            ],
+            "traps": [
+              "tar"
+            ],
+            "companionHits": 17,
+            "guardByWaveEnd": [
+              62,
+              62,
+              62
+            ],
+            "returnCycle": 2,
+            "sameDocumentAndScene": true,
+            "fortsKept": 6,
+            "held": true
+          },
+          {
+            "night": 3,
+            "stoneXZ": [
+              0.41,
+              11.08
+            ],
+            "post": "post2",
+            "iceBeforeCall": true,
+            "towersByWaveEnd": [
+              6,
+              6,
+              6
+            ],
+            "traps": [
+              "tar",
+              "oil"
+            ],
+            "companionHits": 13,
+            "guardByWaveEnd": [
+              62,
+              62,
+              62
+            ],
+            "returnCycle": 3,
+            "sameDocumentAndScene": true,
+            "fortsKept": 8,
+            "held": true
+          }
+        ],
+        "firstCasts": [
+          "水",
+          "霜冻阵结冰",
+          "引火融冰",
+          "水面落雷并验证带电"
+        ]
+      },
+      {
+        "route": "north",
+        "stationFrom": "从俯视点空哨，驻守北路",
+        "nights": [
+          {
+            "night": 1,
+            "stoneXZ": [
+              0.32,
+              11.09
+            ],
+            "post": "post2",
+            "iceBeforeCall": true,
+            "towersByWaveEnd": [
+              1,
+              1,
+              2
+            ],
+            "traps": [
+              "tar"
+            ],
+            "companionHits": 18,
+            "guardByWaveEnd": [
+              62,
+              62,
+              60
+            ],
+            "returnCycle": 1,
+            "sameDocumentAndScene": true,
+            "fortsKept": 3,
+            "held": true,
+            "castXZ": [
+              0,
+              8.51
+            ]
+          },
+          {
+            "night": 2,
+            "stoneXZ": [
+              0.55,
+              9.87
+            ],
+            "post": "post2",
+            "iceBeforeCall": true,
+            "towersByWaveEnd": [
+              4,
+              5,
+              5
+            ],
+            "traps": [
+              "tar"
+            ],
+            "companionHits": 10,
+            "guardByWaveEnd": [
+              53.2,
+              53.2,
+              35.6
+            ],
+            "returnCycle": 2,
+            "sameDocumentAndScene": true,
+            "fortsKept": 6,
+            "held": true,
+            "castXZ": [
+              0,
+              8.51
+            ]
+          },
+          {
+            "night": 3,
+            "stoneXZ": [
+              0.48,
+              11.01
+            ],
+            "post": "post2",
+            "iceBeforeCall": true,
+            "towersByWaveEnd": [
+              6,
+              6,
+              6
+            ],
+            "traps": [
+              "tar",
+              "oil"
+            ],
+            "companionHits": 13,
+            "guardByWaveEnd": [
+              62,
+              62,
+              62
+            ],
+            "returnCycle": 3,
+            "sameDocumentAndScene": true,
+            "fortsKept": 8,
+            "held": true,
+            "castXZ": [
+              0,
+              11.36
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "practice": {
+    "script": "scripts/practice-check.mjs",
+    "browser": "Chromium，桌面 1060 × 660，模拟触控 390 × 844",
+    "runs": [
+      {
+        "mode": "demo",
+        "steps": [
+          {
+            "name": "gym",
+            "mode": "body"
+          },
+          {
+            "name": "pet",
+            "label": "2 / 15　派驻近石哨",
+            "mode": "body",
+            "units": [
+              [
+                "left",
+                0
+              ]
+            ],
+            "towers": [],
+            "pools": [],
+            "wave": 0
+          },
+          {
+            "name": "stone",
+            "label": "4 / 15　走到北路",
+            "mode": "body",
+            "units": [
+              [
+                "left",
+                0
+              ]
+            ],
+            "towers": [],
+            "held": "slab",
+            "pools": [],
+            "wave": 0
+          },
+          {
+            "name": "wall",
+            "label": "9 / 15　补一座重弩",
+            "mode": "top",
+            "units": [
+              [
+                "left",
+                0
+              ]
+            ],
+            "towers": [
+              "light",
+              "heavy"
+            ],
+            "pools": [],
+            "wave": 0
+          },
+          {
+            "name": "ice",
+            "label": "11 / 15　水洼遇冷",
+            "mode": "top",
+            "units": [
+              [
+                "left",
+                0
+              ]
+            ],
+            "towers": [
+              "light",
+              "heavy",
+              "frost"
+            ],
+            "pools": [
+              "ice"
+            ],
+            "wave": 0
+          },
+          {
+            "name": "fire",
+            "label": "14 / 15　点燃油箱",
+            "mode": "top",
+            "units": [
+              [
+                "left",
+                0
+              ]
+            ],
+            "towers": [
+              "light",
+              "heavy",
+              "frost"
+            ],
+            "pools": [
+              "water",
+              "blaze"
+            ],
+            "wave": 0
+          },
+          {
+            "name": "attack",
+            "label": "15 / 15　守住第一波",
+            "mode": "top",
+            "units": [
+              [
+                "left",
+                5
+              ]
+            ],
+            "towers": [
+              "light",
+              "heavy",
+              "frost"
+            ],
+            "pools": [
+              "ice",
+              "blaze"
+            ],
+            "wave": 1
+          },
+          {
+            "name": "pause",
+            "label": "第一波已守住",
+            "mode": "top",
+            "units": [
+              [
+                "left",
+                8
+              ]
+            ],
+            "towers": [
+              "light",
+              "heavy",
+              "frost"
+            ],
+            "pools": [
+              "ice"
+            ],
+            "wave": 1
+          },
+          {
+            "name": "final",
+            "label": "守住了 · 2 波",
+            "mode": "top",
+            "units": [
+              [
+                "left",
+                20
+              ]
+            ],
+            "towers": [
+              "light",
+              "heavy",
+              "frost"
+            ],
+            "pools": [
+              "water"
+            ],
+            "wave": 2
+          }
+        ]
+      },
+      {
+        "mode": "touch",
+        "steps": [
+          {
+            "name": "gym",
+            "mode": "body"
+          },
+          {
+            "name": "menu",
+            "label": "收服与驻守",
+            "mode": "body",
+            "units": [],
+            "towers": [],
+            "pools": [],
+            "wave": 0
+          },
+          {
+            "name": "chest",
+            "label": "双栏存取",
+            "mode": "body",
+            "units": [],
+            "towers": [],
+            "pools": [],
+            "wave": 0
+          },
+          {
+            "name": "exchange",
+            "label": "双栏存取",
+            "mode": "body",
+            "units": [],
+            "towers": [],
+            "pools": [],
+            "wave": 0
+          },
+          {
+            "name": "takenOre",
+            "label": "双栏存取",
+            "mode": "body",
+            "units": [],
+            "towers": [],
+            "pools": [],
+            "wave": 0
+          },
+          {
+            "name": "stored",
+            "label": "双栏存取",
+            "mode": "body",
+            "units": [],
+            "towers": [],
+            "pools": [],
+            "wave": 0
+          },
+          {
+            "name": "reopened",
+            "label": "双栏存取",
+            "mode": "body",
+            "units": [],
+            "towers": [],
+            "pools": [],
+            "wave": 0
+          },
+          {
+            "name": "taken",
+            "label": "已接手",
+            "mode": "body",
+            "units": [
+              [
+                "left",
+                0
+              ]
+            ],
+            "towers": [],
+            "held": "slab",
+            "pools": [],
+            "wave": 0
+          },
+          {
+            "name": "release",
+            "label": "已接手",
+            "mode": "body",
+            "units": [
+              [
+                "left",
+                0
+              ]
+            ],
+            "towers": [],
+            "pools": [],
+            "wave": 0
+          },
+          {
+            "name": "above",
+            "label": "转向与搬移",
+            "mode": "top",
+            "units": [],
+            "towers": [],
+            "pools": [],
+            "wave": 0
+          },
+          {
+            "name": "rotate",
+            "label": "转向与搬移",
+            "mode": "top",
+            "units": [],
+            "towers": [],
+            "pools": [],
+            "wave": 0
+          },
+          {
+            "name": "placed",
+            "label": "转向与搬移",
+            "mode": "top",
+            "units": [],
+            "towers": [
+              "palisade"
+            ],
+            "pools": [],
+            "wave": 0
+          }
+        ]
+      }
+    ]
+  },
+  "contacts": {
+    "script": "scripts/twilight-contacts.mjs",
+    "scope": "独立的无界面运行。统计实际命中且飞行时间大于零的弩箭。逐夜存读，不计作浏览器试玩。",
+    "nights": [
+      {
+        "day": 1,
+        "post": "post2",
+        "stone": [
+          0.08252332606568724,
+          2.2268457691202896,
+          10.434905482549079
+        ],
+        "guard": 56,
+        "companionHits": 20,
+        "towersWithHits": [
+          "post6-turret",
+          "post1-ballista"
+        ],
+        "contacts": 17
+      },
+      {
+        "day": 2,
+        "post": "post5",
+        "stone": [
+          0.08110379200490159,
+          2.2268567747127794,
+          10.435411737148199
+        ],
+        "guard": 62,
+        "companionHits": 16,
+        "towersWithHits": [
+          "post3-ballista",
+          "post7-ballista",
+          "post1-ballista",
+          "watch-1-ballista",
+          "post6-turret"
+        ],
+        "contacts": 42
+      },
+      {
+        "day": 3,
+        "post": "post2",
+        "stone": [
+          0.08110379200490159,
+          2.2268567747127794,
+          10.435411737148199
+        ],
+        "guard": 62,
+        "companionHits": 13,
+        "towersWithHits": [
+          "watch-3-ballista",
+          "post1-ballista",
+          "watch-1-ballista",
+          "post6-turret",
+          "post3-ballista",
+          "post7-ballista"
+        ],
+        "contacts": 54
+      }
+    ]
+  },
+  "groundAim": {
+    "sameBuildAsNorthRun": true,
+    "underCursor": {
+      "built": "2026-12-23T11:57:38.603Z",
+      "version": "5d98218",
+      "dirty": true,
+      "ordinary": "cargo",
+      "spell": "ground"
+    },
+    "aimAt": [
+      4.3,
+      12
+    ],
+    "waterAt": [
+      4.374066456150391,
+      2.1122680769627102,
+      12.009897039786447
+    ]
+  },
+  "checks": {
+    "practiceFinal": 4,
+    "existingCampScenarios": 8,
+    "groundAndProjectiles": 31,
+    "related": 89,
+    "focusedRerunOverlaps": 41
+  },
+  "limits": [
+    "未用真机测性能",
+    "未全量回归所有作品",
+    "人工排练数据，未验证自动生成",
+    "待本人试玩判断体验"
+  ]
+}

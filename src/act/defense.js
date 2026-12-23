@@ -1,7 +1,7 @@
 // A paused inspection of the camp. No spending, spawning, or advancing a wave here.
 // Cut the route at the point where walkers stop to bite the beacon. The lines
 // describe the announced roads, not a promise of hits on moving targets.
-import { footOf, withChange } from './place.js';
+import { footOf, withChange, stationDef } from './place.js';
 
 function interval(a, b, x, z, r) {
   const dx = b[0] - a[0], dz = b[1] - a[1];
@@ -80,7 +80,7 @@ export function inspectPost({ site, actions, builds, units, placer, gold, bag, s
       const unit = i >= builds.length;
       const r = row(d, null, unit);
       const p = price(i, d.cost || 0, d.contract);
-      const check = placer.can(d, site.place, { pay: false });
+      const check = placer.can(unit ? stationDef(d) : d, site.place, { pay: false });
       if (!check.ok) p.reason = check.why[0];
       r.pay.push(p);
       rows.push(r);

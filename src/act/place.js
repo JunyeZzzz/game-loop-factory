@@ -87,6 +87,10 @@ export function edgeDistance(at, centre, span, yaw) {
   const [x,z]=localXZ(at,centre,yaw);
   return Math.hypot(Math.max(0,Math.abs(x)-span[0]/2),Math.max(0,Math.abs(z)-span[1]/2));
 }
+// A companion's preview and actual assignment share the same footprint.
+// Ignore its own body, never the hero, a crate or a different companion.
+export const stationDef = unit => ({ name:unit.name, foot:unit.foot, cost:0, occupant:unit });
+
 function crowded(d, p, t, gap) {
   const a=d.span, b=t.def.span;
   if (!a && !b) return hyp(t.at[0]-p.at[0], t.at[2]-p.at[2]) < footOf(t.def)+footOf(d)+gap;
@@ -163,10 +167,10 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
     }
     // A fixed socket can still have a person or a movable obstacle standing on it.
     // Restoring must not invalidate old saves because of a fresh spawn.
-    if (!place.spot || (!restoring && (def.span || def.solid))) {
+    if (!place.spot || (!restoring && (def.span || def.solid || def.occupant))) {
       const hit = phys?.overlaps([at[0], at[1] + 0.1, at[2]], def.span
         ? [def.span[0]/2, P.tall/2, def.span[1]/2] : [foot * 0.8, P.tall / 2, foot * 0.8],def.span ? place.yaw || 0 : 0,
-        moving?.collider, def.solid && !def.span ? foot : 0) || [];
+        moving?.collider || def.occupant?.collider, (def.solid || def.occupant) && !def.span ? foot : 0) || [];
       if (hit.some((o) => o.body)) why.push('有人站在这里');
       else if (hit.some((o) => o.tag !== 'ground')) why.push('压着别的东西');
     }
@@ -191,11 +195,14 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
   // Validate against the destination with the old obstacle temporarily out
   // of the mesh. No new purchase or refund, including a cancelled move.
   function move(t, place) {
-    if (!t || t.unit || things.get(t.id)!==t) return {ok:false,why:['设施不在这里']};
+    if (!t || things.get(t.id)!==t) return {ok:false,why:['设施不在这里']};
     if (t.def.way==='around') hub?.unblock(t.id);
     try {
       const c=can(t.def,place,{pay:false,moving:t});
-      if (c.ok) Object.assign(t,{at:[...place.at],spot:place.spot,yaw:t.def.span ? place.yaw || 0 : 0});
+      if (c.ok) {
+        Object.assign(t,{at:[...place.at],spot:place.spot,yaw:t.def.span ? place.yaw || 0 : 0});
+        if(t.unit) { t.name=place.name; assign(t); }
+      }
       return c;
     } finally { block(t.id,t.def,t); }
   }
@@ -216,15 +223,18 @@ export function createPlacer({ map = null, hub = null, phys = null, purse, spots
 
   // A stationed unit reserves the same ground as a building. No purchase, upgrade or refund.
   // The live unit owns its health and orders. Release only the reservation it actually holds.
+  function assign(t) {
+    t.unit.station(t, () => { if (things.get(t.id) === t) things.delete(t.id); });
+  }
   function station(unit, place) {
-    const def = { name: unit.name, cost: 0, foot: unit.foot };
+    const def = stationDef(unit);
     const c = can(def, place, { pay: false });
     if (!c.ok) return c;
     if ([...things.values()].some((t) => t.unit?.id === unit.id)) return { ok: false, why: ['已经在驻守了，先召回'] };
     const id = `unit:${unit.id}`;
     const t = { id, unit, def, spot: place.spot, name: place.name, at: [...place.at] };
     things.set(id, t);
-    unit.station(t, () => { if (things.get(id) === t) things.delete(id); });
+    assign(t);
     return { ok: true, why: [], thing: t };
   }
 

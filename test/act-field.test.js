@@ -262,3 +262,56 @@ test('北路来敌被冻住，融冰后能定点雷击活动目标，待命敌�
     if(waiting?.dormant)assert.equal(waiting.hp,hp);
   });
 });
+
+test('地阵只激发同一批水一次，火融冰后能接雷，补水或移阵可重触发',()=>{
+  const {s,apply,kinds}=plain();
+  const frost={def:{prime:'ice',slows:{r:2}},at:[0,0,0]};
+  apply('water',0);s.step(.26,[frost]);
+  assert.deepEqual(kinds(),['ice']);
+  apply('fire',0);s.step(.26,[frost]);
+  assert.deepEqual(kinds(),['water']);
+  apply('thunder',0);
+  assert.ok(s.pools[0].charge>0);
+  apply('water',0);s.step(.26,[frost]);
+  assert.deepEqual(kinds(),['ice']);
+  s.step(12.2,[frost]);
+  assert.deepEqual(kinds(),['water']);
+  frost.at=[1,0,0];s.step(.26,[frost]);
+  assert.deepEqual(kinds(),['ice']);
+});
+
+test('火、霜两阵重叠，建造顺序不改变新泼的水变蒸汽后散去',()=>{
+  const frost={def:{prime:'ice',slows:{r:2}},at:[-1,0,0]};
+  const fire={def:{prime:'fire',fire:{r:2}},at:[1,0,0]};
+  for(const pair of [[frost,fire],[fire,frost]]){
+    const {s,apply,kinds}=plain();
+    apply('water',0);s.step(.26,pair);
+    assert.deepEqual(kinds(),['steam']);
+    s.step(4.1,pair);assert.deepEqual(kinds(),[]);
+  }
+});
+
+test('俯视施法穿过方石取地面，普通点选仍命中方石。瞄准霜冻阵外沿不会被拉进火油阵',()=>{
+  const camp=structuredClone(spec);
+  camp.field.cargo.find(m=>m.id==='cut').at=[.58,9.9];
+  play((sc,field,line,at)=>{
+    assert.ok(line.buildAt(at(0,7.5),'tar'));
+    assert.ok(line.buildAt(at(0,4.1),'oil'));
+    const target=at(0,10.8);
+    const from=at(0,0);
+    from[1]+=29;
+    from[2]-=29/Math.tan(62*Math.PI/180);
+    const delta=target.map((x,i)=>x-from[i]);
+    const dir=delta.map(x=>x/Math.hypot(...delta));
+    const solid=sc.phys.ray(from,dir,600);
+    assert.equal(solid.tag,'cargo');
+    assert.ok(solid.point[2]-4.1<4+2.3,'方石顶面在两阵重叠区');
+    const ground=sc.phys.groundRay(from,dir,600);
+    assert.ok(Math.abs(ground.point[2]-10.8)<.05);
+    field.open(true);
+    field.choose(field.choice().options.findIndex(o=>o.mark==='water'));
+    field.pointAt(ground.point);
+    run(sc,.55);
+    assert.deepEqual(field.readout().pools.map(p=>p.kind),['ice']);
+  },camp);
+});

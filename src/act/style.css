@@ -552,6 +552,7 @@ body.mode-top #view { cursor: pointer; }
 .hud.panel .acts button:first-child { background: linear-gradient(110deg,#ffe18c,#ffbb5e); color: #172832; font-weight: 750; }
 .hud.panel .acts button:first-child kbd { color: #263238; background: #fff6; }
 body:has(.panel:not([hidden])) .touch-btn { visibility: hidden; pointer-events: none; }
+.touch-btn.talk.long {font-size:14px;line-height:1.2;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;padding:0 4px}
 .touch-btn.talk[data-target]:not([data-target=""])::before {
   content: attr(data-target); position: absolute; bottom: calc(100% + 9px); left: 50%;
   transform: translateX(-50%); padding: 4px 9px; background: #082835ed; color: #fff1cb;
@@ -1487,6 +1488,8 @@ body[data-deploy] :is(.z, .touch-btn, .stick, .crosshair, .mark, .minimap, .fchi
   .hud.choice.deploy :is(header,footer) { padding:6px 10px; }
   .hud.choice.deploy .fort-scope { padding:6px 10px; }
   .hud.choice.deploy .fort-hint { padding:4px 10px; }
+  .hud.choice.deploy .fort-row { padding-block:2px; }
+  .hud.choice.deploy .fort-row + .fort-row { margin-top:2px; }
 }
 @media (max-height:480px) and (orientation:landscape) {
   .hud.choice.deploy:not([hidden]) { width:min(320px,51vw); }
@@ -1725,3 +1728,63 @@ body.watch-story :is(.fchip,.pchip){animation:watchOpen .13s ease-out}
 body.watch-story .hud.choice.deploy:not([hidden]){animation:fadeIn .1s ease-out}
 body.watch-story .hud.help .title {position:sticky;top:-14px;padding-top:10px;background:#1e414b;z-index:2}
 body.watch-story[data-hauling] .modebar .extra[data-icon=element]{background:#174b51;border-color:#91e2cb}
+
+/* A free-standing practice strip above the world. The directory uses a native
+   modal, so its controls get keyboard focus without taking over game input. */
+.practice { position:fixed; z-index:24; top:max(12px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:min(424px,46vw); color:#f2fcff; font:14px/1.5 system-ui,sans-serif; }
+.practice :is(.instruction,.lesson-menu),.practice.entrance { background:#0e2634f2; border:1px solid #8cc8c790; box-shadow:0 6px 22px #0c202f47; border-radius:15px; padding:10px 13px; }
+.practice.entrance,.practice header,.practice nav { display:flex; align-items:center; gap:7px; }
+.practice.entrance { top:38px; width:max-content; padding:6px 9px 6px 14px; }
+.practice header,.practice.entrance { justify-content:space-between; }
+.practice button { color:inherit; font:inherit; font-weight:650; background:#214152; border:1px solid #7193a1; padding:7px 11px; border-radius:9px; cursor:pointer; white-space:nowrap; touch-action:manipulation; }
+.practice button:is(:hover,:focus-visible){border-color:#fff;filter:brightness(1.15)}
+.practice button.start {color:#103337;background:#97f2d9;border-color:#d2ffed}
+.practice strong,.practice.entrance b {color:#ffda94;font-size:15px}
+.practice p {margin:6px 0 0; color:#d6e8eb; text-wrap:pretty}
+.practice .progress {margin:9px 0 2px;height:3px;background:#48717c}
+.practice .progress i {display:block;height:100%;background:#9cf5dd}
+.practice .lesson-menu { box-sizing:border-box;color:#f4fcff;width:min(670px,94vw);max-height:88dvh;overflow:auto;overscroll-behavior:contain; }
+.practice .lesson-menu::backdrop {background:#061520b8}
+.practice .lesson-menu>button {width:100%;min-height:42px;margin-top:10px}
+.practice .lesson-menu section {display:grid;gap:8px;grid-template-columns:1fr 1fr;margin:12px 0}
+.practice .lesson-menu section button {white-space:normal;text-align:left;min-height:94px;padding:10px 12px;}
+.practice .lesson-menu small {color:#84eacf;margin-right:9px;letter-spacing:.12em}
+.practice .lesson-menu span {display:block;color:#c1d8de;font-size:13px;font-weight:400;line-height:1.55;margin-top:4px}
+body:has(.practice.showing) :is(.modebar,.touch-btn,.stick,.fchip,.pchip,.z.prompt,.views,.crosshair),
+body:has(:is(.hud.choice,.hud.wheel,.panel,.help,.mappanel,.atlas):not([hidden]),.views.open:not(.debug)) .practice:not(:has(dialog[open])) {visibility:hidden}
+body:has(.practice.showing) .hud.z.toasts {visibility:hidden}
+.hud.choice.deploy .fort-row.crew-row {border-color:#7ce4cd}
+.hud.choice.deploy .fort-row.crew-row .fort-pay button:enabled {background:#94edd2;color:#103b37;border-color:#c0ffed}
+@media(min-width:841px) and (max-width:1040px) {
+  .practice:not(.entrance) {top:auto;bottom:90px}
+  .practice.showing {bottom:20px}
+}
+@media(max-width:840px){
+  .practice:not(.entrance) {width:min(425px,95vw);top:auto;bottom:max(100px,calc(12px + env(safe-area-inset-bottom)))}
+  .practice.showing {bottom:max(18px,env(safe-area-inset-bottom));}
+  .practice .lesson-menu section {grid-template-columns:1fr}
+  .practice .lesson-menu section button {min-height:unset}
+  .practice button {padding:7px 9px;font-size:13px}
+  .practice nav {gap:4px}
+  .practice strong {font-size:14px}
+  .practice .instruction {padding:8px 11px}
+  .practice.entrance {top:116px;width:max-content;max-width:96vw}
+  body:has(.practice.entrance) .console-btn {top:63px; left:39%}
+  body:has(.practice:not(.entrance)) :is(.minimap,[data-chip="wild"],[data-chip="waves-route"]){visibility:hidden}
+}
+@media(max-width:840px) and (orientation:portrait) {
+  .practice:not(.entrance,.showing) {top:155px;bottom:auto;left:10px;transform:none;width:calc(100vw - 121px)}
+  .practice:not(.showing) .instruction header {align-items:flex-start;flex-direction:column}
+  .practice nav {flex-wrap:wrap}
+  .practice .instruction p {font-size:13px}
+  body.mode-top .practice:not(.entrance,.showing) {inset:auto 10px calc(112px + env(safe-area-inset-bottom));width:auto}
+  body.mode-top .practice:not(.showing) .instruction header {align-items:center;flex-flow:row wrap}
+  body:has(.practice:not(.entrance)) :is([data-chip="wild"],[data-chip="waves-route"]) {display:none}
+}
+@media(max-width:840px) and (orientation:landscape) {
+  .practice.entrance {top:56px}
+  .practice:not(.entrance,.showing) {width:40vw;top:12px;bottom:auto}
+  .practice .instruction header {flex-wrap:wrap}
+  .practice .instruction p {font-size:12px}
+  .practice nav {flex-wrap:wrap}
+}

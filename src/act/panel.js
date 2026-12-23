@@ -235,7 +235,8 @@ export function chestPanel(world,chest,receipt) {
         actions.push({id:'stack',label:verb+(c.n>1?' ×'+c.n:'')});
         if(c.n>1) actions.push({id:'one',label:verb+' 1 个'});
       }
-      lines.push(chest.once ? '剩余奖品保留在这里' : '每日补给 · 寄存物品回营后保留');
+      lines.push(chest.once ? '剩余奖品保留在这里' : chest.keepsDeposits
+        ? '每日补给 · 寄存物品回营后保留' : '本局有效 · 寄存物品与补给分开存放');
       return {name:c.name,lines,actions};
     },
     act(c,id) {
