@@ -1,0 +1,3188 @@
+{
+ "name": "harbor",
+ "title": "外港岛",
+ "camp": true,
+ "chat": "model",
+ "keep": true,
+ "spawnGround": true,
+ "spawn": [
+  0,
+  0,
+  -64
+ ],
+ "spawnYaw": 0,
+ "killY": -30,
+ "give": [
+  "hook"
+ ],
+ "about": "样板关：海盗岛小镇（docs/22）。外港岛：白天的小镇、灯塔悬崖、小海湾、北边仓库区和监工码头、要塞礁石；夜里从码头小船出发摸进仓库区；打下要塞后从码头尽头出海去风暴岛。?level=harbor",
+ "sense": {
+  "watchDay": true
+ },
+ "start": {
+  "gold": 20,
+  "equip": {
+   "weapon": "cutlass"
+  },
+  "bag": [
+   {
+    "item": "potion",
+    "n": 2
+   }
+  ]
+ },
+ "night": {
+  "spawn": [
+   11,
+   0,
+   9
+  ],
+  "spawnYaw": 40,
+  "time": 300,
+  "hud": "夜袭",
+  "go": "夜袭",
+  "back": "撤离",
+  "by": "坐",
+  "start": "天黑了。摸进去，天亮前回到撤离的小船",
+  "out": "带着东西撤出来了。天亮了，回到镇上",
+  "caught": "天亮了还没撤出来，被抓住：今晚拿到的丢了一半",
+  "down": "倒下了，被抓住：今晚拿到的丢了一半",
+  "soon": "快回小船"
+ },
+ "harder": {
+  "hp": 0.5,
+  "dmg": 0.25,
+  "notice": 0.1,
+  "keep": 3,
+  "swap": [
+   {
+    "at": 1,
+    "from": "skirmisher",
+    "to": "boarder"
+   },
+   {
+    "at": 1,
+    "from": "brute",
+    "to": "shield"
+   },
+   {
+    "at": 2,
+    "from": "archer",
+    "to": "musketeer"
+   },
+   {
+    "at": 2,
+    "from": "boarder",
+    "to": "bodyguard"
+   }
+  ]
+ },
+ "items": [
+  {
+   "id": "cutlass",
+   "name": "弯刀",
+   "kind": "gear",
+   "slot": "weapon",
+   "value": 10,
+   "fight": {
+    "weapon": "cutlass"
+   },
+   "set": {
+    "id": "pirate",
+    "name": "海盗行头（弯刀加皮甲）",
+    "n": 2,
+    "fight": {
+     "staminaMax": "+20",
+     "dmgMul": "x1.1"
+    }
+   }
+  },
+  {
+   "id": "pistol",
+   "name": "燧发手枪",
+   "kind": "gear",
+   "slot": "weapon",
+   "value": 110,
+   "fight": {
+    "weapon": "pistol"
+   }
+  },
+  {
+   "id": "jacket",
+   "name": "皮甲",
+   "kind": "gear",
+   "slot": "body",
+   "value": 40,
+   "fight": {
+    "hpMax": "+4"
+   },
+   "set": {
+    "id": "pirate",
+    "name": "海盗行头（弯刀加皮甲）",
+    "n": 2,
+    "fight": {
+     "staminaMax": "+20",
+     "dmgMul": "x1.1"
+    }
+   }
+  },
+  {
+   "id": "relic-hook",
+   "name": "监工的铁钩（遗物）",
+   "kind": "relic",
+   "value": 0,
+   "fight": {
+    "dmgMul": "x1.25",
+    "staminaMax": "+30"
+   },
+   "set": {
+    "id": "trophy",
+    "name": "战利品（铁钩加铜铃）",
+    "n": 2,
+    "fight": {
+     "staminaMax": "+25",
+     "dmgMul": "x1.1"
+    }
+   }
+  },
+  {
+   "id": "relic-tide",
+   "name": "潮汐护符（遗物）",
+   "kind": "relic",
+   "value": 0,
+   "move": {
+    "breath": "x2"
+   }
+  },
+  {
+   "id": "relic-bell",
+   "name": "司令的铜铃（遗物）",
+   "kind": "relic",
+   "value": 0,
+   "fight": {
+    "hpMax": "+6"
+   },
+   "set": {
+    "id": "trophy",
+    "name": "战利品（铁钩加铜铃）",
+    "n": 2,
+    "fight": {
+     "staminaMax": "+25",
+     "dmgMul": "x1.1"
+    }
+   }
+  },
+  {
+   "id": "relic-eye",
+   "name": "风暴之眼（遗物）",
+   "kind": "relic",
+   "value": 0,
+   "power": "thunder",
+   "set": {
+    "id": "storm",
+    "name": "风暴之力（风暴之眼加沉船沙漏）",
+    "n": 2,
+    "fight": {
+     "staminaMax": "+30",
+     "hpMax": "+4"
+    }
+   }
+  },
+  {
+   "id": "relic-glass",
+   "name": "沉船沙漏（遗物）",
+   "kind": "relic",
+   "value": 0,
+   "power": "slow",
+   "set": {
+    "id": "storm",
+    "name": "风暴之力（风暴之眼加沉船沙漏）",
+    "n": 2,
+    "fight": {
+     "staminaMax": "+30",
+     "hpMax": "+4"
+    }
+   }
+  },
+  {
+   "id": "relic-flag",
+   "name": "黑帆船长的旗（遗物）",
+   "kind": "relic",
+   "value": 0,
+   "fight": {
+    "dmgMul": "x1.15",
+    "hpMax": "+6"
+   }
+  },
+  {
+   "id": "lockpick",
+   "name": "撬锁工具",
+   "kind": "material",
+   "stack": 5,
+   "value": 15
+  },
+  {
+   "id": "powder",
+   "name": "炸药",
+   "kind": "material",
+   "stack": 5,
+   "value": 30
+  },
+  {
+   "id": "draught",
+   "name": "迷药",
+   "kind": "material",
+   "stack": 5,
+   "value": 20
+  },
+  {
+   "id": "fort-plan",
+   "name": "要塞布防图",
+   "kind": "quest",
+   "stack": 1,
+   "value": 0
+  },
+  {
+   "id": "potion",
+   "name": "刀伤药",
+   "kind": "consumable",
+   "stack": 5,
+   "value": 8,
+   "use": [
+    {
+     "heal": 5
+    }
+   ]
+  },
+  {
+   "id": "rum",
+   "name": "朗姆酒",
+   "kind": "material",
+   "stack": 10,
+   "value": 6
+  },
+  {
+   "id": "spice",
+   "name": "香料",
+   "kind": "material",
+   "stack": 10,
+   "value": 12
+  },
+  {
+   "id": "silver",
+   "name": "银器",
+   "kind": "material",
+   "stack": 10,
+   "value": 25
+  },
+  {
+   "id": "ledger",
+   "name": "走私账本",
+   "kind": "quest",
+   "stack": 1,
+   "value": 0
+  }
+ ],
+ "cards": [
+  {
+   "id": "cat",
+   "name": "猫步",
+   "text": "蹲着走快一倍",
+   "move": {
+    "crouchSpeed": "x2"
+   }
+  },
+  {
+   "id": "smoke",
+   "name": "夜行衣",
+   "text": "跑起来也像走路，体力多三十",
+   "move": {
+    "run": "x1.1"
+   },
+   "fight": {
+    "staminaMax": "+30"
+   }
+  }
+ ],
+ "loot": [
+  {
+   "id": "crate",
+   "rolls": 2,
+   "entries": [
+    {
+     "gold": [
+      5,
+      15
+     ],
+     "w": 3
+    },
+    {
+     "item": "rum",
+     "w": 2
+    },
+    {
+     "item": "spice",
+     "w": 2
+    },
+    {
+     "item": "silver",
+     "w": 1
+    }
+   ]
+  },
+  {
+   "id": "guard",
+   "rolls": 1,
+   "entries": [
+    {
+     "gold": [
+      3,
+      9
+     ],
+     "w": 3
+    },
+    {
+     "item": "potion",
+     "w": 1
+    },
+    {
+     "w": 2
+    }
+   ]
+  }
+ ],
+ "foeLoot": {},
+ "quests": [
+  {
+   "id": "q-ledger",
+   "name": "偷出走私账本",
+   "text": "夜里摸进北边仓库区的一号仓，把走私账本带回来交给独眼老板娘。",
+   "goal": {
+    "has": "ledger",
+    "n": 1
+   },
+   "where": "ledger-box",
+   "phase": "night",
+   "reward": [
+    {
+     "take": "ledger"
+    },
+    {
+     "earn": 60
+    }
+   ]
+  },
+  {
+   "id": "q-foreman",
+   "name": "打倒码头监工",
+   "text": "监工守在仓库区北边的码头尽头。打倒他，要塞的门就能打开。",
+   "goal": {
+    "count": "foe-down:foreman",
+    "n": 1
+   },
+   "where": "foreman",
+   "phase": "night",
+   "reward": [
+    {
+     "earn": 100
+    },
+    {
+     "flag": "fort-open"
+    },
+    {
+     "flag": "hook-pull"
+    }
+   ]
+  },
+  {
+   "id": "q-silver",
+   "name": "收银器",
+   "text": "仓库里有银器，带 3 件给老板娘，她拿去打点官府。",
+   "goal": {
+    "has": "silver",
+    "n": 3
+   },
+   "where": "wh-b-2",
+   "phase": "night",
+   "reward": [
+    {
+     "take": "silver",
+     "n": 3
+    },
+    {
+     "earn": 90
+    }
+   ]
+  },
+  {
+   "id": "q-plan",
+   "name": "偷要塞布防图",
+   "text": "要塞前院的火药库里有个上锁的铁箱，布防图就在里面。带撬锁工具去，把图拿回来给老板娘。",
+   "when": {
+    "flag": "fort-open"
+   },
+   "lockedText": "要塞的门还没开",
+   "goal": {
+    "has": "fort-plan",
+    "n": 1
+   },
+   "where": "plan-box",
+   "way": [
+    "harbor-fort"
+   ],
+   "reward": [
+    {
+     "take": "fort-plan"
+    },
+    {
+     "earn": 80
+    },
+    {
+     "flag": "sewer-known"
+    }
+   ]
+  },
+  {
+   "id": "q-commander",
+   "name": "打倒要塞司令",
+   "text": "从下水道摸进内堡地窖，炸开后砌的墙，上楼打倒要塞司令。",
+   "when": {
+    "flag": "sewer-known"
+   },
+   "lockedText": "先弄清楚怎么进内堡",
+   "goal": {
+    "count": "foe-down:commander",
+    "n": 1
+   },
+   "where": "commander",
+   "way": [
+    "harbor-fort",
+    "harbor-sewer",
+    "harbor-keep"
+   ],
+   "reward": [
+    {
+     "earn": 200
+    },
+    {
+     "flag": "keep-key"
+    }
+   ]
+  },
+  {
+   "id": "q-captain",
+   "name": "击沉黑帆",
+   "text": "坐码头尽头的船去风暴岛，从北边的小湾登上黑帆旗舰，在摇晃的甲板上打倒黑帆船长。大浪来的时候蹲下抓稳。",
+   "when": {
+    "flag": "keep-key"
+   },
+   "lockedText": "先打下礁石要塞",
+   "goal": {
+    "count": "foe-down:blacksail",
+    "n": 1
+   },
+   "where": "blacksail",
+   "way": [
+    "harbor-storm",
+    "harbor-flagship"
+   ],
+   "reward": [
+    {
+     "earn": 300
+    },
+    {
+     "flag": "sea-free"
+    }
+   ]
+  },
+  {
+   "id": "q-kraken",
+   "name": "礁湖里的海怪",
+   "text": "风暴岛东边的礁湖里盘着一只海怪，守着一座小祭台。打倒它，祭台上的东西归你。",
+   "when": {
+    "flag": "keep-key"
+   },
+   "lockedText": "先打下礁石要塞",
+   "goal": {
+    "count": "foe-down:kraken",
+    "n": 1
+   },
+   "where": "kraken",
+   "way": [
+    "harbor-storm"
+   ],
+   "reward": [
+    {
+     "earn": 120
+    }
+   ]
+  }
+ ],
+ "pieces": [
+  {
+   "kind": "terrain",
+   "id": "isle",
+   "at": [
+    0,
+    0,
+    0
+   ],
+   "size": [
+    260,
+    260
+   ],
+   "cell": 2,
+   "base": -7,
+   "seed": 11,
+   "noise": {
+    "amp": 1.2,
+    "scale": 18
+   },
+   "features": [
+    {
+     "type": "island",
+     "at": [
+      0,
+      0
+     ],
+     "r": 104,
+     "h": 2.2,
+     "edge": 26,
+     "wobble": 0.14
+    },
+    {
+     "type": "flat",
+     "at": [
+      0,
+      -44
+     ],
+     "size": [
+      84,
+      46
+     ],
+     "h": 3,
+     "edge": 8,
+     "paint": "stone"
+    },
+    {
+     "type": "dig",
+     "at": [
+      0,
+      -100
+     ],
+     "size": [
+      70,
+      30
+     ],
+     "h": -5,
+     "edge": 12
+    },
+    {
+     "type": "plateau",
+     "at": [
+      -70,
+      2
+     ],
+     "r": 27,
+     "h": 16,
+     "edge": 3
+    },
+    {
+     "type": "dig",
+     "at": [
+      -100,
+      22
+     ],
+     "r": 13,
+     "h": -3,
+     "edge": 6
+    },
+    {
+     "type": "flat",
+     "at": [
+      -104,
+      26
+     ],
+     "size": [
+      34,
+      24
+     ],
+     "h": 0.6,
+     "edge": 12
+    },
+    {
+     "type": "flat",
+     "at": [
+      48,
+      42
+     ],
+     "size": [
+      54,
+      56
+     ],
+     "h": 4,
+     "edge": 6,
+     "paint": "path"
+    },
+    {
+     "type": "plateau",
+     "at": [
+      0,
+      82
+     ],
+     "size": [
+      60,
+      30
+     ],
+     "h": 20,
+     "edge": 3
+    },
+    {
+     "type": "road",
+     "from": [
+      -26,
+      -30
+     ],
+     "to": [
+      -58,
+      -8
+     ],
+     "w": 5,
+     "edge": 8
+    },
+    {
+     "type": "road",
+     "from": [
+      14,
+      -24
+     ],
+     "to": [
+      40,
+      16
+     ],
+     "w": 6
+    },
+    {
+     "type": "road",
+     "from": [
+      -34,
+      30
+     ],
+     "to": [
+      -11,
+      73
+     ],
+     "w": 6,
+     "edge": 14
+    }
+   ]
+  },
+  {
+   "kind": "water",
+   "id": "sea",
+   "at": [
+    0,
+    -9,
+    0
+   ],
+   "size": [
+    600,
+    9,
+    600
+   ]
+  },
+  {
+   "kind": "house",
+   "id": "tavern",
+   "at": [
+    -22,
+    0,
+    -40
+   ],
+   "yaw": -90,
+   "size": [
+    12,
+    9,
+    4
+   ],
+   "floors": 2,
+   "name": "独眼酒馆",
+   "color": "#a5845c"
+  },
+  {
+   "kind": "house",
+   "id": "store",
+   "at": [
+    20,
+    0,
+    -38
+   ],
+   "yaw": 90,
+   "size": [
+    9,
+    7,
+    3.6
+   ],
+   "name": "杂货铺"
+  },
+  {
+   "kind": "house",
+   "id": "h1",
+   "at": [
+    -6,
+    0,
+    -24
+   ],
+   "yaw": 0,
+   "size": [
+    8,
+    6,
+    3.6
+   ],
+   "color": "#b7a27e"
+  },
+  {
+   "kind": "house",
+   "id": "h2",
+   "at": [
+    8,
+    0,
+    -24
+   ],
+   "yaw": 0,
+   "size": [
+    7,
+    6,
+    3.4
+   ],
+   "color": "#b39070",
+   "roof": "#7d5a4a"
+  },
+  {
+   "kind": "house",
+   "id": "h3",
+   "at": [
+    -22,
+    0,
+    -58
+   ],
+   "yaw": -90,
+   "size": [
+    8,
+    7,
+    3.4
+   ],
+   "color": "#a99272"
+  },
+  {
+   "kind": "house",
+   "id": "h4",
+   "at": [
+    22,
+    0,
+    -58
+   ],
+   "yaw": 90,
+   "size": [
+    8,
+    6,
+    3.6
+   ],
+   "color": "#bca684",
+   "roof": "#8a5d4c"
+  },
+  {
+   "kind": "house",
+   "id": "smithy",
+   "at": [
+    30,
+    0,
+    -46
+   ],
+   "yaw": 90,
+   "size": [
+    9,
+    7,
+    3.8
+   ],
+   "name": "铁匠铺",
+   "color": "#8f8a82",
+   "roof": "#5b5550",
+   "show": {
+    "flag": "smithy"
+   }
+  },
+  {
+   "kind": "tower",
+   "id": "watch",
+   "at": [
+    -34,
+    0,
+    -56
+   ],
+   "size": [
+    6,
+    13
+   ],
+   "name": "瞭望塔",
+   "show": {
+    "flag": "watchtower"
+   }
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    -8,
+    0,
+    -38
+   ]
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    8,
+    0,
+    -38
+   ]
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    -8,
+    0,
+    -54
+   ]
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    8,
+    0,
+    -54
+   ]
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    -5,
+    0,
+    -66
+   ]
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    5,
+    0,
+    -66
+   ]
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    -14,
+    0,
+    -66
+   ]
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    14,
+    0,
+    -66
+   ]
+  },
+  {
+   "kind": "stall",
+   "at": [
+    -6,
+    0,
+    -46
+   ],
+   "yaw": 90
+  },
+  {
+   "kind": "stall",
+   "at": [
+    6,
+    0,
+    -46
+   ],
+   "yaw": -90,
+   "color": "#4f7fa8"
+  },
+  {
+   "kind": "crates",
+   "at": [
+    12,
+    0,
+    -64
+   ],
+   "n": 4,
+   "yaw": 20
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -34,
+    0,
+    -30
+   ],
+   "h": 7
+  },
+  {
+   "kind": "tree",
+   "at": [
+    30,
+    0,
+    -24
+   ],
+   "h": 7
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -30,
+    0,
+    -70
+   ],
+   "h": 7
+  },
+  {
+   "kind": "tree",
+   "at": [
+    36,
+    0,
+    -66
+   ],
+   "h": 7
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -46,
+    0,
+    -40
+   ],
+   "h": 7
+  },
+  {
+   "kind": "tree",
+   "at": [
+    40,
+    0,
+    -12
+   ],
+   "h": 7
+  },
+  {
+   "kind": "well",
+   "id": "well",
+   "at": [
+    -14,
+    0,
+    -48
+   ]
+  },
+  {
+   "kind": "stall",
+   "at": [
+    -8,
+    0,
+    -63
+   ],
+   "yaw": 0,
+   "color": "#5f8f86",
+   "roof": "#e0c56a"
+  },
+  {
+   "kind": "crates",
+   "at": [
+    15,
+    0,
+    -33
+   ],
+   "n": 3,
+   "yaw": -10
+  },
+  {
+   "kind": "crates",
+   "at": [
+    -15,
+    0,
+    -33
+   ],
+   "n": 2,
+   "yaw": 15
+  },
+  {
+   "kind": "crates",
+   "at": [
+    6,
+    0,
+    -67
+   ],
+   "n": 2
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -38,
+    0,
+    -50
+   ],
+   "h": 6
+  },
+  {
+   "kind": "tree",
+   "at": [
+    38,
+    0,
+    -50
+   ],
+   "h": 6
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -16,
+    0,
+    -22
+   ],
+   "h": 6
+  },
+  {
+   "kind": "tree",
+   "at": [
+    20,
+    0,
+    -22
+   ],
+   "h": 6
+  },
+  {
+   "kind": "tree",
+   "at": [
+    -40,
+    0,
+    -28
+   ],
+   "h": 6
+  },
+  {
+   "kind": "tree",
+   "at": [
+    34,
+    0,
+    -34
+   ],
+   "h": 6
+  },
+  {
+   "kind": "bush",
+   "at": [
+    -28,
+    0,
+    -46
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    -27,
+    0,
+    -50
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    27,
+    0,
+    -30
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    -36,
+    0,
+    -64
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    28,
+    0,
+    -54
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    -12,
+    0,
+    -27
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    15,
+    0,
+    -28
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    36,
+    0,
+    -40
+   ],
+   "ground": true
+  },
+  {
+   "kind": "hay",
+   "at": [
+    34,
+    0,
+    -50
+   ],
+   "ground": true
+  },
+  {
+   "kind": "hay",
+   "at": [
+    -30,
+    0,
+    -34
+   ],
+   "ground": true
+  },
+  {
+   "kind": "barrels",
+   "at": [
+    -15,
+    0,
+    -35.5
+   ],
+   "ground": true
+  },
+  {
+   "kind": "barrels",
+   "at": [
+    15.5,
+    0,
+    -33.5
+   ],
+   "ground": true
+  },
+  {
+   "kind": "barrel",
+   "at": [
+    25,
+    0,
+    -50
+   ],
+   "ground": true
+  },
+  {
+   "kind": "barrel",
+   "at": [
+    11,
+    0,
+    -67
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bench",
+   "at": [
+    -10,
+    0,
+    -41
+   ],
+   "yaw": 90,
+   "ground": true
+  },
+  {
+   "kind": "bench",
+   "at": [
+    10,
+    0,
+    -51
+   ],
+   "yaw": -90,
+   "ground": true
+  },
+  {
+   "kind": "bench",
+   "at": [
+    -4,
+    0,
+    -58
+   ],
+   "ground": true
+  },
+  {
+   "kind": "table",
+   "at": [
+    -18,
+    0,
+    -47
+   ],
+   "ground": true
+  },
+  {
+   "kind": "nets",
+   "at": [
+    -32,
+    0,
+    -60
+   ],
+   "ground": true
+  },
+  {
+   "kind": "laundry",
+   "at": [
+    -18,
+    0,
+    -53
+   ],
+   "yaw": 90,
+   "ground": true
+  },
+  {
+   "kind": "rowboat",
+   "at": [
+    -22,
+    0,
+    -75
+   ],
+   "yaw": 20,
+   "ground": true
+  },
+  {
+   "kind": "rowboat",
+   "at": [
+    22,
+    0,
+    -75
+   ],
+   "yaw": -15,
+   "ground": true
+  },
+  {
+   "kind": "fence",
+   "at": [
+    -42,
+    0,
+    -46
+   ],
+   "yaw": 90,
+   "ground": true
+  },
+  {
+   "kind": "fence",
+   "at": [
+    42,
+    0,
+    -40
+   ],
+   "yaw": 90,
+   "ground": true
+  },
+  {
+   "kind": "flag",
+   "at": [
+    -3,
+    0,
+    -71
+   ],
+   "ground": true
+  },
+  {
+   "kind": "flag",
+   "at": [
+    3,
+    0,
+    -71
+   ],
+   "ground": true
+  },
+  {
+   "kind": "flag",
+   "at": [
+    -16,
+    0,
+    -35
+   ],
+   "ground": true
+  },
+  {
+   "kind": "cart",
+   "at": [
+    24,
+    0,
+    -41
+   ],
+   "yaw": 30,
+   "ground": true
+  },
+  {
+   "kind": "fire",
+   "at": [
+    36.5,
+    0,
+    -47
+   ],
+   "ground": true,
+   "phase": "day",
+   "r": 6
+  },
+  {
+   "kind": "gulls",
+   "at": [
+    -6,
+    0,
+    -71
+   ],
+   "ground": true
+  },
+  {
+   "kind": "gulls",
+   "at": [
+    8,
+    0,
+    -73
+   ],
+   "ground": true
+  },
+  {
+   "kind": "gulls",
+   "at": [
+    -24,
+    0,
+    -67
+   ],
+   "ground": true
+  },
+  {
+   "kind": "gulls",
+   "at": [
+    18,
+    0,
+    -56
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    26,
+    0,
+    13
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    32,
+    0,
+    12
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    41,
+    0,
+    13
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    58,
+    0,
+    13
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    70,
+    0,
+    14
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    18,
+    0,
+    30
+   ],
+   "ground": true
+  },
+  {
+   "kind": "bush",
+   "at": [
+    18,
+    0,
+    44
+   ],
+   "ground": true
+  },
+  {
+   "kind": "pier",
+   "id": "quay",
+   "from": [
+    0,
+    -68
+   ],
+   "to": [
+    0,
+    -104
+   ],
+   "w": 5,
+   "y": 1.2
+  },
+  {
+   "kind": "ship",
+   "id": "brig",
+   "at": [
+    10,
+    0,
+    -100
+   ],
+   "yaw": 0,
+   "size": [
+    7,
+    22
+   ],
+   "y": -0.2
+  },
+  {
+   "kind": "lighthouse",
+   "id": "light",
+   "at": [
+    -76,
+    0,
+    4
+   ],
+   "h": 22,
+   "name": "灯塔"
+  },
+  {
+   "kind": "rock",
+   "at": [
+    -60,
+    0,
+    -14
+   ],
+   "size": 3
+  },
+  {
+   "kind": "rock",
+   "at": [
+    -50,
+    0,
+    -22
+   ],
+   "size": 3
+  },
+  {
+   "kind": "rock",
+   "at": [
+    -82,
+    0,
+    -12
+   ],
+   "size": 3
+  },
+  {
+   "kind": "rock",
+   "at": [
+    -62,
+    0,
+    22
+   ],
+   "size": 3
+  },
+  {
+   "kind": "chest",
+   "id": "cove-chest",
+   "at": [
+    -105,
+    0,
+    27
+   ],
+   "yaw": 90,
+   "ground": true,
+   "restock": "never",
+   "drops": [
+    {
+     "gold": 45
+    },
+    {
+     "item": "silver",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "kind": "wall",
+   "id": "wh-s",
+   "from": [
+    22,
+    18
+   ],
+   "to": [
+    74,
+    18
+   ],
+   "h": 5,
+   "gate": {
+    "at": 0.5,
+    "w": 4.5
+   }
+  },
+  {
+   "kind": "wall",
+   "id": "wh-e",
+   "from": [
+    74,
+    18
+   ],
+   "to": [
+    74,
+    62
+   ],
+   "h": 5
+  },
+  {
+   "kind": "wall",
+   "id": "wh-n",
+   "from": [
+    74,
+    62
+   ],
+   "to": [
+    22,
+    62
+   ],
+   "h": 5,
+   "gate": {
+    "at": 0.27,
+    "w": 4
+   }
+  },
+  {
+   "kind": "wall",
+   "id": "wh-w",
+   "from": [
+    22,
+    62
+   ],
+   "to": [
+    22,
+    18
+   ],
+   "h": 5,
+   "gate": {
+    "at": 0.62,
+    "w": 2.2
+   }
+  },
+  {
+   "kind": "label",
+   "at": [
+    22,
+    9,
+    34
+   ],
+   "text": "塌了一角的墙缝",
+   "ground": true
+  },
+  {
+   "kind": "house",
+   "id": "wh-a",
+   "at": [
+    36,
+    0,
+    44
+   ],
+   "yaw": 0,
+   "size": [
+    14,
+    10,
+    5
+   ],
+   "name": "一号仓",
+   "color": "#8a7558",
+   "roof": "#5c4a3a",
+   "lamp": false
+  },
+  {
+   "kind": "house",
+   "id": "wh-b",
+   "at": [
+    60,
+    0,
+    44
+   ],
+   "yaw": 0,
+   "size": [
+    14,
+    10,
+    5
+   ],
+   "name": "二号仓",
+   "color": "#86735a",
+   "roof": "#5c4a3a",
+   "lamp": false
+  },
+  {
+   "kind": "house",
+   "id": "wh-office",
+   "at": [
+    64,
+    0,
+    26
+   ],
+   "yaw": -90,
+   "size": [
+    8,
+    6,
+    3.4
+   ],
+   "name": "账房",
+   "color": "#9b8462"
+  },
+  {
+   "kind": "crates",
+   "at": [
+    30,
+    0,
+    26
+   ],
+   "n": 3,
+   "yaw": 0
+  },
+  {
+   "kind": "crates",
+   "at": [
+    44,
+    0,
+    30
+   ],
+   "n": 3,
+   "yaw": 30
+  },
+  {
+   "kind": "crates",
+   "at": [
+    52,
+    0,
+    34
+   ],
+   "n": 3,
+   "yaw": -10
+  },
+  {
+   "kind": "crates",
+   "at": [
+    32,
+    0,
+    56
+   ],
+   "n": 3,
+   "yaw": 0
+  },
+  {
+   "kind": "crates",
+   "at": [
+    48,
+    0,
+    56
+   ],
+   "n": 3,
+   "yaw": 15
+  },
+  {
+   "kind": "crates",
+   "at": [
+    68,
+    0,
+    54
+   ],
+   "n": 3,
+   "yaw": 0
+  },
+  {
+   "kind": "crates",
+   "at": [
+    26,
+    0,
+    40
+   ],
+   "n": 3,
+   "yaw": 90
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    44,
+    0,
+    16.5
+   ],
+   "r": 9,
+   "phase": "night"
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    52,
+    0,
+    16.5
+   ],
+   "r": 9,
+   "phase": "night"
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    48,
+    0,
+    60.5
+   ],
+   "r": 9,
+   "phase": "night"
+  },
+  {
+   "kind": "fire",
+   "at": [
+    48,
+    0,
+    30
+   ],
+   "r": 10,
+   "phase": "night"
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    66,
+    0,
+    32
+   ],
+   "r": 8,
+   "phase": "night"
+  },
+  {
+   "kind": "pier",
+   "id": "wh-pier",
+   "from": [
+    60,
+    58
+   ],
+   "to": [
+    60,
+    96
+   ],
+   "w": 6,
+   "y": 3.4
+  },
+  {
+   "kind": "box",
+   "id": "pier-head",
+   "at": [
+    60,
+    3.15,
+    104
+   ],
+   "size": [
+    22,
+    0.5,
+    16
+   ],
+   "color": "#a88c66",
+   "fn": "wood",
+   "surface": "wood"
+  },
+  {
+   "kind": "box",
+   "at": [
+    49.4,
+    3.8,
+    104
+   ],
+   "size": [
+    0.3,
+    0.9,
+    16
+   ],
+   "color": "#b99a72",
+   "fn": "cover"
+  },
+  {
+   "kind": "ship",
+   "id": "smuggler",
+   "at": [
+    78,
+    0,
+    104
+   ],
+   "yaw": 0,
+   "size": [
+    7,
+    24
+   ],
+   "y": -0.2
+  },
+  {
+   "kind": "crates",
+   "at": [
+    54,
+    3.4,
+    100
+   ],
+   "n": 3
+  },
+  {
+   "kind": "crates",
+   "at": [
+    66,
+    3.4,
+    108
+   ],
+   "n": 3,
+   "yaw": 40
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    52,
+    3.4,
+    110
+   ],
+   "r": 10,
+   "phase": "night"
+  },
+  {
+   "kind": "lantern",
+   "at": [
+    68,
+    3.4,
+    98
+   ],
+   "r": 10,
+   "phase": "night"
+  },
+  {
+   "kind": "wall",
+   "id": "fort-s",
+   "from": [
+    -28,
+    68
+   ],
+   "to": [
+    28,
+    68
+   ],
+   "h": 8,
+   "gate": {
+    "at": 0.3,
+    "w": 4
+   }
+  },
+  {
+   "kind": "tower",
+   "id": "fort-t1",
+   "at": [
+    -30,
+    0,
+    70
+   ],
+   "size": [
+    7,
+    16
+   ]
+  },
+  {
+   "kind": "tower",
+   "id": "fort-t2",
+   "at": [
+    30,
+    0,
+    70
+   ],
+   "size": [
+    7,
+    16
+   ]
+  },
+  {
+   "kind": "tower",
+   "id": "fort-keep",
+   "at": [
+    0,
+    0,
+    86
+   ],
+   "size": [
+    14,
+    22
+   ],
+   "name": "礁石要塞"
+  },
+  {
+   "ground": true,
+   "kind": "person",
+   "id": "keeper",
+   "name": "独眼老板娘",
+   "at": [
+    -14,
+    0,
+    -40
+   ],
+   "yaw": 90,
+   "say": [
+    "新来的？船上下来的人都先到我这儿。",
+    "码头监工把北边仓库当自己家，走私的账本就锁在一号仓。拿到它，镇上的人能把他告倒。"
+   ],
+   "then": [
+    "夜里从码头的小船出发，天亮前回来。别让他们拉响警钟。"
+   ],
+   "quests": [
+    "q-ledger",
+    "q-foreman",
+    "q-silver",
+    "q-plan",
+    "q-commander",
+    "q-captain",
+    "q-kraken"
+   ],
+   "news": [
+    {
+     "when": {
+      "flag": "sea-free"
+     },
+     "say": [
+      "黑帆沉了！可更远的海上还有更多的船，听说比这凶得多。",
+      "旗舰的舵还在，想走就去掌舵。"
+     ]
+    },
+    {
+     "when": {
+      "stat": "cycle",
+      "n": 1
+     },
+     "say": [
+      "又是你？外海来的船越来越凶了，这回他们带了登船手和盾兵。",
+      "钱和东西都没了也不要紧，你身上那几件遗物还在，那可是真本事。"
+     ]
+    },
+    {
+     "when": {
+      "flag": "keep-key"
+     },
+     "say": [
+      "要塞司令倒了！整个外港都在喝酒。可南边海上起了风暴，有人看见一面黑帆。",
+      "黑帆的船停在风暴岛北边。码头尽头那条船能送你过去。岛上沉船里有件怪东西，打雷的时候会发光。",
+      "出钱在海边架门炮，能把风暴岛滩头的哨兵轰走。"
+     ]
+    },
+    {
+     "when": {
+      "flag": "sewer-known"
+     },
+     "say": [
+      "布防图上画着：要塞底下有条老下水道，从东墙的铁栅栏进去，退潮时渠底能走，一直通到内堡的地窖。",
+      "地窖那堵墙是后砌的，刀砍不动，得用炸药。守地窖的爱喝酒，老周那儿有迷药。"
+     ]
+    },
+    {
+     "when": {
+      "flag": "fort-open"
+     },
+     "say": [
+      "监工倒了，可他背后是礁石要塞的人。要塞的门我替你弄开了，小心里面的炮台。"
+     ]
+    },
+    {
+     "when": {
+      "stat": "wanted",
+      "n": 2
+     },
+     "say": [
+      "外面贴满了你的画像，仓库那边守卫多了一倍，灯也多了。悠着点。"
+     ]
+    },
+    {
+     "when": {
+      "stat": "wanted",
+      "n": 1
+     },
+     "say": [
+      "昨晚警钟响了，镇上都在说。今晚他们会多派人巡逻。"
+     ]
+    },
+    {
+     "when": {
+      "stat": "raids",
+      "n": 1
+     },
+     "say": [
+      "昨晚干得漂亮。东西拿去杂货铺换钱，或者出钱把镇子修起来，大家都记得你。"
+     ]
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "person",
+   "id": "grocer",
+   "name": "杂货商老周",
+   "at": [
+    14,
+    0,
+    -38
+   ],
+   "yaw": -90,
+   "say": [
+    "刀伤药、皮甲，有钱就卖。仓库里弄来的东西我也收，不问来路。"
+   ],
+   "shop": {
+    "stock": [
+     {
+      "item": "potion",
+      "n": 4
+     },
+     {
+      "item": "jacket",
+      "n": 1
+     },
+     {
+      "item": "pistol",
+      "n": 1,
+      "show": {
+       "flag": "smithy"
+      }
+     },
+     {
+      "item": "lockpick",
+      "n": 3,
+      "show": {
+       "flag": "fort-open"
+      }
+     },
+     {
+      "item": "draught",
+      "n": 2,
+      "show": {
+       "flag": "sewer-known"
+      }
+     },
+     {
+      "item": "powder",
+      "n": 2,
+      "show": {
+       "flag": "sewer-known"
+      }
+     }
+    ],
+    "sell": 0.6
+   },
+   "news": [
+    {
+     "when": {
+      "flag": "sewer-known"
+     },
+     "say": [
+      "炸药和迷药都有。炸药点了就跑远点，响声半个要塞都听得见。"
+     ]
+    },
+    {
+     "when": {
+      "flag": "smithy"
+     },
+     "say": [
+      "铁匠铺开张了，燧发手枪摆上来了。要进要塞的话，撬锁的家伙我这儿也有。"
+     ]
+    },
+    {
+     "when": {
+      "flag": "fort-open"
+     },
+     "say": [
+      "要进要塞？撬锁的家伙我这儿有，要塞的箱子都上锁。"
+     ]
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "person",
+   "id": "fisher",
+   "name": "老渔夫",
+   "at": [
+    -30,
+    0,
+    -62
+   ],
+   "yaw": 60,
+   "say": [
+    "东边悬崖底下有片小沙滩，走不下去，只能从海里游过去。我年轻时在那儿藏过东西，后来再没找到。"
+   ],
+   "then": [
+    "沙滩在灯塔下面，从悬崖北边下到海边，往东游。"
+   ],
+   "routine": [
+    {
+     "at": [
+      -30,
+      -62
+     ],
+     "do": "work",
+     "for": 10,
+     "yaw": -90
+    },
+    {
+     "at": [
+      -20,
+      -68
+     ],
+     "for": 8,
+     "yaw": 180
+    },
+    {
+     "at": [
+      -30,
+      -62
+     ],
+     "do": "work",
+     "for": 10,
+     "yaw": -90
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "person",
+   "id": "lightkeeper",
+   "name": "守灯人",
+   "at": [
+    -70,
+    0,
+    -6
+   ],
+   "yaw": 150,
+   "say": [
+    "从这儿能看见整个仓库区。南门有灯有人，东墙塌了一角，没灯。北边码头那头，是监工自己守着。"
+   ],
+   "then": [
+    "蹲着走，守卫看不清暗处的人。从背后靠近，一下就能放倒。"
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "person",
+   "id": "clerk",
+   "name": "仓库管事",
+   "at": [
+    44,
+    0,
+    24
+   ],
+   "yaw": 180,
+   "say": [
+    "白天货都锁着，晚上船才靠岸卸货。没事别在这儿转。"
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "person",
+   "id": "kid",
+   "name": "小鱼",
+   "at": [
+    2,
+    0,
+    -30
+   ],
+   "yaw": 180,
+   "say": [
+    "你是海盗吗？我长大也要当海盗！"
+   ],
+   "news": [
+    {
+     "when": {
+      "stat": "raids",
+      "n": 1
+     },
+     "say": [
+      "听说昨晚有人摸进了仓库！是你吧？"
+     ]
+    }
+   ],
+   "routine": [
+    {
+     "at": [
+      3.5,
+      -30
+     ],
+     "for": 4
+    },
+    {
+     "at": [
+      3.5,
+      -42
+     ],
+     "run": true,
+     "for": 3
+    },
+    {
+     "at": [
+      2,
+      -55
+     ],
+     "run": true,
+     "for": 3
+    },
+    {
+     "at": [
+      3.5,
+      -30
+     ],
+     "run": true,
+     "for": 2
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "person",
+   "id": "porter",
+   "name": "搬运工阿土",
+   "at": [
+    12,
+    0,
+    -61
+   ],
+   "yaw": 180,
+   "say": [
+    "这批货今天得搬完，别挡道。",
+    "晚上？晚上我可不在码头待，监工的人凶得很。"
+   ],
+   "routine": [
+    {
+     "at": [
+      12,
+      -61
+     ],
+     "do": "work",
+     "for": 5,
+     "yaw": 180
+    },
+    {
+     "at": [
+      4,
+      -71
+     ],
+     "do": "work",
+     "for": 4,
+     "yaw": 180,
+     "carry": true
+    },
+    {
+     "at": [
+      12,
+      -61
+     ],
+     "do": "stand",
+     "for": 2
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "person",
+   "id": "washer",
+   "name": "洗衣的阿婶",
+   "at": [
+    -16.8,
+    0,
+    -54
+   ],
+   "yaw": -90,
+   "say": [
+    "井水凉，衣服干得慢。",
+    "北边仓库的狗晚上凶，你可别去招它。"
+   ],
+   "routine": [
+    {
+     "at": [
+      -16.8,
+      -54
+     ],
+     "do": "work",
+     "for": 8,
+     "yaw": -90
+    },
+    {
+     "at": [
+      -14,
+      -50.3
+     ],
+     "do": "work",
+     "for": 5,
+     "yaw": 0
+    },
+    {
+     "at": [
+      -16.8,
+      -54
+     ],
+     "do": "stand",
+     "for": 2,
+     "yaw": -90
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "person",
+   "id": "drunk",
+   "name": "醉醺醺的水手",
+   "at": [
+    -12,
+    0,
+    -41
+   ],
+   "yaw": 90,
+   "say": [
+    "嗝……再来一杯。",
+    "海鸥又抢了我的鱼干。"
+   ],
+   "routine": [
+    {
+     "at": [
+      -12,
+      -41
+     ],
+     "do": "sit",
+     "for": 9,
+     "yaw": 90
+    },
+    {
+     "at": [
+      -6,
+      -50
+     ],
+     "for": 4
+    },
+    {
+     "at": [
+      -12,
+      -41
+     ],
+     "do": "sit",
+     "for": 9,
+     "yaw": 90
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "board",
+   "id": "town-board",
+   "name": "告示板",
+   "at": [
+    0,
+    0,
+    -34
+   ],
+   "yaw": 180,
+   "quests": [
+    "q-ledger",
+    "q-foreman",
+    "q-silver",
+    "q-plan",
+    "q-commander",
+    "q-captain",
+    "q-kraken"
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "sign",
+   "id": "town-sign",
+   "name": "镇口石碑",
+   "at": [
+    -4,
+    0,
+    -61
+   ],
+   "yaw": 180,
+   "text": "外港镇。白天在镇上打听、买东西、出钱修镇子；夜里从码头小船出发，摸进北边仓库区。天亮前回到撤离的小船，拿到的都归你；被抓住或者天亮还没出来，今晚拿到的丢一半。"
+  },
+  {
+   "ground": true,
+   "kind": "invest",
+   "id": "plot-smithy",
+   "name": "铁匠铺",
+   "at": [
+    26,
+    0,
+    -50
+   ],
+   "yaw": -90,
+   "cost": 60,
+   "flag": "smithy",
+   "when": {
+    "flag": "hook-pull"
+   },
+   "lockedText": "铁匠说：码头监工一天不倒，我一天不敢开门。",
+   "text": "铁匠铺开张了：杂货铺多了燧发手枪"
+  },
+  {
+   "ground": true,
+   "kind": "invest",
+   "id": "plot-dock",
+   "name": "修北码头",
+   "at": [
+    -4,
+    0,
+    -70
+   ],
+   "yaw": 180,
+   "cost": 80,
+   "flag": "dock",
+   "text": "北码头修好了：夜里多了一条从监工码头撤离的小船"
+  },
+  {
+   "ground": true,
+   "kind": "invest",
+   "id": "plot-watch",
+   "name": "瞭望塔",
+   "at": [
+    -30,
+    0,
+    -50
+   ],
+   "yaw": 90,
+   "cost": 120,
+   "flag": "watchtower",
+   "text": "瞭望塔立起来了：夜袭时间多一分钟",
+   "when": {
+    "stat": "raids",
+    "n": 1
+   },
+   "lockedText": "先成功夜袭一次，镇上的人才信你"
+  },
+  {
+   "ground": true,
+   "kind": "invest",
+   "id": "plot-battery",
+   "name": "海边炮台",
+   "at": [
+    -12,
+    0,
+    -70
+   ],
+   "yaw": 180,
+   "cost": 150,
+   "flag": "battery",
+   "when": {
+    "flag": "keep-key"
+   },
+   "lockedText": "要塞拿下之前，没人敢在海边架炮",
+   "text": "海边炮台架起来了：风暴岛滩头的黑帆哨兵会被轰走"
+  },
+  {
+   "ground": true,
+   "kind": "box",
+   "id": "battery-base",
+   "at": [
+    -18,
+    0,
+    -72
+   ],
+   "size": [
+    4,
+    1,
+    3
+   ],
+   "color": "#7a7368",
+   "show": {
+    "flag": "battery"
+   },
+   "fn": "wall"
+  },
+  {
+   "ground": true,
+   "kind": "box",
+   "id": "battery-gun",
+   "at": [
+    -18,
+    1,
+    -73
+   ],
+   "size": [
+    0.7,
+    0.7,
+    3
+   ],
+   "color": "#2c2c30",
+   "show": {
+    "flag": "battery"
+   },
+   "fn": "wall"
+  },
+  {
+   "kind": "gate",
+   "id": "storm-gate",
+   "name": "出海：风暴岛",
+   "at": [
+    0,
+    1.2,
+    -102.8
+   ],
+   "yaw": 0,
+   "to": "harbor-storm",
+   "view": "landing",
+   "when": {
+    "flag": "keep-key"
+   },
+   "lockedText": "南边海上是风暴和黑帆。先打下礁石要塞，再说出海的事"
+  },
+  {
+   "kind": "boat",
+   "id": "boat-out",
+   "name": "夜袭小船",
+   "at": [
+    -3.4,
+    1.2,
+    -96
+   ],
+   "yaw": 0,
+   "phase": "day",
+   "when": {
+    "any": [
+     {
+      "quest": "q-ledger",
+      "state": "active"
+     },
+     {
+      "quest": "q-ledger",
+      "state": "ready"
+     },
+     {
+      "quest": "q-ledger",
+      "state": "done"
+     }
+    ]
+   },
+   "lockedText": "先去酒馆找独眼老板娘问问"
+  },
+  {
+   "ground": true,
+   "kind": "boat",
+   "id": "boat-away",
+   "name": "撤离小船",
+   "at": [
+    8,
+    0,
+    8
+   ],
+   "yaw": 30,
+   "phase": "night"
+  },
+  {
+   "kind": "boat",
+   "id": "boat-pier",
+   "name": "北码头小船",
+   "at": [
+    63.8,
+    3.4,
+    72
+   ],
+   "yaw": 0,
+   "phase": "night",
+   "show": {
+    "flag": "dock"
+   }
+  },
+  {
+   "ground": true,
+   "kind": "chest",
+   "id": "ledger-box",
+   "at": [
+    33,
+    0,
+    46
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "restock": "never",
+   "drops": [
+    {
+     "item": "ledger"
+    },
+    {
+     "gold": 20
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "chest",
+   "id": "wh-b-1",
+   "at": [
+    57,
+    0,
+    46
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "drops": [
+    {
+     "item": "spice",
+     "n": 2
+    },
+    {
+     "gold": 15
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "chest",
+   "id": "wh-b-2",
+   "at": [
+    63,
+    0,
+    46
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "drops": [
+    {
+     "item": "silver"
+    },
+    {
+     "item": "rum",
+     "n": 2
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "chest",
+   "id": "office",
+   "at": [
+    64,
+    0,
+    28
+   ],
+   "yaw": 90,
+   "phase": "night",
+   "drops": [
+    {
+     "gold": 30
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "chest",
+   "id": "yard",
+   "at": [
+    28,
+    0,
+    56
+   ],
+   "yaw": 90,
+   "phase": "night",
+   "loot": "crate"
+  },
+  {
+   "kind": "chest",
+   "id": "pier-chest",
+   "at": [
+    67,
+    3.4,
+    110
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "restock": "never",
+   "drops": [
+    {
+     "item": "relic-hook"
+    },
+    {
+     "gold": 40
+    }
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "altar",
+   "id": "night-altar",
+   "name": "今晚带什么",
+   "at": [
+    11,
+    0,
+    5
+   ],
+   "yaw": 210,
+   "phase": "night",
+   "once": true,
+   "pool": [
+    "cat",
+    "heavy",
+    "wind",
+    "smoke",
+    "stout"
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "gate-l",
+   "type": "skirmisher",
+   "at": [
+    45,
+    0,
+    20
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "loot": "guard"
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "gate-r",
+   "type": "brute",
+   "at": [
+    51,
+    0,
+    20
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "loot": "guard"
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "yard-1",
+   "type": "skirmisher",
+   "at": [
+    30,
+    0,
+    30
+   ],
+   "yaw": 90,
+   "phase": "night",
+   "loot": "guard",
+   "patrol": [
+    [
+     30,
+     30
+    ],
+    [
+     46,
+     30
+    ],
+    [
+     46,
+     52
+    ],
+    [
+     30,
+     52
+    ]
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "yard-2",
+   "type": "skirmisher",
+   "at": [
+    66,
+    0,
+    38
+   ],
+   "yaw": 0,
+   "phase": "night",
+   "loot": "guard",
+   "patrol": [
+    [
+     66,
+     38
+    ],
+    [
+     66,
+     56
+    ],
+    [
+     50,
+     56
+    ],
+    [
+     50,
+     38
+    ]
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "office-g",
+   "type": "archer",
+   "at": [
+    58,
+    0,
+    24
+   ],
+   "yaw": -90,
+   "phase": "night",
+   "loot": "guard"
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "dog-1",
+   "type": "dog",
+   "at": [
+    40,
+    0,
+    44
+   ],
+   "yaw": 90,
+   "phase": "night",
+   "patrol": [
+    [
+     40,
+     44
+    ],
+    [
+     56,
+     44
+    ]
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "west-g",
+   "type": "skirmisher",
+   "at": [
+    28,
+    0,
+    40
+   ],
+   "yaw": -90,
+   "phase": "night",
+   "loot": "guard",
+   "patrol": [
+    [
+     28,
+     40
+    ],
+    [
+     28,
+     24
+    ],
+    [
+     28,
+     40
+    ],
+    [
+     28,
+     58
+    ]
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "w1-a",
+   "type": "skirmisher",
+   "at": [
+    40,
+    0,
+    38
+   ],
+   "yaw": 0,
+   "phase": "night",
+   "loot": "guard",
+   "show": {
+    "stat": "wanted",
+    "n": 1
+   },
+   "patrol": [
+    [
+     40,
+     38
+    ],
+    [
+     56,
+     38
+    ],
+    [
+     56,
+     28
+    ],
+    [
+     40,
+     28
+    ]
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "w1-b",
+   "type": "archer",
+   "at": [
+    34,
+    0,
+    22
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "loot": "guard",
+   "show": {
+    "stat": "wanted",
+    "n": 1
+   }
+  },
+  {
+   "ground": true,
+   "kind": "lantern",
+   "at": [
+    26,
+    0,
+    36
+   ],
+   "r": 9,
+   "phase": "night",
+   "show": {
+    "stat": "wanted",
+    "n": 1
+   }
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "w2-a",
+   "type": "brute",
+   "at": [
+    36,
+    0,
+    58
+   ],
+   "yaw": 0,
+   "phase": "night",
+   "loot": "guard",
+   "show": {
+    "stat": "wanted",
+    "n": 2
+   },
+   "patrol": [
+    [
+     36,
+     58
+    ],
+    [
+     60,
+     58
+    ]
+   ]
+  },
+  {
+   "ground": true,
+   "kind": "foe",
+   "id": "w2-b",
+   "type": "skirmisher",
+   "at": [
+    24,
+    0,
+    50
+   ],
+   "yaw": -90,
+   "phase": "night",
+   "loot": "guard",
+   "show": {
+    "stat": "wanted",
+    "n": 2
+   }
+  },
+  {
+   "ground": true,
+   "kind": "lantern",
+   "at": [
+    60,
+    0,
+    50
+   ],
+   "r": 9,
+   "phase": "night",
+   "show": {
+    "stat": "wanted",
+    "n": 2
+   }
+  },
+  {
+   "kind": "foe",
+   "id": "foreman",
+   "type": "foreman",
+   "at": [
+    60,
+    3.5,
+    106
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "watch": false
+  },
+  {
+   "kind": "foe",
+   "id": "thug-1",
+   "type": "skirmisher",
+   "at": [
+    54,
+    3.5,
+    108
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "wake": "foreman-call"
+  },
+  {
+   "kind": "foe",
+   "id": "thug-2",
+   "type": "skirmisher",
+   "at": [
+    66,
+    3.5,
+    100
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "wake": "foreman-call"
+  },
+  {
+   "kind": "foe",
+   "id": "thug-3",
+   "type": "archer",
+   "at": [
+    54,
+    3.5,
+    112
+   ],
+   "yaw": 180,
+   "phase": "night",
+   "wake": "foreman-call"
+  },
+  {
+   "ground": true,
+   "kind": "gate",
+   "id": "fort-gate",
+   "name": "礁石要塞",
+   "at": [
+    0,
+    0,
+    77
+   ],
+   "yaw": 180,
+   "to": "harbor-fort",
+   "when": {
+    "flag": "fort-open"
+   },
+   "lockedText": "要塞的门从里面闩着。打倒码头监工以后，老板娘说她有办法"
+  }
+ ],
+ "views": {
+  "start": {
+   "at": [
+    0,
+    0,
+    -64
+   ],
+   "yaw": 0,
+   "name": "码头",
+   "ground": true
+  },
+  "square": {
+   "at": [
+    0,
+    0,
+    -46
+   ],
+   "yaw": 0,
+   "name": "镇子广场",
+   "ground": true
+  },
+  "light": {
+   "at": [
+    -50,
+    0,
+    -14
+   ],
+   "yaw": -56,
+   "name": "灯塔",
+   "ground": true
+  },
+  "warehouse": {
+   "at": [
+    48,
+    0,
+    12
+   ],
+   "yaw": 0,
+   "name": "仓库区南门",
+   "ground": true
+  },
+  "fort": {
+   "at": [
+    -27,
+    0,
+    42
+   ],
+   "yaw": 28,
+   "name": "要塞门口",
+   "ground": true
+  },
+  "quay": {
+   "at": [
+    0,
+    1.2,
+    -97
+   ],
+   "yaw": 0,
+   "name": "码头尽头"
+  }
+ }
+}

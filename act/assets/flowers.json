@@ -1,0 +1,100 @@
+{
+  "license": "CC0-1.0",
+  "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "sources": {
+    "kenney": {
+      "title": "Nature Kit 2.1",
+      "author": "Kenney",
+      "page": "https://opengameart.org/content/nature-kit",
+      "download": "https://opengameart.org/sites/default/files/Nature%20Kit%20%282.1%29.zip"
+    },
+    "ursinia": {
+      "title": "Flower Ursinia",
+      "author": "Rico Cilliers, Jenelle van Heerden",
+      "page": "https://polyhaven.com/a/flower_ursinia",
+      "download": "https://api.polyhaven.com/files/flower_ursinia",
+      "terms": "https://polyhaven.com/license"
+    },
+    "gazania": {
+      "title": "Flower Gazania",
+      "author": "James Ray Cock, Jenelle van Heerden",
+      "page": "https://polyhaven.com/a/flower_gazania",
+      "download": "https://api.polyhaven.com/files/flower_gazania",
+      "terms": "https://polyhaven.com/license"
+    }
+  },
+  "inputs": {
+    "Models/GLTF format/flower_purpleB.glb": "2afb10cd68a9a7b185fc46110be0da550ea2aef86ef9ac6b7339f217eb4b636a",
+    "Models/GLTF format/flower_redA.glb": "171930b7789ddbf735af3745576b5393750beb9133b9ff4a444bb6bb2986c020",
+    "Models/GLTF format/flower_yellowC.glb": "4115c017390b3e157466a8719e9e2af6c5385505135e7012982b9410760ba9f3",
+    "flower_gazania/flower_gazania.gltf": "73c7f4094f2ad78ddfbe6373f8372ddb736a5d9fc6485db08ae32301edc95a24",
+    "flower_gazania/textures/flower_gazania_alpha_1k.png": "b6e4db1c4925217bfbb7da0c030f88acb15cc28fbfbf977a585f6b35fb2cf711",
+    "flower_gazania/flower_gazania.bin": "a3864c51fce2dacb01629a0c364730e5988ac5a7a937acc0e2635c946d786797",
+    "flower_gazania/textures/flower_gazania_diff_1k.jpg": "9d3022ebe7bfe0493a3e46aad87ea4746ea51df8c8b3e19294f1bb718a3147bb",
+    "flower_ursinia/flower_ursinia.gltf": "aaa44302d04f39f03773db09deb561113213ef97155cec7d3744a079bc07b580",
+    "flower_ursinia/textures/flower_ursinia_alpha_1k.png": "c6447f32ea1ebbd038aec3ef7d09565b7b57f765cb75d2dc0ab4fc86d73eab65",
+    "flower_ursinia/flower_ursinia.bin": "40ff08d800264713ef4895c01fbb1cdf1979d8d27a80e392e8669623da2c2ab8",
+    "flower_ursinia/textures/flower_ursinia_diff_1k.jpg": "469ecb556fc52bdc140905cfa31694743971866ddd647fffb2b65b8336cbea66"
+  },
+  "packs": {
+    "flowers-kenney.glb": {
+      "source": "kenney",
+      "options": [],
+      "triangles": [
+        98,
+        76,
+        78
+      ],
+      "bytes": 5608,
+      "sha256": "56248791b2843d4a1762e94e9dfb7f0962634773c61b3636ef95221a3ebc4f32"
+    },
+    "flowers-gazania.glb": {
+      "source": "gazania",
+      "options": [],
+      "triangles": [
+        1348,
+        3004,
+        2728
+      ],
+      "bytes": 341180,
+      "sha256": "1cc480cd8d552672911f79f08c3b3b9fb40c8b4697281ed6d071b0a8745a2107",
+      "texture": 1024
+    },
+    "flowers-light.glb": {
+      "source": "gazania",
+      "options": [
+        "-si",
+        "0.28",
+        "-se",
+        "0.04",
+        "-sp"
+      ],
+      "triangles": [
+        376,
+        840,
+        763
+      ],
+      "bytes": 124420,
+      "sha256": "d271154fc5a66fe800b7a0da44f55dde2707eac0a91f3b22fae3d7bdc7b614ab",
+      "texture": 512
+    },
+    "flowers-ursinia.glb": {
+      "source": "ursinia",
+      "options": [
+        "-si",
+        "0.14",
+        "-se",
+        "0.04",
+        "-sp"
+      ],
+      "triangles": [
+        1488,
+        813,
+        595
+      ],
+      "bytes": 134272,
+      "sha256": "1bc765b41176ba36acede6f4901b582e17c6d5a825e0bf9c0efd7392c43263b0",
+      "texture": 512
+    }
+  }
+}

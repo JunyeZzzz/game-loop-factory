@@ -1,0 +1,896 @@
+// Partners live in the world's crew. A unit may follow, focus on a target or hold a
+// reservation made by the placer. Attacks land through combat.strike on both sides.
+// A piece marked pet is recruitable. A fielded enemy of the same type has the same
+// element and moves but falls normally, so a wave can always finish.
+import { reactions } from '../tactics-rules.js';
+import { activeActor, activeFoe } from '../react.js';
+import { PETS, cleanCrew, petStats, skillWords, contactWords } from '../crew.js';
+import { PET_COMPONENTS, TRAIL } from '../pet-config.js';
+import { dirWord } from '../spawns.js';
+import { CATCH } from './catch.js';
+import { BEHAVE } from '../behave.js';
+
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const sameHeight = (a, b) => Math.abs(a.ch.feet[1] - b.ch.feet[1]) < 4;
+const near = (a, b, r) => dist(a.ch.feet, b.ch.feet) < r && sameHeight(a, b);
+const center = (f) => [f.ch.feet[0], f.ch.feet[1] + f.ch.T.height * 0.55, f.ch.feet[2]];
+const hide = (f) => { f.gone = true; if (f.ch.hasBody!==false) f.ch.collider.setEnabled(false); };
+const moveTo = (f, at) => { f.ch.teleport(at); f.ch.collider.setEnabled(true); f.dormant = f.gone = false; };
+const rested = (f) => activeActor(f) && !f.asleep && !(f.dazed > 0);
+
+export function createPets({ level, world, hero, combat, react, tune = {} }) {
+  if (!world || !combat) throw new Error('伙伴需要战斗和世界');
+  const cfg = { ...PETS, ...level.pets, ...tune };
+  const kinds = cfg.kinds; const nameOf = (t) => level.foeKinds[t].name;
+  const quality=type=>cfg.capture?.tiers[kinds[type]?.tier];
+  const crew = cleanCrew(world.state.crew, kinds); world.state.crew = crew;
+  const wild = combat.foes.filter((f) => f.pet);
+  const mayWait = cfg.orders === 'field' || cfg.orders === 'menu';
+  const search = cfg.tracking === 'habitat';
+  const stunned = new Set();
+  const bearings = new Map();
+  function bearing(f) {
+    const word = dirWord(hero.feet, f.home, bearings.get(f));
+    bearings.set(f, word);
+    return word;
+  }
+  // The book remembers a species. Revealing a position requires seeing this
+  // individual here and now, even after a reload or on a second map.
+  function observe(f) {
+    const inSight = activeFoe(f) && near(combat.hero, f, cfg.sight) && combat.clearLine(combat.hero, f);
+    f.obscured = search && !inSight;
+    if (!f.obscured) bearings.delete(f);
+    if (f.obscured && combat.lock === f) combat.lock = null;
+    return inSight;
+  }
+  const rivals = combat.foes.filter((f) => Object.hasOwn(kinds, f.type));
+  const units = new Map(); const byActor = new Map(); const seen = new Set(crew.seen);
+  const team = () => [...units.values()].filter((u) => u.record);
+  const book = () => new Set(crew.roster.map((r) => r.type));
+  const events = []; const pending = []; const flashes = new Map();
+  const directed=wild.some(f=>f.def.reaction);
+  const supplies=directed ? level.spots.filter(p=>p.kind==='chest' && p.drops?.some(d=>d.gold)) : [];
+  let things=null;
+  let line = null; let waves = null; let page = null; let done = false; let tracking = null;
+  const notice = (text) => pending.push({ type: 'command', text });
+  const updateSeen = (type) => { if (!seen.has(type)) { seen.add(type); crew.seen.push(type); } };
+  const here = (i) => {
+    let angle=i*2.4,radius=1.1;
+    // Do not put the returning companion in the coach driver's silhouette.
+    const driver=level.spots.find(p=>p.ride?.returnFocus && dist(p.at,hero.feet)<3);
+    if(driver) {
+      const [x,z]=driver.ride.returnFocus;
+      const a=Math.atan2(z-hero.feet[2],x-hero.feet[0]);
+      const slot=team().findIndex(u=>u.n===i);
+      // Right of the returning player's line of sight, clear of the kiosk.
+      angle=a+1.32-(Math.max(0,slot)%3)*.49;
+      radius=1.82+Math.floor(Math.max(0,slot)/3)*.72;
+    }
+    // The hero's Y is not the floor at a neighbour's XZ. Project each
+    // candidate and test the actual body, including the uphill rim. Never
+    // spawn inside a slope, fortification or on the far side of a wall.
+    const ch=team().find(u=>u.n===i)?.f.ch;
+    const [hx,hy,hz]=hero.feet, phys=combat.phys;
+    for(const delta of [0,.72,-.72,1.42,-1.42,2.15,-2.15,Math.PI]) {
+      const a=angle+delta,x=hx+Math.cos(a)*radius,z=hz+Math.sin(a)*radius;
+      const hit=phys?.ray([x,hy+1.12,z],[0,-1,0],2.6,hero.collider);
+      const floor=hit?.point[1] ?? level.groundAt?.(x,z) ?? hy;
+      if(!Number.isFinite(floor) || Math.abs(floor-hy)>1.13 || hit?.normal[1]<.7 || hit?.tag==='fort')continue;
+      const y=Math.max(hy,floor+(floor>hy+.02?.12:0));
+      const p=[x,y,z];
+      if(ch && phys){
+        if(phys.bodyBlocked(p,ch.T.radius,ch.T.height,ch.collider))continue;
+        const dy=y-hy,len=Math.hypot(radius,dy);
+        if(phys.ray([hx,hy+.67,hz],[(x-hx)/len,dy/len,(z-hz)/len],len,hero.collider))continue;
+      }
+      return p;
+    }
+    // Companions use sensors. Sharing the player's verified foothold for
+    // the first step is safe even in a cramped entryway or on a bridge.
+    return [...hero.feet];
+  };
+  const stats = (u) => petStats(u.kind, u.record, cfg);
+  function refresh(u, full = false) {
+    const { hp } = stats(u);
+    if (full) u.f.hp = hp;
+    else if (u.f.hp > 0) u.f.hp = Math.min(hp, u.f.hp + Math.max(0, hp - u.f.hpMax));
+    u.f.hpMax = hp;
+  }
+  function reserve(id, type) {
+    if (units.has(id)) return units.get(id);
+    const kind = kinds[type];
+    const f = combat.addAlly({ id: `ally:${id}`, type, hp: kind.hp, speed: kind.speed });
+    const u = { id, type, kind, f, n: units.size, record: null, at: null, leave: null, target: null,
+      rest: 0, cool: 0, hits: 0, damage: 0, assists: 0, kills: 0, faced: new Set(), helping: new Set() };
+    units.set(id, u); byActor.set(f, u); return u;
+  }
+  function enlist(record, at) {
+    const u = reserve(record.id, record.type);
+    u.record = record; u.f.dye = record.dye;
+    refresh(u, true);
+    if(!cfg.care?.rescue)delete record.fallen;
+    if(!cfg.care){delete record.stored;delete record.life;delete record.recover;}
+    if(cfg.care && Number.isFinite(record.life))u.f.hp=Math.min(record.life,u.f.hpMax);
+    if(cfg.care && u.f.hp<=0)u.rest=Math.min(record.recover || cfg.rest,cfg.rest);
+    if(cfg.care?.rescue && !record.stored && u.f.hp<=0){
+      const ground=record.fallen || [...hero.feet];
+      moveTo(u.f,ground);faint(u);
+    }else if(cfg.care && (record.stored || u.rest))hide(u.f);
+    else moveTo(u.f, at || here(u.n));
+    remember(u);
+    updateSeen(u.type);
+  }
+  for (const r of crew.roster) enlist(r);
+  for (const f of wild) {
+    if (units.has(f.id)) { hide(f); continue; }
+    f.obscured = search;
+    reserve(f.id, f.type);
+  }
+  // Reserve every offer before the renderer is created. A shop individual
+  // and a wild one of the same species do not share progress or discovery.
+  const offers = new Map();
+  for (const a of level.spots.flatMap(p => p.kind === 'person' ? p.adopt || [] : [])) {
+    if (typeof a.id !== 'string' || !/^[\w-]+$/.test(a.id) || !Object.hasOwn(kinds, a.type) || offers.has(a.id) ||
+        wild.some(f => f.id === a.id) || !Number.isSafeInteger(a.cost) || a.cost < 0)
+      throw new Error('伙伴售卖数据有误 ' + a.id);
+    offers.set(a.id, a);
+    reserve(a.id, a.type);
+  }
+  function adopt(id) {
+    const a = offers.get(id), u = units.get(id);
+    if (!a || done) return '当前无法购买';
+    if (u.record) return '已经入队了';
+    if (money() < a.cost) return '还差 ' + (a.cost - money()) + ' 金';
+    if (!spend(u, a.cost)) return '金币不足';
+    const record = { id, type: a.type, xp: 0, training: 0, learned: [], skill: u.kind.skills[0].id };
+    crew.roster.push(record);
+    enlist(record);
+    notice(u.f.name + '入队 · 在宠物背包下令或培养');
+    return '';
+  }
+  const food = cfg.food;
+  if (food && (!world.bag.has(food.item) || !Number.isSafeInteger(food.n) || food.n < 1))
+    throw new Error('培养材料要有物品和正整数数量');
+  const dyes = (cfg.dyes || []).filter(d => d.name && /^#[0-9a-f]{6}$/i.test(d.color));
+  function nurture(u, stat) {
+    if (done || !u.record || !food) return false;
+    if (!world.bag.take(food.item, food.n)) { notice(world.bag.def(food.item).name + '不足'); return false; }
+    u.record[stat] = (u.record[stat] || 0) + 1;
+    refresh(u);remember(u);
+    notice(stat === 'fang' ? '招式伤害 +1' : '生命上限 +8');
+    return true;
+  }
+  function recolor(u) {
+    const dye = dyes[dyes.findIndex(d => d.color === u.record.dye) + 1];
+    if (dye) u.record.dye = dye.color;
+    else delete u.record.dye;
+    u.f.dye = u.record.dye;
+    notice('毛色 · ' + (dye?.name || '原色'));
+    return true;
+  }
+  function recruit(f,hits=0) {
+    if(quality(f.type) && hits<quality(f.type).hits)return false;
+    const u = units.get(f.id);
+    if (done || !u || u.record || u.type !== f.type || !f.pet || f.obscured || !activeFoe(f) || !react.has(f, 'catchable')
+        || !(f.asleep || f.dazed > 0) || !near(combat.hero, f, CATCH.reach)) return false;
+    const record = { id: f.id, type: f.type, xp: 0, training: 0, learned: [], skill: u.kind.skills[0].id };
+    crew.roster.push(record); enlist(record, f.ch.feet);
+    if (cfg.welcome === 'choose' && (!waves || waves.canExplore())) page = { id: f.id, joined: true };
+    if (tracking === f.type) tracking = null;
+    if (cfg.gift) { world.state.wallet.gold += cfg.gift; world.emit('earned', { gold: cfg.gift, by: 'catch' }); }
+    return true;
+  }
+  function welcome(id) {
+    const u = units.get(id);
+    if (!u?.record) return null;
+    const { lv, skill } = stats(u);
+    return `${u.f.name}入队 · ${u.kind.element}系 ${lv} 级 · ${skill.name}` + (page?.joined ? '' : ' · 点伙伴下令');
+  }
+  const spend = (u, gold) => {
+    if (world.state.wallet.gold < gold) { notice(`还差 ${gold - world.state.wallet.gold} 金`); return false; }
+    if (gold) { world.state.wallet.gold -= gold; world.emit('spent', { on: u.id, gold, use: 'pets' }); }
+    return true;
+  };
+  function train(id) {
+    const u = units.get(id);
+    if (done || !u?.record || !spend(u, cfg.cost)) return false;
+    u.record.training++; refresh(u);remember(u);
+    notice(`${u.f.name}升到了 ${stats(u).lv} 级`); return true;
+  }
+  function equip(id, move) {
+    const u = units.get(id); if (done || !u?.record) return false;
+    const s = u.kind.skills.find((sk) => sk.id === move);
+    if (!s || u.record.skill === move) return false;
+    if (s.cost && !u.record.learned.includes(move)) {
+      if (!spend(u, s.cost)) return false;
+      u.record.learned.push(move);
+    }
+    u.record.skill = move; notice(`${u.f.name}用上了${s.name}`); return true;
+  }
+  function free(u) {
+    u.auto = null; u.leave?.(); u.at = null; u.leave = null; u.target = null; u.waiting = false;
+    combat.order([u.f.id], null); flashes.delete(u.f.id);
+  }
+  // HP belongs to the individual, never to its world body. Stowing
+  // releases the post and every pending order but does not refresh a skill.
+  function faint(u){
+    const a=u.f;
+    free(u);u.returnPost=null;u.helping.clear();u.rest=0;
+    const [x,y,z]=a.ch.feet,floor=level.groundAt?.(x,z);
+    const at=[x,Number.isFinite(floor) && Math.abs(y-floor)>1.3?floor:y,z];
+    u.record.fallen=at;
+    a.awaitRescue=true;a.hp=0;a.act={kind:'down',t:0,knock:null};
+    a.ch.teleport(at);a.ch.collider.setEnabled(false);
+  }
+  function reachable(u){
+    return u?.f.awaitRescue && combat.hero.hp>0 && !waves?.spectating &&
+      near(combat.hero,u.f,2.45) && Math.abs(hero.feet[1]-u.f.ch.feet[1])<2 && combat.clearLine(combat.hero,u.f);
+  }
+  function rescue(u){
+    if(!reachable(u))return;
+    u.f.awaitRescue=false;u.f.act=null;u.f.freeze=0;
+    hide(u.f);delete u.record.fallen;
+    u.record.stored=true;u.rest=cfg.rest;
+    remember(u);
+    events.push({type:'rescued',id:u.id,text:u.f.name+'已收回 · 背包休养后才能放出'});
+  }
+  function remember(u){
+    if(!cfg.care)return;
+    u.record.life=u.f.hp;
+    if(u.rest)u.record.recover=u.rest;else delete u.record.recover;
+  }
+  function store(id,inside){
+    const u=units.get(id);
+    if(!cfg.care || done || !u?.record || u.rest || u.f.hp<=0 ||
+      !!u.record.stored===inside || combat.hero.hp<=0)return false;
+    free(u);u.returnPost=null;u.helping.clear();
+    if(inside){
+      u.record.stored=true;
+      hide(u.f);u.f.act=null;
+    }else{
+      delete u.record.stored;
+      moveTo(u.f,here(u.n));
+    }
+    remember(u);
+    notice(u.f.name+(inside?'已收回 · 休整时回复生命':'已放出 · 跟随'));
+    return true;
+  }
+  const wounded=()=>team().filter(u=>!u.rest && u.f.hp>0 && u.f.hp<u.f.hpMax);
+  function nurse(u,ratio){
+    const a=u.f,old=a.hp;
+    a.hp=Math.min(a.hpMax,a.hp+Math.ceil(a.hpMax*ratio));
+    remember(u);
+    return Math.ceil(a.hp)-Math.ceil(old);
+  }
+  function feed(u){
+    if(!food || done || !wounded().includes(u))return false;
+    if(!world.bag.take(food.item,1)){notice(world.bag.def(food.item).name+'不足');return false;}
+    notice(u.f.name+' · 回复 '+nurse(u,cfg.care.feed)+' 生命');
+    return true;
+  }
+  function recall(id) {
+    const u = units.get(id);
+    if (done || !u?.record || !activeActor(u.f)) return false;
+    free(u); u.regroup = combat.time + 1.5; moveTo(u.f, here(u.n)); return true;
+  }
+  // A position is an ordinary movement order, never a reserved building slot.
+  function stay(u) {
+    if (!mayWait || done || u.at || !activeActor(u.f)) return;
+    free(u); u.waiting = true;
+    combat.order([u.f.id], u.f.ch.feet);
+    notice(`${u.f.name}留在原地，点伙伴可召回`);
+  }
+  function nearby() {
+    if (cfg.orders !== 'field' || page || done) return null;
+    const down=team().filter(reachable).sort((a,b)=>dist(a.f.ch.feet,hero.feet)-dist(b.f.ch.feet,hero.feet))[0];
+    if(down)return down;
+    // The normal stopping point after following must still allow an order.
+    return team().filter(({ f }) => activeActor(f) && dist(hero.feet, f.ch.feet) <= BEHAVE.followNear
+      && sameHeight(combat.hero, f) && combat.clearLine(combat.hero, f))
+      .sort((a, b) => dist(a.f.ch.feet, hero.feet) - dist(b.f.ch.feet, hero.feet))[0];
+  }
+  function benefit(u) {
+    if (!directed) return '';
+    const {skill}=stats(u);
+    const target=wild.find(f=>!units.get(f.id)?.record && element(f)===skill.beats && !f.gone);
+    const next=target?kinds[target.type].home:combat.foes.find(f=>!f.pet && f.def.assault && f.def.element===skill.beats)?.name;
+    return next ? ' · 克制'+next+' · '+skill.beats+'系' : '';
+  }
+  const deployable = u => u.record && activeActor(u.f) && !u.at;
+  // Checking for empty posts happens every frame. Build menu labels only
+  // when a post is actually selected.
+  function canDeploy() {
+    if (!done) for (const u of units.values()) if (deployable(u)) return true;
+    return false;
+  }
+  function deploymentFoot() {
+    let r = Infinity;
+    if (!done) for (const u of units.values()) if (deployable(u)) r = Math.min(r, u.f.ch.T.radius);
+    return r;
+  }
+  function companionName(u, companions) {
+    const shared = cfg.fieldNotes && companions.some(o => o.type === u.type && offers.has(o.id) !== offers.has(u.id));
+    return u.f.name + (shared ? (offers.has(u.id) ? ' · 领养' : ' · 野生') : '');
+  }
+  function deployables() {
+    if (done) return [];
+    const companions = team();
+    return [...units.values()].filter(deployable).map((u) => ({
+      id: u.id, name: companionName(u, companions), model:u.f.id, foot: u.f.ch.T.radius, collider:u.f.ch.collider,
+      get range(){return stats(u).skill.r;},
+      get about(){return `${stats(u).lv} 级 · ${u.kind.element} · ${stats(u).skill.name} · 召回可腾出位置`;},
+      station(t, leave) {
+        u.auto = null; u.waiting = false; u.target = null; u.at = t; u.leave = leave;
+        moveTo(u.f, t.at); combat.order([u.f.id], t.at); flashes.delete(u.f.id);
+      },
+      recall: () => recall(u.id),
+    }));
+  }
+  const visible = (f) => !f.obscured && (line ? line.seen(f) : !react.has(f, 'hidden') || near(combat.hero, f, cfg.sight));
+  const attackable = (f) => activeFoe(f) && !(f.pet && (f.dazed > 0 || f.asleep)) && visible(f);
+  function focus(id, target) {
+    const u = units.get(id); const f = combat.foes.find((x) => x.id === target);
+    if (done || !u?.record || !activeActor(u.f) || !attackable(f)) return false;
+    if (u.at && (!near(u.f, f, stats(u).skill.r) || !combat.clearLine(u.f, f))) { notice('目标太远，先召回再追'); return false; }
+    u.auto = null; u.waiting = false; u.target = f; notice(`${u.f.name}锁定了${f.name}`); return true;
+  }
+  const element = (f) => kinds[f.type]?.element || f.def.element;
+  const ready = (a, t, s) => near(a, t, s.r) && combat.clearLine(a, t);
+  function aim(a, possible, s) {
+    let best = null; let score = Infinity;
+    for (const f of possible) {
+      if (!ready(a, f, s)) continue;
+      // Prefer an advantageous match within range. An explicit target always takes priority.
+      const d = dist(a.ch.feet, f.ch.feet) - (s.beats && s.beats === element(f) ? s.r : 0);
+      if (d < score) { score = d; best = f; }
+    }
+    return best;
+  }
+  function gain(u) {
+    const before = stats(u).lv;
+    u.record.xp++;
+    if (stats(u).lv !== before) {
+      refresh(u);
+      events.push({ type: 'partner-up', id: u.id, text: `${u.f.name}战斗升到 ${stats(u).lv} 级` });
+    }
+  }
+  function cast(a, target, possible, skill, dmg, owner = null) {
+    const hits = skill.splash ? [target, ...possible.filter((f) => f !== target && near(f, target, skill.splash) && combat.clearLine(a, f))] : [target];
+    a.ch.yaw = Math.atan2(target.ch.feet[0] - a.ch.feet[0], target.ch.feet[2] - a.ch.feet[2]);
+    a.barkT = 0;
+    const flash={ id: `cast:${a.id}`, type:'cast', at:center(a), to:center(target), t:.26,
+      color:skill.color || '#7ceaff', radius:skill.splash || .6, ally:!!owner };
+    flashes.set(a.id,flash);
+    for (const f of hits) {
+      const strong = !!skill.beats && skill.beats === element(f);
+      const power = dmg * (strong ? cfg.advantage : 1);
+      // A companion's first skill strikes the ward itself. The regular
+      // plate calculation applies to every later hit on the body.
+      const raw = owner && f.arrowWard ? power : line ? line.shotDmg({ ...skill, dmg: power }, f)
+        : skill.pierce ? power : Math.max(0, power - (f.def.plate || 0));
+      const old = f.hp;
+      const res = raw > 0 ? combat.strike(f.id, { dmg: raw, poise: 1 }, a.ch.feet, a.id) : 'armor';
+      const actual = Math.max(0, old - f.hp);
+      if (skill.slow && activeActor(f) && res !== 'block') {
+        f.slowT = Math.max(f.slowT || 0, skill.slow.secs);
+        f.slowBy = Math.min(f.slowBy ?? 1, skill.slow.by);
+      }
+      events.push({ type: 'skill', by: a.id, to: f.id, skill: skill.id, strong, dmg: actual, res,
+        ...(f===target ? {cast:flash} : {}),
+        ...(actual && skill.contact ? {contact:skill.contact,at:[...f.ch.feet]} : {}) });
+      if (!owner || !actual) continue;
+      if (directed && !owner.faced.has(f.id)) {
+        const effect=[strong?'克制 ×'+cfg.advantage:'',skill.slow?'减速':'',skill.pierce&&f.def.plate?'穿甲':'',hits.length>1?'波及 '+hits.length+' 只':''].filter(Boolean).join(' · ');
+        if(effect && target===f) events.push({type:'assist-effect',by:a.id,to:f.id,text:a.name+' · '+effect});
+      }
+      owner.hits++; owner.damage += actual;
+      if (!owner.faced.has(f.id)) { owner.faced.add(f.id); gain(owner); }
+      if (f.hp <= 0) owner.kills++; else owner.helping.add(f);
+    }
+  }
+  // Only a released shot or a real hit can dispatch the travelling party.
+  // Melee commands, holding ground and occupying a post take precedence.
+  function assist(group,targets) {
+    if (!cfg.assist) return;
+    // A directed interception overrides automatic pursuit, never a stay,
+    // a post, a recall or a direct order to an individual companion.
+    const mark=line?.intercept;
+    if(mark && combat.hero.hp>0 && targets.includes(mark) && dist(hero.feet,mark.ch.feet)<=cfg.assist.range){
+      for(const u of group){
+        if(u.at || u.waiting || !rested(u.f) || (u.target && !u.auto) || combat.time<u.regroup)continue;
+        if(u.target!==mark)events.push({type:'pursue',by:u.f.id,to:mark.id});
+        u.target=mark;
+        if(!u.auto?.intercept)u.auto={intercept:true};
+        u.auto.until=combat.time+cfg.assist.secs;
+      }
+      return;
+    }
+    for (const e of combat.events) {
+      if (e.by !== combat.hero.id || (e.type !== 'shoot' && e.type !== 'hit') || !e.to) continue;
+      const f = targets.find(t => t.id === e.to);
+      if (!f || dist(hero.feet,f.ch.feet) > cfg.assist.range) continue;
+      for (const u of group) {
+        if (u.at || u.waiting || !rested(u.f) || (u.target && !u.auto) || combat.time < u.regroup) continue;
+        // A bolt still travelling to the old target must not undo a new order.
+        if (e.type === 'hit' && u.auto && u.target !== f && combat.time < u.auto.commit) continue;
+        if (u.target !== f) events.push({type:'pursue',by:u.f.id,to:f.id});
+        u.target = f;
+        u.auto = {until:combat.time+cfg.assist.secs,commit:combat.time+1.7};
+      }
+    }
+  }
+  function stepUnit(u, dt, targets) {
+    const a = u.f;
+    if(waves?.spectating && !u.record.stored && !u.at && !u.waiting && a.hp>0){
+      if(!a.gone)hide(a);
+      return;
+    }
+    if(cfg.care?.rescue && !u.record.stored && a.hp<=0){
+      if(!a.awaitRescue){
+        faint(u);
+        events.push({type:'fallen',id:u.id,at:[...a.ch.feet],text:a.name+'倒地 · 走近收回'});
+      }
+      return;
+    }
+    if(cfg.care && u.record.stored){
+      if(u.rest>0){
+        u.rest=Math.max(0,u.rest-dt);
+        if(!u.rest){
+          a.hp=Math.ceil(a.hpMax*cfg.care.revive);a.poise=a.poiseMax;
+          events.push({type:'recuperated',id:u.id,text:a.name+'已醒 · 可从背包放出'});
+        }
+        return;
+      }
+      u.cool=Math.max(0,u.cool-dt);
+      if(!waves || waves.canExplore() || waves.intermission || waves.away){
+        a.hp=Math.min(a.hpMax,a.hp+a.hpMax*cfg.care.restRate*dt);
+        if(Math.ceil(a.hp)===a.hpMax)a.hp=a.hpMax;
+      }
+      return;
+    }
+    if (a.hp <= 0) {
+      if (!u.rest) {
+        u.returnPost=cfg.assist && u.at ? u.at.spot || [...u.at.at] : null;
+        free(u); hide(a); u.rest = cfg.rest;
+        const after=u.returnPost?'尝试回原哨位':'归队';
+        events.push({ type: 'rest', id: u.id, text: a.name+'暂时退场，'+cfg.rest+' 秒后'+after });
+      }
+      u.rest = Math.max(0, u.rest - dt);
+      if (!u.rest) {
+        Object.assign(a, { act: null, freeze: 0, poise: a.poiseMax, slowT: 0, slowBy: 1 });
+        refresh(u, true);
+        if(cfg.care)a.hp=Math.ceil(a.hpMax*cfg.care.revive);
+        moveTo(a, here(u.n));
+        // A knocked-out unit releases the slot immediately. Revalidate it
+        // on recovery so a replacement or a new obstruction always wins.
+        if(u.returnPost && !line?.station(u.id,u.returnPost,true))
+          events.push({type:'regroup',id:u.id,text:a.name+'回到身边'});
+        u.returnPost=null;
+      }
+      return;
+    }
+    if (!rested(a)) return;
+    const { skill, dmg } = stats(u);
+    const release = u.auto && ((u.auto.intercept && u.target!==line?.intercept) ||
+      combat.hero.hp <= 0 || combat.time >= u.auto.until ||
+      dist(hero.feet,u.target.ch.feet) > cfg.assist.range+3);
+    if (u.target && (release || !targets.includes(u.target) || (u.at && !ready(a, u.target, skill)))) {
+      if(u.auto)u.returnUntil=combat.time+7;
+      u.auto = null; u.target = null; if (!u.at) combat.order([a.id], null);
+    }
+    if (u.target && !u.at) combat.order([a.id], ready(a, u.target, skill) ? a.ch.feet : u.target.ch.feet);
+    // Let a long-range dispatch run home. Keep the original catch-up for
+    // terrain failures and fast travel, without popping a nearby ally away.
+    if (!u.waiting && !u.at && !u.target && dist(a.ch.feet, hero.feet) > 24 &&
+        !(u.returnUntil>combat.time)) moveTo(a, here(u.n));
+    u.cool = Math.max(0, u.cool - dt);
+    if (u.cool || a.freeze > 0 || a.act?.kind === 'stagger') return;
+    const possible = targets.filter((f) => !f.pet || f === u.target || f.aware || f.hp < f.hpMax || near(a, f, f.def.notice || 0));
+    const mark=line?.intercept;
+    const t = u.target && (!u.auto || ready(a,u.target,skill)) ? u.target :
+      mark && possible.includes(mark) && ready(a,mark,skill) ? mark : aim(a, possible, skill);
+    if (t && ready(a, t, skill)) {
+      u.cool = skill.every; cast(a, t, possible, skill, dmg, u);
+    }
+  }
+  function step(dt, intent) {
+    events.length = 0;
+    events.push(...pending.splice(0));
+    if (done) return;
+    if (intent?.talkPressed) {
+      const u = nearby();
+      if(u?.f.awaitRescue)rescue(u);else if (u) page = { id: u.id };
+    }
+    for (const [id, fx] of flashes) { fx.t -= dt; if (fx.t <= 0) flashes.delete(id); }
+    for (const f of wild) {
+      if (units.get(f.id)?.record) { if (!f.gone) hide(f); continue; }
+      const visibleNow = observe(f);
+      if (visibleNow && !seen.has(f.type)) {
+        updateSeen(f.type);
+        if (search) events.push({ type: 'spotted-wild', id: f.id, text: `发现${f.name} · ${kinds[f.type].element}系` });
+      }
+      if (f.dazed > 0) {
+        if (visibleNow) stunned.add(f.id);
+      } else if(f.escapedBind){
+        stunned.delete(f.id);delete f.escapedBind;
+      } else if (stunned.delete(f.id)) {
+        const life = f.def.wakeHpPct ? `，生命 ${Math.ceil(f.hp)}/${f.hpMax}` : '';
+        events.push({ type: 'escaped', id: f.id, text: `${f.name}醒了${life}，打晕后再试` });
+      }
+    }
+    const group = team();
+    if (group.length) {
+      const targets = combat.foes.filter(attackable);
+      const allies = group.map((u) => u.f).filter(activeActor);
+      for (const f of rivals) {
+        if (!rested(f) || f.freeze > 0 || (f.pet && !f.aware && !f.def.notice && f.hp >= f.hpMax)) continue;
+        f.moveCool = Math.max(0, (f.moveCool ?? 0.5) - dt * combat.foeTime);
+        if (f.moveCool) continue;
+        const s = kinds[f.type].skills[0];
+        const t = aim(f, allies.filter(activeActor), s);
+        if (t) { f.moveCool = s.every; cast(f, t, allies.filter(activeActor), s, s.dmg * (f.dmgMul ?? 1)); }
+      }
+      assist(group,targets);
+      if(Array.isArray(cfg.formation)){
+        let index=0;
+        for(const u of group){
+          const free=!u.at && !u.waiting && !u.target && activeActor(u.f);
+          const slot=free && group.length>1 && cfg.formation[index++];
+          u.f.followSlot=Array.isArray(slot) && slot.length===2 && slot.every(Number.isFinite) ? slot : null;
+        }
+      }
+      for (const u of group) {
+        for (const f of u.helping) if (f.hp <= 0 || f.gone) { u.helping.delete(f); if (f.downBy && f.downBy !== u.f.id) u.assists++; }
+        stepUnit(u, dt, targets.filter(attackable));
+        remember(u);
+      }
+    }
+    if (!nightRoster && defended()) {
+      nightRoster = roster();
+      crew.results = nightRoster.map(({ id, hits, assists }) => ({ id, hits, assists }));
+    }
+    if (over()) { done = true; page = null; flashes.clear(); }
+  }
+  const status = (u) => u.f.awaitRescue?'倒地 · '+dirWord(hero.feet,u.f.ch.feet)+' '+Math.ceil(dist(hero.feet,u.f.ch.feet))+' 米':
+    u.rest && cfg.care?.rescue?'休养 '+Math.ceil(u.rest)+' 秒':cfg.care && u.record.stored ? '已收回' : u.rest ? `休息 ${Math.ceil(u.rest)} 秒` : u.at ? `驻守 · ${u.at.name || '空地'}`
+    : u.waiting ? '原地等候' : u.target ? `追击${u.target.name}` : '跟随';
+  const money = () => world.state.wallet.gold;
+  const knownDistance = (f) => dist(hero.feet, f.obscured ? f.home : f.ch.feet);
+  const nearest = (choices) => choices.sort((a, b) => knownDistance(a) - knownDistance(b))[0];
+  // Prefer the authored encounter order until the player picks a trail
+  // or actually discovers a different quarry. Never lock the route.
+  function quarry() {
+    const have=book();
+    const choices=wild.filter(f=>activeFoe(f)&&(tracking?tracking===f.type:!have.has(f.type)));
+    return directed ? nearest(choices.filter(f=>!f.obscured))||choices[0] : nearest(choices);
+  }
+  function guide() {
+    if (done || (waves && !waves.canExplore()) || (!tracking && (line || (!search && !crew.roster.length)))) return null;
+    const f = quarry();
+    if (!f) {
+      if(directed && !line && readout().complete && dist(hero.feet,level.spawn)>9) {
+        return {text:'可往'+dirWord(hero.feet,level.spawn)+'返回'+(level.views?.start?.name||'起点'),at:level.spawn,why:'return'};
+      }
+      return null;
+    }
+    const place = kinds[f.type].home;
+    if (f.obscured) return { text: `往${bearing(f)}找 · ${place}`, why: 'habitat' };
+    const verb = f.asleep || f.dazed > 0 ? cfg.capture?'靠近收服':'靠近捉住' : '打晕再捉';
+    return { text: seen.has(f.type) ? `${f.name} · ${verb}` : `去${place}`, at: f.ch.feet, why: 'wild' };
+  }
+  function choices(state = page) {
+    if (!state) return null;
+    const options = [];
+    const add = (name, text, press, role) => options.push({ name, text, press, ...(role ? { role } : {}) });
+    const u = units.get(state.id);
+    const back = () => { page = {}; };
+    if (state.enemy) {
+      const f = combat.foes.find((x) => x.id === state.enemy);
+      if (!attackable(f)) return { title: '目标已离开', options, skip: '返回' };
+      for (const a of team()) if (activeActor(a.f)) add(`让${a.f.name}打它`, `${status(a)} · ${stats(a).skill.name}`, () => focus(a.id, f.id));
+      return { title: `指挥攻击 · ${f.name}${element(f) ? ' · ' + element(f) : ''}`, options, skip: '取消' };
+    }
+    if (u?.record) {
+      const r = u.record; const v = stats(u);
+      const skill = skillWords(v.skill, v.dmg, { current: true });
+      const about = `${status(u)} · 生命 ${Math.ceil(u.f.hp)}/${u.f.hpMax} · 经验 ${r.xp % cfg.xpStep}/${cfg.xpStep}\n${v.skill.name} · ${skill}`;
+      // The greeting settles a field order. Paid training and equipment
+      // stay in the bag, where both the cost and the result remain visible.
+      if(cfg.care?.rescue && (u.f.awaitRescue || u.rest)){
+        if(reachable(u))add('收回救治','在背包里休养，不能立即参战',()=>rescue(u),'summon');
+        return {title:u.f.name,about,options,skip:'返回'};
+      }
+      if(state.joined && cfg.care){
+        if(mayWait)add('留在原地','在这里等候，迎击附近敌人',()=>stay(u));
+        add('收回背包','暂时休整，可随时放出',()=>store(u.id,true),'summon');
+        return {title:'新伙伴 · '+u.f.name,about:[quality(u.type)?.name,u.kind.element+'系',v.skill.name].filter(Boolean).join(' · '),
+          options,skip:'跟随出战',arrival:u.id};
+      }
+      if (state.joined) add('跟随出战', `跟在身边，用${v.skill.name}迎敌${benefit(u)}`, () => notice(`${u.f.name}跟随你`));
+      if (activeActor(u.f)) {
+        if (u.at || u.target || u.waiting) add('召回跟随', '回到身边，原来的位置可以再用', () => recall(u.id));
+        if (line?.canDispatch) add(u.at?'更换哨位':'派去驻守',u.at?'点新位置再换岗，取消时留在原处':'俯视点空位 · 守住附近 '+v.skill.r+' 米', () => ({deploy:u.id}), 'dispatch');
+        if (mayWait && !u.at && !u.waiting) add('留在原地', '在这里等你，仍会对付射程内的敌人', () => stay(u));
+        const targets = combat.foes.filter(f => attackable(f) && (f === combat.lock || near(combat.hero, f, Math.max(cfg.sight, v.skill.r || 0) + 6))).sort((a, b) => Number(b === combat.lock) - Number(a === combat.lock)
+          || dist(a.ch.feet, hero.feet) - dist(b.ch.feet, hero.feet));
+        if (targets.length) {
+          const f = targets[0];
+          const match = v.skill.beats && element(f) === v.skill.beats;
+          add(`攻击${f.name}`, [element(f) && element(f) + '系', match ? `克制 ×${cfg.advantage}` : '', f === combat.lock ? '已对准' : dirWord(hero.feet, f.ch.feet), `${Math.round(dist(f.ch.feet, hero.feet))} 米`].filter(Boolean).join(' · '), () => focus(u.id, f.id));
+        }
+      }
+      if(cfg.care && !u.rest && u.f.hp>0){
+        if(r.stored)add('放出跟随','回到身边，保留当前生命',()=>store(u.id,false),'summon');
+        else add('收回背包',u.at?'解除驻守，空出哨位':'休整时在背包里回血',()=>store(u.id,true),'summon');
+        if(food && u.f.hp<u.f.hpMax)add('喂'+world.bag.def(food.item).name+'　剩 '+world.bag.count(food.item),
+          '回复 '+Math.min(Math.ceil(u.f.hpMax*cfg.care.feed),u.f.hpMax-Math.ceil(u.f.hp))+' 生命 · 消耗 1 颗',()=>feed(u),'care');
+      }
+      const next = petStats(u.kind, { ...r, training: r.training + 1 }, cfg);
+      add(`培养一级　${cfg.cost} 金`, `生命上限 ${v.hp} → ${next.hp} · 伤害 ${+v.dmg.toFixed(2)} → ${+next.dmg.toFixed(2)}${directed?' · 现有 '+money()+' 金':''}`, () => train(u.id), 'train');
+      for (const s of u.kind.skills) if (s.id !== r.skill) {
+        const cost = r.learned.includes(s.id) ? 0 : s.cost;
+        const power = petStats(u.kind, { ...r, skill: s.id }, cfg).dmg;
+        add(`${cost ? '学会' : '换用'}${s.name}${cost ? '　' + cost + ' 金' : ''}`, skillWords(s, power), () => equip(u.id, s.id), 'skill');
+      }
+      if (food && !state.joined) {
+        const cost = world.bag.def(food.item).name + ' ' + world.bag.count(food.item) + '/' + food.n;
+        add('强体　' + cost, '生命上限 +8 · 已培养 ' + (r.vigor || 0) + ' 次', () => nurture(u, 'vigor'), 'train');
+        add('磨牙　' + cost, '招式伤害 +1 · 已培养 ' + (r.fang || 0) + ' 次', () => nurture(u, 'fang'), 'train');
+      }
+      if (dyes.length && !state.joined) add('换配色', '当前 · ' + (dyes.find(d => d.color === r.dye)?.name || '原色'), () => recolor(u), 'skill');
+      if (!state.joined) add('返回图鉴', '查看伙伴和栖息地', back, 'back');
+      return { title: `${state.joined ? '新伙伴 · ' : ''}${u.f.name} · ${u.kind.element}系 · ${v.lv} 级　${money()} 金`,
+        about, options, skip: '继续游戏', ...(state.joined ? { arrival: u.id } : {}) };
+    }
+    if (waves?.waitingForCall?.()) add('开始守夜', '伙伴跟你下场，或在俯视时点空位派它驻守', () => waves.requestCall(), 'battle');
+    for (const a of team()) {
+      const v = stats(a);
+      add(`${a.f.name} · ${a.kind.element} · ${v.lv} 级`, `${status(a)} · ${v.skill.name} · 培养或下令`, () => { page = { id: a.id }; });
+    }
+    const owned = book();
+    for (const [type, d] of Object.entries(kinds)) if (!owned.has(type)) {
+      const f = nearest(wild.filter((g) => g.type === type && activeFoe(g)));
+      const track = f && level.terrains?.length && (!waves || waves.canExplore());
+      const where = !f ? '在别的地区' : f.obscured ? `${bearing(f)} · 到附近观察`
+        : `${dirWord(hero.feet, f.ch.feet)} ${Math.round(dist(hero.feet, f.ch.feet))} 米 · ${f.asleep || f.dazed > 0 ? cfg.capture?'靠近开始收服':'走近就能捉' : '打晕后靠近捉'}`;
+      add(`${seen.has(type) ? '已见 · ' + nameOf(type) : '未见 · ' + d.element + '系'}`,
+        `${d.home} · ${where}${track ? (tracking === type ? (line || !crew.roster.length ? ' · 取消指路' : ' · 改跟最近一只') : ' · 点此指路') : ''}`,
+        () => { if (track) tracking = tracking === type ? null : type; else notice(`${d.home} · ${where}`); }, 'find');
+      Object.assign(options.at(-1), { type, track: !!track, tracking: type === tracking });
+    }
+    return { title: `伙伴图鉴　${owned.size}/${Object.keys(kinds).length}　${money()} 金`, options, skip: '继续游戏' };
+  }
+  // One source of actions for the compact menu, the welcome and the illustrated
+  // catalogue. Selecting a tab must never issue an order or spend currency.
+  let gallery = false;
+  function choice() {
+    if (!gallery || !page || page.joined || page.enemy) return choices();
+    const list = choices({});
+    const companions=team();
+    const party = companions.map(u => {
+      const v = stats(u);
+      // The book groups by species. In the bag, two identical portraits
+      // still need to be distinguishable before the player changes a dye.
+      const name=companionName(u, companions);
+      return { id: u.id, type: u.type, dye: u.record.dye, model: u.f.id, name, element: u.kind.element, home: u.kind.home,
+        quality:quality(u.type)?.name,stored:!!u.record.stored,fallen:!!u.f.awaitRescue,recover:u.rest,
+        level: v.lv, status: status(u), hp: Math.ceil(u.f.hp), max: u.f.hpMax, xp: u.record.xp % cfg.xpStep,
+        step: cfg.xpStep, skill: v.skill.name, description: skillWords(v.skill, v.dmg, { current: true }) };
+    });
+    const owned = book().size;
+    const wilds = list.options.filter(o => o.role === 'find');
+    // One row per individual in the bag, one per species in the book.
+    const entries = !page.book ? party : Object.entries(kinds).map(([type, d]) => {
+      const caught = party.filter(x => x.type === type);
+      const o = wilds.find(x => x.type === type);
+      const known = seen.has(type);
+      const note=known && cfg.fieldNotes?.[type];
+      const tier=quality(type);
+      return { type, element: d.element, home: d.home, known,quality:tier?.name,hits:tier?.hits,
+        ...(typeof note==='string'?{note,skills:d.skills.map(s=>({
+          name:s.name, effect:[s.slow?'减速':null,s.pierce?'穿甲':null,s.splash?'范围':null,
+            s.beats?'克'+s.beats:null,contactWords[s.contact]].filter(Boolean).join(' · '),
+          equipped:caught.some(p=>p.skill===s.name),
+          learned:caught.some(p=>units.get(p.id)?.record?.learned?.includes(s.id))
+        }))}:{}),
+        model: caught[0]?.model || (known ? wild.find(f => f.type === type)?.id : null),
+        name: known ? nameOf(type) : '未发现',
+        status: caught.length ? '已收服 ×' + caught.length : o?.tracking ? '指路中' : known ? '已遇见' : '待探索',
+        description: o?.text || d.skills.map(s => s.name).join(' · ') };
+    });
+    const index = Math.max(0, entries.findIndex(x => page.id ? x.id === page.id : page.type && page.type === x.type));
+    const item = entries[index] || {};
+    const selected = item.id ? choices({ id: item.id }) : list;
+    const options = item.id ? selected.options.filter(o => o.role !== 'back') :
+      wilds.filter(o => o.type === item.type && o.track).map(o => ({ ...o, name: o.tracking ? '取消指路' : '追踪栖息地' }));
+    if (!entries.length) options.push({ name: '查看图鉴', role: 'book', press: () => { page = { book: true }; } });
+    return { ...selected, options, collection: { entries, index, book: !!page.book, count: party.length, owned, total: Object.keys(kinds).length,
+      gold: money(), canBuy: !!offers.size, timed:!!cfg.capture, feedback: page.feedback } };
+  }
+  function restoreOrders(party) {
+    for(const r of party){
+      const u=units.get(r.id);
+      if(!u || !u.record)continue;
+      if(r.hp>0)u.f.hp=Math.min(r.hp,u.f.hpMax);
+      if(r.waiting){moveTo(u.f,[...r.at]);stay(u);}
+    }
+  }
+  function roster() {
+    return team().map((u) => {
+      const v = stats(u);
+      return { ...u.record, learned: [...u.record.learned], name: u.f.name, element: u.kind.element, hp: u.f.hp, hpMax: u.f.hpMax,
+        lv: v.lv, dmg: v.dmg, every: v.skill.every, at: [...u.f.ch.feet], post: u.at?.spot || (u.at ? u.at.id : null),
+        ...(u.waiting ? { waiting: true } : {}),
+        target: u.target?.id || null, rest: u.rest, hits: u.hits, kills: u.kills, assists: u.assists, damage: u.damage };
+    });
+  }
+  function readout() {
+    const owned = book();
+    return { seen: [...seen], caught: [...owned], roster: roster(), goal: cfg.goal || 1,
+      complete: owned.size >= (cfg.goal || 1) && (cfg.collectOnly || crew.roster.some((r) => r.training > 0 || r.learned.length || r.xp >= cfg.xpStep)),
+      ...(page?.id ? { detail: page.id } : {}), open: !!page };
+  }
+  // Seal the night's roster once. A late capture or a hunt must not rewrite the report.
+  const defended = () => level.plays?.includes('td') && waves?.held;
+  const over = () => !!(line?.lost || (defended() && !waves.aftermath));
+  let nightRoster = null;
+  return {
+    travelWithHero() {
+      for (const u of team()) if (!u.waiting && !u.at && activeActor(u.f)) {
+        u.auto = null; u.target = null;
+        combat.order([u.f.id], null);
+        moveTo(u.f, here(u.n));
+      }
+    },
+    store, wounded:()=>wounded().length,
+    healParty(){for(const u of wounded())nurse(u,1);},
+    events, step, recruit, adopt, welcome, canDeploy, deployables, deploymentFoot, train, equip, recall, focus, readout,restoreOrders, guide,
+    actor(id) { const u = units.get(id); return u?.record ? u.f : null; },
+    companions() { return team().map(u => [u.id, u.f]); },
+    get arrival() { return page?.joined ? this.actor(page.id) : null; },
+    // Only expose a nearby observed wild animal or a live teammate. A skin has no say over eligibility.
+    presentation(f) {
+      if (!activeActor(f) || done) return null;
+      if (f.pet && wild.includes(f)) {
+        if (!near(combat.hero, f, cfg.sight) || !visible(f) || !combat.clearLine(combat.hero, f)) return null;
+        return f.asleep ? 'asleep' : f.dazed > 0 ? 'dazed' : f.aware ? 'alert' : 'awake';
+      }
+      const u = byActor.get(f);
+      if (!u?.record || u.rest) return null;
+      return u.at ? 'defend' : u.waiting ? 'wait' : u.target ? 'target' : 'follow';
+    },
+    get fallback(){return !cfg.care?.rescue || !nearby()?.f.awaitRescue;},
+    reach() { const u = nearby(); return u?.f.awaitRescue ? 0 : u ? dist(hero.feet, u.f.ch.feet) : Infinity; },
+    spot() { const u = nearby(); return u ? { at: u.f.ch.feet, name: u.f.name, actor: u.f.id, h: u.f.ch.T.height } : null; },
+    act() { return nearby()?.f.awaitRescue?'收回救治':'下令'; },
+    join(mods) {
+      things=mods.find(m=>m.id==='things');
+      line = mods.find((m) => m.id === 'line'); waves = mods.find((m) => m.id === 'waves');
+      done = over();
+      if (defended()) for (const result of crew.results || []) {
+        const u = units.get(result.id);
+        if (u) { u.hits = result.hits; u.assists = result.assists; }
+      }
+      if (defended()) nightRoster = roster();
+    },
+    shortcut: '伙伴', open() { if (!done) page = {}; },
+    phaseHint(phase, mode) {
+      if(waves?.clock)return '';
+      if (mode !== 'body' || (phase !== 'prep' && phase !== 'hunt')) return '';
+      const f = wild.find((f) => activeFoe(f) && !f.obscured && f.asleep && near(combat.hero, f, CATCH.reach));
+      if(f && cfg.capture)return '靠近后收服，在亮区按下互动';
+      if (f) return '睡着时能直接捉，醒着要先打晕';
+      if (line && !waves?.held && crew.roster.length) return '点「俯视」选空位，让伙伴驻守';
+      if (waves?.waitingForCall() && level.waves?.watch?.outings) return '点地图选短途 · 也可直接开战';
+      if (waves?.waitingForCall() && level.waves?.watch?.chapters) return '点地图引路 · 探索、补给，准备好再开战';
+      const ride=waves?.waitingForCall() && level.spots.find(p=>p.ride)?.ride;
+      if (ride) return '驿站乘车 · '+ride.name+'往返'+(ride.cost?' '+ride.cost+' 金':'');
+      if (directed && !crew.roster.length && wild.some(f=>!f.asleep)) return '在伙伴图鉴选目标 · 打晕后靠近收服';
+      return '在伙伴图鉴找栖息地';
+    },
+    useGallery(on) { gallery = on; },
+    browse(i) {
+      if (!page || page.joined || page.enemy) return;
+      if (i === 'book' || i === 'bag') { page = { book: i === 'book' }; return; }
+      const entry = choice()?.collection?.entries[i];
+      if (entry) page = entry.id ? { id: entry.id } : { book: true, type: entry.type };
+    },
+    choice,
+    choose(i) {
+      const current = choice(), pick = current?.options[i];
+      if (!pick) return;
+      const book = current.collection;
+      if (book && ['train', 'skill','care','summon'].includes(pick.role)) {
+        const before = book.entries[book.index], mark = pending.length;
+        const ok = pick.press();
+        remember(units.get(before.id));
+        const message = pending[mark]?.text;
+        page = { id: before.id, feedback: { ok, message, before, serial: (page.feedback?.serial || 0) + 1 } };
+      } else { page = null; const result=pick.press(); if(result?.deploy)return result; }
+    },
+    cancel() { page = null; },
+    targets() {
+      if (done || !crew.roster.length) return [];
+      return combat.foes.filter(attackable).map((f) => ({ id: f.id, at: f.ch.feet, name: f.name, word: `打${f.name}` }));
+    },
+    point(id) { if (!done && !page && combat.foes.some((f) => f.id === id && attackable(f))) page = { enemy: id }; },
+    text() { return `伙伴 ${crew.roster.length}`; },
+    chips() {
+      if (done) return [];
+      const close = nearest(wild.filter((f) => activeFoe(f) && !f.obscured && near(combat.hero, f, cfg.sight)));
+      const assigned=line && level.waves?.watch?.regroup ? team().filter(u=>u.at) : [];
+      const crewChip=assigned.length
+        ? {id:'station',text:assigned.length>1?'驻守 '+assigned.length+' 位':assigned[0].f.name+' · '+assigned[0].at.name+'驻守'}
+        : {id:'crew',text:'图鉴 '+book().size+'/'+Object.keys(kinds).length};
+      if (directed) {
+        const chips=[crewChip];
+        const info=text=>chips.push({id:'wild',text});
+        if (close) {
+          const what=close.asleep?'走近捉住':close.dazed>0?'快捉 · '+Math.ceil(close.dazed)+' 秒':
+            (reactions[close.def.reaction]?.hint||'打晕再捉');
+          info(close.name+' · '+what);
+        } else if (!waves || waves.canExplore()) {
+          const cache=supplies.find(c=>dist(c.at,hero.feet)<14&&!things?.readout().opened.includes(c.id));
+          const prey=quarry();
+          if(cache) info('补给 · '+dirWord(hero.feet,cache.at)+' '+Math.round(dist(hero.feet,cache.at))+' 米');
+          else if(prey && level.waves?.watch?.chapters && knownDistance(prey)>20) return chips;
+          else if(prey) info(kinds[prey.type].home+' · '+kinds[prey.type].element+'系 · '+(prey.def.reaction==='熟睡'?'靠近捉':'打晕再捉'));
+          else if(!line&&!readout().complete) info('伙伴 · 培养或学招');
+          else if(line && !waves?.held && !assigned.length) info('回营 · 驻守或跟随');
+          else if(line) return chips;
+          else info('已集齐 · 自由探索');
+        }
+        return chips;
+      }
+      if(close && cfg.capture){
+        const t=quality(close.type);
+        const how=close.dazed>0?'收服 · '+Math.ceil(close.dazed)+' 秒':'打晕后收服 ×'+t.hits;
+        return [crewChip,{id:'wild',text:close.name+' · '+t.name+' · '+how}];
+      }
+      const hint = close ? `${close.name} · ${close.asleep ? '靠近捉住' : close.dazed > 0 ? '快捉 · ' + Math.ceil(close.dazed) + ' 秒' : '打晕再捉'}`
+        : !crew.roster.length ? '打开伙伴找栖息地'
+          : !line && !crew.roster.some((r) => r.training || r.learned.length || r.xp >= cfg.xpStep) ? '打开伙伴培养一次' : '';
+      return [crewChip, ...(hint ? [{ id: 'wild', text: hint }] : [])];
+    },
+    summary() { return (nightRoster || roster()).map((r) => `${r.name} ${r.lv} 级 · ${r.hits} 次命中 · ${r.assists} 次助攻`); },
+    reset() { page = null; for(const u of team())u.returnPost=null; flashes.clear(); stunned.clear(); bearings.clear(); for (const u of team()) if (u.at || u.target || u.waiting) recall(u.id); },
+    shapes() {
+      return [...flashes.values(), ...team().filter((u) => activeActor(u.f)).map((u) => ({
+        type: 'bond', id: `bond:${u.id}`, at: u.f.ch.feet, stationed: !!u.at, color: stats(u).skill.color || '#65ffdc',
+      }))];
+    },
+  };
+}
+
+export const MOD = {
+  id: 'pets', name: '捉宠养成',
+  hang: { loop: 'run', line: 'abilities', verbs: ['fight', 'run'], moves: ['gold'], choice: '谁跟我走，谁留下守', cost: '驻守占一个位置，学招式花同一笔钱', answer: '敌方伙伴也会用属性招式，伙伴受伤会暂时退场' },
+  part: { group: 'play', stage: 'try', needs: ['fight', 'catch'], about: '去不同地区发现伙伴，捉到后跟随战斗、培养、搭配属性和技能。点空位驻守，随时召回',
+    show: { keys: ['attack', 'use', 'bag'], keyNames: { bag: '伙伴' }, live: true, all: true, start: { gold: 100 }, onMap: (s) => !!s.pets,
+      landscape: (s) => s.pets.tracking === 'habitat', mine: (p) => !!p.pet, fields: (s) => ({ pets: s.pets }) } },
+  uses: (level) => !!level.pets,
+  off(spec) {
+    if (!spec.pets) return spec;
+    const { pets, ...out } = spec;
+    out.pieces = (spec.pieces || []).filter((p) => !p.pet);
+    if (out.plays) out.plays = out.plays.filter((id) => id !== 'pets');
+    if (out.progression) out.progression = out.progression.filter((id) => id !== 'pets');
+    return out;
+  },
+  create: createPets,
+  configs: PET_COMPONENTS,
+  config: { about: '同一笔钱可以用来培养、学招或布防，伙伴击中新的对手得到经验。', defaults: PETS, store: { levelKey: 'pets' },
+    fields: [
+      { k: 'cost', name: '培养一级', type: 'number', min: 1, max: 300, step: 1, int: true, unit: ' 金' },
+      { k: 'gift', name: '入队奖励', type: 'number', min: 0, max: 300, step: 1, int: true, unit: ' 金' },
+      { k: 'sight', name: '发现伙伴的距离', type: 'number', min: 1, max: 100, step: 1, unit: ' 米' },
+      ...TRAIL,
+      { k: 'goal', name: '收集目标种数', type: 'number', min: 1, max: 100, step: 1, int: true,
+        if: (e, ctx) => ctx.levels[e.id]?.plays?.includes('pets') && !ctx.levels[e.id].plays.includes('td'),
+        get: (e) => e.now?.goal ?? 1 },
+      { k: 'xpStep', name: '交手几次升级', type: 'number', min: 1, max: 40, step: 1, int: true, unit: ' 个对手' },
+      { k: 'power', name: '每级增加攻防', type: 'number', min: 0.05, max: 2, step: 0.05, unit: ' 倍' },
+      { k: 'advantage', name: '属性克制', type: 'number', min: 1, max: 5, step: 0.25, unit: ' 倍' },
+      { k: 'rest', name: '退场休息', type: 'number', min: 1, max: 60, step: 1, unit: ' 秒' },
+    ] },
+};

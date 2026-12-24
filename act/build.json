@@ -1,0 +1,508 @@
+{
+  "commit": "1b51b1f",
+  "dirty": false,
+  "date": "2026-12-24",
+  "built": "2026-12-24T06:46:33.055Z",
+  "runtime": {
+    "file": "runtime.bin",
+    "integrity": "sha384-hrOrBM6wNve23ff49jAgoCnBhGLcvawT59rE70TYu/EzpLudW53HU0/ebP49T/m8"
+  },
+  "models": {
+    "assets/expedition.glb": {
+      "file": "assets/expedition.glb.bin",
+      "integrity": "sha384-R/Oe3I4gi8cS7yMUm4qZuLxiwBwEZ9vsahF7cEnja8YxAsEvWh80jRsOxy/OK4w7",
+      "codec": "zstd",
+      "bytes": 409580
+    },
+    "assets/coast.glb": {
+      "file": "assets/coast.glb.bin",
+      "integrity": "sha384-WlcCq5DQpqMbww0+1dqtF55gxqb9xPN0T3rHNRncrPx2juTE2AySLehNzqlWv6Qb",
+      "codec": "zstd",
+      "bytes": 426136
+    },
+    "assets/lunar.glb": {
+      "file": "assets/lunar.glb.bin",
+      "integrity": "sha384-6TvpRVlcEb05DPe5gmGIiG4F/u/WX3+x/ZOPqVz9JWu+x47ty8D4LjXDFevlCGSf",
+      "codec": "zstd",
+      "bytes": 418952
+    },
+    "assets/drawing-cel.glb": {
+      "file": "assets/drawing-cel.glb.bin",
+      "integrity": "sha384-wr7g27n12bbF5rtOM+l6DoHo5VgSrmJjTsggpXEP9zPzrhPlzfIIzvvzViwlFdN/",
+      "codec": "zstd",
+      "bytes": 247560
+    },
+    "assets/drawing-ink.glb": {
+      "file": "assets/drawing-ink.glb.bin",
+      "integrity": "sha384-pB7FbYirwCy6oogtrqw3qBVdburAgOkjdEFRvqbV56ShK4glnmsAZXPcDN3iJKRs",
+      "codec": "zstd",
+      "bytes": 201076
+    },
+    "assets/drawing-pixel.glb": {
+      "file": "assets/drawing-pixel.glb.bin",
+      "integrity": "sha384-6dWJvnNIBgo+aG+rzoYcK4OaZlZG6WhSNMTPqYLBKhrJpveoqFHlAwH4PUexmcrb",
+      "codec": "zstd",
+      "bytes": 101184
+    },
+    "assets/drawing-retro.glb": {
+      "file": "assets/drawing-retro.glb.bin",
+      "integrity": "sha384-rKXdNCY/FaQeNJWOcTdTanY70wa1x+ejlxofd7+TitBh3erhn3+PszPFbOGcH6MF",
+      "codec": "zstd",
+      "bytes": 256248
+    },
+    "assets/drawing-badlands.glb": {
+      "file": "assets/drawing-badlands.glb.bin",
+      "integrity": "sha384-vi8dfONXGna0gar7Cr2RJjRsKqxFeU74A01eW8yluPe8YPESfyLwOngwm+ejV+ks",
+      "codec": "zstd",
+      "bytes": 144216
+    }
+  },
+  "routes": {
+    "twilight": {
+      "packs": [
+        {
+          "file": "twilight-nav-0.bin",
+          "integrity": "sha384-ZNhwWpF4ufi00fZo0qvQN/RWox4n/0LZ+YCiYF7X/RCuw5wlA/qTU6+QGDmvLkUB",
+          "codec": "zstd",
+          "bytes": 3625016
+        },
+        {
+          "file": "twilight-nav-2.bin",
+          "integrity": "sha384-He8N5/nEdGSsdZqeE6pz5TjghmNIn8c7zStYyrZSSW6EI1Rk5UorkbjCy8IjdYN3",
+          "codec": "zstd",
+          "bytes": 460148
+        }
+      ],
+      "chapters": [
+        {
+          "stamp": "1/0.2/0.1/48/512/1029086351",
+          "routes": [
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 1.7999999999999998,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 0,
+              "length": 536704
+            },
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 1.2,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": true,
+              "pack": 0,
+              "offset": 536704,
+              "length": 557883
+            },
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 1.2,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 536704,
+              "length": 557883
+            },
+            {
+              "size": {
+                "radius": 0.6000000000000001,
+                "height": 0.8999999999999999,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 1094587,
+              "length": 528597
+            },
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 2.1,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 1623184,
+              "length": 533306
+            },
+            {
+              "size": {
+                "radius": 0.6000000000000001,
+                "height": 2.1,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 2156490,
+              "length": 498852
+            },
+            {
+              "size": {
+                "radius": 0.6000000000000001,
+                "height": 2.6999999999999997,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 2655342,
+              "length": 491239
+            },
+            {
+              "size": {
+                "radius": 0.8,
+                "height": 1.7999999999999998,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 3146581,
+              "length": 478435
+            }
+          ]
+        },
+        {
+          "stamp": "1/0.2/0.1/48/512/1029086351",
+          "routes": [
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 1.7999999999999998,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 0,
+              "length": 536704
+            },
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 1.2,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": true,
+              "pack": 0,
+              "offset": 536704,
+              "length": 557883
+            },
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 1.2,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 536704,
+              "length": 557883
+            },
+            {
+              "size": {
+                "radius": 0.6000000000000001,
+                "height": 0.8999999999999999,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 1094587,
+              "length": 528597
+            },
+            {
+              "size": {
+                "radius": 0.6000000000000001,
+                "height": 2.1,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 2156490,
+              "length": 498852
+            },
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 2.1,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 1623184,
+              "length": 533306
+            },
+            {
+              "size": {
+                "radius": 0.8,
+                "height": 1.7999999999999998,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 3146581,
+              "length": 478435
+            },
+            {
+              "size": {
+                "radius": 0.6000000000000001,
+                "height": 2.6999999999999997,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 2655342,
+              "length": 491239
+            }
+          ]
+        },
+        {
+          "stamp": "1/0.2/0.1/48/512/1029086351",
+          "routes": [
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 1.7999999999999998,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 0,
+              "length": 536704
+            },
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 1.2,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": true,
+              "pack": 0,
+              "offset": 536704,
+              "length": 557883
+            },
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 1.2,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 536704,
+              "length": 557883
+            },
+            {
+              "size": {
+                "radius": 0.6000000000000001,
+                "height": 0.8999999999999999,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 1094587,
+              "length": 528597
+            },
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 2.1,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 1623184,
+              "length": 533306
+            },
+            {
+              "size": {
+                "radius": 0.6000000000000001,
+                "height": 2.6999999999999997,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 2655342,
+              "length": 491239
+            },
+            {
+              "size": {
+                "radius": 0.6000000000000001,
+                "height": 2.1,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 2156490,
+              "length": 498852
+            },
+            {
+              "size": {
+                "radius": 0.8,
+                "height": 1.7999999999999998,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 3146581,
+              "length": 478435
+            },
+            {
+              "size": {
+                "radius": 0.8,
+                "height": 3,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 1,
+              "offset": 0,
+              "length": 460148
+            }
+          ]
+        },
+        {
+          "stamp": "1/0.2/0.1/48/512/1029086351",
+          "routes": [
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 1.7999999999999998,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 0,
+              "length": 536704
+            },
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 1.2,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": true,
+              "pack": 0,
+              "offset": 536704,
+              "length": 557883
+            },
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 1.2,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 536704,
+              "length": 557883
+            },
+            {
+              "size": {
+                "radius": 0.6000000000000001,
+                "height": 0.8999999999999999,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 1094587,
+              "length": 528597
+            },
+            {
+              "size": {
+                "radius": 0.4,
+                "height": 2.1,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 1623184,
+              "length": 533306
+            },
+            {
+              "size": {
+                "radius": 0.6000000000000001,
+                "height": 2.6999999999999997,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 2655342,
+              "length": 491239
+            },
+            {
+              "size": {
+                "radius": 0.6000000000000001,
+                "height": 2.1,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 2156490,
+              "length": 498852
+            },
+            {
+              "size": {
+                "radius": 0.8,
+                "height": 1.7999999999999998,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 0,
+              "offset": 3146581,
+              "length": 478435
+            },
+            {
+              "size": {
+                "radius": 0.8,
+                "height": 3,
+                "stepUp": 0.30000000000000004,
+                "maxSlope": 45
+              },
+              "overBodies": false,
+              "pack": 1,
+              "offset": 0,
+              "length": 460148
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
