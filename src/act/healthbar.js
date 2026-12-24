@@ -44,14 +44,14 @@ export function createHealthBar(f, hover = 0, cap = Infinity) {
   mesh.visible = false;
 
   let reversed=false;
-  function update(feet, camera, canvas, pixelRatio, attacking=false) {
+  function update(feet, camera, canvas, pixelRatio, attacking=false, focused=false) {
     if(attacking!==reversed){
       reversed=attacking;
       color.set(f.pet && f.side!=='ally'?'#ffd873':(f.side==='foe')===attacking?'#38e2a8':'#d94b3d');
     }
     // Three skips only literal false. Ordinary foes have no 'pet' property.
     // A lane attacker can be marching on the gate without pursuing the hero.
-    mesh.visible = !f.gone && !f.obscured && f.act?.kind !== 'down'
+    mesh.visible = !f.gone && (!f.obscured || !!(focused && f.inBowSight)) && f.act?.kind !== 'down'
       && !!(f.aware || f.lane || f.hp < f.hpMax || f.side === 'hero' || f.side === 'ally' || f.pet);
     if (!mesh.visible) return;
 
@@ -96,11 +96,11 @@ export function createHealthBar(f, hover = 0, cap = Infinity) {
 
 // Both rectangles use drawing-buffer coordinates from the interpolated
 // anchors. A name above a pet may cover a second row even with separated bars.
-export function coversRaider(actors,bar,height,ratio){
+export function coversRaider(actors,bar,height,ratio,focus=null){
   const r=bar.rect, half=height*r.h/bar.mesh.scale.y/2;
   const y=r.y+r.h/2+half*1.46;
   for(const {f,bar:other} of actors){
-    if(!f.lane || f.side==='ally' || !other.mesh.visible)continue;
+    if((!f.lane && f!==focus) || f.side==='ally' || !other.mesh.visible)continue;
     const q=other.rect;
     if(Math.abs(q.x-r.x)<half*ratio+q.w/2+2 &&
        y-half<q.y+q.h/2+2 && y+half>q.y-q.body-2)return true;
@@ -108,13 +108,13 @@ export function coversRaider(actors,bar,height,ratio){
   return false;
 }
 
-// Apply only to a live formation. Keep the focused body, leader, wounded
+// During a raid or aimed shot, keep the focused body, leader, wounded
 // and uninjured marchers in that order. A little extra separation before
 // restoring a hidden bar prevents flicker at the boundary of two squads.
 export function separateBars(actors, focus) {
   const visible=[];
   for (const {f,bar} of actors) {
-    if(!bar.mesh.visible || (!f.lane && f.side!=='ally' && f.side!=='hero'))continue;
+    if(!bar.mesh.visible || (f!==focus && !f.lane && f.side!=='ally' && f.side!=='hero'))continue;
     const r=bar.rect;
     r.priority=f===focus?5:f.def?.boss?4:f.hp<f.hpMax?3:f.side==='ally'?2:1;
     visible.push(bar);

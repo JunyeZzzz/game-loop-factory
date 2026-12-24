@@ -471,7 +471,17 @@ export function twilight(source) {
   w.places=[['营火',0,0,'入夜前回到营地']];
   w.dusk=420;
   w.clock={day:480,night:120,rest:14,radius:22};
-  w.chapters[0].brief='北关与西峡 · 拒马拦骑兵，集中火力打旗手';
+  // Teach one response per approach before the two fronts meet. Drills
+  // have no calendar and keep the full formation for each challenge.
+  w.clock.opening={
+    drill:{hp:-4,brace:12,dmgMul:.5},
+    table:w.chapters[0].table.map((wave,i)=>({...wave,budget:[2,3,4][i]})),
+    columns:{
+      road1:[['pavise','sapper'],[],['standard','sapper']],
+      road2:[[],['lancer','shooter','sapper'],['pavise','shooter']],
+    },
+  };
+  w.chapters[0].brief='先守北关，再守西峡，最后两路齐攻 · 绕盾打斧手，拒马拦骑兵';
   w.chapters[1].brief='断桥与林哨 · 石墙掩护弩阵，伏击破门斧手';
   w.chapters[0].end='北关守住了。下一夜留意断桥和林哨。';
   w.chapters[2].end='铁棘王倒下了。带上战利品，修整阵地，准备迎接新一轮夜袭。';

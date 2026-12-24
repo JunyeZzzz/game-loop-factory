@@ -111,3 +111,23 @@ test('两条血槽已错开时，伙伴的字仍可能挡住后排。遮挡只�
   b.rect.x=12;b.mesh.visible=false;
   assert.ok(!coversRaider(actors,ally,.45,4));
 });
+
+test('白天远射只为当前准星目标显示血条，交叠时保留目标，伙伴名也要避让',()=>{
+  const f={...foe(),pet:true,obscured:true,inBowSight:true},bar=createHealthBar(f);
+  const cam=camera(),feet=new THREE.Vector3(0,0,-34);
+  bar.update(feet,cam,size,1);
+  assert.equal(bar.mesh.visible,false);
+  bar.update(feet,cam,size,1,false,true);
+  assert.equal(bar.mesh.visible,true);
+  const a={...foe(),side:'ally'},other=createHealthBar(a);
+  other.update(feet,cam,size,1);
+  const actors=[{f:a,bar:other},{f,bar}];
+  separateBars(actors,f);
+  assert.equal(other.mesh.visible,false);
+  assert.equal(bar.mesh.visible,true);
+  other.rect.y-=12;
+  assert.ok(coversRaider(actors,other,.45,4,f));
+  f.inBowSight=false;
+  bar.update(feet,cam,size,1,false,true);
+  assert.equal(bar.mesh.visible,false);
+});

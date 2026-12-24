@@ -39,6 +39,7 @@ export function observeBattle({cb,mods},emit) {
       const f=cb.foes.find(f=>f.id===e.to);
       if(f?.obscured)continue;
       emit('cast',e.by,e.cast.at,{target:e.to,to:e.cast.to,ally:e.cast.ally});
+      if(e.cast.ally && (e.res==='block' || e.res==='armor'))emit('deflect',e.by,e.cast.to,{target:e.to});
     }
     for(const e of field?.events || []) {
       if(e.type==='frozen') {
@@ -49,8 +50,11 @@ export function observeBattle({cb,mods},emit) {
       if(e.type==='field' && e.patches)for(const p of e.patches)
         emit('react',e.kind,p.at,{kind:e.kind==='thunder'?'thunder':p.kind,via:p.via,r:p.r});
     }
-    for(const e of cb.events)if(e.type==='arrowStuck')
-      emit('stop',e.by,e.at,{projectile:e.projectile});
+    for(const e of cb.events) {
+      if(e.type==='arrowStuck')emit('stop',e.by,e.at,{projectile:e.projectile});
+      if(e.type==='arrowHit' && e.by===cb.hero.id && e.result==='block')
+        emit('deflect',e.by,e.at,{target:e.to,projectile:e.projectile});
+    }
   };
 }
 

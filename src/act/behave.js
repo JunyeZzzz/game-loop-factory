@@ -291,7 +291,11 @@ export function createBehave(kit) {
     home(f) {
       const ch = f.ch;
       if (f.homeD > 0.6) return goTo(f, f.home, { speedCap: f.def.speed * 0.6 });
-      if (f.hp < f.hpMax) { f.hp = f.hpMax; kit.rage(f, false); f.phaseN = 0; f.def = f.base; }
+      // A ranged attacker may never enter notice distance. Reaching home
+      // alone must not undo every bolt or companion hit on the next tick.
+      if (f.hp < f.hpMax && kit.now() >= (f.recoverAt ?? 0)) {
+        f.hp = f.hpMax; kit.rage(f, false); f.phaseN = 0; f.def = f.base;
+      }
       return { move: [0, 0], face: f.homeYaw ?? ch.yaw };
     },
     rounds(f, s, dt) {

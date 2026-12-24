@@ -8,6 +8,7 @@ import {startMeta,campMorning} from '../src/act/world.js';
 import {cleanMeta} from '../src/act/save.js';
 import {createWatchClock} from '../src/act/watch-clock.js';
 import {battleSpec} from '../src/act/battle.js';
+import {buildLevel} from '../src/act/level.js';
 import {playSaveSlot} from '../src/act/parts.js';
 import {checkLine} from '../src/act/mods/line.js';
 import {soldierPose} from '../src/act/siege.js';
@@ -189,3 +190,116 @@ test('救护灯只救活人，旋转地刺只伤实际踏上去的敌人',()=>st
   assert.ok(f.hp<hp && f.slowT>0);
   const struck=f.hp;run(s,.06);assert.equal(f.hp,struck);
 }));
+
+test('新档首夜先分路再夹攻，后续夜晚和独立演练保留原编队和弩车',()=>{
+  const troops=(level,cycle=0)=>buildLevel(level,{meta:{stats:{cycle}}}).foes.filter(f=>f.lane);
+  const first=troops(spec);
+  const waves=[1,2,3].map(i=>first.filter(f=>f.wave===i));
+  assert.deepEqual(waves.map(w=>w.length),[2,3,4]);
+  assert.deepEqual(waves.map(w=>new Set(w.map(f=>f.lane)).size),[1,1,2]);
+  assert.notEqual(waves[0][0].lane,waves[1][0].lane);
+  assert.ok(!first.some(f=>f.type==='engine'));
+  const drill=battleSpec(spec);
+  assert.equal(troops(drill).length,19);
+  assert.ok(troops(drill).every(f=>!f.drill));
+  assert.ok(first.every(f=>f.drill.dmgMul===.5));
+  const broken=structuredClone(spec);
+  broken.waves.watch.clock.opening.drill.hp=-50;
+  assert.throws(()=>troops(broken),/新兵的生命/);
+  assert.ok(troops(drill).some(f=>f.type==='engine'));
+  for(const night of [1,2]) {
+    const roster=level=>troops(level,night).map(f=>[f.wave,f.lane,f.type]);
+    assert.deepEqual(roster(spec),roster(drill));
+    assert.ok(roster(spec).some(([, ,type])=>type==='engine'));
+  }
+});
+
+function withHunter() {
+  const meta=startMeta(spec);
+  meta.crew={seen:['kind1'],roster:[{type:'kind1',id:'wild-kind1'}]};
+  return meta;
+}
+function release(s,foe,seconds) {
+  assert.ok(s.world.equip.put('field-bow'));
+  run(s,.25);
+  const trace=run(s,seconds,t=>{
+    const [x,y,z]=s.ch.feet,[a,b,c]=foe.ch.feet;
+    const aim={from:[x,y+1.4,z],dir:[a-x,b+foe.ch.T.height*.6-y-1.4,c-z]};
+    return {attack:t<.06 || (t>=.4 && t<.46),aim};
+  });
+  return trace.flatMap(q=>[...q.events,...q.mods]);
+}
+
+test('45 米高差远射命中后持续扣血，同行追的是同一个体，不能远程开图鉴或收服',()=>start((s,w,l,p)=>{
+  s.ch.teleport(point(s,0,6));
+  const f=s.cb.foes.find(o=>o.id==='wild-kind3');
+  assert.ok(f.obscured);
+  const events=release(s,f,2.3);
+  const shot=events.find(e=>e.type==='shoot' && e.by==='hero');
+  assert.equal(shot?.to,f.id);
+  assert.ok(events.some(e=>e.type==='arrowHit' && e.projectile===shot.projectile && e.to===f.id && e.result==='hit'));
+  assert.equal(f.hp,f.hpMax-4);
+  assert.equal(p.readout().roster[0].target,f.id);
+  run(s,6.2);
+  const u=p.readout().roster[0];
+  assert.ok(u.hits>=1 && u.damage>0);
+  assert.equal(f.hp,f.hpMax-4-u.damage);
+  assert.ok(!p.readout().seen.includes(f.type));
+  assert.ok(p.recall(u.id));
+  run(s,.5);
+  assert.equal(p.readout().roster[0].target,null);
+  assert.equal(f.hp,f.hpMax-4-u.damage);
+  s.cb.strike(f.id,{dmg:100},s.ch.feet);
+  assert.ok(f.dazed>0 && !p.recruit(f,8));
+},withHunter()));
+
+test('有山脊挡住就不派伙伴，不扣血',()=>start(s=>{
+  s.ch.teleport(point(s,-6,-35));
+  const f=s.cb.foes.find(o=>o.id==='keeper-0');
+  assert.ok(!s.cb.clearLine(s.cb.hero,f));
+  const events=release(s,f,1.6);
+  assert.ok(events.some(e=>e.type==='arrowStuck' && e.by==='hero'));
+  assert.ok(!events.some(e=>e.type==='pursue' && e.to===f.id));
+  assert.equal(f.hp,f.hpMax);
+},withHunter()));
+
+test('回巢时从最后一次受伤算起，满 12 秒才恢复',()=>start(s=>{
+  const wild=s.cb.foes.find(o=>o.id==='wild-kind2');
+  s.cb.strike(wild.id,{dmg:1},s.ch.feet);
+  run(s,1);
+  s.cb.strike(wild.id,{dmg:1},s.ch.feet);
+  run(s,11.7);
+  assert.equal(wild.hp,wild.hpMax-2);
+  run(s,.5);
+  assert.equal(wild.hp,wild.hpMax);
+}));
+
+test('草灵追击厚甲目标，进入接触范围才撞击，不能站在远处反复打零',()=>start((s,w,l,p)=>{
+  s.ch.teleport(point(s,-8,9));
+  const f=s.cb.foes.find(o=>o.id==='wild-kind2'), a=p.actor('wild-kind1');
+  assert.equal(l.shotDmg({dmg:p.readout().roster[0].dmg},f),0);
+  const events=release(s,f,2);
+  assert.ok(events.some(e=>e.type==='arrowHit' && e.to===f.id));
+  let strike;
+  for(let i=0;i<115 && !strike;i++)
+    strike=run(s,.1).flatMap(q=>q.mods).find(e=>e.type==='skill' && e.by===a.id && e.to===f.id);
+  assert.equal(strike?.skill,'tackle');
+  assert.ok(strike.dmg>0 && Math.hypot(f.ch.feet[0]-a.ch.feet[0],f.ch.feet[2]-a.ch.feet[2])<2.3);
+  assert.equal(f.hp,f.hpMax-4-strike.dmg);
+},withHunter()));
+
+test('正面弩箭被真盾挡住，同行从侧翼打到盾兵，盾仍完好',()=>start((s,w,l,p)=>{
+  s.ch.teleport(point(s,0,7));
+  assert.ok(w.clock.sleep());
+  run(s,.05);
+  const f=l.threats.find(f=>f.squadRole==='shield');
+  assert.equal(f.def.brace,12);
+  assert.equal(f.hpMax,spec.foeKinds.pavise.hp-4);
+  assert.equal(spec.foeKinds.pavise.brace,26);
+  const events=release(s,f,8);
+  assert.ok(events.some(e=>e.type==='arrowHit' && e.to===f.id && e.result==='block'));
+  const attack=events.find(e=>e.type==='skill' && e.by===p.actor('wild-kind1').id && e.to===f.id && e.dmg>0);
+  assert.ok(attack);
+  assert.ok(!events.some(e=>e.type==='shieldBreak' && e.to===f.id));
+  assert.ok(f.hp<f.hpMax);
+},withHunter()));

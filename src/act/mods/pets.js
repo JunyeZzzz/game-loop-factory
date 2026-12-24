@@ -38,9 +38,17 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   // individual here and now, even after a reload or on a second map.
   function observe(f) {
     const inSight = activeFoe(f) && near(combat.hero, f, cfg.sight) && combat.clearLine(combat.hero, f);
-    f.obscured = search && !inSight;
+    // Shooting a body at weapon range must not discover its species.
+    // Show the wounded target while contact lasts and the view is clear.
+    const reach = combat.hero.wpn.aim?.lock;
+    const fighting = combat.time < f.recoverAt;
+    const distance = dist(hero.feet, f.ch.feet);
+    const exposed = search && !inSight && cfg.assist && activeFoe(f) && !react.has(f, 'hidden') &&
+      (distance <= reach || (fighting && distance <= cfg.assist.range)) && combat.clearLine(combat.hero, f);
+    f.inBowSight = !!(exposed && distance <= reach && rested(f));
+    f.obscured = search && !inSight && !(exposed && fighting);
     if (!f.obscured) bearings.delete(f);
-    if (f.obscured && combat.lock === f) combat.lock = null;
+    if (f.obscured && !f.inBowSight && combat.lock === f) combat.lock = null;
     return inSight;
   }
   const rivals = combat.foes.filter((f) => Object.hasOwn(kinds, f.type));
@@ -326,8 +334,10 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       recall: () => recall(u.id),
     }));
   }
-  const visible = (f) => !f.obscured && (line ? line.seen(f) : !react.has(f, 'hidden') || near(combat.hero, f, cfg.sight));
-  const attackable = (f) => activeFoe(f) && !(f.pet && (f.dazed > 0 || f.asleep)) && visible(f);
+  const detected = (f) => line ? line.seen(f) : !react.has(f, 'hidden') || near(combat.hero, f, cfg.sight);
+  const visible = (f) => !f.obscured && detected(f);
+  const canPursue = (f) => activeFoe(f) && !(f.pet && (f.dazed > 0 || f.asleep)) && detected(f);
+  const attackable = (f) => canPursue(f) && !f.obscured;
   function focus(id, target) {
     const u = units.get(id); const f = combat.foes.find((x) => x.id === target);
     if (done || !u?.record || !activeActor(u.f) || !attackable(f)) return false;
@@ -335,7 +345,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     u.auto = null; u.waiting = false; u.target = f; notice(`${u.f.name}锁定了${f.name}`); return true;
   }
   const element = (f) => kinds[f.type]?.element || f.def.element;
-  const ready = (a, t, s) => near(a, t, s.r) && combat.clearLine(a, t);
+  const ready = (a, t, s) => near(a, t, s.r) &&
+    (!s.melee || Math.abs(a.ch.feet[1]-t.ch.feet[1]) < 1.4) && combat.clearLine(a, t);
   function aim(a, possible, s) {
     let best = null; let score = Infinity;
     for (const f of possible) {
@@ -354,6 +365,14 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       events.push({ type: 'partner-up', id: u.id, text: `${u.f.name}战斗升到 ${stats(u).lv} 级` });
     }
   }
+  function skillPower(f, skill, dmg, companion) {
+    const strong = !!skill.beats && skill.beats === element(f);
+    const power = dmg * (strong ? cfg.advantage : 1);
+    // A companion hits a ward first. Plate applies again on the next cast.
+    const raw = skill.melee || (companion && f.arrowWard) ? power : line ? line.shotDmg({ ...skill, dmg: power }, f)
+      : skill.pierce ? power : Math.max(0, power - (f.def.plate || 0));
+    return { strong, raw };
+  }
   function cast(a, target, possible, skill, dmg, owner = null) {
     const hits = skill.splash ? [target, ...possible.filter((f) => f !== target && near(f, target, skill.splash) && combat.clearLine(a, f))] : [target];
     a.ch.yaw = Math.atan2(target.ch.feet[0] - a.ch.feet[0], target.ch.feet[2] - a.ch.feet[2]);
@@ -362,12 +381,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       color:skill.color || '#7ceaff', radius:skill.splash || .6, ally:!!owner };
     flashes.set(a.id,flash);
     for (const f of hits) {
-      const strong = !!skill.beats && skill.beats === element(f);
-      const power = dmg * (strong ? cfg.advantage : 1);
-      // A companion's first skill strikes the ward itself. The regular
-      // plate calculation applies to every later hit on the body.
-      const raw = owner && f.arrowWard ? power : line ? line.shotDmg({ ...skill, dmg: power }, f)
-        : skill.pierce ? power : Math.max(0, power - (f.def.plate || 0));
+      const { strong, raw } = skillPower(f, skill, dmg, owner);
       const old = f.hp;
       const res = raw > 0 ? combat.strike(f.id, { dmg: raw, poise: 1 }, a.ch.feet, a.id) : 'armor';
       const actual = Math.max(0, old - f.hp);
@@ -407,7 +421,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     }
     for (const e of combat.events) {
       if (e.by !== combat.hero.id || (e.type !== 'shoot' && e.type !== 'hit') || !e.to) continue;
-      const f = targets.find(t => t.id === e.to);
+      const f = targets.find(t => t.id === e.to) ??
+        wild.find(t => t.id === e.to && (t.inBowSight || e.type === 'hit') && canPursue(t));
       if (!f || dist(hero.feet,f.ch.feet) > cfg.assist.range) continue;
       for (const u of group) {
         if (u.at || u.waiting || !rested(u.f) || (u.target && !u.auto) || combat.time < u.regroup) continue;
@@ -418,6 +433,29 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         u.auto = {until:combat.time+cfg.assist.secs,commit:combat.time+1.7};
       }
     }
+  }
+  // A mobile companion keeps shooting while moving around the guard.
+  // Alternate sides so a group does not queue behind the first runner.
+  function approach(u, skill) {
+    const a = u.f, f = u.target;
+    if (!ready(a, f, skill)) return f.ch.feet;
+    if (!cfg.assist) return a.ch.feet;
+    let yaw, r;
+    if (combat.shieldFaces(f, a.ch.feet)) {
+      yaw = f.ch.yaw + (u.n % 2 ? -2 : 2);
+      r = Math.min(skill.r * .8, 3.5);
+    } else {
+      // Stay off the line between the shooter's eye and the quarry.
+      const d = dist(hero.feet, f.ch.feet);
+      if (!u.auto || u.auto.intercept || d <= cfg.sight || skill.r < 5) return a.ch.feet;
+      const dx = hero.feet[0] - f.ch.feet[0], dz = hero.feet[2] - f.ch.feet[2];
+      const side = (a.ch.feet[0] - f.ch.feet[0])*dz - (a.ch.feet[2] - f.ch.feet[2])*dx;
+      if (Math.abs(side) >= 1.8*d) return a.ch.feet;
+      yaw = Math.atan2(dx,dz) + (side < 0 ? -1 : 1) * .45;
+      r = skill.r * .84;
+    }
+    const x = f.ch.feet[0] + r * Math.sin(yaw), z = f.ch.feet[2] + r * Math.cos(yaw);
+    return [x, level.groundAt(x,z), z];
   }
   function stepUnit(u, dt, targets) {
     const a = u.f;
@@ -478,7 +516,11 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       if(u.auto)u.returnUntil=combat.time+7;
       u.auto = null; u.target = null; if (!u.at) combat.order([a.id], null);
     }
-    if (u.target && !u.at) combat.order([a.id], ready(a, u.target, skill) ? a.ch.feet : u.target.ch.feet);
+    // If the selected ranged move cannot scratch plate, close for a
+    // single body strike. No ranged pierce, splash, slow or extra attack.
+    const close = cfg.assist && u.target?.def.plate && !u.at && !skillPower(u.target, skill, dmg, true).raw;
+    const move = close ? { id:'tackle', r:2.2, every:Math.max(1,skill.every), melee:true } : skill;
+    if (u.target && !u.at) combat.order([a.id], approach(u, move));
     // Let a long-range dispatch run home. Keep the original catch-up for
     // terrain failures and fast travel, without popping a nearby ally away.
     if (!u.waiting && !u.at && !u.target && dist(a.ch.feet, hero.feet) > 24 &&
@@ -487,10 +529,12 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     if (u.cool || a.freeze > 0 || a.act?.kind === 'stagger') return;
     const possible = targets.filter((f) => !f.pet || f === u.target || f.aware || f.hp < f.hpMax || near(a, f, f.def.notice || 0));
     const mark=line?.intercept;
-    const t = u.target && (!u.auto || ready(a,u.target,skill)) ? u.target :
-      mark && possible.includes(mark) && ready(a,mark,skill) ? mark : aim(a, possible, skill);
-    if (t && ready(a, t, skill)) {
-      u.cool = skill.every; cast(a, t, possible, skill, dmg, u);
+    if (u.target && ready(a,u.target,move)) {
+      u.cool = move.every; cast(a, u.target, possible, move, dmg, u);
+    } else if (!u.target || u.auto) {
+      const others = close ? possible.filter(f => f !== u.target) : possible;
+      const t = mark && others.includes(mark) && ready(a,mark,skill) ? mark : aim(a, others, skill);
+      if (t) { u.cool = skill.every; cast(a, t, others, skill, dmg, u); }
     }
   }
   function step(dt, intent) {
@@ -541,7 +585,10 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       }
       for (const u of group) {
         for (const f of u.helping) if (f.hp <= 0 || f.gone) { u.helping.delete(f); if (f.downBy && f.downBy !== u.f.id) u.assists++; }
-        stepUnit(u, dt, targets.filter(attackable));
+        // Only the dispatched unit keeps the quarry beyond discovery range.
+        const current = targets.filter(attackable);
+        if (u.auto && u.target?.obscured && canPursue(u.target)) current.push(u.target);
+        stepUnit(u, dt, current);
         remember(u);
       }
     }

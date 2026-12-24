@@ -1361,16 +1361,18 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         sun.target.position.set(Math.round(feet[0] * 32) / 32, Math.round(feet[1]), Math.round(feet[2] * 32) / 32);
         sun.position.set(18, 24, 14).add(sun.target.position);
       }
+      const focus = !fromAbove && (combat?.hero.act?.line?.on || combat?.lock);
+      const defending = watch?.hour==='night' && !watch.intermission;
       const barEye = cam.sightFrom && !arrival ? sightOrigin.fromArray(cam.sightFrom) : camera.position;
       if(trails)heroCentre.set(feet[0],feet[1]+.93,feet[2]).applyMatrix4(camera.matrixWorldInverse);
       for (const v of foes) {
         if((trails || watchActors) && (v.f.dormant || v.f.gone || v.away)) continue;
-        v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio(),attacking);
+        v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio(),attacking,v.f===focus);
         if(trails && v.f===arrival || soldier===v.f) v.bar.mesh.visible=false;
         if(soldier===v.f && cam.tooClose)v.m.root.visible=false;
         // A formation beyond a wall used to look shootable from indoors.
         // Skip off-screen actors and keep tactical overview intelligence.
-        if(!fromAbove && phys && v.f.lane && v.bar.mesh.visible &&
+        if(!fromAbove && phys && (v.f.lane || v.f===focus) && v.bar.mesh.visible &&
            Math.abs(v.bar.rect.x)<canvas.width*.5+v.bar.rect.w &&
            Math.abs(v.bar.rect.y)<canvas.height*.5+v.bar.rect.h &&
            barOccluded(phys,barEye,v.m.root.position,v.f.ch.T.height*(v.f.grow||1)))
@@ -1397,9 +1399,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
             defender.mesh.visible=false;
         }
       }
-      if(watch?.hour==='night' && !watch.intermission){
+      if(defending || focus){
         if(attacking && defender)separateBars([...foes,{f:combat.hero,bar:defender}],combat.hero);
-        else separateBars(foes,fromAbove ? mods.find(m=>m.id==='line')?.marked : combat?.lock);
+        else separateBars(foes,fromAbove ? mods.find(m=>m.id==='line')?.marked : focus);
       }
       // Keep the lock beside the interpolated bar, out of the name and timer.
       const targetBar = combat?.lock && actors.get(combat.lock)?.bar.mesh;
@@ -1412,7 +1414,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         lockMark.scale.setScalar(radius/.13);
         lockMark.rotation.y = combat.time * 3;
       }
-      team?.frame(clock,dt,camera,fromAbove,watch?.hour==='night' && !watch.intermission);
+      team?.frame(clock,dt,camera,fromAbove,defending,focus);
       if (drawing) {
         display ??= drawingPass(renderer, scene, low, foes, worldText, stream && !!level.line);
         display.draw(drawing, camera, hero);

@@ -177,7 +177,9 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
   out.groundAt = (x, z) => groundAt(out, x, z);
   out.phase = phase || spec.phase || 'day';
   const chapter=out.waves?.watch?.chapters?.[out.cycle];
-  if (chapter?.table?.length) out.waves={...out.waves, table:chapter.table};
+  const opening=out.cycle===0 && out.waves?.watch?.clock?.opening;
+  const table=opening?.table ?? chapter?.table;
+  if (table?.length) out.waves={...out.waves, table};
   if (out.waves?.phase && out.waves.phase !== out.phase) out.waves = null; // waves held only at their hour
   out.lamps = []; out.rooms = []; out.props = []; out.ghosts = []; // props: the things standing there (props.js); ghosts: volumes drawn, walked through
   const here = (p) => (!p.phase || p.phase === out.phase) && (!p.show || holds(p.show, { state: meta || { flags: {}, wallet: { gold: 0 }, bag: [], quests: {}, stats: {} } }));
@@ -209,7 +211,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     const pool=fillTable(out.waves.table, spawners, kindOf, out.seed, { more, draws: out.waves.draws });
     // A column replaces equal-cost slots in entrance order. Keep wave,
     // spawn, reward identity and deterministic draws for the other waves.
-    const columns=out.line?.squad?.columns;
+    const columns=opening?.columns ?? out.line?.squad?.columns;
     if(columns) {
       for(const [lane,orders] of Object.entries(columns)){
         if(!out.line.lanes.some(l=>l.id===lane) || !Array.isArray(orders))
@@ -238,6 +240,16 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     }
     // Only actual troops receive training. Never change the species table,
     // a wild encounter, another chapter, or an adjacent replay.
+    if(opening?.drill) {
+      const {hp=0,brace,dmgMul=1}=opening.drill;
+      if(!Number.isFinite(hp) || !Number.isFinite(dmgMul) || dmgMul<=0 ||
+         (brace!=null && !(Number.isFinite(brace) && brace>0)))
+        throw new Error('首夜新兵需要有效的生命调整、伤害倍率和盾牌耐久');
+      for(const f of pool)if(!f.boss && kindOf(f.type)?.rank) {
+        if(kindOf(f.type).hp+hp<=0)throw new Error('首夜新兵的生命应大于零');
+        f.drill={hp,brace,dmgMul};
+      }
+    }
     if(out.harder?.drills)for(const f of pool) {
       for(const d of out.harder.drills)if(out.cycle>=d.at && d.types.includes(f.type)){
         const boost=f.drill ??= {};

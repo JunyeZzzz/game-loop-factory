@@ -70,6 +70,7 @@ export const COMBAT = {
   hitstop: 0.06, heavyHitstop: 0.11, parryHitstop: 0.14,
   buffer: 0.25, // a press this early still counts
   airSkid: 0.3, // s a jump attack that lands slides to a stop over (the speed it flew at)
+  homeRecovery: 12, // seconds without damage before a returning foe can heal at home
   softAim: 4.5, softArc: 75, lockRange: 16, lockKeep: 22,
   thrustWidth: 0.45, // a thrust hits this far either side of its line (plus the body hit)
   aimRaise: 0.22, // seconds for a gun to come up to the eye (SR.2): a shot waits for it
@@ -414,6 +415,8 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const f = makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room,
       patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? (level.phase === 'night' || !!S.watchDay), dayWatch: s.watch == null && level.phase !== 'night', behave: s.behave || null });
     if (s.wave) f.wave=s.wave;
+    if (s.drill?.dmgMul) f.dmgMul=s.drill.dmgMul;
+    if (s.drill?.brace && def.brace) def.brace=s.drill.brace;
     if (s.catch) f.catch = s.catch;
     if (s.pet) {
       f.pet = true; f.asleep = !!s.resting; f.watch = false;
@@ -581,7 +584,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   const chest = (f) => [f.ch.feet[0], f.ch.feet[1] + f.ch.T.height * 0.6, f.ch.feet[2]];
   const flatDist = (a, b) => hyp(b.ch.feet[0] - a.ch.feet[0], b.ch.feet[2] - a.ch.feet[2]);
   function canSee(a, b) {
-    if (a === H && b.obscured) return false;
+    if (a === H && b.obscured && !b.inBowSight) return false;
     const o = eye(a); const t = eye(b);
     const d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]]; const l = Math.hypot(...d);
     if (l < 1e-3) return true;
@@ -669,6 +672,11 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     return [dx / l * k, dz / l * k];
   }
 
+  // The same guard arc governs the hit and a companion's approach.
+  function shieldFaces(f, from) {
+    return hasProp(f, 'shield') && f.shieldT <= 0 && !['stagger','parried','yanked'].includes(f.act?.kind)
+      && Math.abs(angleTo(f.ch.yaw, yawTo(f.ch.feet, from))) <= (C.shieldArc / 2) * DEG;
+  }
   /** A blow from `att` (a fighter, or an arrow's shooter) at `from` lands on `def`. */
   function land(att, def, blow, from, { arrow = false } = {}) {
     if (!alive(def)) return 'none';
@@ -698,8 +706,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
     // a shield (样板关 SP.16: the shield bearer, the commander's last phase): from the front it stops blows and
     // balls; a heavy blow or a lifting one knocks it aside for a while (shieldT) and the bearer reels
-    if (hasProp(def, 'shield') && def.shieldT <= 0 && da?.kind !== 'stagger' && da?.kind !== 'parried' && !(da?.kind === 'yanked')
-      && Math.abs(angleTo(def.ch.yaw, yawTo(def.ch.feet, from))) <= (C.shieldArc / 2) * DEG) {
+    if (shieldFaces(def, from)) {
       if (!arrow && (blow.heavyBlow || blow.lift)) {
         def.shieldT = C.shieldDown;
         def.act = { kind: 'stagger', t: 0, dur: C.breakTime, knock: knockOf(from, def, blow) };
@@ -729,6 +736,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     const dmg = sneak ? def.hp : blow.dmg * (att.dmgMul || 1) * (open && !arrow ? C.riposte : 1); // dmgMul: modifiers.js
     if (sneak) emit('takedown', { by: att.id, to: def.id });
     def.hp -= dmg; def.poise -= blow.poise; def.poiseT = 0;
+    if (def.side === 'foe' && dmg > 0) def.recoverAt = time + C.homeRecovery;
     // Fractional companion hits can leave a few ulps (21 - 5 × 4.2).
     // Settle only roundoff at zero, before deciding stun vs defeat.
     if (dmg > 0 && def.hp > 0 && def.hp <= 8 * Number.EPSILON * def.hpMax) def.hp = 0;
@@ -1010,7 +1018,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       let dist = hit ? hit.dist : reach; let on = null;
       // the nearest foe the line passes through, short of the wall (the level's ray does not see the bodies)
       for (const g of foes) {
-        if (!alive(g) || g.dormant || g.obscured) continue;
+        if (!alive(g) || g.dormant || (g.obscured && !g.inBowSight)) continue;
         const f = g.ch.feet; const c = [f[0] - ray.from[0], f[1] + g.ch.T.height / 2 - ray.from[1], f[2] - ray.from[2]];
         const t = c[0] * dir[0] + c[1] * dir[1] + c[2] * dir[2];
         if (t <= 0 || t >= dist) continue;
@@ -1393,6 +1401,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   cb.order = (ids, at) => behave.order(ids, at, cb.allies);
   cb.nav = navHub; cb.phys = phys; // (what puts things down asks them: place.js)
   cb.clearLine = clearLine;
+  cb.shieldFaces = shieldFaces;
   // Reserve identities only. A following ally gets a non-blocking sensor on arrival.
   cb.addAlly = ({ id, type, hp, speed }) => {
     const kind = foeKind(type, level);
@@ -1586,7 +1595,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       f.ch.collider.setEnabled(true);
       f.ch.teleport(f.home, f.homeYaw);
     }
-    Object.assign(f, { hp: f.hpMax, reactionLock: 0, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0, wakeHp: 0, body: false, toldNear: false });
+    Object.assign(f, { hp: f.hpMax, recoverAt: 0, reactionLock: 0, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: 'calm', mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0, wakeHp: 0, body: false, toldNear: false });
     f.raged = true; rage(f, false);
     if (f.wake) sleep(f);
   }
