@@ -89,6 +89,14 @@ export function checkLine(line, posts = [], items = []) {
     const tactics=line.squad.tactics;
     if(tactics!=null && (!valid(tactics.flank,tactics.hold) || typeof tactics.probe!=='boolean'))
       bad.push('战场军令需要侧翼距离、结阵秒数和自动侧袭开关');
+    if(tactics?.field){
+      const {near,far,clear}=tactics.field;
+      if(!valid(near,far,clear) || near>=far)bad.push('部署区需要有效的内外边界和工事间距');
+    }
+    const {challenges}=line.squad;
+    if(challenges && (!Array.isArray(challenges) || challenges.some(p=>!p?.name || !valid(p.factor) ||
+      !Array.isArray(p.columns) || !p.columns.length || p.columns.some(row=>!Array.isArray(row) || !row.length))))
+      bad.push('演练攻势需要名称、兵力系数和各路编队');
     if(battery && (!valid(battery.range,battery.interval,battery.draw,battery.speed,battery.hit,battery.damage) ||
       battery.interval<battery.draw || battery.range>battery.speed**2/19))
       bad.push('弩车需要真实可达的射程、正数伤害和足够的上弦时间');
@@ -338,7 +346,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       f.gnawT += dt;
       if (f.gnawT>=.35 && f.gnawT-dt<.35 && !f.obscured && seen(f))
         events.push({type:'gnaw',by:f.id,...frontage(it.gnaw),at:it.gnaw.at,from:[...feet]});
-      if (f.gnawT >= 1) { f.gnawT = 0; hurtThing(it.gnaw, (f.def.gnaw ?? N.gnaw) * (f.dmgMul || 1) * (f.squadRole==='breach'?1.8:1), f); }
+      if (f.gnawT >= 1) { f.gnawT = 0; f.lastBreach=C.time; hurtThing(it.gnaw, (f.def.gnaw ?? N.gnaw) * (f.dmgMul || 1) * (f.squadRole==='breach'?1.8:1), f); }
     } else f.gnawT = 0;
   }
 
@@ -749,7 +757,9 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       }
       siege?.step();
       for (const f of walkers) {
-        if(f.act || f.freeze || f.dazed)f.siegeDraw=0;
+        // The ratchet holds through light hit-stop. A broken crew, hard
+        // stagger or elemental stun can still interrupt a loaded engine.
+        if(f.act || f.dazed || (f.freeze && f.squadRole!=='battery'))f.siegeDraw=0;
         stepWalker(f, dt);
       }
       reservations.clear();

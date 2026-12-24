@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import {buildLevel} from '../src/act/level.js';
 import {makeScene,run} from '../src/act/sim.js';
-import {createSiege} from '../src/act/siege.js';
+import {createSiege,soldierPose} from '../src/act/siege.js';
 import {createMade} from '../src/act/made.js';
 import {dressBody} from '../src/act/host-art.js';
 import {workshop} from '../scripts/daybreak.mjs';
@@ -160,4 +160,38 @@ test('在断桥坡脚召回，同行者脚底不能埋进旁边的高坡，随�
   assert.ok(py>=sc.level.groundAt(px,pz)-.01);
   run(sc,1.9,()=>({move:[0,1]}));
   assert.ok(a.feet[2]>pz+3,'被召回的伙伴要能自行移动');
+});
+
+test('白模和着装共用挥击、破门与发射时刻。起手先收，接触帧伸出，格挡打断不会伪造后坐',()=>{
+  const anim={speed:0},f={hp:1,ch:{anim},squadRole:'breach'};
+  const body=spec.bodies['army-sapper'];
+  const white=createMade(body,{batch:true}),dressed=createMade({...body,parts:[]});
+  const actor={body,m:dressed,f,hitT:0},pose=dressBody(actor);
+  const swing=(phase,u)=>{
+    anim.fight={pose:'swing',phase,u};
+    const motion=actor.motion=soldierPose(f,1);
+    white.update(anim,1/60,{motion});
+    dressed.update(anim,1/60,{motion});
+    pose(1/60,false);
+    const coat=dressed.rig.lift.children.find(o=>o.isMesh && o.children.length>2);
+    return {stroke:motion.stroke,weapon:white.rig.grips[0].joint.rotation.x,coat:coat.rotation.y,
+      arm:coat.children[0].quaternion.clone()};
+  };
+  const wind=swing('windup',.72),hit=swing('active',.45),end=swing('recover',1);
+  assert.ok(wind.stroke<0 && hit.stroke===1 && Math.abs(end.stroke)<.01);
+  assert.ok(wind.weapon<0 && hit.weapon>1 && wind.coat*hit.coat<0 && wind.arm.angleTo(hit.arm)>.2);
+  assert.ok(Math.abs(swing('windup',1).stroke-swing('active',0).stroke)<.001);
+  assert.ok(Math.abs(swing('active',1).stroke-swing('recover',0).stroke)<.001);
+  anim.fight=null;
+  f.gnawT=.8;
+  assert.ok(soldierPose(f,2).stroke<0);
+  f.gnawT=0;f.lastBreach=2.2;
+  assert.equal(soldierPose(f,2.2).stroke,1);
+  assert.equal(soldierPose(f,2.6).stroke,0);
+  f.siegeDraw=.9;
+  assert.equal(soldierPose(f,3).kick,0);
+  f.siegeDraw=0;
+  assert.equal(soldierPose(f,3.1).kick,0);
+  f.lastSalvo=4;
+  assert.ok(soldierPose(f,4.05).kick>.99 && !soldierPose(f,4.45).kick);
 });

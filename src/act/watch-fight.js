@@ -259,7 +259,7 @@ function insignia(role){
   return c.finish();
 }
 export function squadGear(actor){
-  if(!actor.f.lane || !actor.f.squadRole)return;
+  if(!actor.f.lane || !actor.f.squadRole || actor.m.rig?.grips?.length)return;
   let mesh,rank;
   return (reduced,overhead)=>{
     const {f,m}=actor, role=f.squadRole;

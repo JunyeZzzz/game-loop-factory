@@ -70,7 +70,7 @@ export function createMade(body, { color = '#c8ccd2', scale = 1, batch = false }
   const spinAt = new THREE.Group(); spinAt.position.y = r; lift.add(spinAt); // a roller turns about its middle
   const spin = new THREE.Group(); spin.position.y = -r; spinAt.add(spin);
   const mats = []; const wings = []; const legs = [];
-  const spheres = [];
+  const spheres = [], grips=[];
   const rigid=new Map();
   let far=false, combined=false;
   for (const p of body.parts) {
@@ -88,13 +88,14 @@ export function createMade(body, { color = '#c8ccd2', scale = 1, batch = false }
       rigid.get(parent).pieces.push({joint,mesh});
     }
     const side = Math.sign(p.at[0]) || 1;
+    if (p.role === 'weapon') grips.push({joint,at:p.at});
     if (p.role === 'wing') wings.push({ joint, side, base: joint.rotation.z });
     if (p.role === 'leg') legs.push({ joint, side, base: joint.rotation.clone(), n: legs.length });
   }
   const st = { t: 0, state: 'idle', roll: 0, step: 0, back: 0, lunge: 0, fall: 0, hover: body.move === 'fly' ? body.hover : 0 };
   let tintK = 0;
   return {
-    root, rig: { root, mats, wings, legs, lift }, made: true,
+    root, rig: { root, mats, wings, legs, lift, grips }, made: true,
     state: () => st.state,
     // Only the tessellation of distant small round parts changes. Keep
     // joints, pigments, silhouettes, badges and combat volumes in place.
@@ -131,7 +132,7 @@ export function createMade(body, { color = '#c8ccd2', scale = 1, batch = false }
       for (const m of mats) m.emissive.copy(c).multiplyScalar(k);
     },
     reset() { Object.assign(st, { t: 0, state: 'idle', roll: 0, step: 0, back: 0, lunge: 0, fall: 0 }); },
-    update(anim, dt) {
+    update(anim, dt, {motion}={}) {
       if (anim.freeze) dt = 0;
       st.t += dt;
       const s = madeState(anim); st.state = s;
@@ -158,7 +159,20 @@ export function createMade(body, { color = '#c8ccd2', scale = 1, batch = false }
         if (body.move === 'scuttle') lift.position.y = s === 'move' ? 0.02 * Math.abs(Math.sin(st.step * TAU * 2)) : 0;
       }
       // a blow, a blow taken, down
-      st.lunge = ease(st.lunge, s === 'attack' ? 1 : 0, s === 'attack' ? 16 : 6);
+      if(motion){
+        const {stroke,load,role,kick,charge}=motion;
+        const gun=role==='archer' || role==='battery';
+        // Blunt shield thrust, overhead cut, couched lance and bow recoil.
+        const tilt=role==='rider'?charge*1.11+stroke*.43:gun?-.18*load-.09*kick:
+          role==='shield'?.13*stroke:1.17*stroke;
+        for(const {joint,at} of grips){
+          joint.rotation.x=tilt;
+          joint.position.z=at[2]+.32*stroke+.25*charge-.23*kick;
+          joint.position.y=at[1]+.2*load-.14*stroke;
+        }
+        // The clothed version articulates the upper body separately.
+        st.lunge=grips.length?stroke*.56:0;
+      }else st.lunge = ease(st.lunge, s === 'attack' ? 1 : 0, s === 'attack' ? 16 : 6);
       st.back = ease(st.back, s === 'hurt' ? 1 : 0, s === 'hurt' ? 22 : 6);
       st.fall = ease(st.fall, s === 'down' ? 1 : 0, 6);
       inner.position.z = 0.35 * r * st.lunge - 0.3 * r * st.back;

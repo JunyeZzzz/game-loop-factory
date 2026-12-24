@@ -7,6 +7,30 @@ const dist=(p,q)=>Math.hypot(p[0]-q[0],p[2]-q[2]);
 const facing=(p,q)=>Math.atan2(q[0]-p[0],q[2]-p[2]);
 const gap=(p,t)=>t.def.span ? edgeDistance(p,t.at,t.def.span,t.yaw) : dist(p,t.at)-footOf(t.def);
 
+// Sample the live attack, including contact with a building. Positive
+// stroke means extension, negative means preparation. No second hit clock.
+export function soldierPose(f,now,out={}) {
+  const a=f.ch.anim.fight;
+  const smooth=t=>(t=Math.max(0,Math.min(1,t)),t*t*(3-2*t));
+  const wind=t=>t<.72?-smooth(t/.72):-1+1.82*smooth((t-.72)/.28);
+  const since=now-(f.lastBreach ?? -Infinity);
+  let stroke=0;
+  if(a?.pose==='swing' || a?.pose==='heavy'){
+    const u=a.u || 0;
+    stroke=a.phase==='windup'?wind(u):a.phase==='active'?.82+.18*smooth(u/.45):
+      1-smooth(u/.88)-.06*Math.sin(Math.PI*u);
+  }else if(since<.3)stroke=1-smooth(since/.3);
+  else if(f.gnawT>.3)stroke=wind((f.gnawT-.3)/.7);
+  const shot=now-(f.lastSalvo ?? -Infinity);
+  out.stroke=stroke;
+  out.kick=shot<.05?smooth(shot/.05):1-smooth((shot-.05)/.32);
+  out.load=f.siegeDraw || 0;
+  out.charge=f.charge?smooth(1+f.charge.t/.65):0;
+  out.shield=f.shieldT>0 || f.act?.kind==='stagger';
+  out.role=f.squadRole;
+  return out;
+}
+
 export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
   const groups=new Map(),members=new Map(),pending=[];
   const byId=new Map(level.foes.map(e=>[e.id,e]));
@@ -140,7 +164,14 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
         // A rock, slope or building caught the bolt. Change angle and close
         // the range instead of firing from the same blocked position forever.
         u.blocked=(u.blocked || 0)+1;
-        u.relocate=combat.time+Math.min(2.6,1+.55*u.blocked);
+        if(u.blocked>=2 && !f.pilot){
+          // Alternating short sidesteps can trap a carriage behind the
+          // same ridge forever. Give navigation a stable destination and
+          // close one stretch before trying another shot.
+          const target=actor?guard:t;
+          u.reposition={target,range:Math.max(2.5,dist(origin,target.at)-gun.range*.27)};
+          u.relocate=0;
+        }else u.relocate=combat.time+Math.min(2.6,1+.55*u.blocked);
       }
     };
     events.push({type:'salvo',by:f.id,to:t===guard?'guard':t.id,projectile:arrow.id,at:origin});
@@ -151,6 +182,7 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     f.siegeDraw+=dt/draw;
     if(f.siegeDraw<1)return;
     shoot(f,t,!!t.ch,u,gun);
+    f.lastSalvo=combat.time;
     f.siegeDraw=0;
     u.cool=combat.time+gun.interval-draw;
   }
@@ -178,7 +210,7 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
         Math.abs(p[1]-q[1])>1.65 || !reachable(f,t))continue;
       const cos=Math.cos(facing(p,q)-yaw);
       if(cos<(gun && d>3?.91:.43))continue;
-      const score=(1-cos)*3+d/(limit || 3);
+      const score=(1-cos)*(gun?26:3)+d/(limit || 3);
       if(score<best){found=t;best=score;}
     }
     return found;
@@ -196,6 +228,7 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
   }
   function control(f,dt,speed) {
     const u=members.get(f),it=f.pilot, yaw=it.yaw;
+    u.reposition=null;
     advanceLane(f);
     if(it.guard)rally(f,u);
     const rush=charge(f,u,dt,it);
@@ -206,7 +239,9 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
       return it.attack?{...walk,slash:yaw}:walk;
     }
     const gun=gunOf(f);
-    if(!it.attack && !f.siegeDraw)return walk;
+    // Holding fire locks the carriage only during the actual draw.
+    // A crew can roll into cover during cooldown without reloading faster.
+    if(!f.siegeDraw && (!it.attack || (gun && combat.time<u.cool)))return walk;
     const t=target(f,yaw,gun);
     if(gun) {
       // Keep a partial draw across controller changes. Unaimed shots
@@ -227,7 +262,7 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     const order=orders?.directive(f,dt);
     // Finish a charge already in motion. A staged rider waits for its
     // flank or escort position before starting a new run.
-    const rush=(!order || f.charge || order.target===guard) && charge(f,u,dt);
+    const rush=(!order || f.charge || (!order.via && order.target===guard)) && charge(f,u,dt);
     if(rush)return rush;
     const p=f.ch.feet, camp=dist(p,guard.at);
     const heavy=f.squadRole==='battery', gun=gunOf(f);
@@ -237,6 +272,13 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     if(order)advanceLane(f);
     const moveTo=q=>go([q[0]-p[0],q[2]-p[2]],{speedCap:speed});
     if(order?.via && order.advance())return moveTo(order.via);
+    if(u.reposition){
+      const {target,range}=u.reposition;
+      if(!order?.post && (!order?.target || order.target===target) &&
+        (target===guard || target.collider) && target.hp>0 && dist(p,target.at)>range)
+        return moveTo(target.at);
+      u.reposition=null;
+    }
     const post=order?.post;
     if(post && dist(p,post)>1.35)return moveTo(post);
     const wait=()=>({move:[0,0],face:facing(p,guard.at)});
@@ -252,6 +294,9 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     if(!t)for(const b of put()){
       if(!b.collider || b.manned===false && gap(p,b)>2)continue;
       const d=gap(p,b);
+      // A workshop can still be ordered as the primary target and can
+      // intercept a bolt, but don't spend a whole wave sniping a farm.
+      if(gun && b.def.recipes && d>6)continue;
       if(d>(gun?gun.range+1:f.squadRole==='breach'?8:5.5))continue;
       if(!gun && (f.def.flies || f.squadRole==='flank' || f.def.boss) && d>1)continue;
       const cost=d-(b.def.span && !gun?2:0)-(gun && b.def.shoots?3:0)-(u.target===b?1.5:0);
@@ -261,7 +306,8 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
       const hero=combat.hero;
       const close=combat.allies?.find(a=>activeActor(a) && dist(p,a.ch.feet)<(heavy?6:gun.range*.72) && combat.clearLine(f,a));
       if(!order?.target){
-        if(hero.hp>0 && (heroDist<5 || (!t && heroDist<gun.range && (!heavy || camp>gun.range))))t=hero;
+        if(hero.hp>0 && (heroDist<5 || (!t && heroDist<gun.range && (!heavy || camp>gun.range) &&
+          combat.clearLine(f,hero))))t=hero;
         else if(close && (!t || dist(p,close.ch.feet)<4))t=close;
         else if(!t && camp<gun.range)t=guard;
       }
@@ -269,7 +315,7 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
       if(t && dist(p,at)<=gun.range) {
         const yaw=facing(p,at);
         if(u.target!==t){
-          if(!u.directed)f.siegeDraw=0;
+          if(!u.directed && !heavy)f.siegeDraw=0;
           u.target=t;u.blocked=u.relocate=0;
         }
         u.directed=false;
@@ -282,7 +328,8 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
           return go([-Math.sin(yaw)*3,-Math.cos(yaw)*3],{face:yaw,speedCap:speed*.68});
         return {move:[0,0],face:yaw};
       }
-      f.siegeDraw=0;u.target=null;
+      if(!heavy)f.siegeDraw=0;
+      u.target=null;
       if(post)return wait();
       if(order?.target && order.advance())return moveTo(order.target.at);
     }else if(t) {

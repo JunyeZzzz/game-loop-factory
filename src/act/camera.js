@@ -55,7 +55,7 @@ export function createFollowCamera(phys, { exclude = null, tune = {}, first = fa
   };
 
   cam.reset = ({ target, yaw = cam.yaw, pitch = cam.first ? 0 : C.pitch, dist = C.dist, focusHeight = C.height }) => {
-    pairAngle = converge = cam.counterK = 0;
+    pairAngle = converge = cam.counterK = cam.aimK = 0;
     cam.yaw = yaw; cam.pitch = cam.first ? Math.max(-C.firstPitch, Math.min(C.firstPitch, pitch * 0.3)) : pitch; cam.dist = dist; cam.cur = dist; cam.last = null;
     cam.focus = [target[0], target[1] + focusHeight, target[2]];
     place(true);

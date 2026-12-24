@@ -109,7 +109,12 @@ export function createGuardPilot(cb,mods,guard,world) {
     const reach=gun?Math.min(gun.lock || 23,gun.range*.93):hero.wpn.reach*.91+foe.ch.T.radius;
     const ready=d<=reach && cb.clearLine(hero,foe);
     const it={move:[0,0],camYaw:yaw,centerYaw:yaw,view:'shoulder'};
-    const center=home?anchor:post, limit=home?19:10;
+    // When only distant siege crews remain, the usual patrol boundary
+    // can leave the guard shuffling behind the same piece of cover.
+    // Break off the sortie immediately if a closer threat appears.
+    const sortie=home && !ready && (foe.squadRole==='battery' || foe.squadRole==='archer') &&
+      !line.threats.some(f=>f!==foe && !f.obscured && distance(anchor,f.ch.feet)<19);
+    const center=home?anchor:post,limit=sortie?31:home?19:10;
     if(!ready) {
       const k=Math.min(1,limit/Math.max(.01,distance(center,at)));
       const goal=[center[0]+k*(at[0]-center[0]),at[1],center[2]+k*(at[2]-center[2])];

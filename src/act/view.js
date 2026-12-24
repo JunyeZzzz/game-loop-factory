@@ -27,6 +27,7 @@ import { dressFigure } from './gear.js';
 import { createQuad } from './quad.js';
 import { bodyOf, bodiesOf } from './bodies.js';
 import { dressedBody, dressBody } from './host-art.js';
+import { soldierPose } from './siege.js';
 import { createMade } from './made.js';
 import { addMechMeshes } from './mechview.js';
 import { addModMeshes } from './modview.js';
@@ -1122,6 +1123,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (camera.view?.enabled) camera.clearViewOffset();
       clock += dt;
       updateWaves(clock);
+      // Preserve the top-down picking projection. Only widen the field
+      // camera, progressively compensating narrow portrait screens.
+      const lens=level.line?.squad?.camera;
+      const aspect=Math.max(0,Math.min(1,(1-camera.aspect)*2));
+      const fov=!fromAbove && lens?.fov?lens.fov+((lens.portraitFov || lens.fov)-lens.fov)*aspect:62;
+      if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
       camera.position.set(...cam.pos);
       const reach=67+(fromAbove ? Math.max(0,camera.position.y-feet[1]-6) : 0);
       if(watchActors) showActors(camera.position,reach+4,arrival);
@@ -1236,7 +1243,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
             v.m.detail(trails ? Math.hypot(camera.position.x-p[0],camera.position.y-p[1],camera.position.z-p[2])/(f.grow||1) : 0, !!f.dye);
           v.m.root.position.set(p[0], p[1], p[2]); v.m.root.rotation.y = f.ch.yaw;
           v.m.root.scale.setScalar(f.grow || 1); // grown (a module may set it: mods/lanes.js, a ball of snow rolling)
-          v.m.update(f.ch.anim, dt, { pos: p, yaw: f.ch.yaw, ground: ground2(f.ch) });
+          if(v.body.uniform)v.motion=soldierPose(f,combat.time,v.motion);
+          v.m.update(f.ch.anim, dt, { pos: p, yaw: f.ch.yaw, ground: ground2(f.ch), motion:v.motion });
           // A distant silhouette can be spotted in person. Panning the tactical view must not scout it.
           if (f.obscured && fromAbove) v.m.root.visible = false;
           v.ward?.(v.m.root, !!f.arrowWard && f.hp > 0, dt, performanceCues?.reduced);

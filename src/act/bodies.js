@@ -26,7 +26,7 @@ export const QUAD_STATES = ['idle', 'walk', 'run', 'alert', 'sniff', 'bark', 'po
 // and a part's role says what moves it.
 //   { name, frame: 'made', move: 'roll'|'fly'|'scuttle', hover? (fly: how high, m), collider: { radius, height, crouch },
 //     parts: [{ shape: 'box'|'ball'|'cyl'|'cone', size: [w,h,d] | [d] | [d,h], at: [x,y,z] (its joint, over the feet),
-//               off?: [x,y,z] (the shape from its joint), turn?: [x,y,z] degrees, color?, role?: 'wing'|'leg'|'keep' }] }
+//               off?: [x,y,z] (the shape from its joint), turn?: [x,y,z] degrees, color?, role?: 'wing'|'leg'|'keep'|'weapon' }] }
 // roll: the whole body turns over as it goes (a 'keep' part does not: a face that stays in front);
 // fly: it hangs `hover` m up and bobs, its 'wing' parts beat; scuttle: its 'leg' parts step in turns, left and
 // right out of step. Every made body also lunges at a blow, is thrown back by one, and falls over when down.
@@ -128,7 +128,7 @@ function checkMade(id, b) {
     if (!n) { bad.push(`${id}：第 ${i + 1} 块的形状 ${p.shape} 不认识（box、ball、cyl、cone）`); return; }
     if (!Array.isArray(p.size) || p.size.length !== n || !p.size.every((v) => v > 0 && v < 20)) bad.push(`${id}：第 ${i + 1} 块 ${p.shape} 的大小要 ${n} 个正数`);
     if (!Array.isArray(p.at) || p.at.length !== 3 || !p.at.every(Number.isFinite)) bad.push(`${id}：第 ${i + 1} 块要写在哪（at: [x,y,z]）`);
-    if (p.role && !['wing', 'leg', 'keep'].includes(p.role)) bad.push(`${id}：第 ${i + 1} 块的 role ${p.role} 不认识（wing、leg、keep）`);
+    if (p.role && !['wing', 'leg', 'keep', 'weapon'].includes(p.role)) bad.push(`${id}：第 ${i + 1} 块的 role ${p.role} 不认识（wing、leg、keep、weapon）`);
   });
   if (b.move === 'fly' && !b.parts.some((p) => p.role === 'wing')) bad.push(`${id}：会飞的要有翅膀（role: 'wing'）`);
   if (b.move === 'scuttle' && !b.parts.some((p) => p.role === 'leg')) bad.push(`${id}：爬的要有腿（role: 'leg'）`);

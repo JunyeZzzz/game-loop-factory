@@ -8,6 +8,14 @@ const kindOf=f=>['archer','battery'].includes(f.squadRole)?'guns':f.squadRole===
 export const divisions={all:'全队',foot:'步兵',horse:'骑兵',guns:'远射'};
 export const commands={left:'左翼包抄',right:'右翼包抄',hold:'原地结阵',escort:'护卫领队',press:'强攻营火',siege:'攻打工事',auto:'自主进攻'};
 
+export function flankPoint(cfg,lane,c,side){
+  const a=lane.path[0];
+  const angle=Math.atan2(a[0]-c[0],a[1]-c[1])+(side==='left'?-1:1)*1.25;
+  const r=Math.min(cfg.flank,Math.hypot(a[0]-c[0],a[1]-c[1])*.68);
+  const x=c[0]+Math.sin(angle)*r,z=c[1]+Math.cos(angle)*r;
+  return [x,z];
+}
+
 export function createOrders({cfg,groups,members,combat,guard,put,level,events}) {
   const teams=Array.from(groups.values(),row=>({row:row.filter(f=>members.has(f)),started:false}));
   const roster=(team,scope='all')=>team.row.filter(f=>up(f) && (scope==='all'||kindOf(f)===scope));
@@ -18,14 +26,27 @@ export function createOrders({cfg,groups,members,combat,guard,put,level,events})
   const orders=new Map();
   const teamOf=new Map();
   for(const t of teams)for(const f of t.row)teamOf.set(f,t);
+  // Replace only the dormant wave being deployed. Rally, escort,
+  // formation following and re-election must agree about membership.
+  function regroup(rows){
+    const old=new Set(rows.flat().map(f=>teamOf.get(f)));
+    const next=rows.map((row,i)=>({row,number:i+1,started:false}));
+    teams.splice(0,teams.length,...teams.filter(t=>!old.has(t)),...next);
+    for(const team of next){
+      const group=team.row;
+      const captain=group.find(f=>f.def.boss) || group.find(f=>f.squadRole==='captain') || group[0];
+      for(const f of group){
+        teamOf.set(f,team);
+        Object.assign(members.get(f),{group,captain});
+        f.squadLead=captain.id;
+      }
+    }
+  }
   // Left and right are relative to the approach, not the viewer. Positions
   // are fixed at issue time, so a turning soldier cannot orbit the objective.
   function wing(team,side) {
     const c=guard.at, path=leader(team).lane.path;
-    const a=path[0];
-    const angle=Math.atan2(a[0]-c[0],a[1]-c[2])+(side==='left'?-1:1)*1.25;
-    const r=Math.min(cfg.flank,Math.hypot(a[0]-c[0],a[1]-c[2])*.68);
-    const x=c[0]+Math.sin(angle)*r,z=c[2]+Math.cos(angle)*r;
+    const [x,z]=flankPoint(cfg,{path},[c[0],c[2]],side);
     return [x,level.groundAt(x,z),z];
   }
   function preview(team,scope,kind,target,guide) {
@@ -51,12 +72,13 @@ export function createOrders({cfg,groups,members,combat,guard,put,level,events})
     if(kind==='press'||kind==='siege')order.target=kind==='press'?guard:target;
     return order;
   }
-  function issue(team,scope,kind,target,guide) {
+  function issue(team,scope,kind,target,guide,via) {
     const order=preview(team,scope,kind,target,guide);
     if(!order)return false;
     // Taking the lead ends any previous escort duty. A controlled rider
     // can order the shield to follow, then swap bodies and reverse the order.
     if(order.guide && orders.get(order.guide)?.guide)orders.delete(order.guide);
+    if(via)order.via=via;
     let index=0;
     for(const f of order.unit){
       if(kind==='auto' || f===order.guide)orders.delete(f);
@@ -120,7 +142,11 @@ export function createOrders({cfg,groups,members,combat,guard,put,level,events})
     const o=orders.get(f);
     if(!o)return null;
     if(o.kind==='hold'||o.kind==='escort')return {post:station(o)};
-    const at=o.target?.at || o.at;
+    if(o.via && distance(f.ch.feet,o.via)<2.4){
+      o.via=null;o.best=null;o.stall=0;
+      events.push({type:'rally-point',by:f.id,at:[...f.ch.feet]});
+    }
+    const at=o.via || o.target?.at || o.at;
     const d=distance(f.ch.feet,at);
     if(!o.target && d<2.1){
       f.li=f.lane.path.length;
@@ -138,8 +164,8 @@ export function createOrders({cfg,groups,members,combat,guard,put,level,events})
       events.push({type:'order-blocked',by:f.id,at:[...f.ch.feet]});
       return false;
     }
-    return {advance,via:o.target?null:o.at,target:o.target};
+    return {advance,via:o.via || (o.target?null:o.at),target:o.target};
   }
-  return {active,roster,leader,targets,preview,issue,step,directive,
+  return {regroup,active,roster,leader,targets,preview,issue,step,directive,
     get:f=>orders.get(f),team:f=>teamOf.get(f),guard,seconds:cfg.hold};
 }

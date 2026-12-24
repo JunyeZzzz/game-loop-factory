@@ -5,7 +5,7 @@ import {makeScene,run} from '../src/act/sim.js';
 import {buildLevel} from '../src/act/level.js';
 import {checkModes} from '../src/act/modes.js';
 import {startMeta} from '../src/act/world.js';
-import {deployment} from '../src/act/battle.js';
+import {battleSpec,deployment} from '../src/act/battle.js';
 import {twilight} from '../scripts/twilight.mjs';
 import {workshop} from '../scripts/daybreak.mjs';
 
@@ -426,4 +426,129 @@ test('断桥转角交还领队。手操直走被石角挡住，托管能绕回�
   assert.ok(gap()<1);
   run(sc,6);
   assert.ok(f.hp>0 && up(f)>-13);
+});
+
+test('同一队能在实地图上拆出骑兵，先走绕行点再攻营火。失败不丢兵，后波编制不变',t=>{
+  const {b,sc}=drills(t),plan=b.plan,first=plan.teams[0],rider=role(b,'rider');
+  plan.selected=rider;
+  const count=first.soldiers.length;
+  first.form('wedge');
+  first.swap(first.slots.indexOf(rider),4);
+  const slots=[...first.slots];
+  const original=b.orders.team(rider);
+  const reserve=sc.cb.foes.find(f=>f.lane && !plan.ids.has(f.id));
+  const later=b.orders.team(reserve);
+  for(const point of [[0,0],[100,100],[NaN,1]]){
+    assert.ok(!b.deploy(first,point,true));
+    assert.equal(first.soldiers.length,count);
+  }
+  assert.ok(b.deploy(first,[-34,26],true));
+  assert.equal(plan.teams.length,2);
+  assert.ok(plan.teams[0].slots.every((f,i)=>f===(slots[i]===rider?null:slots[i])));
+  assert.ok(b.merge(plan.teams[1],plan.teams[0]));
+  assert.equal(plan.teams[0].soldiers.length,count);
+  assert.ok(b.deploy(plan.teams[0],[-34,26],true));
+  const [infantry,wing]=plan.teams;
+  infantry.order='hold';
+  assert.ok(b.waypoint(wing,[-25,20]));
+  assert.equal(wing.order,'press');
+  const spawn=b.layout()[1].rows[0].at;
+  assert.equal(b.live().length,0);
+  assert.ok(b.launch(false));
+  assert.notEqual(b.orders.team(rider),original);
+  assert.deepEqual(b.orders.roster(b.orders.team(rider)),[rider]);
+  assert.equal(b.orders.team(reserve),later);
+  assert.equal(b.orders.get(infantry.soldiers[0]).kind,'hold');
+  assert.equal(b.live().length,count);
+  assert.ok(Math.hypot(rider.ch.feet[0]-spawn[0],rider.ch.feet[2]-spawn[2])<.3);
+  assert.deepEqual(b.orders.directive(rider,.01).via,wing.via);
+  rider.ch.teleport(wing.via,0);
+  assert.equal(b.orders.directive(rider,.01).via,null);
+  assert.equal(b.orders.get(rider).target,b.orders.guard);
+});
+
+test('保留编成但篡改花名册，或首攻工事已经拆掉，整波仍在待命',t=>{
+  const {b}=drills(t),g=b.plan.teams[0],copy=g.slots.slice();
+  const used=g.slots.findIndex(f=>f);
+  g.slots[used]=g.slots.find((f,i)=>f && i!==used);
+  assert.ok(!b.launch());
+  g.slots=copy;g.order='siege';g.target={id:'gone'};
+  assert.ok(!b.launch() && !b.live().length);
+  g.order='auto';
+  assert.ok(b.launch());
+});
+
+test('可带同一营地选择攻势和夜次。兵种、人数与敌军实际出场一致，守方挑战可委托、接管，不写原局',t=>{
+  const home=create(t);
+  home.line.build('post1','turret');
+  const copy=home.b.snapshot(),before=structuredClone(copy);
+  const base=structuredClone(spec.waves.watch.chapters);
+  const harder=battleSpec(spec,2);
+  assert.equal(battleSpec(spec,0),spec);
+  assert.deepEqual(base,spec.waves.watch.chapters);
+  const roster=(source,cycle)=>buildLevel(source,{meta:{stats:{cycle}}}).foes.filter(f=>f.wave===1 && f.lane);
+  for(let i=0;i<3;i++){
+    const [normal,rush,siege]=[spec,battleSpec(spec,1),harder].map(s=>roster(s,i));
+    assert.ok(siege.length>rush.length && rush.length>normal.length);
+    assert.ok(siege.filter(f=>f.type==='engine').length>=2);
+    assert.deepEqual(new Set(normal.map(f=>f.lane)),new Set(siege.map(f=>f.lane)));
+  }
+  const trial=structuredClone(copy);
+  trial.meta.stats.cycle=2;
+  const sc=makeScene(R,harder,{combat:true,meta:trial.meta});
+  t.after(()=>{sc.cb.nav.dispose();sc.phys.world.free();});
+  const b=sc.modes.battle,w=sc.mods.find(m=>m.id==='waves');
+  assert.ok(b.begin(trial,true));
+  assert.ok(b.defending && !b.exercise && !b.plan && !b.snapshot());
+  assert.ok(b.watch());
+  assert.ok(w.call());
+  run(sc,.18);
+  assert.equal(b.live().length,roster(harder,2).length);
+  b.resume();
+  assert.ok(!b.delegated && !b.choose(b.live()[0]));
+  assert.deepEqual(copy,before);
+  assert.deepEqual(home.b.snapshot(),before);
+});
+
+test('弩车在连续轻击下仍能完整射出一发。破稳后中断，不把受击当作发射',t=>{
+  const {b,sc}=drills(t,1),gun=role(b,'battery');
+  b.plan.selected=gun;
+  assert.ok(b.launch());
+  const attack={camYaw:Math.PI,attack:true};
+  const shots=[];
+  for(let i=0;i<6;i++){
+    sc.cb.strike(gun.id,{dmg:1,knock:2,poise:1},sc.ch.feet,'tower');
+    shots.push(...go(sc,.31,attack).flatMap(s=>s.mods).filter(e=>e.by===gun.id && e.type==='salvo'));
+  }
+  assert.equal(shots.length,1);
+  const last=gun.lastSalvo;
+  const initial=[...gun.ch.feet];
+  go(sc,.62,{...attack,move:[0,1]});
+  assert.ok(Math.hypot(gun.ch.feet[0]-initial[0],gun.ch.feet[2]-initial[2])>.5);
+  assert.equal(gun.lastSalvo,last);
+  assert.equal(gun.siegeDraw,0);
+  go(sc,2.38,attack);
+  assert.ok(gun.siegeDraw>0);
+  sc.cb.strike(gun.id,{dmg:1,knock:6,poise:gun.poiseMax+1},sc.ch.feet,'hammer');
+  run(sc,.06);
+  assert.equal(gun.siegeDraw,0);
+  assert.equal(gun.lastSalvo,last);
+});
+
+test('北坡房后整队。车弩不能出生在屋里、隔墙或走不通的地块',t=>{
+  const source=battleSpec(spec,2),copy=create(t).b.snapshot();
+  const sc=makeScene(R,source,{combat:true,meta:copy.meta});
+  t.after(()=>{sc.cb.nav.dispose();sc.phys.world.free();});
+  const b=sc.modes.battle;
+  assert.ok(b.begin(copy));
+  const team=b.plan.teams[0],flag=[-10.084,41];
+  assert.ok(!b.deploy(team,[-13,38]));
+  assert.ok(b.deploy(team,flag));
+  const rows=b.layout()[0].rows;
+  assert.ok(rows.some(r=>r.f.squadRole==='battery'));
+  for(const {f,at} of rows){
+    const nav=sc.cb.nav.for(f.ch.T);
+    assert.ok(nav.straight([flag[0],sc.level.groundAt(...flag),flag[1]],at),f.name);
+    assert.ok(nav.path(at,b.orders.guard.at).points.some(p=>Math.hypot(p[0],p[2])<15));
+  }
 });

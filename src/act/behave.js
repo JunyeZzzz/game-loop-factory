@@ -235,6 +235,21 @@ export function createBehave(kit) {
     A.turn=route?.points.find(q=>hyp(q[0]-p[0],q[2]-p[2])>1);
     if(A.turn){
       A.remaining=.45;
+      // The navmesh can round off a steep bank. If we already tried
+      // this corner and are still here, skirt it instead of repeatedly
+      // pushing into the same slope. Keep steering through kit.go so
+      // cliff checks and body collisions still decide how far we get.
+      if(A.stallAt && hyp(p[0]-A.stallAt[0],p[2]-A.stallAt[2])<1.5){
+        const angle=Math.atan2(A.turn[0]-p[0],A.turn[2]-p[2]);
+        const side=A.detours++%2?1:-1;
+        const d=Math.min(6,3+.75*A.detours);
+        for(const delta of [side*1.65,-side*1.65,side*2.1,-side*2.1]){
+          const q=A.nav.closest([p[0]+Math.sin(angle+delta)*d,p[1],p[2]+Math.cos(angle+delta)*d]);
+          if(!q || !A.nav.straight(p,q) || Math.abs(q[1]-p[1])>d*.45)continue;
+          A.turn=q;A.remaining=2;
+          break;
+        }
+      }else {A.stallAt=[...p];A.detours=0;}
       return [A.turn[0]-p[0],A.turn[2]-p[2]];
     }
   }

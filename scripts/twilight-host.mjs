@@ -10,7 +10,15 @@ export function host(s) {
   };
   const army=s.line.squad;
   Object.assign(army,{columns,
-    tactics:{flank:13,hold:7,probe:true},
+    tactics:{flank:13,hold:7,probe:true,field:{near:29,far:59,clear:9}},
+    camera:{dist:6.9,pitch:.249,height:1.88,aimDist:4.24,aimSide:.94,fov:68,portraitFov:79,
+      troopDist:7.3,gunDist:8.6,gunLift:1.43},
+    challenges:[
+      {name:'强袭',hint:'双翼快骑，斧手破阵',factor:1.45,
+        columns:[[shield,flag,horse,axe,horse,bow],[horse,flag,axe,gun,horse,shield]]},
+      {name:'围城',hint:'盾卫掩护，弩车集火',factor:1.9,
+        columns:[[shield,gun,flag,axe,gun,horse],[shield,flag,gun,horse,axe,gun]]}
+    ],
     rally:{every:8,secs:4,radius:12,speed:1.36},
     charge:{every:6.8,windup:.76,range:16,speed:13,damage:4},
     battery:{range:32,draw:1.65,interval:4.35,damage:7,hit:4,speed:30}
@@ -30,12 +38,15 @@ export function host(s) {
     const parts=[box([0,h*.42,0],[r*1.55,h*.75,r*1.43],iron),
       box([0,h*.83,0],[.48,.51,.5],red),box([0,h*.86,.25],[.34,.07,.03],gold)];
     for(const side of [-1,1])parts.push({...box([side*r*.55,.29,0],[r*.55,.58,id===gun?1:.25],iron),role:'leg'});
-    if(id===shield)parts.push(box([0,.89,.46],[1.2,1.6,.16],iron),box([0,.92,.56],[.18,1.54,.08],gold));
-    if(id===flag || id==='king')parts.push(box([.42,1.65,0],[.07,2.86,.07],gold),box([.75,2.59,0],[.66,.91,.06],red));
-    if(id===horse)parts.push(box([0,1,.14],[.89,.78,2.16],red),box([.4,1.5,.85],[.1,.1,3.7],gold));
-    if(id===gun || id===bow)parts.push(box([0,1.18,.28],[id===gun?2.35:1.02,.14,.22],gold),
-      box([0,1.3,.41],[.21,.13,id===gun?2.3:.86],iron));
-    if(id===axe)parts.push(box([.39,1.1,.29],[.34,.6,.16],gold));
+    const hand=(at,size,color,off=[0,0,0])=>({...box(at,size,color),off,role:'weapon'});
+    if(id===shield)parts.push(hand([0,.89,.46],[1.2,1.6,.16],iron),hand([0,.89,.46],[.18,1.54,.08],gold,[0,.03,.1]));
+    if(id===flag || id==='king')parts.push(box([-.42,1.65,0],[.07,2.86,.07],gold),box([-.75,2.59,0],[.66,.91,.06],red),
+      hand([.44,1.11,.39],[.12,1.13,.12],gold,[0,.47,0]));
+    if(id===horse)parts.push(box([0,1,.14],[.89,.78,2.16],red),hand([.4,1.65,.69],[.1,3.7,.1],gold,[0,.44,0]));
+    if(id===gun || id===bow)parts.push(hand([0,1.18,.28],[id===gun?2.35:1.02,.14,.22],gold),
+      hand([0,1.18,.28],[.21,.13,id===gun?2.3:.86],iron,[0,.12,.13]));
+    if(id===axe)parts.push(hand([.39,1.1,.29],[.12,1.35,.12],gold),
+      hand([.39,1.1,.29],[.44,.36,.16],iron,[0,.56,0]));
     const body='army-'+id;
     s.bodies[body]={name,frame:'made',move:'scuttle',collider:{radius:r,height:h,crouch:h},parts,uniform:id};
     if(id==='king'){
@@ -43,7 +54,7 @@ export function host(s) {
       continue;
     }
     s.foeKinds[id]={name,rank,base:'skirmisher',body,hp,speed,gnaw,poise,worth,scale:1,notice:5,
-      retreat:0,armor:id===shield,shield:id===shield,brace:id===shield?26:0,plate:id===gun?2:0,element:id===horse?'风':id===shield?'岩':'火',
+      retreat:0,steadfast:id===gun,armor:id===shield,shield:id===shield,brace:id===shield?26:0,plate:id===gun?2:0,element:id===horse?'风':id===shield?'岩':'火',
       cooldown:[.8,1.25],attacks:[{dmg:id===horse || id===axe?3:2,knock:4,poise:2,windup:.49,
         active:.13,recover:.54,lunge:1.65,reach:id===horse?2.52:1.98,arc:108,
         swing:id===horse?'thrust':'down',anim:'Sword_Attack'}]};

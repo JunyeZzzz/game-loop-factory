@@ -59,6 +59,7 @@ import { createPerformance } from './performance.js';
 import { artBar } from './artbar.js';
 import { BUTTONS, actionFor, available, holds, createPress, management } from './actions.js';
 import { createPlays, nextWords } from './plays.js';
+import { battleSpec } from './battle.js';
 import { createBattleUI } from './battle-ui.js';
 import { createModeState, createTopView, targetsOf, nearestTarget, groundTargetOf, modeWords } from './modes.js';
 
@@ -190,9 +191,9 @@ const lib = loadLibrary(animationData);
 
 // A watch reuses the browser, terrain and rendering resources. New rules,
 // bodies and nav crowds are made together from one clean dawn checkpoint.
-async function startWatch(meta,prepare,restore,terrains=null) {
+async function startWatch(meta,prepare,restore,terrains=null,source=spec) {
   let cb;
-  const level = buildLevel(spec, { meta, terrains, phase: meta?.stats?.raid ? 'night' : null });
+  const level = buildLevel(source, { meta, terrains, phase: meta?.stats?.raid ? 'night' : null });
   const phys = createPhysics(RAPIER, level);
   try {
     const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
@@ -223,7 +224,14 @@ const firstPerson = spec.parts?.view === 'first';
 const cameraMelee = direction.camera;
 const counters = new Set(level.spots.filter(p => p.counterRoom).map(p => p.counterRoom));
 const cabins = new Set(spec.presentation?.trails?.cabins || []);
-let cam = createFollowCamera(phys, { exclude: ch.collider, first: firstPerson });
+const framing=spec.line?.squad?.camera;
+const followCamera=()=>createFollowCamera(phys,{exclude:ch.collider,first:firstPerson,tune:framing});
+function troopFrame(f){
+  const heavy=f.squadRole==='battery';
+  return {dist:heavy?framing?.gunDist ?? 6.6:framing?.troopDist ?? 6.6,
+    focusHeight:f.ch.T.height*.79+(heavy?framing?.gunLift || 0:framing?.height ? .34:0)};
+}
+let cam=followCamera();
 const canvas = document.getElementById('view');
 const wearLooks = looksOf(level.looks); // the looks as this game has them (SU.7)
 const view = createView(canvas, level, { combat: cb, lib, mechs: mx, mods, presentation: spec.presentation,
@@ -270,7 +278,7 @@ const levels = [
 const openLevel = (id) => leave(`level=${id}`);
 let waves=mods.find(m=>m.id==='waves');
 function watchSaver() {
-  return createSaver({ store:staged || modes.battle?.exercise ? null : progress, game:saveSlot, world, canSave:()=>plays.canSave,
+  return createSaver({ store:staged || modes.battle?.exercise || modes.battle?.defending ? null : progress, game:saveSlot, world, canSave:()=>plays.canSave,
     // A tab closed during cleanup resumes at dawn with uncollected spoils.
     // Never save a winning wallet into the start of the same night.
     checkpoint:meta=>seamless && waves?.held
@@ -524,10 +532,10 @@ const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.her
 let line=mods.find(m=>m.id==='line');
 let field=mods.find(m=>m.id==='field');
 let focusingFire=false;
-let campWatch=null,overview=false,followed=null,freeLook=0;
+let drill=null,campWatch=null,overview=false,followed=null,freeLook=0;
 const war=seamless && modes.battle ? createBattleUI({
   current:()=>({battle:modes.battle,level,cb,waves,line,above:overview,device:input.device,project:view.project}),
-  sync:syncBattle,exit:returnToCamp,retry:enterDrill,
+  sync:syncBattle,exit:returnToCamp,retry:()=>enterDrill(drill),start:enterDrill,settings:()=>drill,
   resumeOrders(message){
     focusingFire=false;
     input.handover();
@@ -554,7 +562,7 @@ function syncBattle(above=false) {
   if(!overview && b.focus && !war.open){
     followed=b.focus;
     const h=followed.ch;
-    cam.reset({target:h.feet,yaw:h.yaw,focusHeight:h.T.height*.79,dist:followed===cb.hero?cam.C.dist:6.6});
+    cam.reset({target:h.feet,yaw:h.yaw,...(followed===cb.hero?{}:troopFrame(followed))});
     for(const f of b.live())prevOf.set(f,[...f.ch.feet]);
   }
   if(!b.delegated && modes.now.id==='body')cam.reset({target:ch.feet,yaw:cam.yaw});
@@ -622,7 +630,7 @@ function showMode() {
     return;
   }
   const extras = mods.map((m) => m.extra?.()).filter(Boolean);
-  if(line?.industry?.open && !field?.held && !field?.armed)extras.push({name:'营建',press:()=>estate.open()});
+  if(line?.industry?.open && !field?.held && !field?.armed)extras.push({name:'营建',icon:'estate',press:()=>estate.open()});
   if (finished && regroup && waves?.canExplore()) extras.unshift({name:'战报 · 回营',icon:'advance',press:()=>openNextRun(finished)});
   if (command && fieldOpen()) extras.unshift({ name: (!hasBag && input.device === 'key' ? 'B · ' : '') + command.shortcut, icon: command.id, press: () => command.open() });
   // Hold for directional selection, or open the very same wheel by click.
@@ -675,11 +683,13 @@ function showMode() {
   if(war && !finished && !line.lost && !field?.priority && !line.moving && !turning){
     if(modes.battle.orders && line.threats.length)
       extras.push({name:line.intercept?'截击 · '+line.intercept.name:'截击',icon:'intercept',press:war.command});
-    if(waves.waitingForCall())extras.push({name:'进攻演练',icon:'drill',press:enterDrill});
+    if(modes.battle.defending)extras.push({name:'退出挑战',icon:'withdraw',press:returnToCamp});
+    else if(waves.waitingForCall())extras.push({name:'选关演练',icon:'drill',press:war.stages});
     if(waves.waitingForCall() || waves.hour==='night')extras.push({name:'主角旁观',icon:'watch',press:shoulder});
   }
   if(field?.held) w.go='';
   const m = { id: modes.now.id, ...w,
+    compact:!!war && !line.moving && !field?.held && !field?.armed,
     extras: extras.map((x) => ({ name: x.name, icon: x.icon, active:x.active, press: () => { if (!waiting() && !turning) x.press(); } })) };
   const k = JSON.stringify(m); if (k !== modeShown) { modeShown = k; hud.setMode(m); }
 }
@@ -803,7 +813,7 @@ async function resumeWatch(meta,won) {
 }
 // Keep the campaign itself parked. Only the disposable physics world
 // runs during a drill. No handoff through a save slot or page reload.
-async function enterDrill() {
+async function enterDrill(options) {
   const copy=campWatch?.copy || modes.battle.snapshot();
   if(!copy || advancing)return;
   advancing=true;
@@ -811,8 +821,11 @@ async function enterDrill() {
   const previous={level,phys,ch,cb,world,mx,mods,modes,plays,cam,trip,saver,copy,top:{...topView}};
   let ready;
   try{
-    ready=await startWatch(copy.meta,routesFor(level.cycle),true,level.terrains);
-    if(!ready.modes.battle.begin(copy))throw Error('这条防线未能完整复制');
+    const trial=structuredClone(copy);
+    trial.meta.stats.cycle=options.night;
+    const source=battleSpec(spec,options.difficulty);
+    ready=await startWatch(trial.meta,routesFor(options.night),true,level.terrains,source);
+    if(!ready.modes.battle.begin(trial,options.defence))throw Error('这条防线未能完整复制');
   }catch(error){
     if(ready)releaseWatch(ready);
     advancing=false;war.close();
@@ -820,15 +833,17 @@ async function enterDrill() {
     hud.notify('演练未开启 · '+error.message,'alert');return;
   }
   if(!campWatch)campWatch=previous;
+  drill=options;
   overview=false;
   bindWatch(ready);
   if(previous!==campWatch)releaseWatch(previous);
-  war.deploy();syncBattle();
+  if(drill.defence)war.close();else war.deploy();
+  syncBattle();
 }
 function returnToCamp(){
   if(!campWatch)return;
   const previous={cb,phys},home=campWatch;
-  campWatch=null;overview=false;
+  campWatch=null;drill=null;overview=false;
   bindWatch(home);
   Object.assign(topView,home.top);
   releaseWatch(previous);
@@ -837,7 +852,7 @@ function returnToCamp(){
 }
 function bindWatch(ready){
   ({level,phys,ch,cb,world,mx,mods,modes,plays}=ready);
-  cam=ready.cam || createFollowCamera(phys,{exclude:ch.collider,first:firstPerson});
+  cam=ready.cam || followCamera();
   if(!ready.cam)cam.reset({target:ch.feet,yaw:ch.yaw});
   ({hasBag,command}=management(world,mods));
   const mod=id=>mods.find(m=>m.id===id);
@@ -1096,6 +1111,9 @@ function frame(now) {
       enterMode();
     }
     world.step();
+    if(battle?.defending && battle.result){
+      battle.settle();war.result();acc=0;edge={...NO_EDGE};break;
+    }
     if(battle?.delegated){
       const focus=battle.focus;
       const fallen=battle.settle();
@@ -1107,13 +1125,13 @@ function frame(now) {
         if(battle.focus!==focus)followed=null;
       }else if(!battle.delegated)syncBattle();
     }
-    if(!battle?.exercise)saver.tick();
-    const to = staged || battle?.exercise ? null : trip.step(DT);
+    if(!campWatch)saver.tick();
+    const to = staged || campWatch ? null : trip.step(DT);
     if (to) leave(to.hash);
     // day goes over to night and back (样板关 SP.6/SP.9): said, saved, and the page loads the other half
     // The hall offers a retry of the chosen exercise. A campaign dawn
     // would replace its actors and send a learner back to the wrong spawn.
-    const turn = staged || practice || battle?.exercise ? null : mods.map((m) => m.next?.()).find(Boolean);
+    const turn = staged || practice || campWatch ? null : mods.map((m) => m.next?.()).find(Boolean);
     if (turn && !turning) {
       turning = true;
       if(seamless && turn.why==='lost') hud.dismiss();
@@ -1224,7 +1242,7 @@ function frame(now) {
   // a run won whose gameplay goes on to the next (plays.js after; SB.5): what it brought, then the next run, harder
   const wonEv = mechEvents.find((e) => e.type === 'play-won' && e.after === 'next');
   const dawn = wonEv && regroup && waves?.aftermath;
-  if (wonEv && !staged && !battle?.exercise) {
+  if (wonEv && !staged && !campWatch) {
     finished = wonEv;
     if(level.waves?.watch?.chapters)hud.dismiss('invasion');
     if (!regroup) setTimeout(() => { if (!resultOpened) openNextRun(wonEv); }, 1800);
@@ -1275,7 +1293,7 @@ function frame(now) {
   const lerp3 = (p, q) => [p[0] + (q[0] - p[0]) * a, p[1] + (q[1] - p[1]) * a, p[2] + (q[2] - p[2]) * a];
   const feet = lerp3(prevFeet, ch.feet);
   const feetOf = (f) => lerp3(prevOf.get(f) || f.ch.feet, f.ch.feet);
-  const focusHeight = ch.crouch ? 0.95 : ch.mode === 'swim' ? (ch.headUnder ? 0.9 : 1.25) : 1.55;
+  const focusHeight = ch.crouch ? 0.95 : ch.mode === 'swim' ? (ch.headUnder ? 0.9 : 1.25) : cam.first ? 1.55 : cam.C.height;
   // the camera frames a foe locked on, or a person 对准 picks (SR.3)
   const fo = !delegated && !field?.priority && peopleMod?.readout().focus; const foAt = fo ? peopleMod.shapes().find((x) => x.id === fo.id)?.at : null;
   const lk = cb.lock; const lockAt = lk ? feetOf(lk) : foAt ? [...foAt] : null;
@@ -1294,11 +1312,12 @@ function frame(now) {
   const held=field?.held;
   const preview=!fromAbove && field?.preview(cam.yaw);
   const follow=soldier ? feetOf(soldier) : held && preview?.ok ? feet.map((v,i)=>v+(preview.at[i]-v)*.42) : feet;
-  const height=soldier ? soldier.ch.T.height*.79 : held?1.37:focusHeight;
+  const soldierFrame=soldier && troopFrame(soldier);
+  const height=soldierFrame ? soldierFrame.focusHeight : held?1.37:focusHeight;
   if(subject && !fromAbove && !waiting()){
     if(followed!==subject) {
       followed=subject;
-      cam.reset({target:follow,yaw:subject.ch.yaw,focusHeight:height,dist:soldier?6.6:cam.C.dist});
+      cam.reset({target:follow,yaw:subject.ch.yaw,focusHeight:height,dist:soldierFrame?.dist ?? cam.C.dist});
     }
     // The spectator can look around without turning the fighter. Ease
     // back towards its line of attack once the viewer stops turning.

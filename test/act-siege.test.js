@@ -28,7 +28,7 @@ function formation(){
   assert.equal(tower.hp,20);assert.equal(wall.hp,20);
   const targets=[tower,wall].map(t=>({...t,radius:t.def.foot,height:t.def.solid,span:t.def.span}));
   const fly=beforeStep=>{advance(arrow,1,()=>null,targets,[]);beforeStep?.();siege.step();};
-  return {events,wall,tower,targets,act,fly,walkers,buildings};
+  return {events,wall,tower,targets,act,fly,walkers,buildings,combat};
 }
 
 test('同一支弩箭瞄塔，先撞到墙只扣墙的血。墙矮于弹道才会命中塔',()=>{
@@ -89,4 +89,22 @@ test('同一画风的五种职业有不同头部轮廓，切换画风保留职�
     assert.equal(new Set(geometry).size,5);
   }
   assert.equal(tailorFor('visitor'),null);
+});
+
+test('两次换角度仍被山脊截箭，向工事靠近一段后才允许重新拉弦',()=>{
+  const a=formation();
+  a.targets.push({id:'ridge',at:[0,0,4],radius:.5,height:3});
+  a.fly();
+  assert.ok(Math.abs(a.act().move[0])>0);
+  a.combat.time+=4;
+  for(let i=0;i<39;i++)a.act();
+  a.fly();
+  assert.equal(a.events.length,2);
+  assert.equal(a.tower.hp,20);
+  a.combat.time+=5;
+  for(let i=0;i<60;i++)assert.deepEqual(a.act().move,[0,9]);
+  assert.equal(a.events.length,2);
+  a.walkers[1].ch.feet=[0,0,4.8];
+  for(let i=0;i<39;i++)a.act();
+  assert.equal(a.events.length,3);
 });

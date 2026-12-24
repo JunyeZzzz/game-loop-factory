@@ -216,7 +216,11 @@ export function companions(actors, mods, scene, makeLabel, play) {
         const label=!above && bar.mesh.visible && dist<15 && cue ? cue.label : null;
         badge(v,label);
         if(label){
-          if(defending && f.side==='ally' && coversRaider(actors,bar,size,v.ratio))v.quiet=.2;
+          // Keep the centre clear on a narrow screen. Retain the health
+          // bar and all capture prompts, even in a crowded melee.
+          const inSight=camera.aspect<.86 && Math.abs(bar.rect?.x)<bar.rect?.w &&
+            Math.abs(bar.rect?.y)<bar.rect?.w*1.6;
+          if(defending && f.side==='ally' && (inSight || coversRaider(actors,bar,size,v.ratio)))v.quiet=.2;
           else v.quiet=defending ? Math.max(0,(v.quiet || 0)-dt) : 0;
           v.badge.visible=!v.quiet;
         }

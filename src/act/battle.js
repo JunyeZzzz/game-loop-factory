@@ -1,16 +1,38 @@
 // Possession changes who supplies intent. A role, its side, physics body,
 // current actions, cooldowns and damage always belong to the original unit.
 import {activeFoe} from './react.js';
+import {roomAt} from './ui.js';
+
+// Assemble an isolated exercise from authored force lists. The same wave
+// budget, pool generation, physical actors and chapter rules still apply.
+export function battleSpec(spec,index=0) {
+  const squad=spec.line?.squad, profile=squad?.challenges?.[index-1];
+  if(!profile)return spec;
+  const waves=spec.waves;
+  const scale=table=>table.map(w=>({...w,budget:Math.ceil(w.budget*profile.factor)}));
+  const chapters=waves.watch.chapters.map(c=>({...c,table:scale(c.table || waves.table)}));
+  const columns=Object.fromEntries(Object.entries(squad.columns).map(([lane,rows],i)=>
+    [lane,rows.map((_,j)=>profile.columns[(i+j)%profile.columns.length])]));
+  return {...spec,line:{...spec.line,squad:{...squad,columns}},
+    waves:{...waves,table:scale(waves.table),watch:{...waves.watch,chapters}}};
+}
 
 const formations={
   screen:[2,1,3,7,11,13,6,8,0,4],
   wedge:[2,6,8,10,14,7,12,11,13],
   column:[2,7,12,3,8,13,1,6,11],
 };
+const carryPlan=(from,to)=>{
+  for(const key of ['lane','anchor','order','target','heading','via'])to[key]=from[key];
+};
 const priority=['shield','breach','rider','captain','archer','battery'];
 const width=5, step=1.95;
+const files=[0,.65,-.65,1.25,-1.25,2,-2,3,-3,4,-4].map(d=>[d,0]);
+// Only the obstructed soldier sidesteps. Keep the command flag at the
+// chosen point and re-form the original ranks once free of the obstacle.
+const openFiles=[...files,...[0,-1,1,-2,2,-3,3,-4,-5].flatMap(d=>[[d,step],[d,-step]])];
 function company(soldiers) {
-  const team={lane:soldiers[0].lane,heading:0,soldiers};
+  const team={lane:soldiers[0].lane,heading:0,soldiers,anchor:null,order:'auto',target:null};
   team.form=kind=>{
     if(!formations[kind])return;
     const order=[...new Set([...formations[kind],...Array.from({length:Math.max(15,soldiers.length)},(_,i)=>i)])];
@@ -30,21 +52,29 @@ function company(soldiers) {
 
 // The front file sets the pace. Retain the offsets the player chose when
 // the line wheels around the next bend. Never stack bodies at a blocked gate.
-export function deployment(team,level,phys,placed=[]) {
-  const [[x,z],[u,v]]=team.lane.path;
+// An off-road detachment takes its own approach. Don't send it back to
+// the original entry point after the first order ends.
+export function approach(team,level) {
+  if(!team.anchor)return team.lane;
+  return {...team.lane,name:'野外',path:[team.anchor,level.line.guard.at]};
+}
+export function deployment(team,level,phys,placed=[],reachable) {
+  const [[x,z],[u,v]]=approach(team,level).path;
   const yaw=Math.atan2(u-x,v-z)+team.heading*Math.PI/9;
   const dx=Math.sin(yaw),dz=Math.cos(yaw);
   const rows=team.slots.flatMap((f,i)=>f?[{f,col:i%width-2,row:Math.floor(i/width)}]:[]);
   rows.sort((a,b)=>a.row-b.row || Math.abs(a.col)-Math.abs(b.col));
   for(const r of rows){
     const {radius,height}=r.f.ch.T;
-    for(const advance of [0,.65,-.65,1.25,-1.25,2,-2,3,-3,4,-4]){
-      const d=step*(1-r.row)+advance;
-      const a=x+dx*d-dz*r.col*step,b=z+dz*d+dx*r.col*step;
+    for(const [advance,side] of team.anchor?openFiles:files){
+      const d=step*(1-r.row)+advance,offset=r.col*step+side;
+      const a=x+dx*d-dz*offset,b=z+dz*d+dx*offset;
       const y=level.groundAt(a,b);
       if(!Number.isFinite(y) || placed.some(p=>Math.hypot(p.at[0]-a,p.at[2]-b)<p.f.ch.T.radius+radius+.2))continue;
       if(phys.bodyBlocked([a,y+.36,b],radius,height-.32,r.f.ch.collider))continue;
-      r.at=[a,y+.12,b];break;
+      const at=[a,y+.12,b];
+      if(team.anchor && (roomAt(level.rooms,at) || phys.waterAt?.(at) || (reachable && !reachable(r.f,at,team.anchor))))continue;
+      r.at=at;break;
     }
     if(!r.at)return null;
     r.yaw=yaw;
@@ -57,10 +87,10 @@ export function deployment(team,level,phys,placed=[]) {
 export function createBattle({cb,level,line,waves,mods,world,reset}) {
   const ranks=line.ranks,orders=ranks.orders;
   const field=mods.find(m=>m.id==='field'), pets=mods.find(m=>m.id==='pets');
-  let exercise=false,watch=false,controlled=null,focus=null,plan=null;
+  let exercise=false,defending=false,watch=false,controlled=null,focus=null,plan=null;
   const live=()=>ranks.units.filter(activeFoe);
   const release=()=>{if(controlled)controlled.pilot=null;controlled=null;};
-  const over=()=>!exercise?null:line.lost?'attack':waves.held?'defence':null;
+  const over=()=>!exercise && !defending?null:line.lost?'attack':waves.held?'defence':null;
   const stop=()=>{release();focus=null;};
   function choose(f,manual=true){
     if(!exercise || over() || plan || !(f===cb.hero && !manual || ranks.units.includes(f) && activeFoe(f)))return false;
@@ -79,41 +109,125 @@ export function createBattle({cb,level,line,waves,mods,world,reset}) {
     if(!groups.size)return;
     const teams=[...groups.values()].map(company);
     stop();
-    plan={teams,selected:teams[0].soldiers[0],wave:waves.readout().wave+1};
+    plan={teams,ids,selected:teams[0].soldiers[0],wave:waves.readout().wave+1};
+  }
+  const fieldArea=level.line.squad.tactics?.field;
+  function inField([x,z],margin=0){
+    if(!fieldArea || !Number.isFinite(x+z))return false;
+    const [cx,cz]=level.line.guard.at;
+    const d=Math.hypot(x-cx,z-cz);
+    return d>=fieldArea.near-margin && d<=fieldArea.far+margin &&
+      !roomAt(level.rooms,[x,level.groundAt(x,z),z]) &&
+      orders.targets().every(t=>Math.hypot(x-t.at[0],z-t.at[2])>=fieldArea.clear);
+  }
+  // A room can be big enough to fit an engine while the door is too
+  // narrow for it to leave. Check the actual body on its navigation mesh,
+  // accepting a partial path to the defensive perimeter around the fire.
+  function connected(f,p,flag){
+    if(!cb.nav || !orders)return true;
+    const goal=orders.guard.at;
+    const nav=cb.nav.for(f.ch.T,{overBodies:f.ch.overBodies});
+    if(flag){
+      // A free spot across a wall would split the unit before it moves.
+      const [x,z]=flag;
+      if(!nav.straight([x,level.groundAt(x,z),z],p))return false;
+    }
+    const path=nav.path(p,goal);
+    return path?.points.some(q=>Math.hypot(q[0]-goal[0],q[2]-goal[2])<15);
+  }
+  function layout(teams=plan?.teams) {
+    if(!plan || !teams?.length)return;
+    const placed=[],result=[],remaining=new Set(plan.ids);
+    for(const team of teams){
+      const roster=team.slots.filter(Boolean);
+      if(!roster.length || roster.length!==team.soldiers.length ||
+        !roster.every(f=>team.soldiers.includes(f) && remaining.delete(f.id)))return;
+      if(team.anchor && !inField(team.anchor))return;
+      if(team.order==='siege' && !orders?.targets().includes(team.target))return;
+      const rows=deployment(team,level,cb.phys,placed,connected);
+      if(!rows || team.anchor && rows.some(({at})=>!inField([at[0],at[2]],5)))return;
+      result.push({team,rows});
+    }
+    if(!remaining.size)return result;
+  }
+  // Preview, release and launch all validate a complete wave. A failed
+  // move or split must never lose a soldier or wake half a column.
+  function deploy(team,point,split=false){
+    if(!plan?.teams.includes(team) || !inField(point))return false;
+    const copy=[...plan.teams],i=copy.indexOf(team);
+    let moving={...team};
+    if(split){
+      if(team.soldiers.length<2 || !team.soldiers.includes(plan.selected))return false;
+      moving=company([plan.selected]);
+      copy[i]=company(team.soldiers.filter(f=>f!==plan.selected));
+      carryPlan(team,copy[i]);
+      copy[i].slots=team.slots.map(f=>f===plan.selected?null:f);
+      copy[i].kind=team.kind;
+      copy.push(moving);
+    }else copy[i]=moving;
+    moving.anchor=point;
+    if(!layout(copy))return false;
+    if(split)plan.teams=copy;
+    else team.anchor=point;
+    return true;
+  }
+  function waypoint(team,point){
+    if(!plan?.teams.includes(team) || !fieldArea)return false;
+    const [x,z]=point,[gx,gz]=level.line.guard.at,y=level.groundAt(x,z);
+    if(!Number.isFinite(x+y+z) || Math.hypot(x-gx,z-gz)>fieldArea.far)return false;
+    if(roomAt(level.rooms,[x,y,z]) || team.soldiers.some(f=>
+      cb.phys.bodyBlocked([x,y+.36,z],f.ch.T.radius,f.ch.T.height-.32,f.ch.collider) ||
+      !connected(f,[x,y,z])))return false;
+    team.via=[x,y,z];
+    if(team.order!=='siege')team.order='press';
+    return true;
+  }
+  function merge(from,to){
+    if(!plan || from===to || ![from,to].every(t=>plan.teams.includes(t)))return false;
+    const group=company([...to.soldiers,...from.soldiers]);
+    carryPlan(to,group);
+    group.slots=to.slots.slice();
+    for(const f of from.soldiers){
+      if(!group.slots.includes(null))group.slots.push(...Array(width).fill(null));
+      group.slots[group.slots.indexOf(null)]=f;
+    }
+    group.kind=null;
+    const copy=plan.teams.filter(t=>t!==from).map(t=>t===to?group:t);
+    if(!layout(copy))return false;
+    plan.teams=copy;
+    return true;
   }
   function launch(manual=true) {
     if(!plan || over() || !waves.canCall())return false;
-    const placed=[],orders=[],assigned=new Set();
-    for(const team of plan.teams){
-      if(assigned.has(team.lane))return false;
-      assigned.add(team.lane);
-      const roster=team.slots.filter(Boolean);
-      if(roster.length!==team.soldiers.length || !team.soldiers.every(f=>roster.includes(f)))return false;
-      const rows=deployment(team,level,cb.phys,placed);
-      if(!rows)return false;
-      orders.push({team,rows});
+    const draft=layout();
+    if(!draft || !draft.some(({team})=>team.soldiers.includes(plan.selected)))return false;
+    orders?.regroup(draft.map(({team})=>team.soldiers));
+    for(const {team,rows} of draft){
+      const lane=approach(team,level);
+      rows.forEach(({f,at,yaw,slot},i)=>{
+        f.home=at;f.homeYaw=yaw;f.lane=lane;f.li=1;
+        ranks.arrange(f,rows[0].f,i,slot);
+      });
     }
-    if(!placed.some(r=>r.f===plan.selected))return false;
-    for(const {team,rows} of orders)rows.forEach(({f,at,yaw,slot},i)=>{
-      f.home=at;f.homeYaw=yaw;f.lane=team.lane;f.li=1;
-      ranks.arrange(f,rows[0].f,i,slot);
-    });
     const chosen=plan.selected;
     waves.call();plan=null;
+    for(const {team} of draft)if(team.order!=='auto'){
+      orders.issue(orders.team(team.soldiers[0]),'all',team.order,team.target,null,team.via);
+    }
     return choose(chosen,manual);
   }
   // A drill uses its own scene, never an undo log. Include unsaved works,
   // stationed companions, cargo and supplies as they stand before nightfall.
   function snapshot(){
-    if(exercise || !waves.waitingForCall() || line.moving || field?.priority)return null;
+    if(exercise || defending || !waves.waitingForCall() || line.moving || field?.priority)return null;
     const meta=structuredClone(world.meta());
     (meta.world[level.name]??={}).forts=line.fortRows();
     return {meta,field:field?.snapshot(),posts:line.garrison(),party:pets?.readout().roster,
       mandates:line.industry?.sites.filter(s=>s.armed).map(s=>[s.b.id,s.armed]) || [],
       hero:{feet:[...cb.hero.ch.feet],yaw:cb.hero.ch.yaw,hp:cb.hero.hp,stamina:cb.hero.stamina}};
   }
-  function begin(copy){
-    if(exercise || !waves.waitingForCall() || !copy)return false;
+  function begin(copy,defence=false){
+    if(exercise || defending || !waves.waitingForCall() || !copy)return false;
     if(copy.meta.world[level.name].forts.length!==line.placements().length)return false;
     field?.restoreField(copy.field);
     const h=copy.hero;
@@ -122,12 +236,14 @@ export function createBattle({cb,level,line,waves,mods,world,reset}) {
     pets?.restoreOrders(copy.party);
     for(const [id,place] of copy.posts)if(!line.station(id,place,true))return false;
     for(const [id,item] of copy.mandates)line.industry.assign(id,item);
+    if(defence){defending=true;reset();return true;}
     prepare();
     if(!plan)return false;
     exercise=true;reset();return true;
   }
   return {
-    live,choose,snapshot,begin,launch,orders,
+    live,choose,snapshot,begin,launch,orders,layout,deploy,merge,waypoint,fieldArea,inField,
+    get defending(){return defending;},
     issue(team,scope,kind,target){
       if(!orders || !exercise || plan || over())return false;
       return orders.issue(team,scope,kind,target,controlled);
