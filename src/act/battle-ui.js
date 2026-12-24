@@ -79,6 +79,10 @@ export function createBattleUI({current,sync,exit,retry,start,settings,resumeOrd
         el(pick,'strong','',name);
         el(pick,'small','',(table || level.waves.table).length+' 波');
       });
+      const enemy=level.harder?.drills?.filter(t=>t.name&&night>=t.at).at(-1);
+      const note=el(sheet,'div','stage-scout');
+      el(note,'b','',enemy?.name || '先遣部队');
+      el(note,'span','',enemy?.hint || chapters[night]?.brief);
       const choice=el(sheet,'div','stage-grid');
       profiles.forEach(({name},i)=>button(choice,name,()=>{difficulty=i;render();},difficulty===i));
       el(sheet,'p','war-tip',profiles[difficulty].hint);

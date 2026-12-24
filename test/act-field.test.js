@@ -74,7 +74,7 @@ test('塔座和营火有实体，弩口畅通，不能把塔建在人身上。�
 test('堵路的箱子能推、搬、放。只在推离和停下时更新道路，拿着经过车夫也仍然可以放下',()=>{
   play((sc,m,l,at,use)=>{
     const pos=()=>m.readout().cargo.find(c=>c.id==='well')?.at;
-    assert.equal(fAction(sc.mods),'乘车');
+    assert.equal(fAction(sc.mods),'驿站服务');
     const a=pos(),version=sc.cb.nav.version;
     assert.equal(height(sc,a).tag,'cargo');
     run(sc,1.45,()=>({move:[0,1]}));run(sc,.5);

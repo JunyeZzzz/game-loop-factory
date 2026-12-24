@@ -321,6 +321,10 @@ function openNextRun(e) {
   const chapter=chapters?.[run-1], finale=chapter && run===chapters.length;
   const ahead = chapter ? [chapters[run]?.brief || '自由守夜开放 · 已有伙伴、装备和留守设施保留'] : nextWords(there || g, run - 1, { unit });
   const lines = [`现在有 ${m.wallet.gold} 金${carry ? `，带 ${carry} 金进下一${unit}，加在开局的钱上` : ''}`, ...(map ? [`下一${unit}换个地方守：${map.name}（新的地形、新的口子、新的敌人；强化点数和强化树带过去）`] : []), ...ahead];
+  if(chapter){
+    const enemy=g.harder?.drills?.find(d=>d.at===run && d.name);
+    if(enemy)lines.push(enemy.name+' · '+enemy.hint);
+  }
   lines.push(...mods.flatMap((m) => m.summary?.() || []));
   if (g.line?.keepSupplies) {
     const supplies = m.bag.map(x => world.bag.def(x.item).name + ' ×' + x.n);
@@ -528,7 +532,7 @@ const situation = () => ({
 // From above the world runs. The hero waits until the player delegates.
 let pendingPoint = null; let hoverT = null; let modeShown = '';
 let defendingLastFrame = false, hadSpot = false;
-const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.hero, portrait: view.portrait }));
+const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.hero, portrait: view.portrait, progress:mods.find(m=>m.id==='grow')?.progress() }));
 let line=mods.find(m=>m.id==='line');
 let field=mods.find(m=>m.id==='field');
 let focusingFire=false;
@@ -1017,7 +1021,10 @@ function frame(now) {
 
   // F in a game with more than one way of playing: a tap is F as ever (on its release), held it goes to the next mode
   if (sit.hasModes && !delegated) {
-    const p = hadPanel || waiting() ? presses.use.cancel(inp.talkHeld) : presses.use.step(inp.talkHeld, dt, true, inp.talkPressed);
+    // Tightening is timed against the visible marker. Judge the down
+    // edge, never the release of the long-press used to switch cameras.
+    const binding=level.pets?.capture && mods.some(m=>m.id==='catch' && m.binding);
+    const p = hadPanel || waiting() ? presses.use.cancel(inp.talkHeld) : presses.use.step(inp.talkHeld, dt, !binding, inp.talkPressed);
     if (!waiting()) inp.talkPressed = p === 'tap'; // (a panel or a choice open takes F as it always did)
     if (p === 'hold') switchMode();
   }

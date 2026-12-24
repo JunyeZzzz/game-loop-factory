@@ -28,6 +28,19 @@ const spec=twilight(workshop());
 const close=sc=>{sc.cb.nav.dispose();sc.phys.world.free();};
 const mod=(sc,id)=>sc.mods.find(m=>m.id===id);
 const use=sc=>run(sc,.1,t=>({talk:t<.025}));
+// Press the real interact key once per pass, waiting for the indicated
+// region. Never bypass the capture module with a direct recruit call.
+function tighten(sc){
+  const c=mod(sc,'catch'),p=mod(sc,'pets');
+  assert.ok(c.meter());
+  assert.equal(p.arrival,null);
+  for(let i=0;i<4 && c.meter();i++){
+    for(let j=0;j<80 && !c.meter()?.ok;j++)run(sc,1/60);
+    assert.ok(c.meter()?.ok);
+    use(sc);
+  }
+  assert.equal(c.meter(),null);
+}
 const collect=(things,id)=>{
   const box=things.chest(id);
   for(const d of box.list()) assert.ok(box.take(d,d.n || 1));
@@ -394,7 +407,7 @@ test('野外与领养同种岩兽在背包可辨认，图鉴仍按一种记录�
     sc.ch.teleport([x,sc.level.groundAt(x,z+1),z+1],Math.PI);
     run(sc,.16);
     sc.cb.strike(wild.id,{dmg:100},sc.ch.feet);
-    mod(sc,'catch').step(1/60,{talkPressed:true});
+    use(sc);tighten(sc);
     pets.useGallery(true);
     pets.open();
     const names=pets.choice().collection.entries.map(e=>e.name).sort();
@@ -1071,7 +1084,7 @@ test('守住后不离场也能发现、打晕、收服和下令。留场不重�
     const [a,,b]=driver.at, cash=sc.world.state.wallet.gold;
     sc.ch.teleport([a-1.1,sc.level.groundAt(a-1.1,b-1.7),b-1.7],.56);
     run(sc,.2);
-    assert.equal(people.act(),'乘车');
+    assert.equal(people.act(),'驿站服务');
     use(sc);people.choose(0);run(sc,.25);
     assert.ok(sc.ch.feet[0]>90 && !w.canExplore());
     people.extra().press();run(sc,.25);
@@ -1097,13 +1110,13 @@ test('守住后不离场也能发现、打晕、收服和下令。留场不重�
       hits+=frames.flatMap(q=>q.events).filter(e=>e.type==='hit' && e.by==='hero' && e.to===id).length;
     }
     assert.ok(hits>0 && f.dazed>0);
-    assert.equal(hunter.act(),'捉住');
+    assert.equal(hunter.act(),'开始收服');
     assert.equal(hunter.spot().name,f.name);
     assert.equal(hunter.candidate(),id);
     assert.equal(fTarget([closerBox,hunter]),hunter);
     const tool={priority:true};
     assert.equal(fTarget([hunter,tool]),tool);
-    use(sc);
+    use(sc);tighten(sc);
     assert.ok(p.arrival);
     assert.equal(sc.cb.lock,null);
     p.choose(p.choice().options.findIndex(o=>o.name==='留在原地'));

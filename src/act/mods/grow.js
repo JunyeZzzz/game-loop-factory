@@ -172,9 +172,14 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
   // A save reopened on the results screen already contains this night's points.
   let scored = !!(level.waves?.flag && world?.state.flags[level.waves.flag]);
 
-  function gain(n) {
+  const camp=()=>line()?.upkeep;
+  const accessible=()=>camp()?camp().available():!finished();
+  const contributed=new Map();
+  // Restore modifiers only. Never pay a second reward or replay a level-up.
+  function gain(n,restoring=false) {
     const h = g.hero; if (!h || !n) return;
     xp += n;
+    if(h.persistent)world.state.stats.heroXp=xp;
     const now = levelOf(xp, h.xp).lv;
     while (lv < now) {
       lv++;
@@ -182,15 +187,17 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
       const learnt = (h.learn || []).filter((l) => l.at === lv);
       for (const l of learnt) {
         if (l.fight || l.move) M?.add({ id: `grow-learn-${l.name}`, name: l.name, from: 'grow', ...(l.fight ? { fight: l.fight } : {}), ...(l.move ? { move: l.move } : {}) });
-        if (l.give) world?.bag.give(l.give, 1, { from: 'grow' });
+        if (!restoring && l.give) world?.bag.give(l.give, 1, { from: 'grow' });
       }
-      events.push({ type: 'level-up', lv, learnt: learnt.map((l) => l.name), text: `升到 ${lv} 级${learnt.length ? `，学会了${learnt.map((l) => l.name).join('、')}` : ''}` });
+      if(!restoring)events.push({ type: 'level-up', lv, learnt: learnt.map((l) => l.name), text: `升到 ${lv} 级${learnt.length ? `，学会了${learnt.map((l) => l.name).join('、')}` : ''}` });
     }
   }
 
+  if(g.hero?.persistent)gain(Math.max(0,world.state.stats.heroXp || 0),true);
   function step(dt, intent = {}) {
     events.length = 0; clock += dt;
-    if (finished()) { open = false; return; }
+    if (finished() && !camp()?.available()) { open = false; return; }
+    if(g.hero?.persistent)for(const e of combat?.events || [])if(e.type==='hit' && e.by==='hero')contributed.set(e.to,clock);
     // who touched whom: a blow by anything but the hero and the foes (a thing put, its fire), or a slow (line.js touched)
     for (const e of combat?.events || []) if (e.type === 'hit' && e.by !== 'hero' && !combat.foes.some((f) => f.id === e.by)) touched.set(e.to, clock);
     // what went down since (combat.js downBy: who brought it down)
@@ -200,7 +207,8 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
       if (f.touchedAt != null) touched.set(f.id, Math.max(touched.get(f.id) ?? -99, f.touchedAt)); // slowed or shot (line.js: the same clock, both stepped from the scene's start)
       const byHero = f.downBy === 'hero';
       const worth = f.def.xp ?? f.def.worth ?? 1;
-      gain(byHero ? worth : worth * (g.hero?.share ?? N.share));
+      if(!g.hero?.persistent || byHero || clock-(contributed.get(f.id) ?? -99)<=8)
+        gain(byHero ? worth : worth * (g.hero?.share ?? N.share));
       // T7: the hero finishing what a thing put touched
       if (combo && byHero && clock - (touched.get(f.id) ?? -99) <= combo.secs) { earn(combo.gold, 'combo'); events.push({ type: 'combo', to: f.id, gold: combo.gold, text: `配合补刀 +${combo.gold} 金` }); }
       // T7: one after another
@@ -216,7 +224,7 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
       if (world) world.state.stats.points = (world.state.stats.points || 0) + pts;
       events.push({ type: 'points', n: pts, text: `守得${pts >= pointsFor(g, 1) ? '很好' : '还行'}：得 ${pts} 点强化点数` });
     }
-    if (!finished() && intent.talkPressed && !open && near()) open = true;
+    if (accessible() && intent.talkPressed && !open && near()) {camp()?.clear();open=true;}
   }
 
   const near = () => spot && hyp(spot[0] - hero.feet[0], spot[2] - hero.feet[2]) < R;
@@ -248,20 +256,33 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
     /** Buy a boon at once, call the next wave (the tests, the headless player): true when it was done. */
     buy(id) { const b = (g.boons || []).find((x) => x.id === id); return !!(b && !(b.max && (bought.get(id) || 0) >= b.max) && boon(b)); },
     call() { const W = waves(); const r = W?.requestCall?.(); if (r && !r.manual && !r.regroup) events.push({ type: 'called', gold: r.gold, text: `提前叫来下一波，多给 ${r.gold} 金` }); return r || null; },
-    reach() { return open ? 0 : !finished() && near() ? hyp(spot[0] - hero.feet[0], spot[2] - hero.feet[2]) : Infinity; },
-    act() { return '强化'; },
+    reach() { return open ? 0 : accessible() && near() ? hyp(spot[0] - hero.feet[0], spot[2] - hero.feet[2]) : Infinity; },
+    act() { return camp()?'整备营火':'强化'; },
     spot() { return spot ? { at: spot, h: 2.6 } : null; },
-    targets() { return spot && offers().length ? [{ id: 'grow', at: spot, name: '强化人物', word: '强化' }] : []; },
-    point() { if (offers().length) open = true; },
+    targets() {
+      if(camp())return spot && accessible()?[{id:'grow',at:spot,name:level.line.guard.name,word:'整备营火'}]:[];
+      return spot && offers().length ? [{ id: 'grow', at: spot, name: '强化人物', word: '强化' }] : []; },
+    point() {
+      if(camp()){if(accessible()){camp().clear();open=true;}return;}
+      if (offers().length) open = true;
+    },
     choice() {
       if (!open) return null;
+      if(camp())return camp().choice();
       return { title: `强化人物（${lv} 级，有 ${gold()} 金）`, options: offers().map((o) => ({ name: o.cost ? `${o.name}　${o.cost} 金` : `${o.name}　+${o.gold} 金`, text: o.text })), skip: '先不买' };
     },
-    choose(i) { open = false; const o = offers()[i]; if (!o) return; if (o.do === 'call') this.call(); else boon(g.boons.find((b) => b.id === o.id)); },
+    choose(i) {
+      if(camp()){if(open)camp().choose(i);return;}
+      open = false; const o = offers()[i]; if (!o) return; if (o.do === 'call') this.call(); else boon(g.boons.find((b) => b.id === o.id)); },
     cancel() { open = false; },
+    progress() {
+      if(!g.hero?.persistent)return null;
+      const h=g.hero;
+      return {lv,xp,need:levelOf(xp,h.xp).need,next:h.learn?.find(l=>l.at>lv)};
+    },
     readout() { return { lv, xp, need: g.hero ? levelOf(xp, g.hero.xp).need : null, boons: Object.fromEntries(bought), chain, open, points: world?.state.stats.points || 0 }; },
     text() { return g.hero ? `${lv} 级` : ''; },
-    chips() { return g.hero ? [{ id: 'grow', text: `${level.waves?.watch?.chapters ? '本夜' : '人物'} ${lv} 级${levelOf(xp, g.hero.xp).need ? `（${Math.floor(xp)}/${levelOf(xp, g.hero.xp).need}）` : ''}` }] : []; },
+    chips() { return g.hero ? [{ id: 'grow', text: `${level.waves?.watch?.chapters && !g.hero.persistent ? '本夜' : '人物'} ${lv} 级${levelOf(xp, g.hero.xp).need ? `（${Math.floor(xp)}/${levelOf(xp, g.hero.xp).need}）` : ''}` }] : []; },
   };
 }
 

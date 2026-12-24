@@ -53,7 +53,7 @@ try{
   await wait(()=>window.__act?.steps>12 && !document.querySelector('#curtain.on'));
   const home=await scene();
   await press('.modebar','选关演练');
-  await stage('初燃');await stage('围城');await stage('进攻布阵');
+  await stage('初燃');await stage('围城');await shot('stages');await stage('进攻布阵');
   await wait(()=>document.querySelector('.field-flag')?.style.transform);
   assert.equal(await p.locator('dialog[open]').count(),0);
   const before=await scene();
@@ -74,6 +74,13 @@ try{
   await shot('split');
   const undo=()=>tap(p.getByLabel('撤销上一步'));
   await undo();await undo();
+  assert.deepEqual(await scene(),before);
+  await tap(p.locator('.unit-card[data-role=rider]'));
+  await wait(()=>document.querySelector('.unit-card.lifted'));
+  await point(await ground(-9,38));
+  await wait(()=>document.querySelectorAll('.field-flag').length===2);
+  assert.equal(await p.locator('.unit-card.lifted').count(),0);
+  await undo();
   assert.deepEqual(await scene(),before);
   await field('横阵');
   await tap(p.locator('.unit-card[data-role=battery]'));

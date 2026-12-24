@@ -311,7 +311,7 @@ const figure = (names) => `<svg viewBox="0 0 120 210" class="fig"><circle cx="60
   <line x1="89" y1="104" x2="104" y2="128"/><line x1="60" y1="74" x2="104" y2="76"/><line x1="60" y1="40" x2="104" y2="24"/></svg>
   <div class="tags"><span style="top:4%">${esc(names.charm || '饰品：空')}</span><span style="top:30%">${esc(names.body || '身上：空')}</span><span style="top:56%">${esc(names.weapon || '武器：空手')}</span></div>`;
 
-export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero = null, portrait = null } = {}) {
+export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero = null, portrait = null, progress = null } = {}) {
   const { bag, equip, items } = world;
   const pages = hero && classes === BAG_CLASSES ? classes.flatMap(c => {
     if (c.id === 'clothes') return [{ id: 'charms', name: '饰品', match: { kind: 'gear', slot: 'charm' } }, c];
@@ -328,7 +328,7 @@ export function bagPanel(world, { used = new Set(), classes = BAG_CLASSES, hero 
     icon: hero ? (c) => c.item || c.slot ? itemIcon(items.get(c.item) || c) : '' : null,
     info: () => `钱 ${world.state.wallet.gold}　背包 ${bag.slots.length}/${bag.size} 格`,
     tabs: () => [...(hero ? [{ id:'all', name:'全部' }] : []), { id: 'worn', name: hero ? '穿戴' : '身上' }, ...pages.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
-    aside: (tab) => hero ? personSheet(hero, Object.fromEntries(SLOTS.map((slot) => [slot, worn(slot)])), esc, portrait) : (tab === 'worn' ? figure(Object.fromEntries(SLOTS.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}：${worn(sl).name}` : null]))) : ''),
+    aside: (tab) => hero ? personSheet(hero, Object.fromEntries(SLOTS.map((slot) => [slot, worn(slot)])), esc, portrait, progress) : (tab === 'worn' ? figure(Object.fromEntries(SLOTS.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}：${worn(sl).name}` : null]))) : ''),
     sections: (tab) => {
       if (tab === 'worn') {
         return [{ title: '穿戴', kind: 'list', cells: SLOTS.map((slot) => {

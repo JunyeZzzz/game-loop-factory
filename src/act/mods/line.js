@@ -30,6 +30,7 @@
 //                 free?: things go anywhere too (snapped), lose?: text }
 //   { kind: 'post', id, at, name? }   a place to put a thing on: F there picks what (the game waits)
 //   foe kind: { flies?, seeks?: 'fire', fears?: 'fire', grows?: per m, growMax?, bursts?: dmg, gnaw?: per s, worth? }
+import { createUpkeep } from '../camp-ranks.js';
 import { createSiege } from '../siege.js';
 import { inspectPost, fortMark } from '../defense.js';
 import { test as holds } from '../rules.js';
@@ -636,6 +637,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   let recorded = false;
   return {
     industry,pressure,
+    upkeep:createUpkeep({guard,world,put,level,free:()=>!lost && !!(waves?.waitingForCall() || waves?.intermission || waves?.aftermath)}),
     ranks:siege?.ranks,fortRows,get durability(){return guard.hp;},
     garrison:()=>[...placer.things.values()].filter(t=>t.unit).map(t=>[t.unit.id,t.spot || [...t.at]]),
     summary:()=>industry?.summary() || [],
@@ -904,6 +906,10 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     reset() {},
     shapes() {
       const out = [{ id: 'guard', type: 'parts', at: guard.at, parts: guard.parts || DEFAULT_GUARD, hp: guard.hp, hpMax: guard.hpMax, hit: guard.hitT > 0, lit: true }];
+      if(this.upkeep)for(let i=0;i<this.upkeep.tier;i++){
+        const parts=guard.upkeep.tiers[i].parts;
+        if(parts?.length)out.push({id:'guard-trim-'+i,type:'parts',at:guard.at,parts});
+      }
       if (canFill() && !finished() && !(camp && fighting())) for (const p of posts)
         if (!placer.onSpot(p.id) && availablePost(p)) out.push({ id: `post:${p.id}`, type: 'post', at: p.at,
         ...(level.waves?.watch?.regroup ? { guide:!!(waves?.waitingForCall() || waves?.intermission) } : {}) });

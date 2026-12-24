@@ -4,7 +4,7 @@ const tau=2*Math.PI;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const dist=([x,y],[u,v])=>Math.hypot(x-u,y-v);
 export function drawField({surface,pins,plan,attack,b,orders,units,picking,vacancies,teams,selected,
-  centre,staging,origin,project,ground,guard,route,focus,hover,who,battery}){
+  centre,staging,pending,origin,project,ground,guard,route,focus,hover,who,battery}){
   const w=innerWidth,h=innerHeight,k=Math.min(devicePixelRatio||1,2),spots=[];
   const ctx=surface.getContext('2d');
   if(surface.width!==Math.round(w*k) || surface.height!==Math.round(h*k)){
@@ -37,8 +37,20 @@ export function drawField({surface,pins,plan,attack,b,orders,units,picking,vacan
   }
   const field=b.fieldArea;
   if(plan && field){
-    for(const r of [field.near,field.far]){
-      path(ring(origin,r));
+    const ringA=ring(origin,field.near),ringB=ring(origin,field.far);
+    if(pending || hover){
+      // Tint only projected segments. Joining the hidden half across the
+      // camera's near plane can otherwise cover the camp with a gold sheet.
+      ctx.beginPath();
+      for(let i=1;i<ringA.length;i++){
+        const q=[ringA[i-1],ringA[i],ringB[i],ringB[i-1]];
+        if(q.some(p=>!p))continue;
+        ctx.moveTo(...q[0]);for(let j=1;j<4;j++)ctx.lineTo(...q[j]);ctx.closePath();
+      }
+      ctx.fillStyle='#ffda821f';ctx.fill();
+    }
+    for(const edge of [ringA,ringB]){
+      path(edge);
       stroke('#3728187d',3.6);stroke('#ffdd91cf',1.8,[10,5]);
     }
   }
@@ -119,16 +131,18 @@ export function drawField({surface,pins,plan,attack,b,orders,units,picking,vacan
       const p=xy(at);
       if(!p)continue;
       disc(p,5,'#142633b3','#f8d898a8',1.4);
-      spots.push({kind:'slot',i,xy:p,r:9});
+      spots.push({kind:'slot',i,xy:p,r:14,team:selected});
     }
     for(const [f,row] of staging){
       const p=xy(row.at);
       if(!p)continue;
       const team=teams.find(t=>t.soldiers.includes(f));
       spots.push({kind:'man',f,xy:p,r:11,team});
-      const active=who===f;
+      const lifted=pending?.unit.includes(f);
+      const active=who===f || lifted;
       ctx.beginPath();ctx.ellipse(...p,active?10:6,active?6:3.8,0,0,tau);
-      stroke(ink,active?3:2);stroke(team===selected?gold:coral,active?2:1);
+      if(lifted){ctx.fillStyle='#ffdb8fb3';ctx.fill();}
+      stroke(ink,active?3:2);stroke(lifted?'#fff9cf':team===selected?gold:coral,active?2:1);
     }
     const first=staging.get(who),c=centre(selected);
     if(first && selected.soldiers.length>1){
@@ -148,12 +162,19 @@ export function drawField({surface,pins,plan,attack,b,orders,units,picking,vacan
   for(const pin of pins.children){
     const team=pin.team;
     const at=xy(centre(team)) || [w/2,h+60];
-    const x=clamp(at[0],28,w-28);
+    let x=clamp(at[0],28,w-28);
     const last=plan && team.soldiers.map(f=>staging.get(f)).filter(Boolean).map(r=>xy(r.at)?.[1] || 0);
     let y=clamp(plan?Math.max(at[1],...last)+29:at[1]-34,78,bottom);
     const edge=at[0]<0 || at[0]>w || at[1]<52 || at[1]>bottom+18;
-    for(let i=0;i<teams.length && placed.some(([u,v])=>Math.abs(x-u)<48 && Math.abs(y-v)<39);i++)
-      y=y<bottom-42?y+40:Math.max(78,y-(i+1)*40);
+    const free=(a,c)=>placed.every(([u,v])=>Math.abs(a-u)>=51 || Math.abs(c-v)>=40);
+    if(!free(x,y)){
+      // Fan out crowded flags on both axes. Trying only the next row made
+      // a fourth group inaccessible at the top and bottom screen edges.
+      search:for(let n=1;n<=placed.length+1;n++)for(let i=-n;i<=n;i++)for(const j of [n-Math.abs(i),Math.abs(i)-n]){
+        const a=clamp(x+i*52,28,w-28),c=clamp(y+j*41,78,bottom);
+        if(free(a,c)){x=a;y=c;break search;}
+      }
+    }
     pin.style.transform='translate('+(x-23)+'px,'+(y-18)+'px)';
     pin.classList.toggle('outside',edge);pin.edge=edge;
     pin.style.setProperty('--bearing',Math.atan2(at[1]-y,at[0]-x)+'rad');

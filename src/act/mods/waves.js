@@ -123,6 +123,7 @@ export function createWaves({ level, hero, combat, world }) {
     muster:()=>!done && (i<0 || next) && canCall() ? inWave(ns[i+1]) : [],
     join(mods) { things=mods.find(m=>m.id==='things'); },
     visit(value) { away = value; if (away) departure = null; },
+    get away(){return away;},
     get held() { return done; },
     // A cleared watch can leave the field live. Exploration never re-arms a wave.
     get aftermath() { return done && !!w.watch?.regroup; },

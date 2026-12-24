@@ -1,0 +1,63 @@
+// The defence owns the actual hearth and fort HP. A menu is only a quote.
+// Rebuild that quote on action so a second input can't buy with stale stock.
+export function createUpkeep({guard,world,put,free,level}) {
+  const cfg=guard.upkeep;
+  if(!cfg)return null;
+  const {stats,wallet}=world.state,bag=world.bag,{item,tiers}=cfg;
+  const crystal=bag.def(item)?.name;
+  const count=x=>Number.isSafeInteger(x)&&x>0;
+  if(!crystal || !Array.isArray(tiers) || !tiers.length ||
+    tiers.some(t=>!t?.name || ![t.n,t.hp,t.gold,t.repair].every(count) || t.fort!=null&&!count(t.fort)))
+    throw new Error('守点加固需要材料、等级、费用、耐久与修复量');
+  let tier=Math.min(tiers.length,Math.max(0,Math.floor(stats.campTier || 0)));
+  for(const t of tiers.slice(0,tier))guard.hp=guard.hpMax+=t.hp;
+  const drills=level.harder?.drills?.filter(t=>t.name && level.cycle>=t.at);
+  const intel=drills?.at(-1);
+  const report=intel ? intel.name+' · '+intel.hint : level.waves?.watch?.chapters?.[level.cycle]?.brief;
+  let feedback='';
+  function actions(){
+    const now=tiers[tier-1],next=tiers[tier],list=[];
+    if(next)list.push({id:'upgrade',name:'加固为'+next.name,n:next.n,cost:next.gold,
+      text:'耐久上限 '+guard.hpMax+' → '+(guard.hpMax+next.hp)+' · 每次修复 '+next.repair+
+        (next.fort?'，同时修复附近工事':'，解锁波间修复'),
+      apply(){
+        guard.hp+=next.hp;guard.hpMax+=next.hp;
+        stats.campTier=++tier;
+        return next.name+' · 耐久上限 +'+next.hp;
+      }});
+    if(now){
+      const forts=now.fort?put().filter(b=>b.hp<b.hpMax &&
+        Math.hypot(guard.at[0]-b.at[0],guard.at[2]-b.at[2])<=(level.line.camp?.radius??guard.r??0)):[];
+      const n=Math.min(now.repair,guard.hpMax-guard.hp);
+      list.push({id:'repair',name:now.fort?'整修营地':'修复营火',n:1,cost:0,blocked:!n&&!forts.length?'完好':null,
+        text:!n&&!forts.length?'受损时消耗 '+crystal+' 恢复耐久':
+          [n?'营火 +'+Math.ceil(n):'',forts.length?forts.length+' 座工事各恢复至多 '+now.fort:''].filter(Boolean).join(' · '),
+        apply(){
+          guard.hp+=n;
+          for(const b of forts)b.hp=Math.min(b.hpMax,b.hp+now.fort);
+          return '已修复营火'+(forts.length?'与 '+forts.length+' 座工事':'');
+        }});
+    }
+    return list.map(a=>({...a,price:[a.cost&&a.cost+' 金',crystal+' ×'+a.n].filter(Boolean).join(' · '),
+      blocked:a.blocked || (wallet.gold<a.cost?'差 '+(a.cost-wallet.gold)+' 金':
+        bag.count(item)<a.n?'差 '+(a.n-bag.count(item))+' '+crystal:null)}));
+  }
+  return {
+    available:free,
+    get tier(){return tier;},
+    clear(){feedback='';},
+    choice(){
+      return {service:'camp',title:tiers[tier-1]?.name || guard.name,kicker:'营火 · '+(tier+1)+' 级',
+        balance:wallet.gold+' 金　'+crystal+' ×'+bag.count(item),
+        meter:[Math.ceil(guard.hp),guard.hpMax],about:feedback || report,skip:'返回防线',
+        options:actions().map(({apply,...o})=>o)};
+    },
+    choose(i){
+      const a=actions()[i];
+      if(!free() || !a || a.blocked || !bag.take(item,a.n))return;
+      wallet.gold-=a.cost;
+      feedback=a.apply();
+      world.emit('spent',{gold:a.cost,on:a.id,use:'camp'});
+    }
+  };
+}

@@ -30,7 +30,7 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
     if (!entry) {
       canvas = null;
       root.innerHTML = `${header}<div class="empty-party"><div>${compass}<h2>还没有伙伴</h2>
-        <p>在图鉴里寻找栖息地，打晕野兽后靠近收服。${book.canBuy ? '也可以进镇购买伙伴。' : ''}</p>
+        <p>在图鉴里寻找栖息地，打晕野兽后靠近${book.timed?'，在亮区按准互动键':''}收服。${book.canBuy ? '也可以进镇购买伙伴。' : ''}</p>
         <button class="chapter" data-page="book">查看图鉴　→</button></div></div>
         <footer><button class="leave" data-skip>继续探索　→</button></footer>`;
       return;
@@ -41,7 +41,8 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
     const tabs = entries.map((a, i) => `<button class="entry" data-browse="${i}" aria-pressed="${index === i}">
       <i>${a.model ? '<canvas aria-hidden="true"></canvas>' : compass}</i>
       <span><b>${esc(a.name)}</b><small>${esc(a.element)}系 · ${esc(a.status)}</small></span>
-      ${a.level ? '<em>Lv. ' + esc(a.level) + '</em>' : ''}</button>`).join('');
+      ${a.level?'<em>Lv. '+esc(a.level)+'</em>':''}
+      ${a.max?'<u aria-hidden="true" class="party-life" style="--life:'+Math.round(a.hp/a.max*100)+'%"></u>':''}</button>`).join('');
     const bar = (label, n, max, cls) => `<section class="meter ${cls}"><div>${label}<strong>${esc(n)} / ${esc(max)}</strong></div>
       <div class="rail"><i style="width:${Math.min(100, Math.max(0, n / max * 100 || 0))}%"></i></div></section>`;
     const actions = c.options.map((o, i) => `<button data-i="${i}" class="cmd ${o.role || 'order'}">
@@ -55,8 +56,9 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
             <span>${s.equipped?'当前招式':s.learned?'已学会':'可学习'}</span>
           </div>`).join('')+'</div>':''}`;
     const gain = feedback?.ok && feedback.before.max < entry.max ? '　生命上限 +' + (entry.max - feedback.before.max) : '';
-    const selected = actions.filter((_, i) => ['train', 'skill'].includes(c.options[i].role));
-    const orders = actions.filter((_, i) => !['train', 'skill'].includes(c.options[i].role));
+    const selected = actions.filter((_, i) => ['train', 'skill','care'].includes(c.options[i].role));
+    const orders=actions.flatMap((button,i)=>['train','skill','care'].includes(c.options[i].role)?[]:[{button,role:c.options[i].role}])
+      .sort((a,b)=>Number(b.role==='summon')-Number(a.role==='summon')).map(o=>o.button);
     const interactive = entry.model ? `<canvas class="subject" tabindex="0" aria-label="拖动旋转，轻触互动，也可以按方向键"></canvas>
       <button data-zoom aria-pressed="false" class="zoom">近看</button>
       <div class="orbit"><button data-spin="-.6" aria-label="向左旋转">‹</button><span>拖动旋转 · 轻触互动</span><button data-spin=".6" aria-label="向右旋转">›</button></div>` :
@@ -66,14 +68,16 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
         <nav aria-label="选择伙伴">${tabs}</nav>
         <div class="exhibit">${backdrop}${number}${interactive}</div>
         <div class="details" role="region" aria-label="${esc(c.about || entry.name)}">
-          <div class="species">${esc(entry.element)}系　✦　${esc(entry.status)}</div>
+          <div class="species">${entry.quality?'<em>'+esc(entry.quality)+'</em> ':''}${esc(entry.element)}系　✦　${esc(entry.status)}</div>
           <div class="title">${esc(entry.name)} ${entry.level ? '<em>Lv. ' + entry.level + '</em>' : ''}</div>
+          ${entry.hits?'<small>打晕后在亮区收紧 '+entry.hits+' 次</small>':''}
+          ${entry.stored?'<small>白天和波间在背包里缓慢回血</small>':''}
           ${facts}
           ${feedback ? '<output role="status">' + esc(feedback.message) + esc(gain) + '</output>' : ''}
           <div class="development">${selected.join('')}</div>
         </div>
       </div>
-      <footer>${orders.join('')}<button class="leave" data-skip>继续游戏 <span>→</span></button></footer>`;
+      <footer class="${book.timed?'field-orders':''}">${orders.join('')}<button class="leave" data-skip>继续游戏 <span>→</span></button></footer>`;
     if(set) exhibit(root.querySelector('.landscape'), drawing);
     for (const img of root.querySelectorAll('.entry canvas')) {
       const id = entries[Number(img.closest('button').dataset.browse)].model;

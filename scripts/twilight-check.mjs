@@ -495,7 +495,7 @@ try{
     await steps(15);
     await p.keyboard.press('j',{delay:150});
     await p.waitForFunction(()=>__act.cb.hero.reloadT>0);
-    const action=p.locator('.fchip:visible, .z.prompt:visible').filter({hasText:'乘车'});
+    const action=p.locator('.fchip:visible, .z.prompt:visible').filter({hasText:'驿站服务'});
     const key=await action.boundingBox(), status=await p.locator('.z.status').boundingBox();
     assert.ok(key && status);
     assert.ok(key.x>=status.x+status.width || key.x+key.width<=status.x ||

@@ -406,12 +406,14 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   (level.foes || []).forEach((s, i) => {
     const kind = foeKind(s.type, level);
     if (!kind) throw new Error(`unknown foe type ${s.type}`);
-    const def = s.pet ? { ...kind, ...s.wild } : kind;
+    const def = s.pet ? { ...kind, ...s.wild } : s.drill ? {...kind} : kind;
+    if(s.drill)for(const k of ['hp','poise','gnaw'])if(s.drill[k])def[k]=(def[k] || 0)+s.drill[k];
     // its collider comes from its body (bodies.js) times its scale: a man's, a dog's, a new species' from the list
     const ch = createCharacter(phys, { pos: s.at, yaw: s.yaw || 0, dormant: !!s.wake, tune: colliderOf(def, bodiesOf(level.bodies)) }); // the game's own bodies too (SG.1)
     if (hasProp({ def }, 'flies')) ch.overBodies = true; // anything that flies (react.js) passes over the others (controller.js)
     const f = makeFighter({ id: s.id || `${s.type}-${i}`, side: 'foe', type: s.type, ch, def, home: [...s.at], homeYaw: s.yaw || 0, n: i + 1, room: s.room,
       patrol: s.patrol || null, wake: s.wake || null, watch: s.watch ?? (level.phase === 'night' || !!S.watchDay), dayWatch: s.watch == null && level.phase !== 'night', behave: s.behave || null });
+    if (s.wave) f.wave=s.wave;
     if (s.catch) f.catch = s.catch;
     if (s.pet) {
       f.pet = true; f.asleep = !!s.resting; f.watch = false;
@@ -421,9 +423,11 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
   const foes = fighters.filter((f) => f.side === 'foe');
   // the harder sea (样板关 SP.17, level.harder): each round after a restart the foes have more health, hit
   // harder and see further
-  const round = level.cycle || 0; const hd = level.harder || {};
+  const hd = level.harder || {};
+  const round = Math.min(level.cycle || 0,hd.cap ?? Infinity);
   if (round) {
     for (const f of foes) {
+      if (hd.watchOnly && !f.wave) continue;
       f.hpMax = f.hp = Math.round(f.def.hp * (1 + (hd.hp ?? 0.5) * round));
       f.dmgMul = 1 + (hd.dmg ?? 0.25) * round; f.seeMul = 1 + (hd.notice ?? 0.1) * round;
     }

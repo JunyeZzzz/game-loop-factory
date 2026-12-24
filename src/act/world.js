@@ -104,6 +104,8 @@ export function newCycle(meta, spec, keep = []) {
   m.stats.cycle = (meta.stats?.cycle || 0) + 1;
   m.stats.best = Math.max(meta.stats?.best || 0, m.stats.cycle); // the most rounds won
   // what grows from run to run and stays (SB.5b T4, mods/grow.js): the points not spent and the tree's nodes bought
+  if (spec.grow?.hero?.persistent && meta.stats?.heroXp>0) m.stats.heroXp=meta.stats.heroXp;
+  if (spec.line?.guard?.upkeep && meta.stats?.campTier>0) m.stats.campTier=meta.stats.campTier;
   if (meta.stats?.points) m.stats.points = meta.stats.points;
   if (meta.stats?.tree?.length) m.stats.tree = [...meta.stats.tree];
   if (meta.crew) m.crew = cleanCrew({ seen: meta.crew.seen, roster: meta.crew.roster });

@@ -16,7 +16,18 @@ export function createCatch({ level, hero, combat, world, react }) {
   for (const item of new Set(ids.values())) if (!bag.def(item)) throw new Error(`a creature to catch is the item ${item}, which the game has no definition for`);
   const events = [];
   const caught = new Set();
-  let partners;
+  let partners,attempt;
+  const rule=f=>f?.pet && level.pets?.capture?.tiers[level.pets.kinds[f.type].tier];
+  // Render and judge the same simulation sample. The first press only
+  // attaches the line. Each successful press starts a fresh pass.
+  function meter(){
+    if(!attempt)return null;
+    const {f,elapsed,hits}=attempt, t=rule(f);
+    const x=1-Math.abs(1-(elapsed*2/t.period)%2);
+    const mid=hits%2 ? .39 : .65, left=mid-t.width/2;
+    return {id:f.id,name:f.name,quality:t.name,x,left,width:t.width,hits,need:t.hits,
+      ok:x>=left && x<=left+t.width,seconds:Math.max(0,f.dazed||0)};
+  }
   const live = () => combat.foes.filter((f) => (ids.has(f.id) || f.pet) && !caught.has(f.id)
     && !f.gone && !f.dormant && (!react || react.has(f, 'catchable')));
   const near = () => {
@@ -27,6 +38,8 @@ export function createCatch({ level, hero, combat, world, react }) {
       if (f.obscured) continue;
       const d = hyp(f.ch.feet[0] - hero.feet[0], f.ch.feet[2] - hero.feet[2]);
       if (d >= CATCH.reach || Math.abs(f.ch.feet[1] - hero.feet[1]) >= 2) continue;
+      if(rule(f) && !combat.clearLine(combat.hero,f))continue;
+      if(f===attempt?.f)return {f,d};
       const timed = f.dazed > 0, urgent = best?.dazed > 0;
       if (timed !== urgent ? timed : d < d0) { d0 = d; best = f; }
     }
@@ -34,20 +47,47 @@ export function createCatch({ level, hero, combat, world, react }) {
   };
   const name = (f) => f.pet ? f.name : bag.def(ids.get(f.id)).name;
   return {
-    events,
+    events,meter,
+    get binding(){return !!attempt;},
     join(mods) { partners = mods.find((m) => m.recruit); },
     step(dt, intent) {
       events.length = 0;
+      if(attempt){
+        const f=attempt.f;
+        if(!(f.asleep || f.dazed>0) || near()?.f!==f){
+          attempt=null;
+          if(f.dazed>0)events.push({type:'loose',id:f.id,text:'离得太远，靠近后重新收服'});
+          return;
+        }
+        if(!intent.talkPressed)attempt.elapsed+=dt;
+      }
       if (!intent.talkPressed) return;
       const n = near(); if (!n) return;
       const f = n.f;
       if (!(f.dazed > 0) && !f.asleep) {
-        const text = f.pet ? `${name(f)} · 打晕后 ${f.def.dazed || 5} 秒内靠近捉住` : `${name(f)}还精神着，先打晕它`;
+        const text = rule(f) ? name(f)+' · '+rule(f).name+' · 打晕后靠近，在亮区按准 '+rule(f).hits+' 次' : f.pet ? `${name(f)} · 打晕后 ${f.def.dazed || 5} 秒内靠近捉住` : `${name(f)}还精神着，先打晕它`;
         events.push({ type: 'loose', id: f.id, text }); return;
+      }
+      const t=rule(f);
+      if(t){
+        if(!attempt){attempt={f,elapsed:0,hits:0};return;}
+        if(!meter().ok){
+          attempt=null;
+          // Wake with the same health as a natural escape. Never let a
+          // miss turn into a lethal blow or a free capture on the next tap.
+          f.dazed=0;f.asleep=false;f.aware=true;f.escapedBind=true;
+          f.hp=Math.min(f.hpMax,f.wakeHp||f.hpMax);f.wakeHp=0;
+          events.push({type:'loose',id:f.id,text:'没按准，'+name(f)+'挣脱了'});
+          return;
+        }
+        attempt.elapsed=0;
+        if(++attempt.hits<t.hits)return;
       }
       const item = ids.get(f.id);
       if (f.pet) {
-        if (!partners?.recruit(f)) { events.push({ type: 'cannot', id: f.id, text: '这只伙伴没能入队' }); return; }
+        const completed=attempt?.hits;
+        attempt=null;
+        if (!partners?.recruit(f,completed)) { events.push({ type: 'cannot', id: f.id, text: '这只伙伴没能入队' }); return; }
       } else if (!bag.give(item, 1, { id: f.id })) { events.push({ type: 'full', id: f.id, item, text: '背包满了，装不下' }); return; }
       caught.add(f.id);
       f.gone = true; f.ch.collider.setEnabled(false);
@@ -60,13 +100,14 @@ export function createCatch({ level, hero, combat, world, react }) {
     // During the short capture window a nearby chest must not steal the key.
     // An active tool still owns it, and a sleeping animal can wait.
     reach() { const n = near(); return n ? (n.f.dazed > 0 ? 0 : n.d) : Infinity; },
-    spot() { const n = near(); return n ? { at: n.f.ch.feet, name: name(n.f), actor: n.f.id, timed: n.f.dazed > 0, h: n.f.ch.T.height } : null; },
+    spot() { const n = near(); return n ? { at: n.f.ch.feet, name: name(n.f), actor: n.f.id, timed: n.f.dazed > 0, capture:meter(), h: n.f.ch.T.height } : null; },
     act() {
       const f = near()?.f;
       if (!f) return null;
+      if(rule(f) && (f.asleep||f.dazed>0))return attempt?'收紧':'开始收服';
       return f.pet && !f.asleep && !(f.dazed > 0) ? '怎么捉' : '捉住';
     },
-    reset() { caught.clear(); },
+    reset() { caught.clear();attempt=null; },
     readout() { return { caught: [...caught], left: live().map((f) => ({ id: f.id, dazed: f.dazed > 0 })) }; },
     text() { const l = live(); return l.length ? `还有 ${l.length} 只可以捉` : ''; },
   };

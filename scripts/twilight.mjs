@@ -265,6 +265,15 @@ export function twilight(s) {
   ]));
   for (const [i,name] of ['前线物资','猎人行囊'].entries())
     s.pieces.find(p=>p.id==='area-0-'+i+'-provisions').name=name;
+  // A harder catch requires a tighter window and more consecutive strikes.
+  s.pets.capture={tiers:[
+    {name:'普通',hits:1,width:.40,period:2.65},
+    {name:'稀有',hits:2,width:.34,period:2.45},
+    {name:'珍奇',hits:3,width:.29,period:2.25}
+  ]};
+  s.pets.care={restRate:.035,feed:.4,revive:.35};
+  for(const [key,tier] of Object.entries({kind1:0,kind2:1,kind3:1,kind4:2}))
+    s.pets.kinds[key].tier=tier;
   s.pets.fieldNotes={
     kind1:'在红果树间游走，受惊就跑。绕开补给箱，在草坡边等它折返。',
     kind2:'常在林灯旁伏击。留意头顶的警觉提示，锁定后再贴近。',
@@ -363,6 +372,10 @@ export function twilight(s) {
     .map(([name,x,about])=>[name,x,1.5,about,null,[[x,-1.34]]]);
   const coach=s.pieces.find(p=>p.ride);
   coach.ride.returnFocus=s.line.guard.at;
+  coach.name='杉木驿站';
+  coach.ride.post={care:5,rebate:4,trade:{item:'amber',n:1,for:'berry',amount:2}};
+  coach.say=['驿站整备 · 往返车票含回程'];
+  s.waves.watch.places[1][3]='全队疗伤 · 换星莓 · 乘车进镇';
   for (const p of s.pieces) if (p.adopt) p.displayCompanions=true;
   s.pieces.push({kind:'box',id:'supply-cart',at:[-9.6,0,1.65],size:[1.96,2.42,3.1],ground:true,color:'#a24336'});
   // Camp off the actual foraging paths. Closed tents have the same
@@ -397,6 +410,41 @@ export function twilight(s) {
   shortTrips(s);
   host(s);
   industry(s);
+  // Durable camp improvements and personal experience have separate owners.
+  delete s.grow.boons;
+  s.progression=s.progression.filter(p=>p!=='boons');
+  Object.assign(s.grow.hero,{persistent:true,xp:[12,32,62,102,152,212],share:.5,
+    per:{fight:{hpMax:'+3',dmgMul:'x1.06'}},learn:[
+      {at:3,name:'长途奔袭',about:'体力上限 +15',fight:{staminaMax:'+15'}},
+      {at:5,name:'久战',about:'生命上限 +10',fight:{hpMax:'+10'}}
+    ]});
+  s.line.guard.upkeep={item:'amber',tiers:[
+    {name:'石砌火台',gold:14,n:2,hp:12,repair:12},
+    {name:'守望烽台',gold:24,n:4,hp:16,repair:20,fort:10}
+  ]};
+  // The court is already walkable. Keep these ornaments inside the
+  // existing fire base and bake each tier as a single static mesh.
+  const [stone,watch]=s.line.guard.upkeep.tiers;
+  stone.parts=[drum(0,.244,0,3.03,.3,'#425364'),drum(0,.398,0,3.05,.084,amber)];
+  watch.parts=[];
+  for(let i=0;i<8;i++){
+    const yaw=i*45, angle=yaw*Math.PI/180,x=Math.sin(angle),z=Math.cos(angle);
+    stone.parts.push(part('box',[1.455*x,.582,1.455*z],[.982,.341,.226],i%2?'#627480':'#47606a',[0,yaw,0]),
+      ball(1.59*x,.578,1.59*z,.139,amber));
+    if(i%2)continue;
+    const u=1.46*x,v=1.46*z;
+    watch.parts.push(drum(u,1.18,v,.18,1.04,seam),drum(u,1.624,v,.367,.146,amber),
+      drum(u,1.875,v,.29,.406,'#9df9dd'),drum(u,2.087,v,.39,.1,amber),
+      horn(u,2.254,v,.48,.265,pine,0,0),ball(u,2.4,v,.136,amber));
+  }
+  s.harder.watchOnly=true;
+  s.harder.cap=5;
+  s.harder.drills=[
+    {at:1,name:'重甲前锋',hint:'盾卫更难打断，绕后攻击',types:['pavise'],poise:3},
+    {at:2,name:'破城纵队',hint:'弩车抗打断，斧手拆墙更快',types:['engine'],poise:3},
+    {at:2,types:['sapper'],gnaw:2},
+    {at:3,name:'老兵援军',hint:'骑兵冲锋更稳，旗手更耐打',types:['lancer','standard'],poise:2,hp:4}
+  ];
   for (const p of s.pieces) if (p.kind==='chest') {
     delete p.collectOnOpen;
     p.inventory=true;

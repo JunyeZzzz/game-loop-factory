@@ -21,6 +21,9 @@ export function cleanCrew(raw, kinds = null) {
     const skill = id(p.skill) && (learned.includes(p.skill) || !moves || moves[0].id === p.skill) ? p.skill : moves?.[0]?.id;
     seen.add(p.type); ids.add(p.id);
     roster.push({ id: p.id, type: p.type, xp: count(p.xp) ? p.xp : 0, training: count(p.training) ? p.training : 0, learned, ...(skill ? { skill } : {}),
+      ...(p.stored===true ? {stored:true} : {}),
+      ...(Number.isFinite(p.life) && p.life>=0 ? {life:p.life} : {}),
+      ...(Number.isFinite(p.recover) && p.recover>0 ? {recover:p.recover} : {}),
       ...(count(p.vigor) && p.vigor ? { vigor: p.vigor } : {}),
       ...(count(p.fang) && p.fang ? { fang: p.fang } : {}),
       ...(/^#[0-9a-f]{6}$/i.test(p.dye) ? { dye: p.dye } : {}) });
@@ -42,6 +45,15 @@ export function checkPets(spec) {
   if (cfg.collectOnly!=null && typeof cfg.collectOnly!=='boolean') bad.push('collectOnly 应为开关');
   const kinds = cfg.kinds || {};
   const data = { ...PETS, ...cfg };
+  if(cfg.care && ![cfg.care.restRate,cfg.care.feed,cfg.care.revive].every(n=>positive(n)&&n<=1))
+    bad.push('伙伴休整、喂食和倒地恢复比例应在 0 和 1 之间');
+  if(cfg.capture){
+    const {tiers}=cfg.capture;
+    if(!list(tiers).length || tiers.some(t=>!words(t?.name)||!count(t.hits)||t.hits<1||
+      t.hits>8||!positive(t.period)||!positive(t.width)||t.width>.5))
+      bad.push('收服需要品质名、1 到 8 次命中、节奏周期和有效区间');
+    if(Object.values(kinds).some(d=>!count(d?.tier)||!tiers?.[d.tier]))bad.push('伙伴品质与收服难度不对应');
+  }
   if (!Object.keys(kinds).length || Array.isArray(kinds)) bad.push('图鉴要写有哪些种类（pets.kinds）');
   if (!count(data.cost) || !data.cost || !count(data.xpStep) || !data.xpStep || !count(data.gift)) bad.push('培养费和升级经验要写正整数，初次入队奖励不能为负');
   if (![data.power, data.rest, data.sight, data.advantage].every(positive)) bad.push('成长、休息时间、观察距离和属性倍率要大于零');

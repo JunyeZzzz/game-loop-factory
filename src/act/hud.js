@@ -8,6 +8,7 @@ import { BUTTONS } from './actions.js';
 import { reading } from './loadout.js';
 import { uiOf, screenKind, zones, flowBelow, chip, keyify, promptHtml, promptPoint, createNotices, statusChips, kindOf, KEYS, markOf, noiseStep } from './ui.js';
 import { createDefenseView } from './defense-view.js';
+import { serviceCard } from './service-card.js';
 import { createCollection } from './collection.js';
 
 const fortIcons = {
@@ -171,7 +172,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         [touch?'俯视':'俯视 / 长按 F','点空地布防，点设施升级或搬移。拒马可转向，战时可指定集火。'],
         [touch?'双指拖动':'右键拖动','俯视时左右转方向，上下调俯仰。也可拖「转视角」，点按转 90°。'],
         ...(level.modes?.battle?[
-          ['进攻演练','开战前复制当前防线。选队伍、进路和阵位，点人后点空位移动，拖动可换位。演练不计战损与奖励。'],
+          ['进攻演练','拖旗移动，点兵种再点金线间空地分队。点士兵换位，点工事集火。演练不计战损与奖励。'],
           ['军令与截击','交战时按 G 或点军令，选部队或兵种分头行动。旗手阵亡由同队接替领队。守方点截击，派同行伙伴协攻，驻守者原地迎敌。'],
           ['接手与旁观','进攻时按 Tab 或点换人。J 攻击，贴近设施按住破坏。骑兵和旗手用 K 冲锋或鼓舞。主角旁观随时可以接手。']
         ]:[]),
@@ -180,6 +181,10 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         [touch?'倒水 / 泼油':'搬运时按 '+BUTTONS.power.show,'水箱和油箱能铺一条带。地上的油箱遇火会烧，水箱能灭火。'],
         [touch?'元素':BUTTONS.power.show,'先买卷轴，选中后按互动或俯视点地面施放。箱子和石块可免费标记。'],
         [touch?'武器':'Tab','点选类别，重复点同一格换同类武器，点中央确认。'],
+        ...(level.pets?.capture?[
+          ['野外收服','打晕再靠近。互动开始，指针进入亮区时再次互动，品质越高需要按准的次数越多。'],
+          ['伙伴休整','收回解除驻守，休整时回血。喂食单独治疗，驿站可为全队疗伤。']
+        ]:[]),
         [touch?'背包':'B','查看装备、补给和材料。开补给箱时两边都能选。'],
         ...(level.waves.watch.places?[[touch?'地图':'M','选短途路线或标记途经点，点营地可以引路回家。']]:[]),
         ['地阵','同一滩水只会被同一座阵触发一次。火融冰后可接雷。两阵重叠时，新泼的水先遇火，化成蒸汽。'],
@@ -199,6 +204,20 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   // ---- a choice (an altar's cards): one button each, also 1/2/3 on a keyboard (main.js)
   const choiceBox = el('div', 'hud choice'); choiceBox.hidden = true;
   let choiceShown = '';
+  const gauge=el('div','hud bind-gauge');
+  gauge.hidden=true;
+  gauge.innerHTML='<div><b></b><em></em></div><section><i></i><u></u></section><small></small>';
+  const [prey,progress,zone,cursor,verb]=gauge.querySelectorAll('b,em,i,u,small');
+  function bindMeter(m){
+    gauge.hidden=!m;
+    if(!m)return;
+    prey.textContent=m.quality+' · '+m.name;
+    progress.textContent='◆'.repeat(m.hits)+'◇'.repeat(m.need-m.hits)+(m.seconds?'　'+Math.ceil(m.seconds)+' 秒':'');
+    zone.style.left=m.left*100+'%';zone.style.width=m.width*100+'%';
+    cursor.style.left=m.x*100+'%';
+    gauge.classList.toggle('ready',m.ok);
+    verb.textContent=m.ok?(coarse?'点「收紧」':'按互动键收紧'):'指针进入亮区时收紧';
+  }
   const campaign=!!(level.waves?.watch?.chapters || level.waves?.watch?.regroup);
   const bossBar=el('div','hud siege-health',status);
   bossBar.hidden=true;
@@ -494,6 +513,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       if (sp) { fchip.hidden = false; fchip.style.left = `${sp[0]}px`; fchip.style.top = `${sp[1]}px`; if (fchip.dataset.h !== ph) { fchip.dataset.h = ph; fchip.innerHTML = ph; } } else fchip.hidden = true;
       const pz = !sp && ph ? ph : '';
       if (prompt.dataset.h !== pz) { prompt.dataset.h = pz; prompt.innerHTML = pz; prompt.hidden = !pz; }
+      bindMeter(spot?.capture);
       // A choice may also describe what the player already has.
       const placing = deployment(cards?.choice, project, fromAbove);
       const cc = catalogue(cards?.choice) || placing ? null : cards?.choice;
@@ -504,7 +524,8 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       const loads = cc?.options.map((op,i)=>op.cargo?
         `<button data-i="${i}" data-mark="${op.mark}" class="material">${fortIcon(op.mark)}<b>${esc(op.name)}</b><span>${esc(op.text)}</span></button>`:'').join('');
       const cargo = loads ? '<div class="supplies">标记搬运物 · 靠近搬起，持续顶住可推</div><div class="find">'+loads+'</div>' : '';
-      const cHtml = cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => op.cargo?'':op.spell?scrollCard(op,i):`<button data-i="${i}" class="${op.short ? 'short' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${cargo}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
+      choiceBox.classList.toggle('service',!!cc?.service);
+      const cHtml = cc?.service ? serviceCard(cc,esc) : cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => op.cargo?'':op.spell?scrollCard(op,i):`<button data-i="${i}" class="${op.short ? 'short' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${cargo}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
       // the way out of a choice: a button, so a phone can leave it too (Esc on a keyboard); a module names it (skip)
       if (placing || cards?.choice?.collection) choiceShown = null;
       else if (cHtml !== choiceShown) {

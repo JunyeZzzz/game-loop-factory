@@ -233,6 +233,11 @@ export function checkProgression(s) {
   if (h != null) {
     if (typeof h !== 'object' || Array.isArray(h)) return ['harder 要写每趟的变化'];
     for (const k of Object.keys(HARDER)) if (k in h && (!Number.isFinite(h[k]) || h[k] < 0 || (k === 'carry' && h[k] > 1) || (k === 'keep' && !Number.isInteger(h[k])))) bad.push(`harder.${k} 有误`);
+    if(h.cap!=null && (!Number.isSafeInteger(h.cap)||h.cap<0))bad.push('后续难度上限需要非负整数');
+    if(h.drills!=null && (!Array.isArray(h.drills)||h.drills.some(d=>!Number.isSafeInteger(d?.at)||d.at<1||
+      !Array.isArray(d.types)||!d.types.length||d.types.some(id=>!s.foeKinds?.[id])||
+      ['hp','poise','gnaw'].some(k=>d[k]!=null&&(!Number.isFinite(d[k])||d[k]<0)))))
+      bad.push('后续编队训练需要夜次、现有兵种和非负提升量');
     if (h.swap != null && !Array.isArray(h.swap)) bad.push('harder.swap 要写成列表');
     else for (const w of h.swap || []) if (!w?.from || !w.to || (w.at != null && (!Number.isInteger(w.at) || w.at < 1))) bad.push('harder.swap 要写从哪一趟起把谁换成谁');
   }
@@ -321,7 +326,8 @@ const runName = (p, n) => `第 ${n} ${p.loop.unit || '趟'}`;
 export function nextWords(spec, cycle = 0, { unit = '趟', D = HARDER } = {}) {
   const h = { ...D, ...(spec?.harder || {}) }; const n = cycle + 1; const out = [];
   const pct = (x) => `${Math.round(x * 100)}%`;
-  const grow = [h.hp ? `血多 ${pct(h.hp * n)}` : '', h.dmg ? `打人疼 ${pct(h.dmg * n)}` : '', h.more ? `每波多来 ${pct(h.more * n)}` : ''].filter(Boolean);
+  const factor=Math.min(n,h.cap??Infinity);
+  const grow = [h.hp ? `血多 ${pct(h.hp * factor)}` : '', h.dmg ? `打人疼 ${pct(h.dmg * factor)}` : '', h.more ? `每波多来 ${pct(h.more * factor)}` : ''].filter(Boolean);
   if (grow.length) out.push(`敌人比第一${unit}${grow.join('、')}`);
   const kind = (id) => spec?.foeKinds?.[id]?.name || id;
   const swaps = (h.swap || []).filter((w) => (w.at ?? 1) === n);

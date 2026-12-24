@@ -101,7 +101,7 @@ export function createPeople({ phys, level, hero, combat = null, mechs = null, w
     p.rt += dt;
     if (p.rt >= (stop.for ?? P.stay)) { p.rt = 0; p.ri = (p.ri + 1) % r.length; }
   }
-  const services = createServices({ people, hero, world, level });
+  const services = createServices({ people, hero, world, level, combat });
   const shops = new Map(people.filter((p) => p.shop).map((p) => [p.id, createShop({ person: p, world, keep: !!level.keep })]));
   for (const s of signs) phys.addBox({ tag: 'sign', id: s.id, nohook: true }, s.at, [s.size[0] / 2, s.size[1] / 2, s.size[2] / 2], s.yaw);
   const events = [];

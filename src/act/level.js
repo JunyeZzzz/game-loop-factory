@@ -188,7 +188,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     const bad = checkTable(out.waves.table, spawners, { kindOf });
     if (bad.length) throw new Error(`波次表：${bad.join('；')}`);
     // a later round brings more of each wave (harder.more)
-    const more = 1 + (out.harder?.more || 0) * out.cycle;
+    const more = 1 + (out.harder?.more || 0) * Math.min(out.cycle,out.harder?.cap ?? Infinity);
     const pool=fillTable(out.waves.table, spawners, kindOf, out.seed, { more, draws: out.waves.draws });
     // A column replaces equal-cost slots in entrance order. Keep wave,
     // spawn, reward identity and deterministic draws for the other waves.
@@ -217,6 +217,14 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
           throw new Error(f.lane+'：编队兵种缺失或开销不一致 '+id);
         counts.set(key,n+1);
         f.type=id;
+      }
+    }
+    // Only actual troops receive training. Never change the species table,
+    // a wild encounter, another chapter, or an adjacent replay.
+    if(out.harder?.drills)for(const f of pool) {
+      for(const d of out.harder.drills)if(out.cycle>=d.at && d.types.includes(f.type)){
+        const boost=f.drill ??= {};
+        for(const k of ['hp','poise','gnaw'])if(d[k])boost[k]=(boost[k]||0)+d[k];
       }
     }
     flat.push(...pool);
@@ -288,7 +296,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
           ...(p.wakeHpPct != null ? { wakeHpPct: p.wakeHpPct } : {}) },
       } : {}), ...(p.room ? { room: p.room } : {}), ...(p.loot || spec.foeLoot?.[p.type] ? { loot: p.loot || spec.foeLoot[p.type] } : {}),
         ...(p.patrol ? { patrol: p.patrol } : {}), ...(p.wake || p.wave ? { wake: p.wake || `wave-${p.wave}` } : {}), ...(p.watch != null ? { watch: p.watch } : {}),
-        ...(p.wave ? { wave: p.wave } : {}), ...(p.boss ? { boss: true } : {}), ...(p.from ? { from: p.from } : {}), ...(p.catch ? { catch: p.catch } : {}), ...(p.lane ? { lane: p.lane } : {}), ...(p.behave ? { behave: p.behave } : {}) }); // lane: the way it walks (mods/line.js) // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
+        ...(p.wave ? { wave: p.wave, ...(p.drill?{drill:p.drill}:{}) } : {}), ...(p.boss ? { boss: true } : {}), ...(p.from ? { from: p.from } : {}), ...(p.catch ? { catch: p.catch } : {}), ...(p.lane ? { lane: p.lane } : {}), ...(p.behave ? { behave: p.behave } : {}) }); // lane: the way it walks (mods/line.js) // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
     } else if (p.kind === 'label') {
       out.labels.push({ at, text: p.text });
     } else if (SPOT_KINDS.has(p.kind)) {
