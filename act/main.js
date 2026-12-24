@@ -5645,7 +5645,7 @@ function createBehave(kit) {
     home(f) {
       const ch2 = f.ch;
       if (f.homeD > 0.6) return goTo2(f, f.home, { speedCap: f.def.speed * 0.6 });
-      if (f.hp < f.hpMax) {
+      if (f.hp < f.hpMax && kit.now() >= (f.recoverAt ?? 0)) {
         f.hp = f.hpMax;
         kit.rage(f, false);
         f.phaseN = 0;
@@ -7892,6 +7892,8 @@ var COMBAT = {
   // a press this early still counts
   airSkid: 0.3,
   // s a jump attack that lands slides to a stop over (the speed it flew at)
+  homeRecovery: 12,
+  // seconds without damage before a returning foe can heal at home
   softAim: 4.5,
   softArc: 75,
   lockRange: 16,
@@ -8495,6 +8497,8 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
       behave: s.behave || null
     });
     if (s.wave) f.wave = s.wave;
+    if (s.drill?.dmgMul) f.dmgMul = s.drill.dmgMul;
+    if (s.drill?.brace && def.brace) def.brace = s.drill.brace;
     if (s.catch) f.catch = s.catch;
     if (s.pet) {
       f.pet = true;
@@ -8700,7 +8704,7 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
   const chest = (f) => [f.ch.feet[0], f.ch.feet[1] + f.ch.T.height * 0.6, f.ch.feet[2]];
   const flatDist = (a, b) => hyp8(b.ch.feet[0] - a.ch.feet[0], b.ch.feet[2] - a.ch.feet[2]);
   function canSee(a, b) {
-    if (a === H && b.obscured) return false;
+    if (a === H && b.obscured && !b.inBowSight) return false;
     const o = eye(a);
     const t = eye(b);
     const d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]];
@@ -8794,6 +8798,9 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
     const k = b.def.rooted || b.def.fixed || b.def.steadfast ? 0 : blow2.knock;
     return [dx / l * k, dz / l * k];
   }
+  function shieldFaces(f, from) {
+    return hasProp(f, "shield") && f.shieldT <= 0 && !["stagger", "parried", "yanked"].includes(f.act?.kind) && Math.abs(angleTo3(f.ch.yaw, yawTo(f.ch.feet, from))) <= C2.shieldArc / 2 * DEG;
+  }
   function land(att, def, blow2, from, { arrow = false } = {}) {
     if (!alive(def)) return "none";
     if (def === H ? cb2.testing?.hero : def.side === "ally" && cb2.testing?.party) return "dodge";
@@ -8823,7 +8830,7 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
       if (!arrow) att.freeze = def.freeze = C2.hitstop;
       return "block";
     }
-    if (hasProp(def, "shield") && def.shieldT <= 0 && da?.kind !== "stagger" && da?.kind !== "parried" && !(da?.kind === "yanked") && Math.abs(angleTo3(def.ch.yaw, yawTo(def.ch.feet, from))) <= C2.shieldArc / 2 * DEG) {
+    if (shieldFaces(def, from)) {
       if (!arrow && (blow2.heavyBlow || blow2.lift)) {
         def.shieldT = C2.shieldDown;
         def.act = { kind: "stagger", t: 0, dur: C2.breakTime, knock: knockOf(from, def, blow2) };
@@ -8858,6 +8865,7 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
     def.hp -= dmg2;
     def.poise -= blow2.poise;
     def.poiseT = 0;
+    if (def.side === "foe" && dmg2 > 0) def.recoverAt = time + C2.homeRecovery;
     if (dmg2 > 0 && def.hp > 0 && def.hp <= 8 * Number.EPSILON * def.hpMax) def.hp = 0;
     if (def.side === "foe" && def.hp <= 0 && propsOfFoe(def).has("catchable")) {
       def.hp = 1;
@@ -9185,7 +9193,7 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
       let dist7 = hit ? hit.dist : reach;
       let on2 = null;
       for (const g of foes) {
-        if (!alive(g) || g.dormant || g.obscured) continue;
+        if (!alive(g) || g.dormant || g.obscured && !g.inBowSight) continue;
         const f = g.ch.feet;
         const c = [f[0] - ray.from[0], f[1] + g.ch.T.height / 2 - ray.from[1], f[2] - ray.from[2]];
         const t = c[0] * dir[0] + c[1] * dir[1] + c[2] * dir[2];
@@ -9653,6 +9661,7 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
   cb2.nav = navHub;
   cb2.phys = phys2;
   cb2.clearLine = clearLine;
+  cb2.shieldFaces = shieldFaces;
   cb2.addAlly = ({ id: id2, type, hp, speed }) => {
     const kind = foeKind(type, level2);
     if (!kind || fighters.some((g) => g.id === id2)) throw new Error(`\u4F19\u4F34\u7F16\u53F7\u91CD\u590D\u6216\u79CD\u7C7B\u4E0D\u5B58\u5728\uFF1A${id2} / ${type}`);
@@ -9837,7 +9846,7 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
       f.ch.collider.setEnabled(true);
       f.ch.teleport(f.home, f.homeYaw);
     }
-    Object.assign(f, { hp: f.hpMax, reactionLock: 0, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: "calm", mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0, wakeHp: 0, body: false, toldNear: false });
+    Object.assign(f, { hp: f.hpMax, recoverAt: 0, reactionLock: 0, poise: f.poiseMax, act: null, freeze: 0, aware: false, gone: false, cool: 0, retreat: 0, sus: 0, heard: null, mind: "calm", mindT: 0, edgyT: 0, say: null, longSearch: false, suspected: false, pi: 0, spottedT: 0, phaseN: 0, def: f.base, dormant: false, asleep: false, shieldT: 0, dazed: 0, wakeHp: 0, body: false, toldNear: false });
     f.raged = true;
     rage(f, false);
     if (f.wake) sleep(f);
@@ -13505,7 +13514,9 @@ function buildLevel(spec2, { meta = null, phase = null, terrains = null } = {}) 
   out.groundAt = (x, z) => groundAt(out, x, z);
   out.phase = phase || spec2.phase || "day";
   const chapter = out.waves?.watch?.chapters?.[out.cycle];
-  if (chapter?.table?.length) out.waves = { ...out.waves, table: chapter.table };
+  const opening2 = out.cycle === 0 && out.waves?.watch?.clock?.opening;
+  const table = opening2?.table ?? chapter?.table;
+  if (table?.length) out.waves = { ...out.waves, table };
   if (out.waves?.phase && out.waves.phase !== out.phase) out.waves = null;
   out.lamps = [];
   out.rooms = [];
@@ -13539,7 +13550,7 @@ function buildLevel(spec2, { meta = null, phase = null, terrains = null } = {}) 
     if (bad.length) throw new Error(`\u6CE2\u6B21\u8868\uFF1A${bad.join("\uFF1B")}`);
     const more = 1 + (out.harder?.more || 0) * Math.min(out.cycle, out.harder?.cap ?? Infinity);
     const pool2 = fillTable(out.waves.table, spawners, kindOf4, out.seed, { more, draws: out.waves.draws });
-    const columns = out.line?.squad?.columns;
+    const columns = opening2?.columns ?? out.line?.squad?.columns;
     if (columns) {
       for (const [lane, orders] of Object.entries(columns)) {
         if (!out.line.lanes.some((l) => l.id === lane) || !Array.isArray(orders))
@@ -13564,6 +13575,15 @@ function buildLevel(spec2, { meta = null, phase = null, terrains = null } = {}) 
           throw new Error(f.lane + "\uFF1A\u7F16\u961F\u5175\u79CD\u7F3A\u5931\u6216\u5F00\u9500\u4E0D\u4E00\u81F4 " + id2);
         counts.set(key, n2 + 1);
         f.type = id2;
+      }
+    }
+    if (opening2?.drill) {
+      const { hp = 0, brace, dmgMul = 1 } = opening2.drill;
+      if (!Number.isFinite(hp) || !Number.isFinite(dmgMul) || dmgMul <= 0 || brace != null && !(Number.isFinite(brace) && brace > 0))
+        throw new Error("\u9996\u591C\u65B0\u5175\u9700\u8981\u6709\u6548\u7684\u751F\u547D\u8C03\u6574\u3001\u4F24\u5BB3\u500D\u7387\u548C\u76FE\u724C\u8010\u4E45");
+      for (const f of pool2) if (!f.boss && kindOf4(f.type)?.rank) {
+        if (kindOf4(f.type).hp + hp <= 0) throw new Error("\u9996\u591C\u65B0\u5175\u7684\u751F\u547D\u5E94\u5927\u4E8E\u96F6");
+        f.drill = { hp, brace, dmgMul };
       }
     }
     if (out.harder?.drills) for (const f of pool2) {
@@ -16799,9 +16819,14 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
   }
   function observe(f) {
     const inSight = activeFoe(f) && near2(combat.hero, f, cfg.sight) && combat.clearLine(combat.hero, f);
-    f.obscured = search && !inSight;
+    const reach = combat.hero.wpn.aim?.lock;
+    const fighting = combat.time < f.recoverAt;
+    const distance6 = dist4(hero.feet, f.ch.feet);
+    const exposed = search && !inSight && cfg.assist && activeFoe(f) && !react.has(f, "hidden") && (distance6 <= reach || fighting && distance6 <= cfg.assist.range) && combat.clearLine(combat.hero, f);
+    f.inBowSight = !!(exposed && distance6 <= reach && rested(f));
+    f.obscured = search && !inSight && !(exposed && fighting);
     if (!f.obscured) bearings.delete(f);
-    if (f.obscured && combat.lock === f) combat.lock = null;
+    if (f.obscured && !f.inBowSight && combat.lock === f) combat.lock = null;
     return inSight;
   }
   const rivals = combat.foes.filter((f) => Object.hasOwn(kinds2, f.type));
@@ -17172,8 +17197,10 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
       recall: () => recall(u.id)
     }));
   }
-  const visible = (f) => !f.obscured && (line2 ? line2.seen(f) : !react.has(f, "hidden") || near2(combat.hero, f, cfg.sight));
-  const attackable = (f) => activeFoe(f) && !(f.pet && (f.dazed > 0 || f.asleep)) && visible(f);
+  const detected = (f) => line2 ? line2.seen(f) : !react.has(f, "hidden") || near2(combat.hero, f, cfg.sight);
+  const visible = (f) => !f.obscured && detected(f);
+  const canPursue = (f) => activeFoe(f) && !(f.pet && (f.dazed > 0 || f.asleep)) && detected(f);
+  const attackable = (f) => canPursue(f) && !f.obscured;
   function focus(id2, target) {
     const u = units.get(id2);
     const f = combat.foes.find((x) => x.id === target);
@@ -17189,7 +17216,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
     return true;
   }
   const element = (f) => kinds2[f.type]?.element || f.def.element;
-  const ready2 = (a, t, s) => near2(a, t, s.r) && combat.clearLine(a, t);
+  const ready2 = (a, t, s) => near2(a, t, s.r) && (!s.melee || Math.abs(a.ch.feet[1] - t.ch.feet[1]) < 1.4) && combat.clearLine(a, t);
   function aim(a, possible, s) {
     let best = null;
     let score = Infinity;
@@ -17211,6 +17238,12 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
       events.push({ type: "partner-up", id: u.id, text: `${u.f.name}\u6218\u6597\u5347\u5230 ${stats(u).lv} \u7EA7` });
     }
   }
+  function skillPower(f, skill3, dmg2, companion) {
+    const strong = !!skill3.beats && skill3.beats === element(f);
+    const power = dmg2 * (strong ? cfg.advantage : 1);
+    const raw2 = skill3.melee || companion && f.arrowWard ? power : line2 ? line2.shotDmg({ ...skill3, dmg: power }, f) : skill3.pierce ? power : Math.max(0, power - (f.def.plate || 0));
+    return { strong, raw: raw2 };
+  }
   function cast(a, target, possible, skill3, dmg2, owner = null) {
     const hits = skill3.splash ? [target, ...possible.filter((f) => f !== target && near2(f, target, skill3.splash) && combat.clearLine(a, f))] : [target];
     a.ch.yaw = Math.atan2(target.ch.feet[0] - a.ch.feet[0], target.ch.feet[2] - a.ch.feet[2]);
@@ -17227,9 +17260,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
     };
     flashes.set(a.id, flash);
     for (const f of hits) {
-      const strong = !!skill3.beats && skill3.beats === element(f);
-      const power = dmg2 * (strong ? cfg.advantage : 1);
-      const raw2 = owner && f.arrowWard ? power : line2 ? line2.shotDmg({ ...skill3, dmg: power }, f) : skill3.pierce ? power : Math.max(0, power - (f.def.plate || 0));
+      const { strong, raw: raw2 } = skillPower(f, skill3, dmg2, owner);
       const old = f.hp;
       const res = raw2 > 0 ? combat.strike(f.id, { dmg: raw2, poise: 1 }, a.ch.feet, a.id) : "armor";
       const actual = Math.max(0, old - f.hp);
@@ -17278,7 +17309,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
     }
     for (const e of combat.events) {
       if (e.by !== combat.hero.id || e.type !== "shoot" && e.type !== "hit" || !e.to) continue;
-      const f = targets.find((t) => t.id === e.to);
+      const f = targets.find((t) => t.id === e.to) ?? wild3.find((t) => t.id === e.to && (t.inBowSight || e.type === "hit") && canPursue(t));
       if (!f || dist4(hero.feet, f.ch.feet) > cfg.assist.range) continue;
       for (const u of group) {
         if (u.at || u.waiting || !rested(u.f) || u.target && !u.auto || combat.time < u.regroup) continue;
@@ -17288,6 +17319,26 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
         u.auto = { until: combat.time + cfg.assist.secs, commit: combat.time + 1.7 };
       }
     }
+  }
+  function approach3(u, skill3) {
+    const a = u.f, f = u.target;
+    if (!ready2(a, f, skill3)) return f.ch.feet;
+    if (!cfg.assist) return a.ch.feet;
+    let yaw, r;
+    if (combat.shieldFaces(f, a.ch.feet)) {
+      yaw = f.ch.yaw + (u.n % 2 ? -2 : 2);
+      r = Math.min(skill3.r * 0.8, 3.5);
+    } else {
+      const d = dist4(hero.feet, f.ch.feet);
+      if (!u.auto || u.auto.intercept || d <= cfg.sight || skill3.r < 5) return a.ch.feet;
+      const dx = hero.feet[0] - f.ch.feet[0], dz = hero.feet[2] - f.ch.feet[2];
+      const side3 = (a.ch.feet[0] - f.ch.feet[0]) * dz - (a.ch.feet[2] - f.ch.feet[2]) * dx;
+      if (Math.abs(side3) >= 1.8 * d) return a.ch.feet;
+      yaw = Math.atan2(dx, dz) + (side3 < 0 ? -1 : 1) * 0.45;
+      r = skill3.r * 0.84;
+    }
+    const x = f.ch.feet[0] + r * Math.sin(yaw), z = f.ch.feet[2] + r * Math.cos(yaw);
+    return [x, level2.groundAt(x, z), z];
   }
   function stepUnit(u, dt, targets) {
     const a = u.f;
@@ -17349,16 +17400,24 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
       u.target = null;
       if (!u.at) combat.order([a.id], null);
     }
-    if (u.target && !u.at) combat.order([a.id], ready2(a, u.target, skill3) ? a.ch.feet : u.target.ch.feet);
+    const close = cfg.assist && u.target?.def.plate && !u.at && !skillPower(u.target, skill3, dmg2, true).raw;
+    const move = close ? { id: "tackle", r: 2.2, every: Math.max(1, skill3.every), melee: true } : skill3;
+    if (u.target && !u.at) combat.order([a.id], approach3(u, move));
     if (!u.waiting && !u.at && !u.target && dist4(a.ch.feet, hero.feet) > 24 && !(u.returnUntil > combat.time)) moveTo(a, here(u.n));
     u.cool = Math.max(0, u.cool - dt);
     if (u.cool || a.freeze > 0 || a.act?.kind === "stagger") return;
     const possible = targets.filter((f) => !f.pet || f === u.target || f.aware || f.hp < f.hpMax || near2(a, f, f.def.notice || 0));
     const mark = line2?.intercept;
-    const t = u.target && (!u.auto || ready2(a, u.target, skill3)) ? u.target : mark && possible.includes(mark) && ready2(a, mark, skill3) ? mark : aim(a, possible, skill3);
-    if (t && ready2(a, t, skill3)) {
-      u.cool = skill3.every;
-      cast(a, t, possible, skill3, dmg2, u);
+    if (u.target && ready2(a, u.target, move)) {
+      u.cool = move.every;
+      cast(a, u.target, possible, move, dmg2, u);
+    } else if (!u.target || u.auto) {
+      const others = close ? possible.filter((f) => f !== u.target) : possible;
+      const t = mark && others.includes(mark) && ready2(a, mark, skill3) ? mark : aim(a, others, skill3);
+      if (t) {
+        u.cool = skill3.every;
+        cast(a, t, others, skill3, dmg2, u);
+      }
     }
   }
   function step2(dt, intent) {
@@ -17423,7 +17482,9 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
           u.helping.delete(f);
           if (f.downBy && f.downBy !== u.f.id) u.assists++;
         }
-        stepUnit(u, dt, targets.filter(attackable));
+        const current = targets.filter(attackable);
+        if (u.auto && u.target?.obscured && canPursue(u.target)) current.push(u.target);
+        stepUnit(u, dt, current);
         remember(u);
       }
     }
@@ -30196,12 +30257,12 @@ function createHealthBar(f, hover = 0, cap = Infinity) {
   mesh.renderOrder = 20;
   mesh.visible = false;
   let reversed = false;
-  function update(feet, camera, canvas2, pixelRatio, attacking = false) {
+  function update(feet, camera, canvas2, pixelRatio, attacking = false, focused = false) {
     if (attacking !== reversed) {
       reversed = attacking;
       color3.set(f.pet && f.side !== "ally" ? "#ffd873" : f.side === "foe" === attacking ? "#38e2a8" : "#d94b3d");
     }
-    mesh.visible = !f.gone && !f.obscured && f.act?.kind !== "down" && !!(f.aware || f.lane || f.hp < f.hpMax || f.side === "hero" || f.side === "ally" || f.pet);
+    mesh.visible = !f.gone && (!f.obscured || !!(focused && f.inBowSight)) && f.act?.kind !== "down" && !!(f.aware || f.lane || f.hp < f.hpMax || f.side === "hero" || f.side === "ally" || f.pet);
     if (!mesh.visible) return;
     const grow2 = f.grow || 1;
     const half = f.ch.T.height * grow2 / 2;
@@ -30241,11 +30302,11 @@ function createHealthBar(f, hover = 0, cap = Infinity) {
     rect.hidden = false;
   } };
 }
-function coversRaider(actors2, bar, height, ratio) {
+function coversRaider(actors2, bar, height, ratio, focus = null) {
   const r = bar.rect, half = height * r.h / bar.mesh.scale.y / 2;
   const y = r.y + r.h / 2 + half * 1.46;
   for (const { f, bar: other } of actors2) {
-    if (!f.lane || f.side === "ally" || !other.mesh.visible) continue;
+    if (!f.lane && f !== focus || f.side === "ally" || !other.mesh.visible) continue;
     const q = other.rect;
     if (Math.abs(q.x - r.x) < half * ratio + q.w / 2 + 2 && y - half < q.y + q.h / 2 + 2 && y + half > q.y - q.body - 2) return true;
   }
@@ -30254,7 +30315,7 @@ function coversRaider(actors2, bar, height, ratio) {
 function separateBars(actors2, focus) {
   const visible = [];
   for (const { f, bar } of actors2) {
-    if (!bar.mesh.visible || !f.lane && f.side !== "ally" && f.side !== "hero") continue;
+    if (!bar.mesh.visible || f !== focus && !f.lane && f.side !== "ally" && f.side !== "hero") continue;
     const r = bar.rect;
     r.priority = f === focus ? 5 : f.def?.boss ? 4 : f.hp < f.hpMax ? 3 : f.side === "ally" ? 2 : 1;
     visible.push(bar);
@@ -34345,7 +34406,7 @@ function companions(actors2, mods2, scene, makeLabel, play) {
         }
       }
     },
-    frame(t, dt, camera, above2, defending = false) {
+    frame(t, dt, camera, above2, defending = false, focus = null) {
       if (!theme) return;
       const candidate = catching?.candidate();
       for (const v of views) {
@@ -34367,8 +34428,8 @@ function companions(actors2, mods2, scene, makeLabel, play) {
         badge(v, label);
         if (label) {
           const inSight = camera.aspect < 0.86 && Math.abs(bar.rect?.x) < bar.rect?.w && Math.abs(bar.rect?.y) < bar.rect?.w * 1.6;
-          if (defending && f.side === "ally" && (inSight || coversRaider(actors2, bar, size2, v.ratio))) v.quiet = 0.2;
-          else v.quiet = defending ? Math.max(0, (v.quiet || 0) - dt) : 0;
+          if ((defending || focus) && f.side === "ally" && (inSight || coversRaider(actors2, bar, size2, v.ratio, focus))) v.quiet = 0.2;
+          else v.quiet = Math.max(0, (v.quiet || 0) - dt);
           v.badge.visible = !v.quiet;
         }
         if (v.badge?.visible) {
@@ -35890,14 +35951,16 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
         sun.target.position.set(Math.round(feet[0] * 32) / 32, Math.round(feet[1]), Math.round(feet[2] * 32) / 32);
         sun.position.set(18, 24, 14).add(sun.target.position);
       }
+      const focus = !fromAbove && (combat?.hero.act?.line?.on || combat?.lock);
+      const defending = watch?.hour === "night" && !watch.intermission;
       const barEye = cam2.sightFrom && !arrival ? sightOrigin.fromArray(cam2.sightFrom) : camera.position;
       if (trails) heroCentre.set(feet[0], feet[1] + 0.93, feet[2]).applyMatrix4(camera.matrixWorldInverse);
       for (const v of foes) {
         if ((trails || watchActors) && (v.f.dormant || v.f.gone || v.away)) continue;
-        v.bar.update(v.m.root.position, camera, canvas2, renderer.getPixelRatio(), attacking);
+        v.bar.update(v.m.root.position, camera, canvas2, renderer.getPixelRatio(), attacking, v.f === focus);
         if (trails && v.f === arrival || soldier === v.f) v.bar.mesh.visible = false;
         if (soldier === v.f && cam2.tooClose) v.m.root.visible = false;
-        if (!fromAbove && phys2 && v.f.lane && v.bar.mesh.visible && Math.abs(v.bar.rect.x) < canvas2.width * 0.5 + v.bar.rect.w && Math.abs(v.bar.rect.y) < canvas2.height * 0.5 + v.bar.rect.h && barOccluded(phys2, barEye, v.m.root.position, v.f.ch.T.height * (v.f.grow || 1)))
+        if (!fromAbove && phys2 && (v.f.lane || v.f === focus) && v.bar.mesh.visible && Math.abs(v.bar.rect.x) < canvas2.width * 0.5 + v.bar.rect.w && Math.abs(v.bar.rect.y) < canvas2.height * 0.5 + v.bar.rect.h && barOccluded(phys2, barEye, v.m.root.position, v.f.ch.T.height * (v.f.grow || 1)))
           v.bar.mesh.visible = false;
         if (trails && !fromAbove && !soldier && v.f.side === "ally" && v.m.made && v.f !== arrival) {
           nearLens.copy(v.m.root.position);
@@ -35917,9 +35980,9 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
             defender.mesh.visible = false;
         }
       }
-      if (watch?.hour === "night" && !watch.intermission) {
+      if (defending || focus) {
         if (attacking && defender) separateBars([...foes, { f: combat.hero, bar: defender }], combat.hero);
-        else separateBars(foes, fromAbove ? mods2.find((m) => m.id === "line")?.marked : combat?.lock);
+        else separateBars(foes, fromAbove ? mods2.find((m) => m.id === "line")?.marked : focus);
       }
       const targetBar = combat?.lock && actors2.get(combat.lock)?.bar.mesh;
       lockMark.visible = !!targetBar?.visible && !fromAbove;
@@ -35931,7 +35994,7 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
         lockMark.scale.setScalar(radius2 / 0.13);
         lockMark.rotation.y = combat.time * 3;
       }
-      team?.frame(clock, dt, camera, fromAbove, watch?.hour === "night" && !watch.intermission);
+      team?.frame(clock, dt, camera, fromAbove, defending, focus);
       if (drawing2) {
         display ??= drawingPass(renderer, scene, low, foes, worldText, stream && !!level2.line);
         display.draw(drawing2, camera, hero);
@@ -39952,6 +40015,7 @@ function observeBattle({ cb: cb2, mods: mods2 }, emit) {
       const f = cb2.foes.find((f2) => f2.id === e.to);
       if (f?.obscured) continue;
       emit("cast", e.by, e.cast.at, { target: e.to, to: e.cast.to, ally: e.cast.ally });
+      if (e.cast.ally && (e.res === "block" || e.res === "armor")) emit("deflect", e.by, e.cast.to, { target: e.to });
     }
     for (const e of field3?.events || []) {
       if (e.type === "frozen") {
@@ -39962,8 +40026,11 @@ function observeBattle({ cb: cb2, mods: mods2 }, emit) {
       if (e.type === "field" && e.patches) for (const p of e.patches)
         emit("react", e.kind, p.at, { kind: e.kind === "thunder" ? "thunder" : p.kind, via: p.via, r: p.r });
     }
-    for (const e of cb2.events) if (e.type === "arrowStuck")
-      emit("stop", e.by, e.at, { projectile: e.projectile });
+    for (const e of cb2.events) {
+      if (e.type === "arrowStuck") emit("stop", e.by, e.at, { projectile: e.projectile });
+      if (e.type === "arrowHit" && e.by === cb2.hero.id && e.result === "block")
+        emit("deflect", e.by, e.at, { target: e.to, projectile: e.projectile });
+    }
   };
 }
 function flightTail(ar) {
