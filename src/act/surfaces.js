@@ -148,5 +148,9 @@ export function createSurfaces({combat, react, release, tell, bind}) {
       }
     }
   }
-  return {apply,step,pools,clear(){while(pools.length)remove(pools[0]);tick=0;}};
+  function restore(rows) {
+    for(const {kind,at,r,left,charge,root} of rows)
+      Object.assign(add(kind,at,r),{left,charge,root});
+  }
+  return {apply,step,pools,restore,clear(){while(pools.length)remove(pools[0]);tick=0;}};
 }

@@ -59,6 +59,7 @@ import { createPerformance } from './performance.js';
 import { artBar } from './artbar.js';
 import { BUTTONS, actionFor, available, holds, createPress, management } from './actions.js';
 import { createPlays, nextWords } from './plays.js';
+import { createBattleUI } from './battle-ui.js';
 import { createModeState, createTopView, targetsOf, nearestTarget, groundTargetOf, modeWords } from './modes.js';
 
 const DT = 1 / 60;
@@ -269,7 +270,7 @@ const levels = [
 const openLevel = (id) => leave(`level=${id}`);
 let waves=mods.find(m=>m.id==='waves');
 function watchSaver() {
-  return createSaver({ store:staged ? null : progress, game:saveSlot, world, canSave:()=>plays.canSave,
+  return createSaver({ store:staged || modes.battle?.exercise ? null : progress, game:saveSlot, world, canSave:()=>plays.canSave,
     // A tab closed during cleanup resumes at dawn with uncollected spoils.
     // Never save a winning wallet into the start of the same night.
     checkpoint:meta=>seamless && waves?.held
@@ -286,7 +287,7 @@ const leave = (hash) => {
   try { sessionStorage.setItem('glf-curtain', '1'); } catch { /* */ }
   hud.curtainDown().then(() => { location.hash = hash; location.reload(); });
 };
-addEventListener('pagehide', () => saver.now());
+addEventListener('pagehide', () => (campWatch?.saver || saver).now());
 const wipe = () => { saver.wipe(); leaving = true; hud.curtainDown().then(() => {
   if (campSpec?.grow?.next && levelName !== root) location.hash = tripHash({ level: root, game });
   location.reload();
@@ -503,7 +504,7 @@ if (staged && !staged.none && staged.kind === 'look') showExhibit(0);
 if (staged?.none) hud.notify(staged.none, 'banner');
 
 let acc = 0; let steps = 0; let last = performance.now(); let frames = 0; let fpsT = 0; let fps = 0;
-const NO_EDGE = { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0, optMove: 0, optPick: null };
+const NO_EDGE = { special:false, jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, hookUp: false, talk: false, power: false, slow: false, flick: 0, optMove: 0, optPick: null };
 let edge = { ...NO_EDGE };
 let hookMod = mods.find((m) => m.id === 'hook');
 // the situation the action table reads (actions.js FLAGS): worked out each frame from the modules
@@ -523,6 +524,40 @@ const openBag = () => panel.open(bagPanel(world, { used: usedItems, hero: cb.her
 let line=mods.find(m=>m.id==='line');
 let field=mods.find(m=>m.id==='field');
 let focusingFire=false;
+let campWatch=null,overview=false,followed=null,freeLook=0;
+const war=seamless && modes.battle ? createBattleUI({
+  current:()=>({battle:modes.battle,level,cb,waves,line,above:overview,device:input.device,project:view.project}),
+  sync:syncBattle,exit:returnToCamp,retry:enterDrill
+}) : null;
+function syncBattle(above=false) {
+  const b=modes.battle;
+  if(above && !b.exercise){
+    modes.set('top');modes.setAssist(true);enterMode();
+  }
+  cam.first=firstPerson && !b.delegated;
+  overview=above && b.exercise;
+  followed=null;freeLook=0;
+  if(overview){
+    const p=b.focus?.ch.feet || ch.feet;
+    topView.start(p,cam.yaw);topView.height=29;
+  }
+  if(document.pointerLockElement)document.exitPointerLock();
+  input.handover();
+  input.setMode(overview?'top':modes.now.id);
+  if(!overview && b.focus && !war.open){
+    followed=b.focus;
+    const h=followed.ch;
+    cam.reset({target:h.feet,yaw:h.yaw,focusHeight:h.T.height*.79,dist:followed===cb.hero?cam.C.dist:6.6});
+    for(const f of b.live())prevOf.set(f,[...f.ch.feet]);
+  }
+  if(!b.delegated && modes.now.id==='body')cam.reset({target:ch.feet,yaw:cam.yaw});
+  edge={...NO_EDGE};pendingPoint=hoverT=shownFocus=pickTap=null;
+  modeShown='';hud.dismiss();showMode();war.update();
+}
+function shoulder(){
+  if(modes.now.id==='top'){modes.set('body');enterMode();}
+  if(modes.battle.watch())syncBattle();
+}
 const estate=estateMenu({
   current:()=>line?.industry,preview:view.preview,
   notify:()=>audio.accent([523,659]),
@@ -568,6 +603,10 @@ function targetUnder(x,y) {
 }
 const pointHint = () => mods.map(m => m.pointHint?.()).find(Boolean);
 function showMode() {
+  if(modes.battle?.delegated){
+    if(modeShown!=='watch'){hud.setMode(null);modeShown='watch';}
+    return;
+  }
   if (finished && !regroup) {
     if (modeShown !== 'result/' + modes.now.id) {
       hud.setMode({ id: modes.now.id, go: '查看结算', line: '', press: () => openNextRun(finished) });
@@ -626,6 +665,10 @@ function showMode() {
     if(level.waves.watch.focus)extras.push({name:'看'+(level.waves.watch.focusName || '营火'),press:centreCamp});
     extras.push({name:'转视角',icon:'orbit',press:()=>{topView.yaw+=Math.PI/2;}});
   }
+  if(war && !finished && !line.lost && !field?.priority && !line.moving && !turning){
+    if(waves.waitingForCall())extras.push({name:'进攻演练',icon:'drill',press:enterDrill});
+    if(waves.waitingForCall() || waves.hour==='night')extras.push({name:'主角旁观',icon:'watch',press:shoulder});
+  }
   if(field?.held) w.go='';
   const m = { id: modes.now.id, ...w,
     extras: extras.map((x) => ({ name: x.name, icon: x.icon, active:x.active, press: () => { if (!waiting() && !turning) x.press(); } })) };
@@ -651,7 +694,7 @@ function enterMode() {
   edge = { ...NO_EDGE }; input.setMode(modes.now.id); hoverT = null; pendingPoint = null; showMode();
 }
 function switchMode() {
-  if (waiting()) return;
+  if (waiting() || modes.battle?.delegated) return;
   if(field?.held)return hud.notify('先放下'+field.held.name,'toast');
   const was = modes.now, guarding=modes.assist;
   if (modes.next() === was) return;
@@ -745,18 +788,57 @@ async function resumeWatch(meta,won) {
     throw Error('进度没有存下，请检查浏览器存储权限或空间后重试');
   }
   const previous={cb,phys};
+  bindWatch(ready);
+  hud.notify(won?'白昼整备 · 已保存':'回到清晨 · 重新布防','toast');
+  releaseWatch(previous);
+}
+// Keep the campaign itself parked. Only the disposable physics world
+// runs during a drill. No handoff through a save slot or page reload.
+async function enterDrill() {
+  const copy=campWatch?.copy || modes.battle.snapshot();
+  if(!copy || advancing)return;
+  advancing=true;
+  war.busy();
+  const previous={level,phys,ch,cb,world,mx,mods,modes,plays,cam,trip,saver,copy,top:{...topView}};
+  let ready;
+  try{
+    ready=await startWatch(copy.meta,routesFor(level.cycle),true,level.terrains);
+    if(!ready.modes.battle.begin(copy))throw Error('这条防线未能完整复制');
+  }catch(error){
+    if(ready)releaseWatch(ready);
+    advancing=false;war.close();
+    if(campWatch)returnToCamp();
+    hud.notify('演练未开启 · '+error.message,'alert');return;
+  }
+  if(!campWatch)campWatch=previous;
+  overview=false;
+  bindWatch(ready);
+  if(previous!==campWatch)releaseWatch(previous);
+  war.deploy();syncBattle();
+}
+function returnToCamp(){
+  if(!campWatch)return;
+  const previous={cb,phys},home=campWatch;
+  campWatch=null;overview=false;
+  bindWatch(home);
+  Object.assign(topView,home.top);
+  releaseWatch(previous);
+  syncBattle();
+  hud.notify('演练结束 · 已回到原来的营地','toast');
+}
+function bindWatch(ready){
   ({level,phys,ch,cb,world,mx,mods,modes,plays}=ready);
-  cam=createFollowCamera(phys,{exclude:ch.collider,first:firstPerson});
-  cam.reset({target:ch.feet,yaw:ch.yaw});
+  cam=ready.cam || createFollowCamera(phys,{exclude:ch.collider,first:firstPerson});
+  if(!ready.cam)cam.reset({target:ch.feet,yaw:ch.yaw});
   ({hasBag,command}=management(world,mods));
   const mod=id=>mods.find(m=>m.id===id);
   hookMod=mod('hook');peopleMod=mod('people');cardsMod=mod('cards');powersMod=mod('powers');
   waves=mod('waves');line=mod('line');field=mod('field');
   stormMod=mod('storm');thingsMod=mod('things');pets=mod('pets');
   pets?.useGallery(direction.gallery);
-  saver=watchSaver();
-  trip=createTrip({world,level:levelName,game,home});
-  listen();
+  saver=ready.saver || watchSaver();
+  trip=ready.trip || createTrip({world,level:levelName,game,home});
+  if(!ready.saver)listen();
   view.rebind(ready);
   mapView?.dawn(level);
   feel.rebind(ch.T,cam.C,cb.C);
@@ -769,9 +851,7 @@ async function resumeWatch(meta,won) {
   modeShown='';
   panel.close();wheel.close();enterMode();
   hud.dismiss(); // old damage, pickups and loss messages belong to the previous watch
-  hud.notify(won?'白昼整备 · 已保存':'回到清晨 · 重新布防','toast');
-  Object.assign(window.__act,{...ready,cam});
-  releaseWatch(previous);
+  Object.assign(window.__act,{level,phys,ch,cb,world,mx,mods,modes,plays,cam});
 }
 let stepT = 0; let wasSwim = false;
 let turning = false; let roomWas = null;
@@ -795,7 +875,7 @@ function chooseOption(index) {
 }
 const choosing = () => !!chooser();
 // the game waits while a choice or a panel is open (one rule for both): nothing pressed meanwhile carries over
-const dialog = () => estate.visible || dev.visible || (regroup && (hud.menuOpen || hud.reading)) || choosing() || panel.isOpen() || !!chat?.isOpen();
+const dialog = () => war?.open || estate.visible || dev.visible || (regroup && (hud.menuOpen || hud.reading)) || choosing() || panel.isOpen() || !!chat?.isOpen();
 const waiting = () => practice?.paused || (seamless && advancing) || dialog() || !!(level.waves?.watch?.places && mapView?.open);
 let pausedBackdrop = null;
 
@@ -806,7 +886,13 @@ function frame(now) {
   frames++; fpsT += dt; if (fpsT >= 0.5) { fps = Math.round(frames / fpsT); frames = 0; fpsT = 0; }
   if (bench.open) { bench.frame(dt); last = now; requestAnimationFrame(frame); return; }
   const inp = input.read(dt);
-  if(practice?.paused || dev.visible || estate.visible){inp.pressed.clear();inp.talkPressed=false;}
+  const battle=modes.battle;
+  const delegated=battle?.delegated;
+  if(delegated && !waiting() && (inp.pressed.has('Tab') || inp.pressed.has('Escape') || inp.pressed.has('Pad9'))){
+    if(battle.exercise)war.troops();
+    else {battle.resume();syncBattle();}
+  }
+  if(delegated || war?.open || practice?.paused || dev.visible || estate.visible){inp.pressed.clear();inp.talkPressed=false;}
 
   if (!inp.down.wheel) suppressWheel = false; // Escape cancels until the held key is released
   const hadPanel = panel.isOpen();
@@ -866,7 +952,7 @@ function frame(now) {
   const fieldPower = actionFor('power','tap',sit)?.id==='element';
   for (const b of ['bag', 'power']) {
     const environment=b==='power' && fieldPower;
-    if (hadPanel || (!environment && field?.priority) || wheel.isOpen || waiting() || (b === 'power' && !environment && modes.now.id !== 'body')) { presses[b].cancel(inp.down[b]); continue; }
+    if (delegated || hadPanel || (!environment && field?.priority) || wheel.isOpen || waiting() || (b === 'power' && !environment && modes.now.id !== 'body')) { presses[b].cancel(inp.down[b]); continue; }
     const p = presses[b].step(inp.down[b], dt, holds(b, sit), inp.hit[b]);
     const a = p && actionFor(b, p, sit);
     if (!a) continue;
@@ -880,7 +966,7 @@ function frame(now) {
 
   // the wheel: open while its button is held (a phone's tap opens it until a choice); the mouse or the right stick
   // points, the mouse wheel goes round a slot; let go takes it. The view does not turn meanwhile
-  const wheelOk = !field?.priority && !suppressWheel && !!actionFor('wheel', 'held', sit) && !waiting() && modes.now.id === 'body'; // the hero's own: not from above
+  const wheelOk = !delegated && !field?.priority && !suppressWheel && !!actionFor('wheel', 'held', sit) && !waiting() && modes.now.id === 'body'; // the hero's own: not from above
   if (wheelOk && inp.hit.wheel && input.device === 'touch') { if (wheel.isOpen) { wheel.close(); wheelPinned = false; } else wheelPinned = true; } // tapped again: closed, nothing changed
   if (!wheelOk) wheelPinned=false;
   const wheelHeld = wheelOk && ((inp.down.wheel && input.device !== 'touch') || wheelPinned);
@@ -894,14 +980,14 @@ function frame(now) {
   wheelView?.show(wheel.readout(), { coarse: input.device === 'touch', pinned:wheelPinned, spare:sit.otherWeapon });
 
   // F in a game with more than one way of playing: a tap is F as ever (on its release), held it goes to the next mode
-  if (sit.hasModes) {
+  if (sit.hasModes && !delegated) {
     const p = hadPanel || waiting() ? presses.use.cancel(inp.talkHeld) : presses.use.step(inp.talkHeld, dt, true, inp.talkPressed);
     if (!waiting()) inp.talkPressed = p === 'tap'; // (a panel or a choice open takes F as it always did)
     if (p === 'hold') switchMode();
   }
   // from above: the pointer points (a click, a tap; F at what is under it), drags the ground, the wheel zooms
-  const fromAbove = modes.now.id === 'top';
-  if (fromAbove) {
+  const fromAbove = overview || modes.now.id === 'top';
+  if (fromAbove && !delegated) {
     const ts = targetsOf(mods); const reach = modes.now.view.reach;
     const ptr = inp.pointer || { taps: [], drag: [0, 0] };
     // under the mouse; with a gamepad (no pointer) the middle of the screen: the stick pans it over a place, F there
@@ -931,6 +1017,7 @@ function frame(now) {
   if (inp.jumpPressed) edge.jump = true;
   if (inp.crouchPressed) edge.crouch = true;
   if (inp.attackPressed) edge.attack = true;
+  if (battle?.controlled && inp.hit.guard) edge.special=true;
   if (inp.rollPressed) edge.roll = true;
   if (inp.lockPressed) edge.lock = true;
   if (inp.hookPressed) edge.hook = true;
@@ -947,9 +1034,9 @@ function frame(now) {
 
   // aiming the hook off the ground (in the air, on the line) slows time down
   const hk = hookMod?.readout();
-  const hookAim = !!(hk?.has && inp.hook);
+  const hookAim = !delegated && !!(hk?.has && inp.hook);
   // a gun raised (SR.2) aims the same way: the view over the shoulder, the crosshair
-  const gunAim = !!cb.readout().aiming;
+  const gunAim = !delegated && !!cb.readout().aiming;
   const aiming = hookAim || gunAim;
   // aiming in the air (the hook's or a gun's) slows time: the rule's in combat.js (timeScaleOf)
   const scale = (flags.慢放 ? 0.25 : 1) * timeScaleOf({ aiming, mode: ch.mode, wheel: wheel.isOpen });
@@ -971,14 +1058,14 @@ function frame(now) {
     phys.step(DT);
     cb.step(auto ? autoIntent() : modes.body({
       move: demonstration?.move || move, jump: inp.jump, crouch: inp.crouch, sprint: inp.sprint, walk: inp.walk, jumpPressed: edge.jump, crouchPressed: edge.crouch,
-      attack: !field?.armed && inp.attack, attackPressed: !field?.armed && edge.attack, guard: inp.guard, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, centerYaw: cam.viewYaw + inp.look[0],
+      attack: !field?.armed && inp.attack, attackPressed: !field?.armed && edge.attack, guard: inp.guard || edge.special, rollPressed: edge.roll, lockPressed: edge.lock, lockSwitch: edge.flick, camYaw: cam.yaw, centerYaw: cam.viewYaw + inp.look[0],
       view: firstPerson ? 'first' : cameraMelee && !fromAbove ? 'shoulder' : null, aim: cam.aimRay(),
     }), DT);
     if(session.state.stamina)cb.hero.stamina=cb.hero.staminaMax;
     mx.step(DT);
     mechEvents.push(...mx.events);
     const point = pendingPoint; pendingPoint = null; // a place pointed at from above, to this step (modes.js)
-    stepMods(mods, DT, auto ? { camYaw: cam.yaw, aim: cam.aimRay() } : fromAbove ? { camYaw: cam.yaw, aim: cam.aimRay(), point } : { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk || !!demonstration?.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, viewYaw: cam.viewYaw, optMove: edge.optMove, optPick: edge.optPick });
+    stepMods(mods, DT, delegated ? {} : auto ? { camYaw: cam.yaw, aim: cam.aimRay() } : fromAbove ? { camYaw: cam.yaw, aim: cam.aimRay(), point } : { hookHeld: inp.hook, hookPressed: edge.hook, hookReleased: edge.hookUp, talkPressed: edge.talk || !!demonstration?.talk, powerPressed: edge.power, slowPressed: edge.slow, aim: cam.aimRay(), lock: !!inp.lockHeld, camYaw: cam.yaw, viewYaw: cam.viewYaw, optMove: edge.optMove, optPick: edge.optPick });
     const site=line?.visitSite();
     if(site){estate.open(site);acc=0;}
     practice?.observe();
@@ -989,7 +1076,7 @@ function frame(now) {
     }
     performanceCues?.step();
     plays.step(); mechEvents.push(...plays.events);
-    if (plays.wantMode && plays.wantMode !== modes.now.id && !auto && modes.set(plays.wantMode)) {
+    if (!delegated && plays.wantMode && plays.wantMode !== modes.now.id && !auto && modes.set(plays.wantMode)) {
       const aim=level.waves?.watch?.focus;
       if (aim && plays.wantMode==='body') {
         const dx=aim[0]-ch.feet[0],dz=aim[1]-ch.feet[2];
@@ -998,13 +1085,24 @@ function frame(now) {
       enterMode();
     }
     world.step();
-    saver.tick();
-    const to = staged ? null : trip.step(DT);
+    if(battle?.delegated){
+      const focus=battle.focus;
+      const fallen=battle.settle();
+      if(battle.exercise){
+        if(battle.result)war.result();
+        else if(battle.plan)war.deploy();
+        else if(fallen)war.troops(fallen);
+        if(war.open){acc=0;edge={...NO_EDGE};break;}
+        if(battle.focus!==focus)followed=null;
+      }else if(!battle.delegated)syncBattle();
+    }
+    if(!battle?.exercise)saver.tick();
+    const to = staged || battle?.exercise ? null : trip.step(DT);
     if (to) leave(to.hash);
     // day goes over to night and back (样板关 SP.6/SP.9): said, saved, and the page loads the other half
     // The hall offers a retry of the chosen exercise. A campaign dawn
     // would replace its actors and send a learner back to the wrong spawn.
-    const turn = staged || practice ? null : mods.map((m) => m.next?.()).find(Boolean);
+    const turn = staged || practice || battle?.exercise ? null : mods.map((m) => m.next?.()).find(Boolean);
     if (turn && !turning) {
       turning = true;
       if(seamless && turn.why==='lost') hud.dismiss();
@@ -1079,8 +1177,8 @@ function frame(now) {
     if (ride?.beacon) mapView?.clearTrail();
     prevFeet = [...ch.feet];
     cb.lock = null;
-    cam.reset({ target: ch.feet, yaw: ch.yaw });
-    if (fromAbove) topView.start(ch.feet, topView.yaw);
+    if(!battle?.exercise || battle.focus===cb.hero)cam.reset({ target: ch.feet, yaw: ch.yaw });
+    if (fromAbove && !battle?.exercise) topView.start(ch.feet, topView.yaw);
   }
   // a merchant opens the shop (a panel: the game waits)
   const inspect=mechEvents.find(e=>e.type==='inspect-chest');
@@ -1115,7 +1213,7 @@ function frame(now) {
   // a run won whose gameplay goes on to the next (plays.js after; SB.5): what it brought, then the next run, harder
   const wonEv = mechEvents.find((e) => e.type === 'play-won' && e.after === 'next');
   const dawn = wonEv && regroup && waves?.aftermath;
-  if (wonEv && !staged) {
+  if (wonEv && !staged && !battle?.exercise) {
     finished = wonEv;
     if(level.waves?.watch?.chapters)hud.dismiss('invasion');
     if (!regroup) setTimeout(() => { if (!resultOpened) openNextRun(wonEv); }, 1800);
@@ -1168,7 +1266,7 @@ function frame(now) {
   const feetOf = (f) => lerp3(prevOf.get(f) || f.ch.feet, f.ch.feet);
   const focusHeight = ch.crouch ? 0.95 : ch.mode === 'swim' ? (ch.headUnder ? 0.9 : 1.25) : 1.55;
   // the camera frames a foe locked on, or a person 对准 picks (SR.3)
-  const fo = !field?.priority && peopleMod?.readout().focus; const foAt = fo ? peopleMod.shapes().find((x) => x.id === fo.id)?.at : null;
+  const fo = !delegated && !field?.priority && peopleMod?.readout().focus; const foAt = fo ? peopleMod.shapes().find((x) => x.id === fo.id)?.at : null;
   const lk = cb.lock; const lockAt = lk ? feetOf(lk) : foAt ? [...foAt] : null;
   // a stage that is watched or walked round turns slowly round by itself while nobody turns it (stage.js)
   const turnBy = auto && !inp.look[0] && !inp.look[1] && !flags.暂停 ? [0.35 * dt, 0] : inp.look;
@@ -1177,13 +1275,31 @@ function frame(now) {
   const ex = auto && staged.kind === 'look' ? staged.exhibits[lookAt] : null;
   if (ex) { orbit.yaw += turnBy[0]; orbit.pitch = Math.max(-0.1, Math.min(1.2, orbit.pitch + turnBy[1])); orbit.dist = Math.max(3, Math.min(40, orbit.dist * (1 + (inp.zoom || 0) * 0.1))); }
   if (fromAbove && !waiting()) topView.step(dt, { pan: inp.stick, turn:inp.look, drag: inp.pointer ? [inp.pointer.drag[0] / innerHeight, inp.pointer.drag[1] / innerHeight] : null, zoom: inp.zoom });
-  const swordAim = cameraMelee && !auto && !fromAbove && !cb.hero.wpn.aim &&
+  const swordAim = !delegated && cameraMelee && !auto && !fromAbove && !cb.hero.wpn.aim &&
     ['swing', 'charge'].includes(cb.hero.act?.kind);
-  const room = roomAt(level.rooms, ch.feet);
+  const subject=battle?.focus;
+  const soldier=subject && subject!==cb.hero ? subject : null;
+  const room = roomAt(level.rooms, soldier?.ch.feet || ch.feet);
   const held=field?.held;
   const preview=!fromAbove && field?.preview(cam.yaw);
-  const follow=held && preview?.ok ? feet.map((v,i)=>v+(preview.at[i]-v)*.42) : feet;
-  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: follow, focusHeight:held?1.37:focusHeight, indoors: !!room, counter: counters.has(room?.id) || cabins.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aimHeight: lk && gunAim ? lk.ch.T.height*.6 : null, framePair: !lk && !!foAt, closeLock: !!lk && cameraMelee && !cb.hero.wpn.aim, aim: aiming, fighting: swordAim });
+  const follow=soldier ? feetOf(soldier) : held && preview?.ok ? feet.map((v,i)=>v+(preview.at[i]-v)*.42) : feet;
+  const height=soldier ? soldier.ch.T.height*.79 : held?1.37:focusHeight;
+  if(subject && !fromAbove && !waiting()){
+    if(followed!==subject) {
+      followed=subject;
+      cam.reset({target:follow,yaw:subject.ch.yaw,focusHeight:height,dist:soldier?6.6:cam.C.dist});
+    }
+    // The spectator can look around without turning the fighter. Ease
+    // back towards its line of attack once the viewer stops turning.
+    if(Math.hypot(...turnBy)>.001)freeLook=1.7;
+    else if(!battle.controlled && (freeLook-=dt)<=0){
+      const toward=subject===cb.hero && modes.guarding?.hp>0 ? modes.guarding.ch.feet : null;
+      const yaw=toward ? Math.atan2(toward[0]-follow[0],toward[2]-follow[2]) : subject.ch.yaw;
+      const diff=yaw-cam.yaw;
+      turnBy[0]=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-5*dt));
+    }
+  }
+  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: follow, focusHeight:height, indoors: !!room, counter: counters.has(room?.id) || cabins.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aimHeight: lk && gunAim ? lk.ch.T.height*.6 : null, framePair: !lk && !!foAt, closeLock: !!lk && cameraMelee && !cb.hero.wpn.aim, aim: aiming, fighting: swordAim || !!subject });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
@@ -1197,7 +1313,7 @@ function frame(now) {
   if (cues && pets && (arrival || (!fromAbove && pets.guide()?.why === 'wild'))) hud.dismiss('pet-search');
   // Modal panels own their previews. Reuse the field underneath while
   // simulation is paused. Leave dialogue and scripted arrivals animated.
-  const still = cardsOut?.choice?.deployment ? 'site' : cardsOut?.choice?.collection ? 'book'
+  const still = war?.open ? 'battle' : cardsOut?.choice?.deployment ? 'site' : cardsOut?.choice?.collection ? 'book'
     : regroup && !arrival && (panel.isOpen() || mapView?.open || hud.reading || hud.menuOpen || cardsOut?.choice?.elemental)
       ? 'overlay' : '';
   const backdrop = still && still + innerWidth + 'x' + innerHeight + '/' + view.drawing.active + '/' + view.presentation.id;
@@ -1208,25 +1324,25 @@ function frame(now) {
   if (!covered && (!backdrop || backdrop !== pausedBackdrop)) {
     if(!fromAbove && field)view.setPick(waiting()?null:preview);
     if (still === 'site') view.setPick(null);
-    view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
+    view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, soldier:!fromAbove && soldier, attacking:!!soldier, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
       room, roofTime: hud.ui.fade.roof, performanceCues, arrival, sheet: arrival && hud.arrivalRect, site: cardsOut?.choice?.deployment?.at });
   }
   pausedBackdrop = covered ? null : backdrop;
   const fr = cb.readout();
-  const talk = field?.priority ? null : peopleMod?.readout();
+  const talk = delegated || field?.priority ? null : peopleMod?.readout();
   shownFocus = talk?.open?.kind === 'person' || fromAbove ? null : talk?.focus;
   // Describe the equipped action. Weapon names and ownership come from the inventory.
-  input.setGunUp?.(!!cb.hero?.wpn?.aim && !!fr.aiming);
+  input.setGunUp?.(delegated ? !!battle.controlled : !!cb.hero?.wpn?.aim && !!fr.aiming);
   if(field){
     document.body.toggleAttribute('data-hauling',!!held);
     document.body.toggleAttribute('data-casting',!!field.armed);
   }
   const primary = !sit.handAims ? BUTTONS.attack.touch : fr.reload>0 ? '装填' : fr.aiming ? '发射' : '瞄准';
   const keyName = input.device==='pad' ? BUTTONS.attack.padShow : BUTTONS.attack.show;
-  if (hasBag) input.showWeapon(primary);
+  if (hasBag) input.showWeapon(battle?.controlled ? (battle.info.gun?'射击':'攻击') : primary);
   // the phone's bag and power buttons: what a tap and a hold do now (actions.js), lit when a power is ready
   input.showButtons(available(sit).filter(b=>b.button!=='power' || !fieldPower), { power: !!powersMod && (powersMod.ready('thunder') || powersMod.ready('slow')) });
-  const act = panel.isOpen() || chat?.isOpen() || cardsOut?.choice || fromAbove ? null : fAction(mods);
+  const act = delegated || panel.isOpen() || chat?.isOpen() || cardsOut?.choice || fromAbove ? null : fAction(mods);
   // A click on a foe leaves the pointer resting on its feet. Do not draw
   // the empty-ground building prompt over the target or its health bar.
   const focus=fromAbove && line?.marked;
@@ -1286,6 +1402,7 @@ function frame(now) {
       overhead:fromAbove ? {focus:topView.focus,inside:view.onField} : null,
       defending, pressure:defending ? line?.pressure?.() : null });
   }
+  war?.update();
   feel.sample(flags.暂停 ? 0 : dt * scale, ch);
   con?.frame(dt);
   requestAnimationFrame(frame);

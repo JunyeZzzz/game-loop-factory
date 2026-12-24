@@ -50,7 +50,7 @@ export function run(sc, seconds, input = () => ({})) {
     const given = input(i * DT, sc.ch);
     // the switch (modes.js): a press goes to the next mode; out of the body, the hero gets nothing of the input
     if (given.mode && !sc.prev.mode) sc.modes.next();
-    const it = { move: [0, 0], jump: false, crouch: false, sprint: false, walk: false, ...sc.modes.body(given), point: given.point || null };
+    const it = { move: [0, 0], jump: false, crouch: false, sprint: false, walk: false, ...sc.modes.body(given), point: sc.modes.battle?.delegated ? null : given.point || null };
     it.jumpPressed = it.jump && !sc.prev.jump; it.crouchPressed = it.crouch && !sc.prev.crouch;
     it.attackPressed = !!it.attackPressed || (!!it.attack && !sc.prev.attack); it.rollPressed = !!it.roll && !sc.prev.roll; it.lockPressed = !!it.lock && !sc.prev.lock;
     it.hookPressed = !!it.hook && !sc.prev.hook; it.hookHeld = !!it.hook; it.hookReleased = !it.hook && sc.prev.hook;
@@ -61,6 +61,7 @@ export function run(sc, seconds, input = () => ({})) {
     if (sc.cb) sc.cb.step(it, DT); else sc.ch.step(it, DT);
     if (sc.mx) sc.mx.step(DT);
     stepMods(sc.mods, DT, it);
+    sc.modes.battle?.settle();
     sc.plays.step(); if (sc.plays.wantMode) sc.plays.wanted = sc.plays.wantMode;
     sc.world.step();
     trace.push({

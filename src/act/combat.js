@@ -1294,10 +1294,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (f.act) {
       // a swing tracks the hero through most of its windup, then commits
       const a = f.act;
-      if (a.kind === 'swing' && swingPhase(a).phase === 'windup' && swingPhase(a).u < 0.7) a.yaw += clamp(angleTo(a.yaw, yawH), -4 * dt, 4 * dt);
+      if (a.kind === 'swing' && !a.directed && swingPhase(a).phase === 'windup' && swingPhase(a).u < 0.7) a.yaw += clamp(angleTo(a.yaw, yawH), -4 * dt, 4 * dt);
       if (a.kind === 'shoot' && !a.fired) a.yaw += clamp(angleTo(a.yaw, yawH), -5 * dt, 5 * dt);
       // a combo goes on into its next blow
-      if (a.kind === 'swing' && swingPhase(a).phase === 'recover' && def.attacks && a.step + 1 < def.attacks.length && !a.chained) {
+      if (a.kind === 'swing' && !a.directed && swingPhase(a).phase === 'recover' && def.attacks && a.step + 1 < def.attacks.length && !a.chained) {
         a.chained = true; startSwing(f, slow(def.attacks[a.step + 1]), a.step + 1, yawH, H);
       }
       return actIntent(f) || { move: [0, 0] };
@@ -1308,6 +1308,13 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     if (f.steer) {
       const feet = ch.feet;
       const it = f.steer(f, dt, (dir, extra) => behave.goTo(f, [feet[0] + dir[0], feet[1], feet[2] + dir[1]], extra, dt), dist);
+      if (it?.slash!=null && def.attacks?.length && f.cool<=0) {
+        startSwing(f,slow(def.attacks[0]),0,it.slash,null);
+        f.act.directed=true;
+        const [lo,hi]=def.cooldown || [1,1];
+        f.cool=lo+f.rand()*(hi-lo);
+        return actIntent(f);
+      }
       if (it?.engage) {
         // A defending companion can tie up a soldier, but only a real
         // combat swing (same wind-up, arc, reach, cover) can hurt it.

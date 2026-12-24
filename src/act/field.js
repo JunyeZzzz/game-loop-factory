@@ -242,6 +242,15 @@ export function createField({phys,level,hero,combat,react,world}) {
   }
   return {
     events,buy,deliverScroll,
+    // A drill starts with the barricades and active surfaces on this field.
+    snapshot:()=>initial?null:structuredClone({cargo:cargo.filter(m=>m.collider).map(m=>[m.id,m.pos]),pools:surfaces.pools.map(({kind,at,r,left,charge,root})=>({kind,at,r,left,charge,root})),cooldown}),
+    restoreField(data){
+      if(!initial || !data)return;
+      initial=false;
+      for(const [id,at] of data.cargo)put(cargo.find(m=>m.id===id),[...at],true);
+      surfaces.restore(data.pools);
+      cooldown=data.cooldown;
+    },
     join(mods){
       line=mods.find(m=>m.id==='line');pets=mods.find(m=>m.id==='pets');
       if(cfg.vendor)shop=mods.find(m=>m.id==='people')?.shop(cfg.vendor);

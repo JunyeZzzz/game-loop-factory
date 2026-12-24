@@ -663,6 +663,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // needs no skeleton, equipment, shadow, health bar or portrait in the scene.
   const roster = [...(combat?.foes || []), ...(combat?.allies || [])];
   const actors = new Map(), foes = [];
+  const defender=level.modes?.battle && combat ? createHealthBar(combat.hero,0,88) : null;
+  if(defender)scene.add(defender.mesh);
   const fitRaider=stream && raiders();
   function makeActor(f) {
     const own = level.foeKinds?.[f.type]; // a level's own kind looks like its base unless it says
@@ -803,6 +805,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         v.f=f || {type,side,pet:!!pet,lane:!!lane,gone:true};
         v.bar.bind(v.f);
       }
+      defender?.bind(combat.hero);
       heroHitT=0;
     },
     residency() {
@@ -1114,7 +1117,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
     },
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
-    render(ch, cam, dt, { feet = ch.feet, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival, sheet, site } = {}) {
+    render(ch, cam, dt, { feet = ch.feet, soldier = null, attacking = false, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival, sheet, site } = {}) {
       resize();
       if (camera.view?.enabled) camera.clearViewOffset();
       clock += dt;
@@ -1195,7 +1198,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         blade(land?.kit?.pixelBlade, looks.weapon);
       }
       hero.update(ch.anim, dt, { pos: feet, yaw: ch.yaw, ground });
-      hero.root.visible = !cam.tooClose;
+      hero.root.visible = !!soldier || !cam.tooClose;
       if (combat) {
         // colour cues: hurt red, stunned yellow, winding up orange
         const cue = (f, hitT) => {
@@ -1348,8 +1351,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if(trails)heroCentre.set(feet[0],feet[1]+.93,feet[2]).applyMatrix4(camera.matrixWorldInverse);
       for (const v of foes) {
         if((trails || watchActors) && (v.f.dormant || v.f.gone || v.away)) continue;
-        v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio());
-        if(trails && v.f===arrival) v.bar.mesh.visible=false;
+        v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio(),attacking);
+        if(trails && v.f===arrival || soldier===v.f) v.bar.mesh.visible=false;
+        if(soldier===v.f && cam.tooClose)v.m.root.visible=false;
         // A formation beyond a wall used to look shootable from indoors.
         // Skip off-screen actors and keep tactical overview intelligence.
         if(!fromAbove && phys && v.f.lane && v.bar.mesh.visible &&
@@ -1360,7 +1364,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         // A follower can enter the short indoor camera boom. Cull the near
         // body and its badge together, never the enemy being aimed at. The
         // animated model sets visibility afresh on its next update.
-        if(trails && !fromAbove && v.f.side==='ally' && v.m.made && v.f!==arrival){
+        if(trails && !fromAbove && !soldier && v.f.side==='ally' && v.m.made && v.f!==arrival){
           nearLens.copy(v.m.root.position);
           nearLens.y+=v.f.ch.T.height*.62;
           nearLens.applyMatrix4(camera.matrixWorldInverse);
@@ -1371,8 +1375,18 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
             v.bar.mesh.visible=v.m.root.visible=v.shadow.visible=false;
         }
       }
-      if(watch?.hour==='night' && !watch.intermission)
-        separateBars(foes,fromAbove ? mods.find(m=>m.id==='line')?.marked : combat?.lock);
+      if(defender){
+        defender.mesh.visible=false;
+        if(attacking && combat.hero.hp>0){
+          defender.update(hero.root.position,camera,canvas,renderer.getPixelRatio(),true);
+          if(!fromAbove && defender.mesh.visible && barOccluded(phys,barEye,hero.root.position,ch.T.height))
+            defender.mesh.visible=false;
+        }
+      }
+      if(watch?.hour==='night' && !watch.intermission){
+        if(attacking && defender)separateBars([...foes,{f:combat.hero,bar:defender}],combat.hero);
+        else separateBars(foes,fromAbove ? mods.find(m=>m.id==='line')?.marked : combat?.lock);
+      }
       // Keep the lock beside the interpolated bar, out of the name and timer.
       const targetBar = combat?.lock && actors.get(combat.lock)?.bar.mesh;
       lockMark.visible = !!targetBar?.visible && !fromAbove;

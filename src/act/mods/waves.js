@@ -119,6 +119,8 @@ export function createWaves({ level, hero, combat, world }) {
   return {
     events,
     canCall,
+    // Only the announced wave, including reinforcements actually called.
+    muster:()=>!done && (i<0 || next) && canCall() ? inWave(ns[i+1]) : [],
     join(mods) { things=mods.find(m=>m.id==='things'); },
     visit(value) { away = value; if (away) departure = null; },
     get held() { return done; },

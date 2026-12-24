@@ -214,6 +214,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   function steer(f, dt, go, heroDist) {
     f.home = [...f.ch.feet]; // never walks back: where it is now is home (combat.js's lost-the-hero rule)
     const feet = f.ch.feet;
+    if(f.pilot)return siege.control(f,dt,speedOf(f));
     // fire first, for one that seeks it
     {
       const fire = react.lure(f, 'fire');
@@ -250,6 +251,9 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   // slowed by a thing put (slows: { r, by, secs }, T7): the share of its speed, for as long as it lasts
   const speedOf = (f) => f.def.speed * (siege?.boost(f) || 1) * (f.slowT > 0 ? (f.slowBy ?? 1) : 1);
 
+  const fortRows=()=>put().map(t=>({
+    spot:t.spot,at:[...t.at],kind:t.base.id,lv:t.lv,way:t.way,paid:t.paid,...(t.def.span?{yaw:t.yaw}:{})
+  }));
   const frontage=t=>({to:t===guard?'guard':t.id,r:t===guard ? guard.r || N.guardR : t.def.blocks || .6});
   const hurtThing = (t, dmg, attacker) => {
     if(C.testing?.fort)return;
@@ -619,6 +623,8 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
   let recorded = false;
   return {
     industry,pressure,
+    ranks:siege?.ranks,fortRows,get durability(){return guard.hp;},
+    garrison:()=>[...placer.things.values()].filter(t=>t.unit).map(t=>[t.unit.id,t.spot || [...t.at]]),
     summary:()=>industry?.summary() || [],
     look(yaw){looking=yaw;},
     visitSite(){const id=requested;requested=null;return id;},
@@ -729,8 +735,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       // Pay for it once before closing the line on victory.
       if (finished()) {
         if (L.keepPosts && waves?.held && !recorded && !lost) {
-          world.kept().forts = put().map(t =>
-            ({ spot: t.spot, at: [...t.at], kind: t.base.id, lv: t.lv, way: t.way, paid: t.paid, ...(t.def.span ? {yaw:t.yaw} : {}) }));
+          world.kept().forts = fortRows();
           recorded = true;
         }
         picking = null; return;

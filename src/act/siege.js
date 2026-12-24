@@ -25,16 +25,31 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
       members.set(f,{captain,front,index:i,cool:0,group,call:0});
     }
   }
+  // A mounted charge or a player can pass several waypoints without
+  // touching any of their small arrival circles. Rejoin downstream.
+  function advanceLane(f){
+    const path=f.lane.path,[x,,z]=f.ch.feet;
+    let best=Infinity,index=f.li;
+    for(let j=Math.max(1,f.li);j<path.length;j++){
+      const [u,v]=path[j-1],a=path[j][0]-u,b=path[j][1]-v;
+      const t=Math.min(1,Math.max(0,((x-u)*a+(z-v)*b)/(a*a+b*b || 1)));
+      const d=Math.hypot(x-u-t*a,z-v-t*b);
+      if(d<=best){best=d;index=j+(t===1?1:0);}
+    }
+    f.li=index;
+  }
   function march(f,go,speed) {
     const unit=members.get(f);
     if(!unit || !unit.index || !up(unit.front))return;
     const leader=unit.front, p=f.ch.feet, q=leader.ch.feet;
+    // Someone who overtook the first file keeps pressing forward.
+    if(unit.slot && (f.li>leader.li || dist(p,guard.at)+1<dist(q,guard.at)))return;
     if(dist(q,guard.at)<12 || dist(q,p)>12 || dist(p,guard.at)<11)return;
     const mark=leader.lane.path[leader.li];
     const end=mark?[mark[0],q[1],mark[1]]:guard.at;
     const yaw=facing(q,end), x=Math.sin(yaw), z=Math.cos(yaw);
-    const rank=Math.ceil(unit.index/2), wing=f.squadRole==='captain'?0:(unit.index%2?1:-1)*(1+.28*rank);
-    const back=rank*1.72+(f.squadRole==='archer'?1.6:0);
+    const rank=Math.ceil(unit.index/2), wing=unit.slot?.wing ?? (f.squadRole==='captain'?0:(unit.index%2?1:-1)*(1+.28*rank));
+    const back=unit.slot?.back ?? (rank*1.72+(f.squadRole==='archer'?1.6:0));
     const goal=[q[0]-x*back+z*wing,q[1],q[2]-z*back-x*wing];
     // Stay on the current leg when the column disbands at a bend.
     f.li=Math.max(f.li,leader.li);
@@ -63,25 +78,26 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
 
   // Commit to a straight line after showing the lance. Use the ordinary
   // driven controller (terrain, crates, walls), never a position jump.
-  function charge(f,u,dt) {
+  function charge(f,u,dt,order) {
     const c=cfg.charge, p=f.ch.feet;
     if(!c || f.squadRole!=='rider')return;
     if(!fit(f) || f.slowT>0) { f.charge=null; return; }
-    if(!f.charge && combat.time>=u.cool) {
+    if(!f.charge && combat.time>=u.cool && (!order || order.guard)) {
       const next=f.lane.path[f.li];
       const goal=next && f.li ? [next[0],p[1],next[1]] : guard.at;
       const aim=[combat.hero,...combat.allies].find(t=>activeActor(t) && dist(p,t.ch.feet)<c.range &&
         combat.clearLine(f,t));
       const q=aim ? aim.ch.feet : goal;
       const d=dist(p,q);
-      if(d>5 && d<c.range && dist(p,guard.at)<c.range+9) {
-        f.charge={yaw:facing(p,q),t:-c.windup,left:Math.min(c.range,d+1),last:[...p]};
+      if(order || (d>5 && d<c.range && dist(p,guard.at)<c.range+9)) {
+        f.charge={yaw:order?.yaw ?? facing(p,q),t:-c.windup,left:order?c.range:Math.min(c.range,d+1),last:[...p]};
         u.cool=combat.time+c.every;
         events.push({type:'lower-lance',by:f.id,at:[...p],yaw:f.charge.yaw});
       }
     }
     const a=f.charge;
     if(!a)return;
+    advanceLane(f);
     const stop=()=>{f.charge=null;return {move:[0,0],drive:{vel:[0,0],yaw:a.yaw}};};
     a.t+=dt;
     if(a.t<=0)return {move:[0,0],drive:{vel:[0,0],yaw:a.yaw}};
@@ -124,6 +140,81 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     };
     events.push({type:'salvo',by:f.id,to:t===guard?'guard':t.id,projectile:arrow.id,at:origin});
   }
+  function drawShot(f,u,t,gun,dt) {
+    if(combat.time<u.cool)return;
+    const draw=gun.draw || .64;
+    f.siegeDraw+=dt/draw;
+    if(f.siegeDraw<1)return;
+    shoot(f,t,!!t.ch,u,gun);
+    f.siegeDraw=0;
+    u.cool=combat.time+gun.interval-draw;
+  }
+  function reachable(f,t) {
+    const p=f.ch.feet, ray=[p[0],p[1]+.7,p[2]];
+    const delta=t.at.map((x,i)=>x+(i===1?((t.def || t).solid || 1)*.5:0)-ray[i]);
+    const len=Math.hypot(...delta);
+    const wall=combat.phys.ray(ray,delta.map(x=>x/(len||1)),len,f.ch.collider);
+    return !wall || wall.tag==='fort' && wall.id===(t===guard?'guard':t.id);
+  }
+  const gunOf=f=>f.squadRole==='battery'?cfg.battery:f.squadRole==='archer'?cfg:null;
+  // Choose along the view. Projectiles still need to fly the distance, and
+  // both kinds of melee still need a clear path to the victim.
+  function target(f,yaw,gun) {
+    const p=f.ch.feet;
+    let best=Infinity, found=null;
+    for(const t of [combat.hero,...combat.allies,...put(),guard]){
+      const actor=!!t.ch;
+      if(actor?!activeActor(t):t!==guard&&!t.collider)continue;
+      const q=actor?t.ch.feet:t.at,d=dist(p,q);
+      const limit=gun?gun.range:actor?(f.def.attacks?.[0]?.reach || 2)+t.ch.T.radius:0;
+      if(gun || actor){
+        if(d>limit)continue;
+      }else if((t===guard ? d>(guard.r || 2.5)+.5 : gap(p,t)>f.ch.T.radius+.78) ||
+        Math.abs(p[1]-q[1])>1.65 || !reachable(f,t))continue;
+      const cos=Math.cos(facing(p,q)-yaw);
+      if(cos<(gun && d>3?.91:.43))continue;
+      const score=(1-cos)*3+d/(limit || 3);
+      if(score<best){found=t;best=score;}
+    }
+    return found;
+  }
+  function meleeBlocker(f) {
+    if(!f.def.rank || !f.def.attacks?.length || !f.def.cooldown)return;
+    return combat.allies.find(t=>activeActor(t) &&
+      dist(f.ch.feet,t.ch.feet)<f.def.attacks[0].reach*.91+t.ch.T.radius && combat.clearLine(f,t));
+  }
+  // The same crew has to defend its axle under either controller.
+  function crewContact(f,heroDist) {
+    if(f.squadRole!=='battery')return;
+    if(combat.hero.hp>0 && (heroDist ?? dist(f.ch.feet,combat.hero.ch.feet))<3.5)return combat.hero;
+    return meleeBlocker(f);
+  }
+  function control(f,dt,speed) {
+    const u=members.get(f),it=f.pilot, yaw=it.yaw;
+    advanceLane(f);
+    if(it.guard)rally(f,u);
+    const rush=charge(f,u,dt,it);
+    if(rush)return rush;
+    const walk={move:it.move,face:yaw,faceFree:true,speedCap:speed};
+    if(crewContact(f)){
+      f.siegeDraw=0;
+      return it.attack?{...walk,slash:yaw}:walk;
+    }
+    const gun=gunOf(f);
+    if(!it.attack && !f.siegeDraw)return walk;
+    const t=target(f,yaw,gun);
+    if(gun) {
+      // Keep a partial draw across controller changes. Unaimed shots
+      // land on terrain at range, subject to the same first obstruction.
+      const p=f.ch.feet,x=p[0]+Math.sin(yaw)*gun.range,z=p[2]+Math.cos(yaw)*gun.range;
+      const mark=t || {at:[x,level.groundAt(x,z) ?? p[1],z],id:null};
+      u.target=mark;u.directed=true;
+      drawShot(f,u,mark,gun,dt);
+      return {move:[0,0],face:facing(p,mark.ch?.feet || mark.at)};
+    }
+    if(t && !t.ch)return {move:[0,0],face:facing(f.ch.feet,t.at),gnaw:t};
+    return {...walk,slash:yaw};
+  }
   function act(f,dt,go,speed,heroDist) {
     const u=members.get(f);
     if(!u || f.def.bursts)return;
@@ -131,15 +222,10 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     const rush=charge(f,u,dt);
     if(rush)return rush;
     const p=f.ch.feet, camp=dist(p,guard.at);
-    const heavy=f.squadRole==='battery', gun=heavy ? cfg.battery : f.squadRole==='archer' ? cfg : null;
-    // An engaged crew cannot fire through an attacker standing on the axle.
-    if(heavy && heroDist<3.5 && combat.hero.hp>0){f.siegeDraw=0;return;}
+    const heavy=f.squadRole==='battery', gun=gunOf(f);
     if(heroDist<2.7 && combat.hero.hp>0 && !gun)return;
-    if(f.def.rank && f.def.attacks?.length && f.def.cooldown && (!gun || heavy)) {
-      const blocker=combat.allies.find(t=>activeActor(t) &&
-        dist(p,t.ch.feet)<f.def.attacks[0].reach*.91+t.ch.T.radius && combat.clearLine(f,t));
-      if(blocker){f.siegeDraw=0;return {engage:blocker};}
-    }
+    const blocker=gun?crewContact(f,heroDist):meleeBlocker(f);
+    if(blocker){f.siegeDraw=0;return blocker===combat.hero?undefined:{engage:blocker};}
     let t=null, best=Infinity;
     for(const b of put()){
       if(!b.collider || b.manned===false && gap(p,b)>2)continue;
@@ -158,19 +244,16 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
       const at=t?.ch?.feet || t?.at;
       if(t && dist(p,at)<=gun.range) {
         const yaw=facing(p,at);
-        if(u.target!==t){f.siegeDraw=0;u.target=t;u.blocked=u.relocate=0;}
+        if(u.target!==t){
+          if(!u.directed)f.siegeDraw=0;
+          u.target=t;u.blocked=u.relocate=0;
+        }
+        u.directed=false;
         if(combat.time<u.relocate && dist(p,at)>2.4){
           const side=u.blocked%2?3:-3;
           return go([Math.sin(yaw)*4+Math.cos(yaw)*side,Math.cos(yaw)*4-Math.sin(yaw)*side],{speedCap:speed});
         }
-        if(combat.time>=u.cool) {
-          const draw=gun.draw || .64;
-          f.siegeDraw+=dt/draw;
-          if(f.siegeDraw>=1) {
-            shoot(f,t,!!t.ch,u,gun);f.siegeDraw=0;
-            u.cool=combat.time+gun.interval-draw;
-          }
-        }
+        drawShot(f,u,t,gun,dt);
         if(t===hero && heroDist<4 && f.siegeDraw===0)
           return go([-Math.sin(yaw)*3,-Math.cos(yaw)*3],{face:yaw,speedCap:speed*.68});
         return {move:[0,0],face:yaw};
@@ -179,10 +262,7 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     }else if(t) {
       u.target=t;
       if(gap(p,t)<f.ch.T.radius+.78 && Math.abs(p[1]-t.at[1])<1.65){
-        const ray=[p[0],p[1]+.7,p[2]],delta=t.at.map((x,i)=>x+(i===1?t.def.solid*.5:0)-ray[i]);
-        const len=Math.hypot(...delta);
-        const wall=combat.phys.ray(ray,delta.map(x=>x/(len||1)),len,f.ch.collider);
-        if(!wall || wall.tag==='fort' && wall.id===t.id)
+        if(reachable(f,t))
           return {move:[0,0],face:facing(p,t.at),gnaw:t};
       }
       if(!u.since || u.last!==t){u.since=combat.time;u.last=t;}
@@ -215,5 +295,18 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     }
     pending.length=0;
   }
-  return {act,step,boost};
+  const ranks={
+    units:[...members.keys()],
+    arrange(f,front,index,slot){Object.assign(members.get(f),{front,index,slot});},
+    info(f){
+      const u=members.get(f);
+      if(!u)return null;
+      const pinned=!!crewContact(f),gun=pinned?null:gunOf(f);
+      return {gun,pinned,canRally:u.captain===f && f.squadRole==='captain' && !!cfg.rally,
+        canCharge:f.squadRole==='rider' && !!cfg.charge,
+        cool:Math.max(0,Math.max(u.call,u.cool)-combat.time),
+        target:gun && f.pilot && target(f,f.pilot.yaw,gun)};
+    }
+  };
+  return {act,step,boost,control,ranks};
 }

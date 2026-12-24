@@ -138,5 +138,5 @@ export function createGuardPilot(cb,mods,guard,world) {
       it.attack=it.attackPressed=true;
     return it;
   }
-  return {reset,step};
+  return {reset,step,get target(){return foe;}};
 }

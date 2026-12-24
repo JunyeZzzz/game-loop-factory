@@ -8,11 +8,12 @@
 // What can be pointed at from above is not listed here: any module that has places to act on from afar says so
 // (targets(): [{ id, at, name, word }], point(id): what F at it would do; MOD.point: { kinds, level } says which
 // pieces those are and what of the level they need, for the stage), so a new module with places is pointed at
-// from above in every game at once. A game can keep a mode out or start in one: level.modes { off?: [ids], start?, assist? }.
+// from above in every game at once. A game can keep a mode out or start in one: level.modes { off?: [ids], start?, assist?, battle? }.
 //
 // Pure data and pure functions: no three.js, no DOM. The runtime (main.js) draws and reads the input.
 
 import { createGuardPilot } from './hero-assist.js';
+import { createBattle } from './battle.js';
 import { edgeDistance } from './place.js';
 
 export const MODES = [
@@ -50,6 +51,7 @@ export function modesOf(level, mods) {
 export function checkModes(modes) {
   if (modes == null) return [];
   const bad = [];
+  if(modes.battle!=null && typeof modes.battle!=='boolean')bad.push('双向战场必须是开关');
   if(modes.assist!=null && typeof modes.assist!=='boolean')bad.push('主角托管必须是开关');
   for (const id of modes.off || []) if (!modeOf(id)) bad.push(`没有叫 ${id} 的操作模式（${MODES.map((m) => m.id).join('、')}）`);
   if (modes.off?.includes('body')) bad.push('身体模式不能关');
@@ -67,16 +69,23 @@ export function createModeState(level, mods, cb, world) {
   const start = list.find((m) => m.id === level.modes?.start) || list[0];
   const pilot = level.modes?.assist && cb && level.line?.guard && mods.some(m=>m.id==='line')
     ? createGuardPilot(cb,mods,level.line.guard,world) : null;
-  const st = { list, now: start, changed: 0, canAssist:!!pilot, assist:false };
+  const st = { list, now: start, changed: 0, canAssist:!!pilot, assist:false, get guarding(){return pilot?.target;} };
+  const line=mods.find(m=>m.id==='line'), waves=mods.find(m=>m.id==='waves');
+  const battle=st.battle=pilot && level.modes.battle && line.ranks && waves?.muster && level.waves.manual && level.waves.watch?.regroup
+    ? createBattle({cb,level,line,waves,mods,world,reset:pilot.reset}) : null;
   st.setAssist = on => {
     const active=!!(on && pilot && st.now.id==='top');
     if(active!==st.assist)pilot.reset();
     return st.assist=active;
   };
-  st.set = (id) => { const m = list.find((x) => x.id === id); if (m && m !== st.now) { st.setAssist(false); st.now = m; st.changed++; } return st.now; };
+  st.set = (id) => { const m = list.find((x) => x.id === id); if (m && m !== st.now && !battle?.exercise) { battle?.resume(); st.setAssist(false); st.now = m; st.changed++; } return st.now; };
   st.next = () => st.set(list[(list.indexOf(st.now) + 1) % list.length].id);
   st.after = () => list[(list.indexOf(st.now) + 1) % list.length]; // where the switch would go
-  st.body = (it) => (st.now.id === 'body' ? it : st.assist ? pilot.step() : { move: [0, 0], jump: false, crouch: false, sprint: false, walk: false, camYaw: it.camYaw, aim: it.aim, view: it.view });
+  st.body = (it) => {
+    if(battle?.delegated)return battle.input(it,pilot);
+    if(st.now.id==='body')return it;
+    return st.assist?pilot.step():{move:[0,0],jump:false,crouch:false,sprint:false,walk:false,camYaw:it.camYaw,aim:it.aim,view:it.view};
+  };
   return st;
 }
 

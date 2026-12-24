@@ -259,6 +259,10 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       },true);
     },
     /** The way of playing (modes.js): from above ('top') the pointer points; anything else is the body's input. */
+    handover() {
+      clearPointer();keys.clear();pressed.clear();released.clear();touchHit.clear();
+      for(const key of Object.keys(touch))if(typeof touch[key]==='boolean')touch[key]=false;
+    },
     setMode(id) { top = id === 'top'; clearPointer(); },
     /** A gun is up (SR.2): a drag of the thumb on 攻击 turns the view, the crosshair with it. */
     setGunUp(on) { gunUp = !!on; },
@@ -335,6 +339,7 @@ export function createInput(canvas, { hook: hookBtn = false, talk: talkBtn = fal
       const jumpPressed = hit.jump || touchHit.has('jump') || (jump && !last.jump);
       const crouchPressed = hit.crouch || touchHit.has('crouch') || (crouch && !last.crouch);
       const attackPressed = hit.attack || touchHit.has('attack') || (attack && !last.attack);
+      hit.guard=hit.guard || touchHit.has('guard') || (guard && !last.guard);
       const rollPressed = hit.roll || touchHit.has('roll') || (roll && !last.roll);
       const lockPressed = hit.lock || touchHit.has('lock') || (lock && !last.lock);
       const hookPressed = hit.hook || touchHit.has('hook') || (hook && !last.hook);

@@ -567,6 +567,14 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     return { ...selected, options, collection: { entries, index, book: !!page.book, count: party.length, owned, total: Object.keys(kinds).length,
       gold: money(), canBuy: !!offers.size, feedback: page.feedback } };
   }
+  function restoreOrders(party) {
+    for(const r of party){
+      const u=units.get(r.id);
+      if(!u || !u.record)continue;
+      if(r.hp>0)u.f.hp=Math.min(r.hp,u.f.hpMax);
+      if(r.waiting){moveTo(u.f,[...r.at]);stay(u);}
+    }
+  }
   function roster() {
     return team().map((u) => {
       const v = stats(u);
@@ -594,7 +602,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
         moveTo(u.f, here(u.n));
       }
     },
-    events, step, recruit, adopt, welcome, canDeploy, deployables, deploymentFoot, train, equip, recall, focus, readout, guide,
+    events, step, recruit, adopt, welcome, canDeploy, deployables, deploymentFoot, train, equip, recall, focus, readout,restoreOrders, guide,
     actor(id) { const u = units.get(id); return u?.record ? u.f : null; },
     companions() { return team().map(u => [u.id, u.f]); },
     get arrival() { return page?.joined ? this.actor(page.id) : null; },

@@ -296,7 +296,7 @@ export function twilight(s) {
   for (const [id,solid,foot] of [['turret',1.34,.58],['ballista',1.56,.68],['longbow',1.1,.4]])
     Object.assign(s.line.builds.find(b=>b.id===id),{solid,foot,way:'around'});
   Object.assign(s.line.builds.find(b=>b.id==='barricade'),{solid:1.3,cover:1.3,span:[2.2,.7]});
-  s.modes={...s.modes,assist:true};
+  s.modes={...s.modes,assist:true,battle:true};
   s.line.squad={range:11.7,interval:2.2,damage:4};
   Object.assign(s.foeKinds.kind5,{hp:15,gnaw:3});
   Object.assign(s.foeKinds.kind6,{hp:18,gnaw:4});

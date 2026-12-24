@@ -21,8 +21,9 @@ export async function compactPlayer(folder) {
     throw Error('试玩压缩包必须包含所有模块');
   // The compatibility distribution carries its own base64 WASM. Move its
   // exact bytes outside the JS parser. Fail the build if its layout changes.
+  // Minification can give the decoder a name containing $ as well as letters.
   let wasm;
-  const js = outputFiles[0].text.replace(/module_or_path:\w+\.toByteArray\("(AGFzbQ[\w+/=]{100000,})"\)\.buffer/g, (_,source) => {
+  const js = outputFiles[0].text.replace(/module_or_path:[$A-Za-z_][$\w]*\.toByteArray\("(AGFzbQ[\w+/=]{100000,})"\)\.buffer/g, (_,source) => {
     if (wasm) throw Error('物理模块不唯一');
     wasm = Buffer.from(source,'base64');
     return 'module_or_path:globalThis[Symbol.for("act.boot")].wasm';

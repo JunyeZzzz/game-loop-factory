@@ -43,11 +43,16 @@ export function createHealthBar(f, hover = 0, cap = Infinity) {
   mesh.renderOrder = 20;
   mesh.visible = false;
 
-  function update(feet, camera, canvas, pixelRatio) {
+  let reversed=false;
+  function update(feet, camera, canvas, pixelRatio, attacking=false) {
+    if(attacking!==reversed){
+      reversed=attacking;
+      color.set(f.pet && f.side!=='ally'?'#ffd873':(f.side==='foe')===attacking?'#38e2a8':'#d94b3d');
+    }
     // Three skips only literal false. Ordinary foes have no 'pet' property.
     // A lane attacker can be marching on the gate without pursuing the hero.
     mesh.visible = !f.gone && !f.obscured && f.act?.kind !== 'down'
-      && !!(f.aware || f.lane || f.hp < f.hpMax || f.side === 'ally' || f.pet);
+      && !!(f.aware || f.lane || f.hp < f.hpMax || f.side === 'hero' || f.side === 'ally' || f.pet);
     if (!mesh.visible) return;
 
     // Start at the interpolated body centre. Raise the bar in camera space so
@@ -109,7 +114,7 @@ export function coversRaider(actors,bar,height,ratio){
 export function separateBars(actors, focus) {
   const visible=[];
   for (const {f,bar} of actors) {
-    if(!bar.mesh.visible || (!f.lane && f.side!=='ally'))continue;
+    if(!bar.mesh.visible || (!f.lane && f.side!=='ally' && f.side!=='hero'))continue;
     const r=bar.rect;
     r.priority=f===focus?5:f.def?.boss?4:f.hp<f.hpMax?3:f.side==='ally'?2:1;
     visible.push(bar);
