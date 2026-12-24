@@ -226,7 +226,17 @@ export function buildGraph(design) {
     const foes=Object.values(camp.foeKinds).filter(f=>data.enemies.some(e=>e.name===f.name));
     foes.forEach((f,i)=>{ f.element=habitats.length ? habitats[(i+1)%habitats.length].element : (i?'火':'风'); });
   }
-  if (plan.tactics) linkTactics(plan.tactics,camp,layout);
+  if (plan.tactics) linkTactics(plan.tactics,camp);
+  // The shore exists even on a graph without authored tactics. Leave
+  // space on the dry plateau to turn, brake and absorb a hit before capture.
+  for(const p of camp.pieces)if(p.pet){
+    const k=camp.foeKinds[p.type];
+    if(!layout.sea && k.reaction!=='游走')continue;
+    const z=habitats.find(h=>h.name===k.name)?.home;
+    if(!z)continue;
+    const gap=Math.min(...layout.zones.filter(q=>q!==z).map(q=>distance(q.at,z.at)));
+    k.rangeHome=Math.max(1.5,Math.min(z.radius,gap*.43)*.5);
+  }
   terrain(camp,layout,g.seed??1);
   populate(camp,layout,g.seed??1);
   camp.worldPlan={version:GRAPH_VERSION,request:structuredClone(plan),...(adjustments?{adjustments}:{})};

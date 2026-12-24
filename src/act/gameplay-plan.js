@@ -73,7 +73,7 @@ export function planInvasion(t,data) {
 
 // Link elemental effects after firstMap assigns stable species ids. Targets
 // may belong to a different card, including a guard-only enemy.
-export function linkTactics(t,s,layout) {
+export function linkTactics(t,s) {
   // The primary defence decides the combined ending. Preserve the
   // standalone collection verbatim for removal and restoration.
   if (s.pets) {
@@ -85,12 +85,6 @@ export function linkTactics(t,s,layout) {
     const hunt=t.hunts?.find(r=>r[1]===k.name);
     if(hunt) {
       k.reaction=hunt[3];
-      if(k.reaction==='游走') {
-        const z=layout.habitats.find(h=>h.name===k.name).home;
-        const gap=Math.min(...layout.zones.filter(q=>q!==z).map(q=>Math.hypot(q.at[0]-z.at[0],q.at[1]-z.at[1])));
-        // Turn on the flat part, leaving room for acceleration and knockback.
-        k.rangeHome=Math.max(1.5,Math.min(z.radius,gap*.43)*.5);
-      }
       if (k.reaction==='蓄爆') k.bolt={every:[3.2,4.6],r:2.6,delay:1.3,dmg:4,knock:5,poise:4,interruptible:true};
       for (const skill of s.pets.kinds[type].skills) skill.beats=hunt[7];
     }
