@@ -750,12 +750,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     display?.add(v);
     return v;
   }
-  function showActors(eye, range, arrival) {
+  function showActors(eye, range, arrival, staging) {
     const count=foes.length;
     for(const f of roster) {
       const p=f.ch.feet, cached=actors.get(f);
       const limit=range+(cached && !cached.away ? 8 : 0);
-      const near=!f.dormant && !f.gone && (f===arrival || f===combat.lock ||
+      const near=staging?.has(f) || !f.dormant && !f.gone && (f===arrival || f===combat.lock ||
         (eye.x-p[0])**2+(eye.z-p[2])**2 < limit*limit);
       const v=cached || (near && addActor(f));
       if(!v || v.away===!near)continue;
@@ -1118,7 +1118,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
     },
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
-    render(ch, cam, dt, { feet = ch.feet, soldier = null, attacking = false, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival, sheet, site } = {}) {
+    render(ch, cam, dt, { staging, feet = ch.feet, soldier = null, attacking = false, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival, sheet, site } = {}) {
       resize();
       if (camera.view?.enabled) camera.clearViewOffset();
       clock += dt;
@@ -1131,7 +1131,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
       camera.position.set(...cam.pos);
       const reach=67+(fromAbove ? Math.max(0,camera.position.y-feet[1]-6) : 0);
-      if(watchActors) showActors(camera.position,reach+4,arrival);
+      if(watchActors) showActors(camera.position,staging?Math.min(reach+4,80):reach+4,arrival,staging);
       if(stream) showParts(camera.position,reach);
       // a name close to the camera keeps the size it has at 9 m, so it does not fill the screen (SU.23: a stage's watched foe)
       for (const l of labels.children) {
@@ -1233,20 +1233,25 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         const ground2 = phys ? (fch) => (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, fch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : () => null;
         for (const v of foes) {
           const f = v.f;
-          if ((trails || watchActors) && (f.dormant || f.gone || v.away)) {
+          // Show the real wave at its proposed positions, keeping its
+          // colliders asleep and its AI, cooldowns and command queue intact.
+          const row=staging?.get(f);
+          if (!row && (trails || watchActors) && (f.dormant || f.gone || v.away)) {
             v.ward?.(v.m.root,false,dt,true);
             v.m.root.visible=v.shadow.visible=v.bar.mesh.visible=false;
             continue;
           }
-          const p = feetOf && f !== arrival ? feetOf(f) : f.ch.feet;
+          const p = row?.at || (feetOf && f !== arrival ? feetOf(f) : f.ch.feet);
+          const yaw=row?.yaw ?? f.ch.yaw;
           if (v.m.detail && land?.kit?.drawing!=='retro' && (trails || f.lane))
             v.m.detail(trails ? Math.hypot(camera.position.x-p[0],camera.position.y-p[1],camera.position.z-p[2])/(f.grow||1) : 0, !!f.dye);
-          v.m.root.position.set(p[0], p[1], p[2]); v.m.root.rotation.y = f.ch.yaw;
+          v.m.root.position.set(p[0], p[1], p[2]); v.m.root.rotation.y = yaw;
           v.m.root.scale.setScalar(f.grow || 1); // grown (a module may set it: mods/lanes.js, a ball of snow rolling)
           if(v.body.uniform)v.motion=soldierPose(f,combat.time,v.motion);
-          v.m.update(f.ch.anim, dt, { pos: p, yaw: f.ch.yaw, ground: ground2(f.ch), motion:v.motion });
+          v.m.update(f.ch.anim, dt, { pos: p, yaw, ground: ground2(f.ch), motion:v.motion });
           // A distant silhouette can be spotted in person. Panning the tactical view must not scout it.
-          if (f.obscured && fromAbove) v.m.root.visible = false;
+          if(row){v.m.root.visible=true;v.bar.mesh.visible=false;}
+          else if (f.obscured && fromAbove) v.m.root.visible = false;
           v.ward?.(v.m.root, !!f.arrowWard && f.hp > 0, dt, performanceCues?.reduced);
           v.hitT = Math.max(0, v.hitT - dt);
           dyeCoat(v);
@@ -1254,7 +1259,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           v.armour?.(land?.kit?.drawing==='cel',dt,performanceCues?.reduced,v.hitT);
           v.gear?.(performanceCues?.reduced,fromAbove);
           v.costume?.(dt,performanceCues?.reduced);
-          const below = Number.isFinite(f.ch.below) ? f.ch.below : 1e9;
+          const below = row?.at ? .12 : Number.isFinite(f.ch.below) ? f.ch.below : 1e9;
           v.shadow.visible = !f.gone && !(fromAbove && f.obscured) && below < 30;
           v.shadow.position.set(p[0], p[1] - below + 0.02, p[2]);
         }
@@ -1349,7 +1354,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       land?.spin?.(performanceCues?.reduced ? 0 : dt);
       land?.feet?.value.copy(blob.position);
       land?.market?.(camera.position);
-      land?.camp?.(camera.position,dt,feet,fromAbove,performanceCues?.reduced,room?.id);
+      land?.camp?.(camera.position,dt,soldier ? soldier.ch.feet : feet,fromAbove,performanceCues?.reduced,room?.id);
       land?.field?.frame(camera);
       if (sun.castShadow) {
         sun.target.position.set(Math.round(feet[0] * 32) / 32, Math.round(feet[1]), Math.round(feet[2] * 32) / 32);

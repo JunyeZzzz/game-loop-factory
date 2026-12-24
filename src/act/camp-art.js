@@ -143,21 +143,22 @@ function sign(clr,count=0){
   return finish();
 }
 
-function pass(i){
+function pass(i,beam){
   const {box,pillar,lamp,gem,finish}=tools();
   const colour=[cloth,blue,'#4652a6','#59853d'][i%4];
-  for(const k of pair) {
+  if(!beam)for(const k of pair) {
     const x=3.54*k;
     for(let j=0;j<6;j++)
       box(j%2?slate:iron,x,j*.688-.69,0,1.469-.104*j,.663,1.522-.102*j);
     box(wood,x,3.689,0,.711,3.131,.723);
     for(const y of [2.246,3.955,4.925])box(brass,x,y,0,.841,.182,.884);
-    box(timber,2.779*k,3.981,0,.285,2.506,.32,-k*.882);
     box(colour,4.04*k,2.979,.481,.884,2.615,.093);
     gem(ivory,4.04*k,3.494,.49,.712,.894,.151);
     lamp(x,3.611,.764,.463);
     pillar(iron,x,5.682,0,.633,1.682,.014);
   }
+  if(!beam)return finish();
+  for(const k of pair)box(timber,2.779*k,3.981,0,.285,2.506,.32,-k*.882);
   box(wood,0,4.783,0,10.32,.559,.774);
   box(brass,0,4.607,0,10.51,.087,.848);
   box(colour,0,4.671,.673,2.393,1.189,.205);
@@ -629,7 +630,12 @@ export function campArt(entry,level,art) {
   }
   for(const [i,id] of (art.passages || []).entries()){
     const gate=level.spots.find(p=>p.id===id);
-    if(gate)site(gate.at,Math.atan2(-gate.at[0],-gate.at[2]),83,()=>pass(i));
+    if(gate){
+      const yaw=Math.atan2(-gate.at[0],-gate.at[2]);
+      site(gate.at,yaw,83,()=>pass(i,false));
+      const beam=site(gate.at,yaw,83,()=>pass(i,true));
+      beam.overhead=beam.beam=true;
+    }
   }
   for(const [i,[x,z,angle]] of (art.signals || []).entries()){
     daily.push(site([x,level.groundAt(x,z)??0,z],angle,54,()=>sign(i%2?cloth:blue,Math.min(level.cycle,3)),1.42));
@@ -642,7 +648,7 @@ export function campArt(entry,level,art) {
   const sight=new T.Ray(),hit=new T.Vector3();
   function hidesHero(s,eye,feet) {
     sight.origin.copy(eye);
-    sight.direction.set(feet[0],feet[1]+1.2,feet[2]);
+    sight.direction.set(feet[0],feet[1]+(s.beam?2.6:1.2),feet[2]);
     const length=sight.direction.sub(eye).lengthSq();
     sight.direction.normalize();
     sight.applyMatrix4(s.inverse);
@@ -674,14 +680,14 @@ export function campArt(entry,level,art) {
           mesh.updateMatrix();
           s.inverse=mesh.matrix.clone().invert();
           mesh.geometry.computeBoundingBox();
-          s.bounds=mesh.geometry.boundingBox.clone().expandByScalar(.42);
+          s.bounds=mesh.geometry.boundingBox.clone().expandByScalar(s.beam?1.42:.42);
           s.margin=s.bounds.clone().expandByScalar(.21);
         }
         mesh.receiveShadow=true; mesh.castShadow=true;
         entry.root.add(mesh);
       }
       if(!s.mesh)continue;
-      let blocked=near && !top && s.overhead && hidesHero(s,eye,feet);
+      let blocked=near && s.overhead && (top?s.beam:hidesHero(s,eye,feet));
       if(near && s.clearance && !top && length>.01){
         const x=s.at[0]-eye.x,z=s.at[2]-eye.z;
         const t=(x*dx+z*dz)/length;

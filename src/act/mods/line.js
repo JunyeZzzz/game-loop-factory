@@ -97,6 +97,8 @@ export function checkLine(line, posts = [], items = []) {
     if(challenges && (!Array.isArray(challenges) || challenges.some(p=>!p?.name || !valid(p.factor) ||
       !Array.isArray(p.columns) || !p.columns.length || p.columns.some(row=>!Array.isArray(row) || !row.length))))
       bad.push('演练攻势需要名称、兵力系数和各路编队');
+    if(charge?.impact!=null && !valid(charge.impact))bad.push('冲撞工事需要正数冲击力');
+    if(battery?.concentrate!=null && !valid(battery.concentrate))bad.push('协同射击需要有效的目标优先距离');
     if(battery && (!valid(battery.range,battery.interval,battery.draw,battery.speed,battery.hit,battery.damage) ||
       battery.interval<battery.draw || battery.range>battery.speed**2/19))
       bad.push('弩车需要真实可达的射程、正数伤害和足够的上弦时间');

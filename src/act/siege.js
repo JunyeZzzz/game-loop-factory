@@ -107,7 +107,7 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
 
   // Commit to a straight line after showing the lance. Use the ordinary
   // driven controller (terrain, crates, walls), never a position jump.
-  function charge(f,u,dt,order) {
+  function charge(f,u,dt,order,objective) {
     const c=cfg.charge, p=f.ch.feet;
     if(!c || f.squadRole!=='rider')return;
     if(!fit(f) || f.slowT>0) { f.charge=null; return; }
@@ -116,7 +116,7 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
       const goal=next && f.li ? [next[0],p[1],next[1]] : guard.at;
       const aim=[combat.hero,...combat.allies].find(t=>activeActor(t) && dist(p,t.ch.feet)<c.range &&
         combat.clearLine(f,t));
-      const q=aim ? aim.ch.feet : goal;
+      const q=objective?.at || (aim ? aim.ch.feet : goal);
       const d=dist(p,q);
       if(order || (d>5 && d<c.range && dist(p,guard.at)<c.range+9)) {
         f.charge={yaw:order?.yaw ?? facing(p,q),t:-c.windup,left:order?c.range:Math.min(c.range,d+1),last:[...p]};
@@ -133,6 +133,20 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     const x=Math.sin(a.yaw),z=Math.cos(a.yaw), v=c.speed;
     const advance=(p[0]-a.last[0])*x+(p[2]-a.last[2])*z;
     a.left-=advance;
+    // Only a run-up gives the lance enough momentum to break a structure.
+    // The first physical contact ends the charge. A wall protects the tower.
+    a.run=(a.run || 0)+Math.max(0,advance);
+    if(c.impact && a.run>=2){
+      const hit=combat.phys.ray([p[0],p[1]+.72,p[2]],[x,0,z],f.ch.T.radius+.55,f.ch.collider);
+      if(hit?.tag==='fort'){
+        const wall=hit.id==='guard'?guard:put().find(t=>t.id===hit.id && t.collider);
+        if(wall && wall.hp>0){
+          hurt(wall,c.impact*(f.dmgMul || 1),f);
+          events.push({type:'charge-impact',by:f.id,to:hit.id,at:[...p]});
+          return stop();
+        }
+      }
+    }
     a.last=[...p];
     for(const t of [combat.hero,...combat.allies]) {
       if(!activeActor(t) || dist(p,t.ch.feet)>1.05+t.ch.T.radius || Math.abs(t.ch.feet[1]-p[1])>1.45)continue;
@@ -262,7 +276,9 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     const order=orders?.directive(f,dt);
     // Finish a charge already in motion. A staged rider waits for its
     // flank or escort position before starting a new run.
-    const rush=(!order || f.charge || (!order.via && order.target===guard)) && charge(f,u,dt);
+    const objective=order?.target!==guard && cfg.charge?.impact && order?.target;
+    const rush=(!order || f.charge || (!order.via && (order.target===guard || objective))) &&
+      charge(f,u,dt,null,objective);
     if(rush)return rush;
     const p=f.ch.feet, camp=dist(p,guard.at);
     const heavy=f.squadRole==='battery', gun=gunOf(f);
@@ -299,7 +315,12 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
       if(gun && b.def.recipes && d>6)continue;
       if(d>(gun?gun.range+1:f.squadRole==='breach'?8:5.5))continue;
       if(!gun && (f.def.flies || f.squadRole==='flank' || f.def.boss) && d>1)continue;
-      const cost=d-(b.def.span && !gun?2:0)-(gun && b.def.shoots?3:0)-(u.target===b?1.5:0);
+      // A trained crew follows a nearby gun's ranging shot. Neither gun
+      // receives an order to shoot out of range or through cover.
+      const ranging=heavy && gun.concentrate && b.def.shoots && dist(p,b.at)<=gun.range &&
+        u.group.some(g=>g!==f && g.squadRole==='battery' && up(g) &&
+          members.get(g)?.target===b && dist(p,g.ch.feet)<12);
+      const cost=d-(ranging?gun.concentrate:0)-(b.def.span && !gun?2:0)-(gun && b.def.shoots?3:0)-(u.target===b?1.5:0);
       if(cost<best){best=cost;t=b;}
     }
     if(gun) {

@@ -332,7 +332,9 @@ export function twilight(s) {
   const verges=[[3.5,7.5],[-3.5,7.5],[2.5,-7.5],[-7.5,7.5],[-2.5,-7.5],[7.5,-3.5],[-7.5,-3.5]];
   for (const [i,[x,z]] of verges.entries()) s.pieces.find(p=>p.id==='post'+(i+1)).at=[x,0,z];
   s.line.lose='营火熄灭了 · 回到清晨，重新布防';
-  // Keep the original three-way mix for free watches after the story.
+  // Free watches inherit the closing night's force, then the usual
+  // cycle growth. Finishing the story should not remove the last push.
+  for(const w of s.waves.table)w.budget+=2;
   const [north,west,bridge,wood]=s.pieces.filter(p=>p.kind==='spawner').map(p=>p.id);
   const rush=(from,kinds,budget,boss)=>({from,kinds,budget,...(boss?{boss}:{})});
   const fire=['kind5'], wing=['kind6'], shell=['shell'];
@@ -341,7 +343,7 @@ export function twilight(s) {
     {name:'初燃',brief:'北关与西峡 · 驻守北坡炮台，绕盾射旗手',end:'信火照亮山道，商队已经过了北关。明晚，敌人将从断桥和林中逼近。',
       table:[rush([north],fire,5),rush([west],fire,6),rush([west,north],fire,8)]},
     {name:'断桥来信',brief:'断桥与林哨 · 据炮台压弩车，冰面截骑兵',end:'斥候带回消息，铁棘王率领最后一支军阵逼近。它的棘盾会弹开重弩。北关铺火油，或带伙伴上前破盾。',
-      table:[rush([bridge],shell,5),rush([wood],wing,5),rush([bridge,wood],['shell','kind6'],8)]},
+      table:[rush([bridge],shell,7),rush([wood],wing,7),rush([bridge,wood],['shell','kind6'],9)]},
     {name:'长夜尽头',closing:'三夜守灯 · 山道重开',returnTo:'尾声 · 重回暮光营地',brief:'四路夜袭 · 北关布火油破棘盾',end:'铁棘王倒下了。杉木镇的商队循着三盏灯回来，山道再次通行。东边的青篷车带回了谢礼。天亮后可以去开箱，随时再守夜。',
       table:structuredClone(s.waves.table)}
   ];

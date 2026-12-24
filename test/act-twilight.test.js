@@ -43,7 +43,10 @@ test('旧版三夜各自等玩家开战。走完三夜进尾声，存读后留�
     const {hp,gnaw}=base.foeKinds[id];
     Object.assign(spec.foeKinds[id],{hp,gnaw});
   }
-  spec.waves.watch.chapters[0].table.forEach((row,i)=>{row.budget=[4,5,7][i];});
+  // Pin all three archived rosters. Later reinforcements belong to the
+  // squad campaign, never to this pre-squad shield comparison.
+  const oldBudgets=[[4,5,7],[5,5,8],[6,6,8]];
+  spec.waves.watch.chapters.forEach((c,n)=>c.table.forEach((row,i)=>{row.budget=oldBudgets[n][i];}));
   const builds=[
     [['post1','turret'],['post6','ballista']],
     [['post3','ballista'],['post2','ballista'],['watch-0','turret']],

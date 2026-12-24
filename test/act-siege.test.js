@@ -108,3 +108,24 @@ test('两次换角度仍被山脊截箭，向工事靠近一段后才允许重�
   for(let i=0;i<39;i++)a.act();
   assert.equal(a.events.length,3);
 });
+
+test('骑兵必须实际助跑，正面第一堵墙会止冲并保护后面的塔',()=>{
+  const rider={id:'r',def:{rank:'rider',speed:4},hp:10,lane:{path:[]},li:1,
+    ch:{feet:[0,0,10],T:{radius:.56}}};
+  const wall={id:'w',hp:19,collider:{},def:{foot:.5},at:[0,0,6]};
+  const tower={...wall,id:'t',at:[0,0,4]};
+  const guard={at:[0,0,0],hp:33};
+  const events=[],combat={time:0,hero:{hp:0},allies:[],phys:{ray(p,d,r){
+    assert.ok(p[2]<9 && d[2]<-.98 && r<1.2);
+    return {tag:'fort',id:wall.id};
+  }}};
+  const s=createSiege({cfg:{charge:{speed:12,impact:7,windup:.5,every:6,range:15}},
+    walkers:[rider],combat,guard,level:{foes:[rider]},events,put:()=>[tower,wall],hurt:(t,d)=>t.hp-=d});
+  const step=()=>s.act(rider,.05,()=>{},4,30);
+  step();assert.ok(rider.charge);
+  for(let n=0;n<10;n++)step();
+  assert.equal(wall.hp,19);
+  for(let n=0;n<5 && rider.charge;n++){rider.ch.feet[2]-=.6;step();}
+  assert.equal(rider.charge,null);assert.equal(wall.hp,12);assert.equal(tower.hp,19);
+  assert.equal(events.filter(e=>e.type==='charge-impact').length,1);
+});

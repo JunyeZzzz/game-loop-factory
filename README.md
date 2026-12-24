@@ -2,6 +2,8 @@
 
 让喜欢游戏、想亲手创造却不会开发的人，尽快玩到自己的第一版。有点子就说，没想好就抽卡、试示例，边玩边改。玩法由创作者自己取舍。设计依据见 [CORE.md](CORE.md)。
 
+**当前开发仓库**　[JunyeZzzz/game-loop-factory](https://github.com/JunyeZzzz/game-loop-factory)。下文原平台的在线示例保留作历史参照，和个人仓库的开发进度分开。最新《暮光营地》可按[本地运行步骤](#暮光营地试玩)进入。
+
 **今天能做什么**　抽卡、留换、试玩法，从示例开始改，试部件、比两个版本。现有抽卡页用旧的模块卡判断关联。新版玩法卡会从玩法声明里生成，帮人找出怎么融合。选卡直接生成全新游戏仍在计划中。
 
 **从零搭一张图**　在「说个想法 → 从头做一关」选择「AI 自由规划」，说清想去哪里、要在那里做什么、何时回来。模型先设计伙伴怎么应战、入队能做什么、金币怎么花或敌军怎样进攻，再决定区域、连接、栖息地、补给和来敌方向，工坊把它们建成能玩的白模。在线生成需要自己的调用密钥。也可免费用「地形预设」里的山谷、海堤或高地，或「导入蓝图」另建一份作品。试玩后可锁定区域，单改另一处。见[规划、局部修改和复现](docs/18-玩法工坊.md#free-world)。
@@ -109,7 +111,7 @@ node scripts/platform-build.mjs site --serve   # 打开 http://127.0.0.1:4600
 需要 Node ≥ 22.13：
 
 ```bash
-git clone https://github.com/Coolnextai/game-loop-factory.git && cd game-loop-factory
+git clone https://github.com/JunyeZzzz/game-loop-factory.git && cd game-loop-factory
 npm install
 node bin/glf.js act           # 打开 http://127.0.0.1:4500 ，不需要 key
 node bin/glf.js act check     # 按需完整回归，已含 npm test、能力表、打包、页面检查和姿势图
@@ -117,6 +119,18 @@ node bin/glf.js act check     # 按需完整回归，已含 npm test、能力表
 
 - **键盘鼠标**：WASD 走，空格跳，Shift 冲刺，C 蹲，J 或左键攻击，K 或右键格挡，L 翻滚，Q 锁定，按住 X 瞄准钩索，F 说话或选卡，R 回到开头，H 看全部按键。手柄和手机触屏也能玩。
 - **用到的开源**：物理用 Rapier，画面用 three.js，动作片段来自 Quaternius 通用动画库第 1、2 版（CC0）。角色控制、战斗、动画器、动作台、机关、求解器、测试场都是这个项目自己写的。
+
+### 暮光营地试玩
+
+安装依赖后，在仓库根目录构建到一个空目录。这个版本使用同一份山谷地图和战斗数据，进入演练会保留原营地。
+
+```bash
+node bin/glf.js act bundle .local-camp/act
+node scripts/daybreak.mjs .local-camp
+python3 -m http.server 8095 --bind 127.0.0.1 --directory .local-camp
+```
+
+打开 [暮光营地](http://127.0.0.1:8095/act/?level=twilight)，在主角视角点「选关演练」。选好夜次和攻势后可试两边。进攻时拖队旗移阵，拖出兵种分队，点工事指定首攻。守方在交战中点「截击」选择来敌。详见[战场操作与复查](docs/31-工厂验收.md)第 8.5.22 节。
 
 ## 给开发者
 

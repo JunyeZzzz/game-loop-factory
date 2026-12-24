@@ -316,7 +316,7 @@ export function nowPage(plan) {
     '| 需要完整底座验证时 | `node bin/glf.js act check`（已含完整主线，不另跑 `npm test`） |',
     '| 一张图在玩家眼里是什么样（不用浏览器） | `node scripts/act-trace.mjs harbor --view=square`（`--map` 俯视全图，`--phase=night` 夜里） |',
     '| 真截图（一个地点一张） | `node scripts/act-shot.mjs <目录> --level harbor` |',
-    '| 在浏览器里玩 | `node bin/glf.js act --level harbor`，或平台 https://coolnextai.github.io/game-loop-factory/ |',
+    '| 在浏览器里玩 | `node bin/glf.js act --level harbor`，或按 [暮光营地试玩](../README.md#暮光营地试玩) 运行当前仓库的版本 |',
     '| 主角能跳多高多远 | `node bin/glf.js act abilities`（结果在 `src/act/abilities.json`） |',
     '| 游戏里每样东西是什么、怎么撞 | 页面里按 B（名字和用途）、\\（碰撞）、\'（换模型） |',
     '',

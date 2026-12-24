@@ -3,10 +3,10 @@
 export function host(s) {
   const flag='standard', shield='pavise', horse='lancer', gun='engine', bow='shooter', axe='sapper';
   const columns={
-    road1:[[flag,shield,horse,axe,bow],[shield,flag,bow],[shield,flag,bow,horse]],
-    road2:[[horse,flag,bow],[flag,shield,gun,horse,axe,bow],[horse,flag,axe,gun]],
+    road1:[[flag,shield,horse,axe,bow],[shield,flag,bow],[shield,gun,flag,axe]],
+    road2:[[horse,flag,gun,axe],[flag,shield,gun,horse,axe,bow],[horse,flag,axe,gun]],
     road3:[[shield,flag,gun,axe,horse],[shield,flag,gun],[gun,shield,flag,axe]],
-    road4:[[horse,flag,axe],[horse,flag,bow,horse,shield],[horse,flag,bow,shield]]
+    road4:[[horse,flag,axe,horse],[horse,flag,gun,horse,axe],[horse,flag,bow,shield]]
   };
   const army=s.line.squad;
   Object.assign(army,{columns,
@@ -14,14 +14,14 @@ export function host(s) {
     camera:{dist:6.9,pitch:.249,height:1.88,aimDist:4.24,aimSide:.94,fov:68,portraitFov:79,
       troopDist:7.3,gunDist:8.6,gunLift:1.43},
     challenges:[
-      {name:'强袭',hint:'双翼快骑，斧手破阵',factor:1.45,
-        columns:[[shield,flag,horse,axe,horse,bow],[horse,flag,axe,gun,horse,shield]]},
-      {name:'围城',hint:'盾卫掩护，弩车集火',factor:1.9,
+      {name:'强袭',hint:'骑兵冲塔，斧手拆墙',factor:1.55,
+        columns:[[shield,horse,gun,horse,flag,axe],[horse,flag,axe,gun,horse,shield]]},
+      {name:'围城',hint:'盾卫推进，弩车集中拆塔',factor:1.9,
         columns:[[shield,gun,flag,axe,gun,horse],[shield,flag,gun,horse,axe,gun]]}
     ],
     rally:{every:8,secs:4,radius:12,speed:1.36},
-    charge:{every:6.8,windup:.76,range:16,speed:13,damage:4},
-    battery:{range:32,draw:1.65,interval:4.35,damage:7,hit:4,speed:30}
+    charge:{every:6.8,windup:.76,range:16,speed:13,damage:4,impact:7},
+    battery:{concentrate:9,range:32,draw:1.65,interval:4.35,damage:7,hit:4,speed:30}
   });
   const iron='#3a3b50', red='#ba3035', gold='#ffb752';
   // Whitebox silhouettes. Dimensions drive aim, navigation and collisions.

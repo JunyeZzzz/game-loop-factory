@@ -534,7 +534,7 @@ let field=mods.find(m=>m.id==='field');
 let focusingFire=false;
 let drill=null,campWatch=null,overview=false,followed=null,freeLook=0;
 const war=seamless && modes.battle ? createBattleUI({
-  current:()=>({battle:modes.battle,level,cb,waves,line,above:overview,device:input.device,project:view.project}),
+  current:()=>({battle:modes.battle,level,cb,waves,line,above:overview,device:input.device,project:view.project,ray:view.ray}),
   sync:syncBattle,exit:returnToCamp,retry:()=>enterDrill(drill),start:enterDrill,settings:()=>drill,
   resumeOrders(message){
     focusingFire=false;
@@ -688,9 +688,18 @@ function showMode() {
     if(waves.waitingForCall() || waves.hour==='night')extras.push({name:'主角旁观',icon:'watch',press:shoulder});
   }
   if(field?.held) w.go='';
+  // Day-to-day actions stay with the hero. Construction, provisions
+  // and automation live in the overhead view. Never fold a hidden menu.
+  const direct=war && !line.moving && !field?.held && !field?.armed;
+  const actions=direct ? extras.filter(({icon})=>{
+    if(modes.now.id==='top')return !['drill','wheel','pets','bag'].includes(icon);
+    if(icon==='wheel' || icon==='bag')return input.device==='key' && innerWidth>=1100;
+    if(icon==='estate' || icon==='watch' && waves.waitingForCall() && !modes.battle.defending)return false;
+    if(icon==='drill')return !modes.battle.defending;
+    return true;
+  }) : extras;
   const m = { id: modes.now.id, ...w,
-    compact:!!war && !line.moving && !field?.held && !field?.armed,
-    extras: extras.map((x) => ({ name: x.name, icon: x.icon, active:x.active, press: () => { if (!waiting() && !turning) x.press(); } })) };
+    extras: actions.map((x) => ({ name: x.name, icon: x.icon, active:x.active, press: () => { if (!waiting() && !turning) x.press(); } })) };
   const k = JSON.stringify(m); if (k !== modeShown) { modeShown = k; hud.setMode(m); }
 }
 function enterMode() {
@@ -912,6 +921,7 @@ function frame(now) {
   const inp = input.read(dt);
   const battle=modes.battle;
   const delegated=battle?.delegated;
+  if(war?.field && (inp.pressed.has('Escape') || inp.pressed.has('Pad9'))){war.dismiss();inp.pressed.clear();}
   if(war && inp.pressed.has('KeyG') && !waiting() && !turning && !field?.priority && !line.moving && !wheel.isOpen)
     war.command();
   if(delegated && !waiting() && (inp.pressed.has('Tab') || inp.pressed.has('Escape') || inp.pressed.has('Pad9'))){
@@ -1012,8 +1022,9 @@ function frame(now) {
     if (p === 'hold') switchMode();
   }
   // from above: the pointer points (a click, a tap; F at what is under it), drags the ground, the wheel zooms
-  const fromAbove = overview || modes.now.id === 'top';
-  if (fromAbove && !delegated) {
+  const commandField=war?.field;
+  const fromAbove = !!commandField || overview || modes.now.id === 'top';
+  if (fromAbove && !delegated && !commandField) {
     const ts = targetsOf(mods); const reach = modes.now.view.reach;
     const ptr = inp.pointer || { taps: [], drag: [0, 0] };
     // under the mouse; with a gamepad (no pointer) the middle of the screen: the stick pans it over a place, F there
@@ -1329,7 +1340,7 @@ function frame(now) {
       turnBy[0]=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-5*dt));
     }
   }
-  const c = fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: follow, focusHeight:height, indoors: !!room, counter: counters.has(room?.id) || cabins.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aimHeight: lk && gunAim ? lk.ch.T.height*.6 : null, framePair: !lk && !!foAt, closeLock: !!lk && cameraMelee && !cb.hero.wpn.aim, aim: aiming, fighting: swordAim || !!subject });
+  const c = commandField ? commandField.camera.where() : fromAbove ? topView.where() : ex ? orbitView(ex) : cam.update(dt, { target: follow, focusHeight:height, indoors: !!room, counter: counters.has(room?.id) || cabins.has(room?.id), look: turnBy, zoom: focusing ? 0 : inp.zoom, lockAt, aimHeight: lk && gunAim ? lk.ch.T.height*.6 : null, framePair: !lk && !!foAt, closeLock: !!lk && cameraMelee && !cb.hero.wpn.aim, aim: aiming, fighting: swordAim || !!subject });
   const st = stormMod?.readout();
   // on the deck the view rolls with it (half the deck's lean: enough to feel, not enough to sicken)
   const roll = st && stormMod.onDeck(ch.feet) ? st.roll * 0.5 : 0;
@@ -1343,7 +1354,7 @@ function frame(now) {
   if (cues && pets && (arrival || (!fromAbove && pets.guide()?.why === 'wild'))) hud.dismiss('pet-search');
   // Modal panels own their previews. Reuse the field underneath while
   // simulation is paused. Leave dialogue and scripted arrivals animated.
-  const still = war?.open ? 'battle' : cardsOut?.choice?.deployment ? 'site' : cardsOut?.choice?.collection ? 'book'
+  const still = commandField ? 'command'+commandField.serial : war?.open ? 'battle' : cardsOut?.choice?.deployment ? 'site' : cardsOut?.choice?.collection ? 'book'
     : regroup && !arrival && (panel.isOpen() || mapView?.open || hud.reading || hud.menuOpen || cardsOut?.choice?.elemental)
       ? 'overlay' : '';
   const backdrop = still && still + innerWidth + 'x' + innerHeight + '/' + view.drawing.active + '/' + view.presentation.id;
@@ -1354,9 +1365,10 @@ function frame(now) {
   if (!covered && (!backdrop || backdrop !== pausedBackdrop)) {
     if(!fromAbove && field)view.setPick(waiting()?null:preview);
     if (still === 'site') view.setPick(null);
-    view.render(ch, c, flags.暂停 ? 0 : dt * scale, { feet, soldier:!fromAbove && soldier, attacking:!!soldier, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
+    view.render(ch, c, flags.暂停 || commandField ? 0 : dt * scale, { staging:commandField?.staging, feet, soldier:!fromAbove && soldier, attacking:!!soldier, fromAbove, roaming, phys, feetOf, events, roll, flash: cb.flash || 0,
       room, roofTime: hud.ui.fade.roof, performanceCues, arrival, sheet: arrival && hud.arrivalRect, site: cardsOut?.choice?.deployment?.at });
   }
+  if(commandField && !covered)commandField.paint(backdrop!==pausedBackdrop);
   pausedBackdrop = covered ? null : backdrop;
   const fr = cb.readout();
   const talk = delegated || field?.priority ? null : peopleMod?.readout();

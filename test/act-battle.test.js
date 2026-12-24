@@ -552,3 +552,57 @@ test('北坡房后整队。车弩不能出生在屋里、隔墙或走不通的�
     assert.ok(nav.path(at,b.orders.guard.at).points.some(p=>Math.hypot(p[0],p[2])<15));
   }
 });
+
+test('战场拖出同兵种、退回和重摆只改变草案。预演位置与正式出兵一致',t=>{
+  const home=create(t),copy=home.b.snapshot();
+  copy.meta.stats.cycle=2;
+  const sc=makeScene(R,battleSpec(spec,2),{combat:true,meta:copy.meta});
+  t.after(()=>{sc.cb.nav.dispose();sc.phys.world.free();});
+  const b=sc.modes.battle;
+  assert.ok(b.begin(copy));
+  const {plan}=b,first=plan.teams[0],teams=plan.teams.length;
+  const slots=[...first.slots],guns=first.soldiers.filter(f=>f.squadRole==='battery');
+  assert.ok(guns.length>=2);
+  const point=[-34,26],prior=guns.map(f=>[...f.ch.feet]);
+  const draft=b.previewMove(first,point,guns);
+  assert.deepEqual(draft.at(-1).rows.map(r=>r.f),guns);
+  assert.equal(plan.teams.length,teams);assert.ok(!b.canRestore);
+  assert.ok(!b.deploy(first,[0,0],guns) && !b.deploy(first,point,[guns[0],guns[0]]));
+  assert.ok(!b.canRestore && !b.live().length);
+  assert.ok(b.deploy(first,point,guns));
+  assert.equal(plan.teams.length,teams+1);
+  assert.deepEqual(guns.map(f=>f.ch.feet),prior);
+  assert.equal(plan.selected,guns[0]);
+  assert.ok(b.restore());
+  assert.equal(plan.teams[0],first);assert.deepEqual(first.slots,slots);
+  assert.ok(b.reform(first,{form:'wedge'}));
+  assert.ok(b.reform(first,{heading:.8}));
+  assert.ok(!b.mark(first,{id:'none'}));
+  assert.ok(b.restore());assert.equal(first.heading,0);
+  assert.equal(first.kind,'wedge');
+  assert.ok(b.restore());assert.deepEqual(first.slots,slots);assert.ok(!b.restore());
+  assert.ok(b.deploy(first,point,guns));
+  const wing=plan.teams.at(-1);
+  assert.ok(b.mark(wing,b.orders.guard));
+  assert.ok(b.launch(false));assert.ok(!b.canRestore);
+  for(const {f,at} of draft.at(-1).rows){
+    assert.deepEqual(f.home,at);
+    assert.ok(Math.hypot(at[0]-f.ch.feet[0],at[2]-f.ch.feet[2])<.02);
+    assert.ok(Math.abs(f.ch.feet[1]-at[1])<=.051); // teleport settles down 5 cm
+    assert.equal(b.orders.get(f).target,b.orders.guard);
+  }
+  const team=b.orders.team(guns[0]);
+  assert.ok(b.issue(team,'all','press',null,[-25,20]));
+  assert.equal(b.orders.get(guns[0]).via[0],-25);
+  assert.ok(!b.issue(team,'all','press',null,[200,200]));
+  assert.equal(b.orders.get(guns[0]).via[0],-25);
+});
+
+test('后两夜和自由守夜都保留增援。强袭有冲锋兵，围城有成组弩车',()=>{
+  const wave=(world,cycle)=>buildLevel(world,{meta:{stats:{cycle}}}).foes.filter(f=>f.wave===1 && f.lane);
+  assert.ok(wave(spec,1).length>wave(spec,0).length);
+  assert.ok(wave(spec,3).length>=wave(spec,2).length);
+  const count=(stage,type)=>wave(battleSpec(spec,stage),2).filter(f=>f.type===type).length;
+  assert.ok(count(1,'lancer')>count(2,'lancer'));
+  assert.ok(count(2,'engine')>count(1,'engine'));
+});

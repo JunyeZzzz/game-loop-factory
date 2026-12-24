@@ -58,17 +58,24 @@ export function approach(team,level) {
   if(!team.anchor)return team.lane;
   return {...team.lane,name:'野外',path:[team.anchor,level.line.guard.at]};
 }
-export function deployment(team,level,phys,placed=[],reachable) {
+export function rankGrid(team,level){
   const [[x,z],[u,v]]=approach(team,level).path;
   const yaw=Math.atan2(u-x,v-z)+team.heading*Math.PI/9;
   const dx=Math.sin(yaw),dz=Math.cos(yaw);
-  const rows=team.slots.flatMap((f,i)=>f?[{f,col:i%width-2,row:Math.floor(i/width)}]:[]);
+  const place=(index,advance=0,side=0)=>{
+    const d=step*(1-Math.floor(index/width))+advance,offset=(index%width-2)*step+side;
+    return [x+dx*d-dz*offset,z+dz*d+dx*offset];
+  };
+  return {yaw,place};
+}
+export function deployment(team,level,phys,placed=[],reachable) {
+  const {yaw,place}=rankGrid(team,level);
+  const rows=team.slots.flatMap((f,i)=>f?[{f,i,col:i%width-2,row:Math.floor(i/width)}]:[]);
   rows.sort((a,b)=>a.row-b.row || Math.abs(a.col)-Math.abs(b.col));
   for(const r of rows){
     const {radius,height}=r.f.ch.T;
     for(const [advance,side] of team.anchor?openFiles:files){
-      const d=step*(1-r.row)+advance,offset=r.col*step+side;
-      const a=x+dx*d-dz*offset,b=z+dz*d+dx*offset;
+      const [a,b]=place(r.i,advance,side);
       const y=level.groundAt(a,b);
       if(!Number.isFinite(y) || placed.some(p=>Math.hypot(p.at[0]-a,p.at[2]-b)<p.f.ch.T.radius+radius+.2))continue;
       if(phys.bodyBlocked([a,y+.36,b],radius,height-.32,r.f.ch.collider))continue;
@@ -152,35 +159,96 @@ export function createBattle({cb,level,line,waves,mods,world,reset}) {
   }
   // Preview, release and launch all validate a complete wave. A failed
   // move or split must never lose a soldier or wake half a column.
-  function deploy(team,point,split=false){
+  // A draft never touches the dormant bodies. Keep these small checkpoints
+  // in memory only while the current wave is on the field.
+  const history=[];
+  function remember(){
+    const selected=plan.selected;
+    const rows=plan.teams.map(t=>[t,{...t,slots:t.slots.slice()}]);
+    return ()=>{plan.selected=selected;plan.teams=rows.map(([t,state])=>Object.assign(t,state));};
+  }
+  function edit(apply){
+    if(!plan)return false;
+    const rollback=remember();
+    if(!apply() || !layout()){rollback();return false;}
+    history.push(rollback);
+    if(history.length>32)history.shift();
+    return true;
+  }
+  function restore(){
+    if(!plan || !history.length)return false;
+    history.pop()();
+    return true;
+  }
+  function draftMove(team,point,split=false){
     if(!plan?.teams.includes(team) || !inField(point))return false;
     const copy=[...plan.teams],i=copy.indexOf(team);
     let moving={...team};
     if(split){
-      if(team.soldiers.length<2 || !team.soldiers.includes(plan.selected))return false;
-      moving=company([plan.selected]);
-      copy[i]=company(team.soldiers.filter(f=>f!==plan.selected));
+      const part=split===true?[plan.selected]:split;
+      if(!Array.isArray(part) || !part.length || part.length>=team.soldiers.length ||
+          !part.every(f=>team.soldiers.includes(f)))return false;
+      moving=company([...part]);
+      copy[i]=company(team.soldiers.filter(f=>!part.includes(f)));
       carryPlan(team,copy[i]);
-      copy[i].slots=team.slots.map(f=>f===plan.selected?null:f);
+      copy[i].slots=team.slots.map(f=>part.includes(f)?null:f);
       copy[i].kind=team.kind;
       copy.push(moving);
     }else copy[i]=moving;
     moving.anchor=point;
-    if(!layout(copy))return false;
-    if(split)plan.teams=copy;
-    else team.anchor=point;
-    return true;
+    return copy;
+  }
+  function deploy(team,point,split=false){
+    const copy=draftMove(team,point,split);
+    return edit(()=>{
+      if(!copy)return false;
+      if(split){
+        plan.teams=copy;
+        const part=copy.at(-1).soldiers;
+        if(!part.includes(plan.selected))plan.selected=part[0];
+      }else team.anchor=point;
+      return true;
+    });
+  }
+  function reform(team,{form,heading,swap,lane}){
+    if(!plan?.teams.includes(team))return false;
+    return edit(()=>{
+      if(lane && level.line.lanes.includes(lane) && lane.path.length>1){
+        team.lane=lane;team.anchor=null;
+      }else if(form && Object.hasOwn(formations,form))team.form(form);
+      else if(Number.isFinite(heading))team.heading=heading;
+      else if(swap && team.slots[swap[0]] && swap[1] in team.slots && swap[0]!==swap[1])team.swap(...swap);
+      else return false;
+      return true;
+    });
+  }
+  function mark(team,target){
+    if(!orders || !plan?.teams.includes(team))return false;
+    return edit(()=>{
+      team.order=!target?'auto':target===orders.guard?'press':'siege';
+      team.target=team.order==='siege'?target:null;
+      if(!target)team.via=null;
+      return true;
+    });
+  }
+  function via(unit,point){
+    if(!fieldArea)return;
+    const [x,z]=point,[gx,gz]=level.line.guard.at,y=level.groundAt(x,z);
+    if(!Number.isFinite(x+y+z) || Math.hypot(x-gx,z-gz)>fieldArea.far)return;
+    if(roomAt(level.rooms,[x,y,z]) || unit.some(f=>
+      cb.phys.bodyBlocked([x,y+.36,z],f.ch.T.radius,f.ch.T.height-.32,f.ch.collider) ||
+      !connected(f,[x,y,z])))return;
+    return [x,y,z];
   }
   function waypoint(team,point){
     if(!plan?.teams.includes(team) || !fieldArea)return false;
-    const [x,z]=point,[gx,gz]=level.line.guard.at,y=level.groundAt(x,z);
-    if(!Number.isFinite(x+y+z) || Math.hypot(x-gx,z-gz)>fieldArea.far)return false;
-    if(roomAt(level.rooms,[x,y,z]) || team.soldiers.some(f=>
-      cb.phys.bodyBlocked([x,y+.36,z],f.ch.T.radius,f.ch.T.height-.32,f.ch.collider) ||
-      !connected(f,[x,y,z])))return false;
-    team.via=[x,y,z];
-    if(team.order!=='siege')team.order='press';
-    return true;
+    const at=via(team.soldiers,point);
+    if(!at)return false;
+    return edit(()=>{
+      team.via=at;
+      if(team.order!=='siege')team.order='press';
+      return true;
+    });
   }
   function merge(from,to){
     if(!plan || from===to || ![from,to].every(t=>plan.teams.includes(t)))return false;
@@ -193,9 +261,7 @@ export function createBattle({cb,level,line,waves,mods,world,reset}) {
     }
     group.kind=null;
     const copy=plan.teams.filter(t=>t!==from).map(t=>t===to?group:t);
-    if(!layout(copy))return false;
-    plan.teams=copy;
-    return true;
+    return edit(()=>{plan.teams=copy;return true;});
   }
   function launch(manual=true) {
     if(!plan || over() || !waves.canCall())return false;
@@ -210,7 +276,7 @@ export function createBattle({cb,level,line,waves,mods,world,reset}) {
       });
     }
     const chosen=plan.selected;
-    waves.call();plan=null;
+    waves.call();plan=null;history.length=0;
     for(const {team} of draft)if(team.order!=='auto'){
       orders.issue(orders.team(team.soldiers[0]),'all',team.order,team.target,null,team.via);
     }
@@ -242,11 +308,18 @@ export function createBattle({cb,level,line,waves,mods,world,reset}) {
     exercise=true;reset();return true;
   }
   return {
-    live,choose,snapshot,begin,launch,orders,layout,deploy,merge,waypoint,fieldArea,inField,
+    live,choose,snapshot,begin,launch,orders,layout,deploy,merge,waypoint,fieldArea,inField,mark,reform,restore,
+    get canRestore(){return !!history.length;},
+    previewMove(team,point,split){
+      const copy=draftMove(team,point,split);
+      return copy && layout(copy);
+    },
     get defending(){return defending;},
-    issue(team,scope,kind,target){
+    issue(team,scope,kind,target,point){
       if(!orders || !exercise || plan || over())return false;
-      return orders.issue(team,scope,kind,target,controlled);
+      const route=point && orders.active().includes(team) && via(orders.roster(team,scope),point);
+      if(point && !route)return false;
+      return orders.issue(team,scope,kind,target,controlled,route);
     },
     counter(f){
       if(!orders || exercise || line.lost || waves.held || (f && !line.threats.includes(f)))return false;

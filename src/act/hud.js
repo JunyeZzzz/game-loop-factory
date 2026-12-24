@@ -105,18 +105,6 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   const modeBar = el('div', 'hud modebar'); modeBar.hidden = true;
   modeBar.innerHTML = '<button class="go"></button><span class="line"></span>';
   const [modeGo, modeLine] = modeBar.children;
-  const more=document.createElement('button');
-  more.className='more';more.hidden=true;
-  const expand=open=>{
-    modeBar.classList.toggle('expanded',open);
-    more.textContent=open?'收起':'更多';
-    more.setAttribute('aria-expanded',String(open));
-  };
-  modeBar.append(more);
-  more.onclick=e=>{e.stopPropagation();expand(!modeBar.classList.contains('expanded'));};
-  document.addEventListener('pointerdown',e=>{
-    if(modeBar.classList.contains('expanded') && !modeBar.contains(e.target))expand(false);
-  },true);
   const pchip = el('div', 'hud pchip'); pchip.hidden = true;
   const edge = el('div', 'edge'); // the red at the screen's edges
   const curtain = document.getElementById('curtain') || el('div', ''); curtain.id = 'curtain';
@@ -300,11 +288,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     /** The way of playing now: { id, name, line (what does what), go (the button's word: where it goes) }, or null. */
     setMode(m) {
       modeBar.hidden = !m; document.body.classList.toggle('mode-top', m?.id === 'top');
-      if (!m) {expand(false);return;}
-      const foldable=new Set(['wheel','bag','pets','watch','estate','assist','element','withdraw']);
-      const fold=m.compact && (m.extras || []).some(x=>foldable.has(x.icon));
-      if(!fold || modeBar.dataset.mode!==m.id || !more.textContent)expand(false);
-      more.hidden=!fold;
+      if (!m)return;
       modeGo.onclick = (e) => { e.stopPropagation(); (m.press || onMode)?.(); };
       modeGo.hidden = !m.go;
       // Keep mounted buttons (and their pressed/focus state) through
@@ -316,7 +300,6 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         const b=old.get(key) || document.createElement('button');
         old.delete(key);
         b.className='extra'; b.dataset.key=key;
-        b.classList.toggle('secondary',!!fold && foldable.has(x.icon));
         if(b.textContent!==x.name)b.textContent=x.name;
         if(x.icon)b.dataset.icon=x.icon;
         if(x.icon==='orbit' && !b.isConnected){
@@ -325,7 +308,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         }
         if(x.active!=null)b.setAttribute('aria-pressed',String(x.active));
         else b.removeAttribute('aria-pressed');
-        b.onclick=e=>{e.stopPropagation();expand(false);x.press();};
+        b.onclick=e=>{e.stopPropagation();x.press();};
         if(prev.nextElementSibling!==b)prev.after(b);
         prev=b;
       }
