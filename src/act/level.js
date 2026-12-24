@@ -91,6 +91,23 @@ export const MECH_SIZES = {
   breakable: [4, 5, 0.4], checkpoint: null, goal: null,
 };
 
+// Older island plans do not specify a roaming radius. Sample the built
+// shoreline once per wild spawn. Stay well inside the dry ground so a
+// fleeing animal can turn and still has room for stagger or knockback.
+// Never rewrite a saved species or override an explicit habitat limit.
+function islandRange(level,at) {
+  const [x,y,z]=at;
+  const over=(w,u,v)=>u>=w.min[0] && u<=w.max[0] && v>=w.min[2] && v<=w.max[2];
+  const water=level.waters.find(w=>over(w,x,z) && y>w.max[1]);
+  if(!water)return;
+  for(let r=2;r<=16;r++)for(let i=0;i<8;i++){
+    const u=x+Math.cos(i*Math.PI/4)*r, v=z+Math.sin(i*Math.PI/4)*r;
+    if(!over(water,u,v))continue;
+    const ground=level.groundAt(u,v);
+    if(ground!=null && ground<water.max[1])return Math.max(1.5,r*.5);
+  }
+}
+
 /** The kinds of spot the gameplay modules read. */
 export const SPOT_KINDS = new Set(['ring', 'person', 'sign', 'altar', 'pickup', 'chest', 'board', 'gate', 'boat', 'invest', 'cask', 'post', 'spawner']);
 
@@ -326,6 +343,11 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
       const top = p.size ? p.size[1] : p.h || (p.steps || 0) * (p.rise || 0);
       out.labels.push({ at: [at[0], at[1] + top + 0.7, at[2]], text: p.label });
     }
+  }
+  if(out.waters.length)for(const f of out.foes){
+    if(!f.pet || out.foeKinds[f.type]?.rangeHome!=null)continue;
+    const range=islandRange(out,f.at);
+    if(range)f.wild.rangeHome=range;
   }
   // A patch belongs to the day. The same harvest has a stable id and
   // position on reload, even if the player has already gathered it.

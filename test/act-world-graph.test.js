@@ -14,6 +14,7 @@ import { workFile, parseWork } from '../platform/src/works.js';
 import { meet } from '../src/act/first-journey.js';
 import { proveNights } from '../src/act/hold.js';
 import { makeScene, run } from '../src/act/sim.js';
+import { buildLevel } from '../src/act/level.js';
 import { playSwitches, withParts } from '../src/act/parts.js';
 import { graphGrammar } from '../scripts/world-grammar.mjs';
 import { fromWish } from '../scripts/world-drafts.mjs';
@@ -332,6 +333,20 @@ test('blind wish · actual dry areas, complete circuit, supplies, catch all and 
     sc.cb.nav.dispose();
     sc.phys.world.free();
   }
+});
+
+test('island fallback follows dry land per spawn and preserves the original work and authored ranges',()=>{
+  const source=build(read('mist').input);
+  const saved=JSON.stringify(source);
+  const loaded=buildLevel(source);
+  const target=loaded.foes.find(f=>f.pet);
+  assert.ok(target.wild.rangeHome>0 && target.wild.rangeHome<8);
+  assert.equal(JSON.stringify(source),saved);
+  const kind=source.foeKinds[target.type];
+  kind.rangeHome=3;
+  const authored=buildLevel(source);
+  assert.equal(authored.foeKinds[target.type].rangeHome,3);
+  assert.equal(authored.foes.find(f=>f.id===target.id).wild.rangeHome,undefined);
 });
 
 test('mist · walk onto the ruins, miss the first window, re-stun and recruit on dry ground',()=>{
