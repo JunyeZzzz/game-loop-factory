@@ -308,3 +308,25 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
   world.quests = createQuests({ list: bounties, world });
   return world;
 }
+
+// Calendar days and successful defences are different counters. A defeat
+// must commit its costs even if the player closes the page during the fade.
+export function campMorning(meta,spec,{lost,peaceful,forts,garrison=[]}) {
+  const m=nextRun(meta,spec,{rest:true}).meta;
+  const prior=meta.stats || {};
+  m.stats.calendar=(prior.calendar ?? prior.cycle ?? 0)+1;
+  if(lost || peaceful){
+    m.stats.cycle=prior.cycle || 0;
+    m.stats.best=prior.best || 0;
+  }
+  if(lost)m.stats.truce=1;
+  if(lost || prior.ruined)m.stats.ruined=1;
+  const prev=meta.world?.[spec.name];
+  const saved=m.world[spec.name]??={};
+  saved.forts=structuredClone(forts);
+  saved.garrison=structuredClone(garrison);
+  // No first-day stipend or new kit every time somebody sleeps. The
+  // resources on an unfinished battlefield don't pay a victory bonus.
+  m.wallet.gold=meta.wallet.gold+(prev?.ground || []).reduce((n,p)=>n+(p.spoil?p.gold || 0:0),0);
+  return m;
+}

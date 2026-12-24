@@ -7,10 +7,10 @@ import {createSiege,soldierPose} from '../src/act/siege.js';
 import {createMade} from '../src/act/made.js';
 import {dressBody} from '../src/act/host-art.js';
 import {workshop} from '../scripts/daybreak.mjs';
-import {twilight} from '../scripts/twilight.mjs';
+import {watchWithTown} from '../scripts/twilight.mjs';
 
 await R.init();
-const spec=twilight(workshop());
+const spec=watchWithTown(workshop());
 function field(t) {
   const sc=makeScene(R,spec,{combat:true});
   t.after(()=>{sc.cb.nav.dispose();sc.phys.world.free();});

@@ -71,7 +71,7 @@ export function createCollection(root, { esc, preview, onBrowse, onCollect, redu
           <div class="species">${entry.quality?'<em>'+esc(entry.quality)+'</em> ':''}${esc(entry.element)}系　✦　${esc(entry.status)}</div>
           <div class="title">${esc(entry.name)} ${entry.level ? '<em>Lv. ' + entry.level + '</em>' : ''}</div>
           ${entry.hits?'<small>打晕后在亮区收紧 '+entry.hits+' 次</small>':''}
-          ${entry.stored?'<small>白天和波间在背包里缓慢回血</small>':''}
+          ${entry.fallen?'<small>靠近倒地的伙伴，按互动收回救治</small>':entry.recover?'<small>正在背包休养，醒来后可放出</small>':entry.stored?'<small>白天和波间在背包里缓慢回血</small>':''}
           ${facts}
           ${feedback ? '<output role="status">' + esc(feedback.message) + esc(gain) + '</output>' : ''}
           <div class="development">${selected.join('')}</div>

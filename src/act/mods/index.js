@@ -42,6 +42,7 @@ export const MODS = [tide, hook, people, cards, things, raid, town, tricks, stor
  * selection. An open interaction has zero distance, an unavailable one Infinity.
  */
 export function stepMods(mods, dt, intent) {
+  if(mods.some(m=>m.id==='waves' && m.spectating))intent={};
   if(intent.camYaw!=null)for(const m of mods)m.look?.(intent.viewYaw ?? intent.camYaw);
   const to = intent.talkPressed ? fTarget(mods) : null;
   for (const m of mods) m.step(dt, m === to || !intent.talkPressed ? intent : { ...intent, talkPressed: false });

@@ -75,6 +75,7 @@ const inactive = (spec, set) => playSwitches(spec).filter((p) => p.parts.every((
 // Key progress by the choice of plays, never by a tuning value or a map.
 // The original combination and every pre-existing solo keep their save key.
 export function playSaveSlot(game, camp) {
+  if(camp?.waves?.watch?.clock)game+=':calendar';
   const off = inactive(camp, camp?.parts).map((p) => p.id).sort();
   // Purchased building upgrades must never consume the other version's points.
   if (camp?.parts?.defences === false && camp.line?.builds?.length && camp.parts.line !== false) game += ':no-defences';

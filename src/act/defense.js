@@ -36,6 +36,7 @@ export function coveredRoads(lanes, [gx, , gz], stop, [x, , z], r) {
 
 export function fortMark(d) {
   if (d.contract) return 'bow';
+  if(d.spikes)return 'wall';
   if (d.shoots) return d.shoots.pierce ? 'pierce' : 'bolt';
   return d.slows ? 'frost' : d.fire ? 'fire' : 'wall';
 }
@@ -43,16 +44,19 @@ function effect(d, prev) {
   const delta = (a, b) => a != null && a !== b ? a + ' → ' + b : b;
   const s = d.shoots, old = prev?.shoots;
   if (s) return `${delta(old?.dmg, s.dmg)} 点${s.pierce ? '穿甲' : '伤害'} · ${delta(old?.every, s.every)} 秒一发`;
+  if(d.bed)return '靠近互动 · 睡到日落';
+  if(d.nurse)return '每 '+d.nurse.every+' 秒治疗最虚弱的队员';
+  if(d.spikes)return '踩中受伤 · 减速并中断冲锋';
   if (d.slows) return `地面移速降至 ${Math.round(d.slows.by * 100)}% · 持续 ${d.slows.secs} 秒`+(d.prime==='ice'?' · 冻结水洼':'');
   if (d.fire) return `每秒 ${delta(prev?.fire?.dps, d.fire.dps)} 点灼烧 · 可破棘盾`+(d.prime==='fire'?' · 点燃油迹':'');
   if (d.blocks) return `耐久 ${delta(prev?.hp, d.hp)} · ${d.way === 'around' ? '迫使地面敌人绕行' : '挡住地面敌人'}`;
   return d.about || '';
 }
-const radius = d => d.shoots?.r || d.slows?.r || d.fire?.r || d.range || 0;
+const radius = d => d.spikes ? 0 : d.nurse?.r || d.shoots?.r || d.slows?.r || d.fire?.r || d.range || 0;
 
 // Each row describes an outcome. Its buttons still address the original
 // ordered actions, including the material alternative and keyboard bindings.
-export function inspectPost({ site, actions, builds, units, placer, gold, bag, stock, lanes, guard, stop, incoming, posts, supplyPlace, arrange }) {
+export function inspectPost({ site, actions, builds, units, placer, gold, bag, stock, lanes, guard, stop, incoming, posts, supplyPlace, tooFar, arrange }) {
   const t = site.thing, at = t?.at || site.place.at;
   const rows = [];
   const plan = { at, rows, gold, incoming, arrange, yaw:t?.yaw ?? site.place?.yaw ?? 0, turned:site.turned, ground: !t, confirm: !!site.confirm,
@@ -82,6 +86,7 @@ export function inspectPost({ site, actions, builds, units, placer, gold, bag, s
       const p = price(i, d.cost || 0, d.contract);
       const check = placer.can(unit ? stationDef(d) : d, site.place, { pay: false });
       if (!check.ok) p.reason = check.why[0];
+      else if(!unit && tooFar?.(d,site.place))p.reason=tooFar(d,site.place);
       r.pay.push(p);
       rows.push(r);
     }

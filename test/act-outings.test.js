@@ -5,11 +5,11 @@ import { makeScene, run } from '../src/act/sim.js';
 import { startMeta, nextRun } from '../src/act/world.js';
 import { outingsToday } from '../src/act/outings.js';
 import { THINGS } from '../src/act/mods/things.js';
-import { twilight } from '../scripts/twilight.mjs';
+import { watchWithTown } from '../scripts/twilight.mjs';
 import { workshop } from '../scripts/daybreak.mjs';
 
 await R.init();
-const spec=twilight(workshop());
+const spec=watchWithTown(workshop());
 const mod=(sc,id)=>sc.mods.find(m=>m.id===id);
 const close=sc=>{sc.cb.nav.dispose();sc.phys.world.free();};
 const go=(sc,[x,z])=>{

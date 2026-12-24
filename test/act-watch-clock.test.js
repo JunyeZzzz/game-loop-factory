@@ -1,0 +1,191 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import R from '@dimforge/rapier3d-compat';
+import {workshop} from '../scripts/daybreak.mjs';
+import {twilight,watchWithTown} from '../scripts/twilight.mjs';
+import {makeScene,run} from '../src/act/sim.js';
+import {startMeta,campMorning} from '../src/act/world.js';
+import {cleanMeta} from '../src/act/save.js';
+import {createWatchClock} from '../src/act/watch-clock.js';
+import {battleSpec} from '../src/act/battle.js';
+import {playSaveSlot} from '../src/act/parts.js';
+import {checkLine} from '../src/act/mods/line.js';
+import {soldierPose} from '../src/act/siege.js';
+
+await R.init();
+const spec=twilight(workshop());
+const use=s=>run(s,.08,t=>({talk:t<.01}));
+const point=(s,x,z)=>[x,s.level.groundAt(x,z),z];
+function start(fn,meta,level=spec){
+  const sc=makeScene(R,level,{combat:true,meta});
+  try {
+    const m=id=>sc.mods.find(x=>x.id===id);
+    run(sc,.1);
+    return fn(sc,m('waves'),m('line'),m('pets'),m('grow'));
+  }finally{sc.cb.nav.dispose();sc.phys.world.free();}
+}
+const state=s=>cleanMeta(JSON.parse(JSON.stringify(s.world.meta())),{items:s.world.items}).meta;
+
+test('新版生成物没有城镇、屋、赠箱、塔位、固定炮台和传送点，训练和上一版独立',()=>{
+  assert.deepEqual(checkLine(spec.line,[],spec.items),[]);
+  assert.ok(!spec.pieces.some(p=>['house','chest','person','post','label'].includes(p.kind)));
+  assert.equal(spec.line.squad.redoubts,undefined);
+  assert.deepEqual(spec.waves.watch.places.map(p=>p[0]),['营火']);
+  for(const k of ['beacons','outings','street','town','reunion'])assert.equal(spec.waves.watch[k],undefined);
+  assert.equal(spec.field.vendor,undefined);
+  const items=spec.line.camp.builds.flatMap(b=>b.recipes.map(r=>r.make[0]));
+  for(const k of ['axe','seal','vest','ranger','amber','berry'])assert.ok(items.includes(k));
+  assert.notEqual(playSaveSlot('test',spec),playSaveSlot('test',watchWithTown(workshop())));
+  assert.equal(battleSpec(spec).waves.watch.clock,undefined);
+  assert.ok(spec.waves.watch.clock);
+});
+
+test('整天十分钟，倒数、日落和迟归取同一秒，重进不能抹去离营状态',()=>{
+  const stats={},hero={feet:[0,0,21.9]},events=[];
+  const timer=()=>createWatchClock({config:spec.waves.watch.clock,dusk:420,focus:[0,0],hero,world:{state:{stats}}});
+  const c=timer();
+  c.tick(420,events);assert.equal(c.hour(),'dusk');assert.equal(c.remaining,60);
+  c.tick(59,events);hero.feet[2]=23;
+  assert.equal(c.sleep(),false);c.tick(1,events);
+  assert.equal(c.hour(),'night');assert.ok(c.spectating && !c.ready);
+  hero.feet[2]=0;
+  const resumed=timer();resumed.tick(.05,events);assert.ok(resumed.spectating);
+  c.tick(119.99,events);assert.equal(c.ready,false);c.tick(.01,events);assert.ok(c.ready);
+});
+
+test('俯视空地建行军床，步行使用才跳过白天，波间到时自动开下一波',()=>start((s,w,l)=>{
+  assert.ok(!w.extra() && !w.call() && !w.requestCall());
+  assert.ok(l.buildAt(point(s,5.5,2.5),'bed'));
+  s.ch.teleport(point(s,7,2.6));run(s,.12);use(s);
+  assert.equal(l.choice()?.service,'bed');assert.equal(l.readout().picking,l.placements()[0].id);
+  l.cancel();assert.equal(w.hour,'day');
+  use(s);l.choose(0);run(s,.1);
+  assert.equal(w.hour,'night');assert.equal(w.readout().wave,1);assert.ok(!w.spectating);
+  for(const f of l.threats){f.hp=0;f.gone=true;}
+  run(s,.1);assert.ok(w.intermission && !w.extra());w.step(12);assert.equal(w.readout().wave,1);
+  w.step(2);assert.equal(w.readout().wave,2);
+}));
+
+test('日落未归锁定观战，不能攻击、建造或托管；营地中留守伙伴不跟离营者离开',()=>{
+  const m=startMeta(spec);
+  m.crew={seen:['kind1'],roster:['one','two'].map(id=>({id,type:'kind1'}))};
+  start((s,w,l,p)=>{
+    assert.ok(l.station('one',point(s,4,4)));
+    s.ch.teleport(point(s,0,-30));w.step(480);run(s,.1);
+    assert.ok(w.spectating && s.cb.hero.gone);
+    assert.equal(p.actor('one').gone,false);assert.equal(p.actor('two').gone,true);
+    s.modes.set('top');assert.equal(s.modes.setAssist(true),false);
+    assert.equal(s.modes.set('body').id,'top');
+    assert.equal(s.modes.body({attack:true}).attack,undefined);
+    run(s,.12,()=>({point:{mod:'line',at:point(s,6.5,4)},attack:true,talk:true}));
+    assert.equal(l.choice(),null);
+    assert.equal(l.placements().length,0);
+  },m);
+});
+
+test('失守保存真实战损，缺料不能重建，重建仍休战一夜，不发过关钱也不跳关',()=>{
+  const failed=start((s,w,l)=>{
+    assert.ok(l.buildAt(point(s,5,3),'stonewall'));
+    l.placements()[0].hp-=14;
+    return campMorning(state(s),spec,{lost:true,forts:l.fortRows()});
+  });
+  assert.equal(failed.wallet.gold,spec.start.gold-24);assert.ok(failed.stats.ruined && failed.stats.truce);
+  const repaired=start((s,w,l,p,g)=>{
+    assert.equal(l.durability,0);assert.equal(l.placements()[0].hp,71);
+    assert.ok(l.shapes().some(f=>f.id==='hearth-ruin' && !f.lit));
+    g.point();assert.ok(g.choice().options[0].blocked);g.choose(0);assert.equal(l.durability,0);
+    s.world.bag.give('amber',3);g.choose(0);assert.equal(s.world.bag.count('amber'),1);
+    assert.equal(l.durability,62);g.cancel();
+    w.step(480);run(s,.12);
+    assert.equal(w.hour,'night');assert.equal(w.readout().wave,0);assert.ok(w.canExplore());
+    assert.ok(!w.held && !w.spectating && !l.threats.length);
+    w.step(120);assert.ok(w.clock.ready && !w.held);
+    return campMorning(state(s),spec,{peaceful:w.clock.peaceful,forts:l.fortRows()});
+  },failed);
+  assert.equal(repaired.stats.calendar,2);assert.equal(repaired.stats.cycle,0);
+  assert.ok(!repaired.stats.ruined && !repaired.stats.truce);
+  assert.equal(repaired.wallet.gold,failed.wallet.gold);
+  start((s,w)=>{w.step(480);assert.equal(w.readout().wave,1);},repaired);
+});
+
+test('倒地者留在原地，不会自行复活。存读后仍需靠近救回，醒来再放出',()=>{
+  const m=startMeta(spec);
+  m.crew={seen:['kind1'],roster:[{id:'wild-kind1',type:'kind1'}]};
+  const saved=start((s,w,l,p)=>{
+    const a=p.actor('wild-kind1');
+    assert.ok(l.station('wild-kind1',point(s,4,4)));
+    a.hp=0;run(s,.15);
+    assert.ok(a.awaitRescue && !a.gone && a.act.kind==='down');
+    assert.equal(l.garrison().length,0);assert.equal(p.store('wild-kind1',true),false);
+    const at=[...a.ch.feet];
+    p.step(200,{});run(s,.1);
+    assert.equal(a.hp,0);assert.deepEqual(a.ch.feet,at);assert.equal(p.deployables().length,0);
+    return state(s);
+  },m);
+  start((s,w,l,p)=>{
+    const a=p.actor('wild-kind1');assert.ok(a.awaitRescue && !a.gone && a.hp===0);
+    const [x,,z]=a.ch.feet;
+    s.ch.teleport(point(s,x+1.35,z));run(s,.1);
+    assert.equal(p.act(),'收回救治');use(s);
+    assert.ok(a.gone && !a.awaitRescue && a.hp===0);
+    assert.equal(p.store('wild-kind1',false),false);
+    p.step(15,{});assert.ok(a.hp>0 && a.gone);
+    assert.ok(p.store('wild-kind1',false));assert.ok(!a.gone && a.hp<a.hpMax);
+  },saved);
+});
+
+test('拆墙突击由同队实际目标驱动，手动命令优先，盾牌和旗手动作取自当前战斗',()=>start((s,w,l)=>{
+  assert.ok(l.buildAt(point(s,3.5,7.5),'stonewall'));
+  w.step(480);
+  const order=l.ranks.orders,team=order.active().find(t=>t.row.some(f=>f.squadRole==='shield') && t.row.some(f=>f.squadRole==='breach'));
+  assert.ok(team);
+  for(const [i,f] of team.row.entries())f.ch.teleport(point(s,3+i*.8,14+i));
+  order.step();
+  const shield=team.row.find(f=>f.squadRole==='shield');
+  assert.equal(team.breach,l.placements()[0]);assert.ok(shield.screening);
+  assert.equal(soldierPose(shield,s.cb.time).screen,true);
+  assert.ok(order.issue(team,'all','hold'));
+  run(s,.56);assert.ok(!shield.screening);
+  shield.raisedAt=0;assert.ok(soldierPose(shield,.48).signal>.9);
+}));
+
+test('守到天亮推进章次，驻守位置跨天保留，采集只在新一天轮换',()=>{
+  const meta=startMeta(spec);
+  meta.crew={seen:['kind1'],roster:[{id:'one',type:'kind1'}]};
+  const patches=s=>s.level.spots.filter(p=>p.patch).map(p=>p.at);
+  const {saved,first}=start((s,w,l)=>{
+    assert.ok(l.station('one',point(s,4,4)));
+    w.step(480);w.step(120);
+    assert.ok(w.held && w.clock.ready);
+    return {first:patches(s),saved:campMorning(state(s),spec,{forts:l.fortRows(),garrison:l.garrison()})};
+  },meta);
+  assert.equal(saved.stats.calendar,1);assert.equal(saved.stats.cycle,1);
+  const after=start((s,w,l)=>{
+    assert.equal(w.clock.day,2);assert.equal(w.hour,'day');
+    assert.equal(l.garrison()[0]?.[0],'one');
+    const [,at]=l.garrison()[0];
+    assert.ok(Math.abs(at[0]-4)<.01 && Math.abs(at[2]-4)<.01);
+    return patches(s);
+  },saved);
+  assert.ok(after.length>0 && after.some((at,i)=>Math.abs(at[0]-first[i][0])>1));
+  start(s=>assert.deepEqual(patches(s),after),saved);
+});
+
+test('救护灯只救活人，旋转地刺只伤实际踏上去的敌人',()=>start((s,w,l)=>{
+  assert.ok(l.buildAt(point(s,5,3),'ward'));
+  assert.ok(l.buildAt(point(s,-4,-4),'stakes'));
+  const spikes=l.placements().find(t=>t.base.id==='stakes');
+  s.cb.hero.hp-=5;
+  run(s,.15);
+  const before=s.cb.hero.hp;
+  w.step(480);
+  const f=l.threats.find(f=>f.squadRole==='breach');
+  assert.ok(f);
+  const xy=(x,z)=>point(s,-4+x*Math.cos(spikes.yaw)+z*Math.sin(spikes.yaw),-4+z*Math.cos(spikes.yaw)-x*Math.sin(spikes.yaw));
+  const hp=f.hp;
+  f.ch.teleport(xy(0,1.27));run(s,.05);
+  assert.equal(f.hp,hp);assert.ok(s.cb.hero.hp>before);
+  f.ch.teleport(xy(1,0));run(s,.05);
+  assert.ok(f.hp<hp && f.slowT>0);
+  const struck=f.hp;run(s,.06);assert.equal(f.hp,struck);
+}));

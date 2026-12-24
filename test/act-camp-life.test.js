@@ -2,14 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import {workshop} from '../scripts/daybreak.mjs';
-import {twilight} from '../scripts/twilight.mjs';
+import {watchWithTown} from '../scripts/twilight.mjs';
 import {makeScene,run} from '../src/act/sim.js';
 import {cleanMeta} from '../src/act/save.js';
 import {nextRun} from '../src/act/world.js';
 import {checkPets} from '../src/act/crew.js';
 
 await R.init();
-const spec=twilight(workshop());
+const spec=watchWithTown(workshop());
 const use=sc=>run(sc,.07,t=>({talk:t<.02}));
 const mod=(s,id)=>s.mods.find(m=>m.id===id);
 function visit(fn,meta,level=spec){

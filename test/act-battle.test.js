@@ -6,11 +6,11 @@ import {buildLevel} from '../src/act/level.js';
 import {checkModes} from '../src/act/modes.js';
 import {startMeta} from '../src/act/world.js';
 import {battleSpec,deployment} from '../src/act/battle.js';
-import {twilight} from '../scripts/twilight.mjs';
+import {watchWithTown} from '../scripts/twilight.mjs';
 import {workshop} from '../scripts/daybreak.mjs';
 
 await R.init();
-const spec=twilight(workshop());
+const spec=watchWithTown(workshop());
 function create(t,copy,cycle=0){
   const meta=copy?.meta || startMeta(spec);
   if(!copy)meta.stats.cycle=cycle;

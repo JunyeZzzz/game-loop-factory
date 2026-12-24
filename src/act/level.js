@@ -327,6 +327,23 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
       out.labels.push({ at: [at[0], at[1] + top + 0.7, at[2]], text: p.label });
     }
   }
+  // A patch belongs to the day. The same harvest has a stable id and
+  // position on reload, even if the player has already gathered it.
+  for(const p of out.spots)if(p.kind==='pickup' && p.patch>0){
+    const [x,y,z]=p.at;
+    const phase=[...p.id].reduce((h,c)=>(h*31+c.charCodeAt(0))%997,0);
+    const day=meta?.stats?.calendar ?? out.cycle;
+    for(let j=0;j<14;j++){
+      const a=(phase+day+j*7)*2.399963, d=p.patch*(.55+((phase+day+j)%6)*.09);
+      const X=x+Math.cos(a)*d,Z=z+Math.sin(a)*d,Y=out.groundAt(X,Z);
+      if(Y==null || Math.abs(Y-y)>1.9 || [[1,0],[-1,0],[0,1],[0,-1]].some(([u,v])=>
+        !(Math.abs((out.groundAt(X+u,Z+v)??Infinity)-Y)<.64)))continue;
+      if(out.waters.some(w=>X>=w.min[0] && X<=w.max[0] && Z>=w.min[2] && Z<=w.max[2] && Y<w.max[1]))continue;
+      if(out.solids.some(s=>s.shape!=='mesh' && Math.hypot(X-s.at[0],Z-s.at[2]) <
+        1.1+(s.half?Math.hypot(s.half[0],s.half[2]):s.r || 0)))continue;
+      p.at=[X,Y,Z];break;
+    }
+  }
   for (const [id, v0] of Object.entries(spec.views || {})) {
     const v = onGround(v0);
     out.views[id] = { at: v.at, yaw: (v.yaw || 0) * DEG, pitch: v.pitch != null ? v.pitch * DEG : null, dist: v.dist ?? null, camYaw: v.camYaw != null ? v.camYaw * DEG : null, name: v.name || id };

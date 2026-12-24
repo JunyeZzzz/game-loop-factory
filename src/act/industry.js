@@ -32,7 +32,7 @@ export function checkCamp(line,items) {
 }
 
 export function createIndustry({plan,world,placed,resting,cleared,canBuild,buildable,locate,upgrade,now=()=>0}) {
-  const {bag,state}=world, day=state.stats.cycle||0;
+  const {bag,state}=world, day=state.stats.calendar ?? state.stats.cycle ?? 0;
   const kept=world.kept(), old=kept.industry;
   const ledger=old && typeof old==='object' && !Array.isArray(old) ? old : (kept.industry={});
   if(!Number.isSafeInteger(ledger.traded)||ledger.traded<0)ledger.traded=0;

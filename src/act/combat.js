@@ -819,6 +819,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
         break;
       }
       case 'down':
+        if(f.awaitRescue){a.t=Math.min(a.t,C.foeVanish);break;}
         if (f.side === 'hero') { if (a.t >= C.respawn) respawnAll(); } else if (f.def.rooted || f.def.still) {
           if (a.t >= C.dummyUp) { f.act = null; f.hp = f.hpMax; f.poise = f.poiseMax; }
         } else if (a.t >= C.foeVanish) {
@@ -1606,10 +1607,10 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
     }
     // the hero
     const load = H.ch.carrySpeed;
-    const body = heroThink(load ? {...input, sprint:false, jump:false, jumpPressed:false, rollPressed:false,
+    const body = H.gone ? {} : heroThink(load ? {...input, sprint:false, jump:false, jumpPressed:false, rollPressed:false,
       attack:false, attackPressed:false, guard:false} : input, dt);
     if (load) body.speedCap = Math.min(body.speedCap ?? Infinity,load);
-    H.ch.step(body, dt);
+    if(!H.gone)H.ch.step(body, dt);
     // what the guards hear of it (sense.js): its steps, by how it moves; a landing, by how far it fell
     cb.heroLoud = Math.max(0, cb.heroLoud - dt * 10);
     underfoot(); cb.hidden = !!H.ch.crouch && hideAt(H.ch.feet);
@@ -1632,7 +1633,7 @@ export function createCombat(phys, level, { hero, tune = {}, seed = 7 } = {}) {
       f.ch.step({ move: [0, 0], ...it }, fdt);
     }
     for (const f of cb.allies) {
-      if (f.gone) continue;
+      if (f.gone || f.awaitRescue) continue;
       const dx = H.ch.feet[0] - f.ch.feet[0]; const dz = H.ch.feet[2] - f.ch.feet[2];
       const it = frozen.get(f) ? { drive: { vel: [0, 0] } }
         : actIntent(f) || behave.think(f, { toHero: [dx, dz], dist: hyp(dx, dz), yawH: Math.atan2(dx, dz), heroUp: alive(H) }, dt);

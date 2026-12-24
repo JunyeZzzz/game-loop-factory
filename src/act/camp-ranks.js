@@ -14,9 +14,17 @@ export function createUpkeep({guard,world,put,free,level}) {
   const drills=level.harder?.drills?.filter(t=>t.name && level.cycle>=t.at);
   const intel=drills?.at(-1);
   const report=intel ? intel.name+' · '+intel.hint : level.waves?.watch?.chapters?.[level.cycle]?.brief;
+  const broken=()=>!!cfg.rebuild && !!stats.ruined;
+  if(broken())guard.hp=0;
   let feedback='';
   function actions(){
     const now=tiers[tier-1],next=tiers[tier],list=[];
+    if(broken()){
+      const n=cfg.rebuild.n;
+      return [{id:'rebuild',symbol:'repair',name:'重建营火',text:'重燃营火，恢复原有等级。已毁工事须重新修建。',n,cost:0,
+        price:crystal+' ×'+n,blocked:bag.count(item)<n?'还差 '+(n-bag.count(item))+' · 营地外围寻找矿脉':null,
+        apply(){delete stats.ruined;guard.hp=guard.hpMax;return stats.truce?'营火已重建 · 今晚仍休战':'营火已重建';}}];
+    }
     if(next)list.push({id:'upgrade',name:'加固为'+next.name,n:next.n,cost:next.gold,
       text:'耐久上限 '+guard.hpMax+' → '+(guard.hpMax+next.hp)+' · 每次修复 '+next.repair+
         (next.fort?'，同时修复附近工事':'，解锁波间修复'),
@@ -43,13 +51,13 @@ export function createUpkeep({guard,world,put,free,level}) {
         bag.count(item)<a.n?'差 '+(a.n-bag.count(item))+' '+crystal:null)}));
   }
   return {
-    available:free,
+    available:free,get ruined(){return broken();},
     get tier(){return tier;},
     clear(){feedback='';},
     choice(){
-      return {service:'camp',title:tiers[tier-1]?.name || guard.name,kicker:'营火 · '+(tier+1)+' 级',
+      return {service:'camp',title:broken()?'熄灭的营火':tiers[tier-1]?.name || guard.name,kicker:'营火 · '+(tier+1)+' 级',
         balance:wallet.gold+' 金　'+crystal+' ×'+bag.count(item),
-        meter:[Math.ceil(guard.hp),guard.hpMax],about:feedback || report,skip:'返回防线',
+        meter:[Math.ceil(guard.hp),guard.hpMax],about:feedback || (stats.truce?'休战日 · 今夜不受袭':broken()?'矿脉在营地外围，采晶后回来重建':report),skip:'返回防线',
         options:actions().map(({apply,...o})=>o)};
     },
     choose(i){

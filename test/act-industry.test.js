@@ -7,11 +7,11 @@ import {buildLevel} from '../src/act/level.js';
 import {createIndustry} from '../src/act/industry.js';
 import {createWorld,nextRun} from '../src/act/world.js';
 import {playtest} from '../src/act/playtest.js';
-import {twilight} from '../scripts/twilight.mjs';
+import {watchWithTown} from '../scripts/twilight.mjs';
 import {workshop} from '../scripts/daybreak.mjs';
 
 await R.init();
-const spec=twilight(workshop());
+const spec=watchWithTown(workshop());
 function field(t,at) {
   const sc=makeScene(R,spec,{combat:true,at});
   t.after(()=>{sc.cb.nav.dispose();sc.phys.world.free();});

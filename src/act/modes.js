@@ -74,14 +74,15 @@ export function createModeState(level, mods, cb, world) {
   const battle=st.battle=pilot && level.modes.battle && line.ranks && waves?.muster && level.waves.manual && level.waves.watch?.regroup
     ? createBattle({cb,level,line,waves,mods,world,reset:pilot.reset}) : null;
   st.setAssist = on => {
-    const active=!!(on && pilot && st.now.id==='top');
+    const active=!!(on && !waves?.spectating && pilot && st.now.id==='top');
     if(active!==st.assist)pilot.reset();
     return st.assist=active;
   };
-  st.set = (id) => { const m = list.find((x) => x.id === id); if (m && m !== st.now && !battle?.exercise) { battle?.resume(); st.setAssist(false); st.now = m; st.changed++; } return st.now; };
+  st.set = (id) => { if(waves?.spectating && id!=='top')return st.now; const m = list.find((x) => x.id === id); if (m && m !== st.now && !battle?.exercise) { battle?.resume(); st.setAssist(false); st.now = m; st.changed++; } return st.now; };
   st.next = () => st.set(list[(list.indexOf(st.now) + 1) % list.length].id);
   st.after = () => list[(list.indexOf(st.now) + 1) % list.length]; // where the switch would go
   st.body = (it) => {
+    if(waves?.spectating)return {move:[0,0]};
     if(battle?.delegated)return battle.input(it,pilot);
     if(st.now.id==='body')return it;
     return st.assist?pilot.step():{move:[0,0],jump:false,crouch:false,sprint:false,walk:false,camYaw:it.camYaw,aim:it.aim,view:it.view};

@@ -21,6 +21,8 @@ export function cleanCrew(raw, kinds = null) {
     const skill = id(p.skill) && (learned.includes(p.skill) || !moves || moves[0].id === p.skill) ? p.skill : moves?.[0]?.id;
     seen.add(p.type); ids.add(p.id);
     roster.push({ id: p.id, type: p.type, xp: count(p.xp) ? p.xp : 0, training: count(p.training) ? p.training : 0, learned, ...(skill ? { skill } : {}),
+      ...(p.life===0 && !p.stored && Array.isArray(p.fallen) && p.fallen.length===3 &&
+        p.fallen.every(n=>Number.isFinite(n) && Math.abs(n)<10000) ? {fallen:[...p.fallen]} : {}),
       ...(p.stored===true ? {stored:true} : {}),
       ...(Number.isFinite(p.life) && p.life>=0 ? {life:p.life} : {}),
       ...(Number.isFinite(p.recover) && p.recover>0 ? {recover:p.recover} : {}),

@@ -66,9 +66,9 @@ test('mapview: the next thing\'s line, the minimap and the map show what the gui
 test('异地的单条短途。撤掉驿火后可看图、追进度、禁重领，地点和物品名来自当前关卡',async()=>{
   const made=fakeDom();
   const {createMapView}=await import('../src/act/mapview.js');
-  const {twilight}=await import('../scripts/twilight.mjs');
+  const {watchWithTown}=await import('../scripts/twilight.mjs');
   const {workshop}=await import('../scripts/daybreak.mjs');
-  const spec=twilight(workshop()), watch=spec.waves.watch;
+  const spec=watchWithTown(workshop()), watch=spec.waves.watch;
   delete watch.beacons;
   const mine=watch.outings.find(o=>o.kind==='ore');
   const id=mine.id;
@@ -99,4 +99,24 @@ test('异地的单条短途。撤掉驿火后可看图、追进度、禁重领�
   assert.match(words(list),/今日已领/);
   made.find(n=>n.className==='scope').onclick();
   assert.ok(list.children.length>1);
+});
+
+test('昼夜地图只有回营和当前救援位置。选中倒地伙伴后可引路，救回立即移除',async()=>{
+  const made=fakeDom();
+  const {createMapView}=await import('../src/act/mapview.js');
+  const {twilight}=await import('../scripts/twilight.mjs');
+  const {workshop}=await import('../scripts/daybreak.mjs');
+  const mv=createMapView(buildLevel(twilight(workshop())));
+  const friend={name:'草灵',ch:{feet:[18,1,16]}};
+  const redraw=fallen=>mv.update({feet:[4,2,3],yaw:0,camYaw:0,fallen});
+  redraw([friend]);mv.toggle(true);
+  const list=made.find(n=>n.className==='destinations');
+  const words=n=>n.textContent+n.children.map(words).join('');
+  assert.equal(list.children.length,2);
+  assert.match(words(list),/营火.*草灵.*收回救治/);
+  list.children[1].listeners.click();assert.ok(!mv.open);
+  redraw([friend]);assert.match(words(mv.goal),/草灵/);
+  redraw([]);mv.toggle(true);
+  assert.equal(list.children.length,1);assert.ok(mv.goal.hidden);
+  assert.ok(mv.guideHome());
 });

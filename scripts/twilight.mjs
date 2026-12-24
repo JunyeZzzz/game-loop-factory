@@ -204,7 +204,7 @@ function fortifications(s) {
 }
 
 
-export function twilight(s) {
+export function watchWithTown(s) {
   Object.assign(s,{name:'twilight',title:'暮光营地 · 三夜守灯',
     about:'守住三夜，等山口的商队归来。白天随时外出，整备好再点开战。'});
   const emblems={berry:'berries',amber:'crystal',ranger:'writ',tonic:'honey'};
@@ -449,5 +449,84 @@ export function twilight(s) {
     delete p.collectOnOpen;
     p.inventory=true;
   }
+  return s;
+}
+
+// The old campaign remains a reference fixture for the trading and outpost
+// modules. The playable work below has no shopkeeper, authored socket or cache.
+export function twilight(source) {
+  const s=watchWithTown(source), w=s.waves.watch, a=s.presentation.trails;
+  s.title='暮光营地 · 日落前归来';
+  s.about='白天采矿、收服伙伴，在营火周围自由设防。日落前回营，床铺可以跳过白天。失守要重建。';
+  const keep=new Set(['terrain','water','tree','rock','foe','spawner','pickup']);
+  const bridge=new Set(a.bridge);
+  s.pieces=s.pieces.filter(p=>keep.has(p.kind) || bridge.has(p.id) ||
+    p.kind==='box' && /^(plank-|rail-|area-3-|pier$|wall-step-|fort-walk$)/.test(p.id));
+  s.presentation.stalls=[];s.presentation.boundaries=[];
+  Object.assign(a,{signals:[],cabins:[],ramparts:[],tents:[],structures:a.structures.filter(id=>s.pieces.some(p=>p.id===id))});
+  delete a.freight;delete a.reunion;
+  a.frontier={pines:a.frontier.pines};
+  s.pets.fieldNotes.kind1='在红果树间游走，受惊就跑。在草坡边等它折返，再慢慢靠近。';
+  for(const k of ['reunion','street','town','beacons','outings','trails'])delete w[k];
+  w.places=[['营火',0,0,'入夜前回到营地']];
+  w.dusk=420;
+  w.clock={day:480,night:120,rest:14,radius:22};
+  w.chapters[0].brief='北关与西峡 · 拒马拦骑兵，集中火力打旗手';
+  w.chapters[1].brief='断桥与林哨 · 石墙掩护弩阵，伏击破门斧手';
+  w.chapters[0].end='北关守住了。下一夜留意断桥和林哨。';
+  w.chapters[2].end='铁棘王倒下了。带上战利品，修整阵地，准备迎接新一轮夜袭。';
+  s.waves.manual=true;
+  s.pets.care.rescue=true;
+  delete s.field.vendor;
+  const line=s.line;
+  line.guard.upkeep.ruins=[drum(0,.1,0,3.48,.2,'#574952'),drum(0,.23,0,2.4,.22,'#3a333f'),
+    ...Array.from({length:9},(_,i)=>block(Math.sin(i*.7)*1.27,.29,Math.cos(i*.7)*1.27,.73,.45,.55,scale,i*13,i*9))];
+  line.guard.upkeep.rebuild={n:2};
+  line.lose='营火熄灭 · 明晚休战，采晶重建';
+  delete line.squad.redoubts;
+  Object.assign(line.squad.rally,{every:6.8,secs:4.4,radius:15});
+  Object.assign(line.squad.tactics,{assault:{radius:24,cover:9,burst:1.18}});
+  // Recover all gear paths even on a day with no raiders and no shops.
+  const works=line.camp.builds;
+  line.camp.market[0][0].name='守夜口粮';
+  line.camp.market[2][0].name='关门修缮';
+  works.find(b=>b.id==='garden').about='种星莓，喂伙伴、炼药或交付订单。';
+  const craft=(id,ore,fee)=>({make:[id,1],need:[['amber',ore]],fee});
+  works.find(b=>b.id==='mill').recipes.push(craft('axe',2,9),craft('vest',3,12),craft('seal',4,14));
+  works.find(b=>b.id==='mill').about='筛出琥珀晶，锻造弯刀、软甲或坠饰。';
+  const oak='#704436',cedar='#bd7a46',steel='#355569',ice='#9bc6d1',linen='#f8d899',cover='#187c79';
+  const bed=[block(0,.27,0,1.94,.15,1,oak),block(0,.41,0,1.87,.16,.96,linen),
+    block(-.68,.55,0,.4,.19,.82,bone),block(.3,.526,0,1.28,.154,1.02,cover),block(-.25,.62,0,.14,.06,1.02,amber)];
+  const wall=[block(0,.28,0,2.86,.52,.8,steel),block(0,.85,0,2.72,.65,.64,scale),block(0,1.26,0,2.84,.18,.76,ice)];
+  const spikes=[block(0,.086,0,2.52,.164,1.04,oak)];
+  for(const side of sides){
+    bed.push(block(side*.93,.48,0,.11,.55,1.08,cedar));
+    wall.push(block(side*1.26,.78,0,.32,1.5,.83,seam),block(side*1.26,1.54,0,.4,.13,.9,amber));
+    for(const z of sides)bed.push(block(side*.92,.34,z*.45,.14,.66,.14,oak));
+    for(let j=-2;j<=2;j++)spikes.push(horn(j*.49,.35,side*.27,.276,.62,ice,side*18));
+  }
+  const beacon=[drum(0,.16,0,1.46,.32,steel),drum(0,.63,0,.54,1.03,oak),drum(0,1.12,0,1.48,.22,amber),
+    drum(0,1.33,0,1.12,.22,cover),horn(0,1.83,0,.74,1.06,'#9dffcb')];
+  for(let j=0;j<6;j++){
+    const x=.56*Math.cos(j*Math.PI/3),z=.56*Math.sin(j*Math.PI/3);
+    beacon.push(drum(x,1.46,z,.135,.65,steel),ball(x,1.84,z,.18,amber));
+  }
+  line.builds.push(
+    {id:'stonewall',name:'石垒',about:'坚固掩体 · 拦截冲锋与直射',cost:24,hp:85,solid:1.5,cover:1.5,blocks:1.15,span:[2.86,.86],way:'around',parts:wall,
+      upgrades:[{name:'包铁石垒',cost:16,hp:135,about:'耐久 135'}]},
+    {id:'stakes',name:'地刺带',about:'敌人踩中受伤并减速，能打断冲锋',cost:16,hp:17,span:[2.52,1.04],foot:.52,
+      spikes:{damage:4,every:1.2},slows:{r:1.6,by:.64,secs:.85},parts:spikes},
+    {id:'ward',name:'救护灯',about:'交战时每 5 秒治疗 9 米内最虚弱的主角或伙伴，不能唤醒倒下者',cost:29,hp:25,solid:1.28,blocks:.71,way:'around',
+      nurse:{every:5,r:9,portion:.16},parts:beacon},
+    {id:'bed',name:'行军床',about:'主角靠近休息，跳过白天，直接入夜',cost:8,hp:20,solid:.53,blocks:.6,span:[2,1.08],way:'around',bed:true,parts:bed});
+  line.builds.splice(2,0,line.builds.pop());
+  // Wild resources are in patches, without quest markers. The two valley
+  // seams are accessible even when the fire and every building are lost.
+  for(const [i,[x,z]] of [[-13,19],[14,-19],[-28,-24],[-37,26],[28,29],[37,-22]].entries()){
+    const ore=i<2 || i===5;
+    s.pieces.push({kind:'pickup',id:'harvest-'+i,at:[x,0,z],ground:true,item:ore?'amber':'berry',
+      n:ore?3:2,form:ore?'ore':'berry',restock:'period',gather:ore?'采矿':'采摘'});
+  }
+  for(const p of s.pieces)if(p.kind==='pickup' && p.gather)p.patch=5;
   return s;
 }

@@ -10,7 +10,7 @@ import { fTarget } from '../src/act/mods/index.js';
 import { itemIcon } from '../src/act/loadout.js';
 import { PerspectiveCamera, Vector3, Group, Matrix4, InstancedMesh, MeshLambertMaterial, PlaneGeometry, SphereGeometry } from 'three';
 import { workshop } from '../scripts/daybreak.mjs';
-import { twilight } from '../scripts/twilight.mjs';
+import { watchWithTown } from '../scripts/twilight.mjs';
 import { buildLevel } from '../src/act/level.js';
 import { createCharacter } from '../src/act/controller.js';
 import { createPhysics } from '../src/act/physics.js';
@@ -24,7 +24,7 @@ import { raiders, fragments } from '../src/act/watch-fight.js';
 import { campArt, watchTower, districtProps, districtGround } from '../src/act/camp-art.js';
 
 await R.init();
-const spec=twilight(workshop());
+const spec=watchWithTown(workshop());
 const close=sc=>{sc.cb.nav.dispose();sc.phys.world.free();};
 const mod=(sc,id)=>sc.mods.find(m=>m.id===id);
 const use=sc=>run(sc,.1,t=>({talk:t<.025}));
@@ -50,7 +50,7 @@ test('旧版三夜各自等玩家开战。走完三夜进尾声，存读后留�
   // This archived, passive seven-tower route isolates the three ways to break
   // the crown shield. The live campaign (scripts/twilight-contacts.mjs)
   // uses squads and must account for destroyed towers between waves.
-  const base=workshop(), spec=twilight(workshop());
+  const base=workshop(), spec=watchWithTown(workshop());
   delete spec.line.squad;
   for(const id of ['kind5','kind6','shell','monarch']){
     const {hp,gnaw}=base.foeKinds[id];

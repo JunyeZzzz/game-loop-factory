@@ -166,9 +166,9 @@ export function createMade(body, { color = '#c8ccd2', scale = 1, batch = false }
         const tilt=role==='rider'?charge*1.11+stroke*.43:gun?-.18*load-.09*kick:
           role==='shield'?.13*stroke:1.17*stroke;
         for(const {joint,at} of grips){
-          joint.rotation.x=tilt;
+          joint.rotation.x=tilt-(motion.screen?.19:0)-.83*(motion.signal||0);
           joint.position.z=at[2]+.32*stroke+.25*charge-.23*kick;
-          joint.position.y=at[1]+.2*load-.14*stroke;
+          joint.position.y=at[1]+.2*load-.14*stroke+(motion.screen?.14:0)+.36*(motion.signal||0);
         }
         // The clothed version articulates the upper body separately.
         st.lunge=grips.length?stroke*.56:0;

@@ -6,6 +6,11 @@ import {roomAt} from './ui.js';
 // Assemble an isolated exercise from authored force lists. The same wave
 // budget, pool generation, physical actors and chapter rules still apply.
 export function battleSpec(spec,index=0) {
+  // Drills are run from a parked campaign. Only the campaign owns a calendar.
+  if(spec.waves?.watch?.clock){
+    const {clock,...watch}=spec.waves.watch;
+    spec={...spec,waves:{...spec.waves,watch}};
+  }
   const squad=spec.line?.squad, profile=squad?.challenges?.[index-1];
   if(!profile)return spec;
   const waves=spec.waves;

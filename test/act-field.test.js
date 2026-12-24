@@ -11,10 +11,10 @@ import { actionFor } from '../src/act/actions.js';
 import { checkField } from '../src/act/field.js';
 import { checkPlaceable } from '../src/act/place.js';
 import { workshop } from '../scripts/daybreak.mjs';
-import { twilight } from '../scripts/twilight.mjs';
+import { watchWithTown } from '../scripts/twilight.mjs';
 
 await R.init();
-const spec=twilight(workshop());
+const spec=watchWithTown(workshop());
 function play(fn,s=spec){
   const sc=makeScene(R,s,{combat:true});
   const mod=id=>sc.mods.find(m=>m.id===id);

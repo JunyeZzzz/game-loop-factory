@@ -1,3 +1,4 @@
+import {createWatchClock} from '../watch-clock.js';
 // Gameplay: hold a place against waves (样板关 SP.19, docs/22 §4 layer 3: "夜里改成守城"). The foes with
 // wave: n (level.js: asleep until woken, like a boss's men) come one wave after another once the hero
 // comes within r of the place: the next wave a few seconds after the last foe of this one is down. The
@@ -50,7 +51,9 @@ export function createWaves({ level, hero, combat, world }) {
   if (!ns.length) throw new Error('waves: no foe has a wave');
   const name = w.name || '这里';
   let daylight = 0;
-  const hour = () => !w.watch ? null : done ? 'dawn' : i >= 0 ? 'night' : daylight >= w.watch.dusk ? 'dusk' : 'day';
+  const clock=createWatchClock({config:w.watch?.clock,world,hero,focus:focus || w.at,dusk:w.watch?.dusk});
+  let wiped=false;
+  const hour = () => !w.watch ? null : clock ? clock.hour() : done ? 'dawn' : i >= 0 ? 'night' : daylight >= w.watch.dusk ? 'dusk' : 'day';
   const events = [];
   let i = -1; let gap = 0; let done = !!(w.flag && world?.state.flags[w.flag]); let ready = null; // ready: s of getting ready left
   const of = ns.length;
@@ -117,8 +120,9 @@ export function createWaves({ level, hero, combat, world }) {
     return { secs, gold: Math.round(secs * (w.early ?? WAVES.early)) };
   };
   return {
-    events,
-    canCall,
+    events,clock,
+    get spectating(){return !!clock?.spectating;},
+    canCall:()=>clock?null:canCall(),
     // Only the announced wave, including reinforcements actually called.
     muster:()=>!done && (i<0 || next) && canCall() ? inWave(ns[i+1]) : [],
     join(mods) { things=mods.find(m=>m.id==='things'); },
@@ -131,14 +135,16 @@ export function createWaves({ level, hero, combat, world }) {
     get incoming() { return next && !away && !done ? approaching : null; },
     get hour() { return hour(); },
     waitingForCall() { return !!w.manual && i < 0 && !done && !away; },
-    get intermission() { return !!w.watch?.regroup && !done && i>=0 && !!next; },
+    get intermission() { if(clock?.spectating)return false; return !!w.watch?.regroup && !done && i>=0 && !!next; },
     extra() {
+      if(clock)return null;
       if (this.intermission) return { name:'下一波', icon:'advance', press:()=>this.call() };
       return this.waitingForCall() ? { name: '开战', press: () => this.requestCall() } : null;
     },
     // The mode bar, companions and beacon all ask the same question. A
     // scripted call() is already a decision, as is '原地开战' below.
     requestCall() {
+      if(clock)return null;
       const metres = focus && hyp(hero.feet[0] - focus[0], hero.feet[2] - focus[1]);
       if (!focus || !this.waitingForCall() || metres < CAMP_RADIUS) return this.call();
       departure = {
@@ -160,6 +166,7 @@ export function createWaves({ level, hero, combat, world }) {
     },
     cancel() { departure = null; },
     call() {
+      if(clock)return null;
       const c = canCall(); if (!c) return null;
       departure = null;
       if (world && c.gold) { world.state.wallet.gold += c.gold; world.emit('earned', { gold: c.gold, by: 'early' }); }
@@ -169,6 +176,34 @@ export function createWaves({ level, hero, combat, world }) {
     step(dt) {
       events.length = 0;
       if (done) return;
+      if(clock){
+        clock.tick(dt,events);
+        if(!clock.raid){
+          if(!next && !clock.peaceful)tell(0);
+          return;
+        }
+        if(i<0){
+          if(clock.spectating){
+            combat.lock=null;
+            combat.hero.gone=true;
+            combat.hero.act=null;
+            hero.collider.setEnabled(false);
+          }
+          start(0);return;
+        }
+        if(!clock.ready){
+          if(wiped || !down(ns[i]))return;
+          if(i===ns.length-1){
+            wiped=true;
+            events.push({type:'field-clear',text:'来敌已退 · 天亮前可以收集战利品'});
+            return;
+          }
+          if(!next)tell(i+1);
+          gap+=dt;
+          if(gap+1e-7>=clock.gap){gap=0;start(i+1);}
+          return;
+        }
+      }
       if (i < 0) {
         if (w.manual) {
           if (!next) tell(0);
@@ -185,8 +220,8 @@ export function createWaves({ level, hero, combat, world }) {
         if (ready != null) { ready -= dt; if (ready <= 0) start(0); }
         return;
       }
-      if (!down(ns[i])) return;
-      if (i === ns.length - 1) {
+      if (!clock && !down(ns[i])) return;
+      if (clock || i === ns.length - 1) {
         done = true;
         if (world) { if (w.flag) world.state.flags[w.flag] = true; if (w.gold) world.state.wallet.gold += w.gold; world.emit('held', { flag: w.flag || null, gold: w.gold || 0 }); }
         events.push({ type: 'held', flag: w.flag || null, gold: w.gold || 0, text: `守住了${name}${w.gold ? `，得到 ${w.gold} 金` : ''}` });
@@ -199,10 +234,22 @@ export function createWaves({ level, hero, combat, world }) {
     },
     reset() { /* a fall: the waves stay where they were */ },
     readout() { const b = bossUp(); return { ...(w.watch ? { hour: hour() } : {}), wave: i + 1, of, held: done, next: next || null, boss: b ? { id: b.id, name: b.def.name || b.type, hp: b.hp, hpMax: b.hpMax } : null }; },
-    text() { return done ? '' : this.waitingForCall() ? '布防好再点开战' : i < 0 ? (ready != null ? `${Math.ceil(ready)} 秒后来第一波：${next}` : `守${name}：走过去就开始`) : next ? `下一波：${next}` : `第 ${i + 1}/${of} 波`; },
+    text() { if(clock)return clock.text();return done ? '' : this.waitingForCall() ? '布防好再点开战' : i < 0 ? (ready != null ? `${Math.ceil(ready)} 秒后来第一波：${next}` : `守${name}：走过去就开始`) : next ? `下一波：${next}` : `第 ${i + 1}/${of} 波`; },
     // on the player's status line: the countdown, then which wave (the walk-up hint stays a prompt, not a chip)
     // and what comes next, from where, while there is time to get ready
     chips() {
+      if(clock){
+        const distance=Math.ceil(clock.metres());
+        const row={id:'waves',text:'第 '+clock.day+' 天 · '+clock.text(),tone:clock.spectating?'warn':undefined};
+        const hint=clock.ruined?'营火已毁 · 带琥珀晶回营重建':clock.peaceful?'今夜安全 · 可外出采集':
+          clock.spectating?(wiped?'来敌已退 · 等待天亮':'营地守军 · 第 '+(i+1)+'/'+of+' 波'):
+          clock.daylight()?distance>clock.radius?'营火 '+distance+' 米 · 入夜前回到 '+clock.radius+' 米内':
+          hour()==='dusk'?'日落将至 · 留在营地':'俯视点空地布防 · 床可跳过白天':
+          wiped?'来敌已退 · 拾取战利品':next?'下一波 '+Math.ceil(clock.gap-gap)+' 秒 · 整备':
+          '守营 · 第 '+(i+1)+'/'+of+' 波';
+        const b=bossUp();
+        return [row,{id:'waves-next',text:hint},...(b?[{id:'waves-boss',boss:{name:b.name,hp:b.hp,max:b.hpMax},text:b.name}]:[])];
+      }
       if (away) return [{ id: 'waves', text: '镇上整备 · 返程已付' }];
       if (w.watch?.regroup && (done || this.intermission)) {
         const n=things?.spoils?.length || 0;

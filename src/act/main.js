@@ -19,7 +19,7 @@ import { createCombat, WEAPONS, timeScaleOf } from './combat.js';
 import { createMechs } from './mechs.js';
 import { createMods, stepMods, fAction, fSpot } from './mods/index.js';
 import { kindOf, roomAt, titleCard } from './ui.js';
-import { createWorld, startMeta, newCycle, nextRun, HARDER } from './world.js';
+import { createWorld, startMeta, newCycle, nextRun, campMorning, HARDER } from './world.js';
 import { itemTable } from './items.js';
 import {estateMenu} from './estate.js';
 import { developerMenu, playtest } from './playtest.js';
@@ -196,7 +196,12 @@ async function startWatch(meta,prepare,restore,terrains=null,source=spec) {
   const level = buildLevel(source, { meta, terrains, phase: meta?.stats?.raid ? 'night' : null });
   const phys = createPhysics(RAPIER, level);
   try {
-    const ch = createCharacter(phys, { pos: level.spawn, yaw: level.spawnYaw });
+    // Reloading on the road at dusk must not teleport a traveller home.
+    // Keep the actual spawn intact for respawns and the next morning.
+    const trail=level.waves?.watch?.clock && meta?.world?.[level.name]?.traveller;
+    const resume=Array.isArray(trail) && trail.length===3 && trail.every(Number.isFinite)
+      && level.groundAt(trail[0],trail[2])!=null;
+    const ch = createCharacter(phys, { pos: resume ? [...trail] : level.spawn, yaw: level.spawnYaw });
     cb = createCombat(phys, level, { hero: ch });
     cb.testing=session.state;
     const navigation = prepare && prepare(cb.nav);
@@ -278,11 +283,33 @@ const levels = [
 const openLevel = (id) => leave(`level=${id}`);
 let waves=mods.find(m=>m.id==='waves');
 function watchSaver() {
-  return createSaver({ store:staged || modes.battle?.exercise || modes.battle?.defending ? null : progress, game:saveSlot, world, canSave:()=>plays.canSave,
-    // A tab closed during cleanup resumes at dawn with uncollected spoils.
-    // Never save a winning wallet into the start of the same night.
-    checkpoint:meta=>seamless && waves?.held
-      ? nextRun(meta,spec,{rest:true}).meta : meta });
+  const defence=mods.find(m=>m.id==='line');
+  let opening;
+  function checkpoint(meta){
+    if(!waves?.clock)return seamless && waves?.held?nextRun(meta,spec,{rest:true}).meta:meta;
+    if(waves.clock.raid && opening){
+      // A refresh restarts the night from dusk, never from the morning
+      // purse plus repeatable spoils. A fallen companion still needs pickup.
+      if(meta.crew && opening.crew)for(const r of meta.crew.roster){
+        const prior=opening.crew.roster.find(p=>p.id===r.id);
+        if(!prior)continue;
+        if(r.fallen)Object.assign(prior,{life:0,fallen:[...r.fallen],stored:false});
+        else if(prior.fallen && r.stored){
+          delete prior.fallen;
+          Object.assign(prior,{stored:true,life:0,recover:r.recover});
+        }
+      }
+      return opening;
+    }
+    const snapshot=structuredClone(meta);
+    (snapshot.world[level.name]??={}).forts=defence.fortRows();
+    snapshot.world[level.name].garrison=defence.garrison();
+    if(cb.hero.hp>0)snapshot.world[level.name].traveller=[...ch.feet];
+    else delete snapshot.world[level.name].traveller;
+    if(waves.clock.raid)opening=snapshot;
+    return snapshot;
+  }
+  return createSaver({ store:staged || modes.battle?.exercise || modes.battle?.defending ? null : progress, game:saveSlot, world, canSave:()=>!!waves?.clock || plays.canSave,checkpoint });
 }
 let saver=watchSaver();
 // where the hero goes next: a gate walked into, or (in a dungeon entered from the camp) the goal or a fall
@@ -622,7 +649,7 @@ function targetUnder(x,y) {
 }
 const pointHint = () => mods.map(m => m.pointHint?.()).find(Boolean);
 function showMode() {
-  if(modes.battle?.delegated){
+  if(waves?.spectating || modes.battle?.delegated){
     if(modeShown!=='watch'){hud.setMode(null);modeShown='watch';}
     return;
   }
@@ -726,7 +753,7 @@ function enterMode() {
   edge = { ...NO_EDGE }; input.setMode(modes.now.id); hoverT = null; pendingPoint = null; showMode();
 }
 function switchMode() {
-  if (waiting() || modes.battle?.delegated) return;
+  if (waiting() || waves?.spectating || modes.battle?.delegated) return;
   if(field?.held)return hud.notify('先放下'+field.held.name,'toast');
   const was = modes.now, guarding=modes.assist;
   if (modes.next() === was) return;
@@ -884,13 +911,14 @@ function bindWatch(ready){
   for(const f of cb.fighters)prevOf.set(f,[...f.ch.feet]);
   edge={...NO_EDGE}; acc=stepT=nextAt=0; last=performance.now();
   roomWas=shownFocus=pickTap=finished=next=pausedBackdrop=null;
-  wasSwim=advancing=turning=resultOpened=wheelPinned=false;
+  nightCheckpoint=wasSwim=advancing=turning=resultOpened=wheelPinned=false;
   modeShown='';
   panel.close();wheel.close();enterMode();
   hud.dismiss(); // old damage, pickups and loss messages belong to the previous watch
   Object.assign(window.__act,{level,phys,ch,cb,world,mx,mods,modes,plays,cam});
 }
 let stepT = 0; let wasSwim = false;
+let nightCheckpoint=false;
 let turning = false; let roomWas = null;
 // a choice open (an altar's cards, what to put on a post: mods/line.js): the game waits; 1/2/3 (or a click, a tap)
 // picks, Escape walks away. A module with a choice says so with choice() (the cards with readout().choice)
@@ -925,8 +953,15 @@ function frame(now) {
   const inp = input.read(dt);
   const battle=modes.battle;
   const delegated=battle?.delegated;
+  const late=waves?.spectating;
+  if(late){
+    // Keep pan, orbit and zoom. No targeting, purchases, possession or movement.
+    if(inp.pointer)inp.pointer.taps=[];
+    for(const key of [...inp.pressed])if(key!=='Escape')inp.pressed.delete(key);
+    inp.talkPressed=false;
+  }
   if(war?.field && (inp.pressed.has('Escape') || inp.pressed.has('Pad9'))){war.dismiss();inp.pressed.clear();}
-  if(war && inp.pressed.has('KeyG') && !waiting() && !turning && !field?.priority && !line.moving && !wheel.isOpen)
+  if(war && !late && inp.pressed.has('KeyG') && !waiting() && !turning && !field?.priority && !line.moving && !wheel.isOpen)
     war.command();
   if(delegated && !waiting() && (inp.pressed.has('Tab') || inp.pressed.has('Escape') || inp.pressed.has('Pad9'))){
     if(battle.exercise)war.troops();
@@ -992,7 +1027,7 @@ function frame(now) {
   const fieldPower = actionFor('power','tap',sit)?.id==='element';
   for (const b of ['bag', 'power']) {
     const environment=b==='power' && fieldPower;
-    if (delegated || hadPanel || (!environment && field?.priority) || wheel.isOpen || waiting() || (b === 'power' && !environment && modes.now.id !== 'body')) { presses[b].cancel(inp.down[b]); continue; }
+    if (late || delegated || hadPanel || (!environment && field?.priority) || wheel.isOpen || waiting() || (b === 'power' && !environment && modes.now.id !== 'body')) { presses[b].cancel(inp.down[b]); continue; }
     const p = presses[b].step(inp.down[b], dt, holds(b, sit), inp.hit[b]);
     const a = p && actionFor(b, p, sit);
     if (!a) continue;
@@ -1006,7 +1041,7 @@ function frame(now) {
 
   // the wheel: open while its button is held (a phone's tap opens it until a choice); the mouse or the right stick
   // points, the mouse wheel goes round a slot; let go takes it. The view does not turn meanwhile
-  const wheelOk = !delegated && !field?.priority && !suppressWheel && !!actionFor('wheel', 'held', sit) && !waiting() && modes.now.id === 'body'; // the hero's own: not from above
+  const wheelOk = !late && !delegated && !field?.priority && !suppressWheel && !!actionFor('wheel', 'held', sit) && !waiting() && modes.now.id === 'body'; // the hero's own: not from above
   if (wheelOk && inp.hit.wheel && input.device === 'touch') { if (wheel.isOpen) { wheel.close(); wheelPinned = false; } else wheelPinned = true; } // tapped again: closed, nothing changed
   if (!wheelOk) wheelPinned=false;
   const wheelHeld = wheelOk && ((inp.down.wheel && input.device !== 'touch') || wheelPinned);
@@ -1020,7 +1055,7 @@ function frame(now) {
   wheelView?.show(wheel.readout(), { coarse: input.device === 'touch', pinned:wheelPinned, spare:sit.otherWeapon });
 
   // F in a game with more than one way of playing: a tap is F as ever (on its release), held it goes to the next mode
-  if (sit.hasModes && !delegated) {
+  if (sit.hasModes && !delegated && !late) {
     // Tightening is timed against the visible marker. Judge the down
     // edge, never the release of the long-press used to switch cameras.
     const binding=level.pets?.capture && mods.some(m=>m.id==='catch' && m.binding);
@@ -1032,11 +1067,11 @@ function frame(now) {
   const commandField=war?.field;
   const fromAbove = !!commandField || overview || modes.now.id === 'top';
   if (fromAbove && !delegated && !commandField) {
-    const ts = targetsOf(mods); const reach = modes.now.view.reach;
+    const ts = late?[]:targetsOf(mods); const reach = modes.now.view.reach;
     const ptr = inp.pointer || { taps: [], drag: [0, 0] };
     // under the mouse; with a gamepad (no pointer) the middle of the screen: the stick pans it over a place, F there
     const at = ptr.hover && input.device !== 'pad' ? ptr.hover : input.device === 'pad' ? [innerWidth / 2, innerHeight / 2] : null;
-    const g = at && !waiting() ? groundAt(at[0], at[1]) : null;
+    const g = !late && at && !waiting() ? groundAt(at[0], at[1]) : null;
     // a place there, else the ground itself where things go anywhere (place.js): its word says why not, when not
     const under = (p,xy) => {
       if(field?.armed)return field.aim(p);
@@ -1142,6 +1177,39 @@ function frame(now) {
         if(war.open){acc=0;edge={...NO_EDGE};break;}
         if(battle.focus!==focus)followed=null;
       }else if(!battle.delegated)syncBattle();
+    }
+    if(waves?.clock && !campWatch && !staged && !practice){
+      if(waves.clock.raid && !nightCheckpoint){
+        nightCheckpoint=true;
+        if(waves.spectating){
+          hud.dismiss();battle?.resume();overview=false;modes.setAssist(false);
+          modes.set('top');enterMode();centreCamp();
+        }
+        saver.now();
+      }
+      if(!turning && (line.lost || waves.clock.ready)){
+        const lost=line.lost,peaceful=waves.clock.peaceful;
+        turning=advancing=true;
+        const m=campMorning(world.meta(),spec,{lost,peaceful,forts:line.fortRows(),garrison:line.garrison()});
+        const message=lost?'营火已毁 · 明晚休战 · 用琥珀晶重建':
+          peaceful?'新的一天 · 休战结束':'守到天明 · 战利品已入包';
+        hud.dismiss();hud.notify(message,'phase');
+        // Commit before switching scenes. No rollback to the old dawn on defeat.
+        const stored=saver.advance(m);
+        setTimeout(async()=>{
+          try{
+            const ready=await startWatch(m,routesFor(m.stats.cycle),true,level.terrains);
+            const previous={cb,phys};
+            overview=false;bindWatch(ready);releaseWatch(previous);
+            hud.notify(message+(stored?'':' · 本次未写入存档'),'toast');
+          }catch(err){
+            console.warn('切换清晨失败',err);
+            if(stored)location.reload();
+            else{turning=advancing=false;hud.notify('无法保存，请检查存储空间','alert');}
+          }
+        },lost?1400:650);
+        edge={...NO_EDGE};acc=0;break;
+      }
     }
     if(!campWatch)saver.tick();
     const to = staged || campWatch ? null : trip.step(DT);
@@ -1260,7 +1328,7 @@ function frame(now) {
   // a run won whose gameplay goes on to the next (plays.js after; SB.5): what it brought, then the next run, harder
   const wonEv = mechEvents.find((e) => e.type === 'play-won' && e.after === 'next');
   const dawn = wonEv && regroup && waves?.aftermath;
-  if (wonEv && !staged && !campWatch) {
+  if (wonEv && !waves?.clock && !staged && !campWatch) {
     finished = wonEv;
     if(level.waves?.watch?.chapters)hud.dismiss('invasion');
     if (!regroup) setTimeout(() => { if (!resultOpened) openNextRun(wonEv); }, 1800);
@@ -1279,6 +1347,7 @@ function frame(now) {
     }
   }
   for (const e of mechEvents) {
+    if(waves?.clock && (turning || e.type==='late'))continue;
     if (seamless && turning && (e.type==='lost' || e.type==='play-lost')) continue;
     if (dawn && (e===wonEv || e.type==='held' || e.type==='points')) continue;
     if (regroup && (e.type==='wave-next' || e.type==='wave' || e.type==='waves-start' ||
@@ -1391,14 +1460,14 @@ function frame(now) {
   if (hasBag) input.showWeapon(battle?.controlled ? (battle.info.gun?'射击':'攻击') : primary);
   // the phone's bag and power buttons: what a tap and a hold do now (actions.js), lit when a power is ready
   input.showButtons(available(sit).filter(b=>b.button!=='power' || !fieldPower), { power: !!powersMod && (powersMod.ready('thunder') || powersMod.ready('slow')) });
-  const act = delegated || panel.isOpen() || chat?.isOpen() || cardsOut?.choice || fromAbove ? null : fAction(mods);
+  const act = late || delegated || panel.isOpen() || chat?.isOpen() || cardsOut?.choice || fromAbove ? null : fAction(mods);
   // A click on a foe leaves the pointer resting on its feet. Do not draw
   // the empty-ground building prompt over the target or its health bar.
   const focus=fromAbove ? line?.marked : line?.intercept;
   const hint=fromAbove && !(focus && hoverT?.ground && !line.moving) && hoverT;
   // In a fight empty ground only needs a placement tint. The actual
   // click still explains a rejected order, and active tools keep their text.
-  const defending=level.waves?.watch && waves?.hour==='night' && !waves.intermission;
+  const defending=!waves?.clock?.peaceful && level.waves?.watch && waves?.hour==='night' && !waves.intermission;
   // An explicit wave call can happen between ticks. A prep hint about
   // approach arrows must end even if the event queue has already cleared.
   if(regroup && defending && !defendingLastFrame)hud.dismiss('mode');
@@ -1432,7 +1501,7 @@ function frame(now) {
       input.device!=='touch' && sit.handAims ? wName+' · '+keyName+' '+primary : wName),
     night: rd?.night ? { left: rd.left } : null, alarm: !!cb.alarm, seen: !!w.seen, sus: w.sus || 0, wanted: rd?.wanted || 0,
     power: pw && (pw.thunder || pw.slow) ? { meter: pw.meter, ready: powersMod.ready('thunder') || powersMod.ready('slow') } : null,
-    chips: [...plays.chips().filter(p=>!(level.waves?.watch?.chapters && p.id==='play-td')), ...mods.flatMap((m) => m.chips?.() || [])], // which run it is (第 2 夜), and any module's own line on the status bar
+    chips: waves?.spectating?[...waves.chips(),...line.chips()]:[...plays.chips().filter(p=>!(level.waves?.watch?.chapters && p.id==='play-td')), ...mods.flatMap((m) => m.chips?.() || [])], // which run it is (第 2 夜), and any module's own line on the status bar
   };
   hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps, flags, dt, fight: { ...fr, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn } : firstPerson || (swordAim && !lk) ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
@@ -1447,7 +1516,7 @@ function frame(now) {
     const tr = thingsMod?.readout?.() || {}; const opened = new Set(tr.opened || []); const gates = tr.gates || {};
     const spots = level.spots.map((s) => ({ id:s.id, kind: s.kind, at: s.at, opened: opened.has(s.id), open: s.kind === 'gate' ? gates[s.id] === 'open' : undefined }));
     const foes = actorsForMap(cb, ch.feet, line?.seen);
-    mapView.update({ feet, outings:tr.outings, lit: tr.lit, yaw: ch.yaw, camYaw: fromAbove ? topView.yaw : cam.viewYaw, next, spots, foes,
+    mapView.update({ feet, fallen:waves?.clock ? cb.allies.filter(f=>f.awaitRescue) : undefined, outings:tr.outings, lit: tr.lit, yaw: ch.yaw, camYaw: fromAbove ? topView.yaw : cam.viewYaw, next, spots, foes,
       overhead:fromAbove ? {focus:topView.focus,inside:view.onField} : null,
       defending, pressure:defending ? line?.pressure?.() : null });
   }

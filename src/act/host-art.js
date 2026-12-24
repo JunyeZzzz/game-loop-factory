@@ -283,7 +283,7 @@ function uniform(actor) {
     for(const s of sides)c.gem(red,s*.067,.178,-.736,.134,.158,.526);
   });
   if(gun)bolt.scale.setScalar(engine?1:.485);
-  let t=0,travel=0,brace=0,rush=0,stride=0,stroke=0;
+  let t=0,travel=0,brace=0,rush=0,stride=0,stroke=0,screen=0;
   return (dt,reduced)=>{
     const f=actor.f,v=f.ch.anim.speed || 0;
     if(f.freeze || f.hp<=0)dt=0;
@@ -296,6 +296,8 @@ function uniform(actor) {
     stroke=pose?.stroke || track(stroke,0,19);
     const pull=Math.max(0,-stroke),push=Math.max(0,stroke);
     const hit=pose?.kick || 0,load=pose?.load || 0;
+    screen=track(screen,pose?.screen?1:0,11);
+    const signal=pose?.signal || 0;
     brace=track(brace,Number(!!pose?.shield),14);
     rush=track(rush,pose?.charge || 0,12);
     stride=track(stride,Math.min(1,v/2.4)*(mounted?1:1-.78*Math.abs(stroke)),16);
@@ -305,7 +307,7 @@ function uniform(actor) {
     rig.rotation.x=lean;
     rig.rotation.y=-(shield?.14:mounted?.12:.26)*stroke;
     rig.position.z=-Math.sin(lean)*hip+(engine?-.114*hit:.108*stroke);
-    rig.position.y=engine?0:sway-.078*pull-.054*push-.048*rush;
+    rig.position.y=engine?0:sway-.078*pull-.054*push-.048*rush-.108*screen;
     if(steed)steed.position.y=sway;
     for(let i=0;i<limbs.length;i++){
       const l=limbs[i];
@@ -318,15 +320,15 @@ function uniform(actor) {
       }
     }
     if(leader){
-      flag.position.set(-.553,1.323+(f.inspired?.206:0),.142+.095*pull);
-      flag.rotation.set(-.142-.108*stride,.06*stroke,(f.inspired?.124:.287)+.046*Math.sin(t*3));
-      tool.position.set(.466-.34*push,1.078+.47*pull+.09*push,.348+.253*push-.188*pull);
-      tool.rotation.set(.472-.81*pull+1.24*push,.32,-.27+.63*push);
+      flag.position.set(-.553,1.323+(f.inspired?.206:0)+.42*signal,.142+.095*pull);
+      flag.rotation.set(-.142-.108*stride,.06*stroke-.38*signal,(f.inspired?.124:.287)+.046*Math.sin(t*3));
+      tool.position.set(.466-.34*push,1.078+.47*pull+.09*push+.36*signal,.348+.253*push-.188*pull);
+      tool.rotation.set(.472-.81*pull+1.24*push-.83*signal,.32,-.27+.63*push);
       left(flag);right(tool);
       if(!actor.hitT)mat.emissive.setHex(f.inspired?0x692e0a:0);
     }else if(shield){
-      tool.rotation.set(-.136*push,.18*pull,.026*Math.sin(t*3)-.88*brace);
-      tool.position.set(-.26*brace,1.012-.29*brace+.154*push,.532+.269*push-.084*pull);
+      tool.rotation.set(-.136*push-.186*screen,.18*pull,.026*Math.sin(t*3)-.88*brace);
+      tool.position.set(-.26*brace,1.012-.29*brace+.154*push+.19*screen,.532+.269*push+.128*screen-.084*pull);
       left(tool,-.29,.12,-.034);right(tool,.29,.083,-.034);
     }else if(mounted){
       tool.position.set(.509,1.901+.092*pull,.388+.284*push+.11*rush);

@@ -118,8 +118,47 @@ export function createOrders({cfg,groups,members,combat,guard,put,level,events})
     const side=risk(wing(team,'left'))<=risk(wing(team,'right'))?'left':'right';
     issue(team,'horse',side);
   }
+  // Share one breach objective per active column. A shield screens the
+  // sapper from real tower fire. Detached troops keep their player's orders.
+  function coordinate(team){
+    const rule=cfg.assault;
+    if(!rule || team.rethink>combat.time)return;
+    team.rethink=combat.time+.38;
+    const free=roster(team).filter(f=>!orders.has(f) && !f.pilot && !f.freeze && !f.dazed);
+    for(const f of team.row){
+      f.screening=false;
+      members.get(f).breach=null;
+    }
+    const sapper=free.find(f=>f.squadRole==='breach');
+    const shield=free.find(f=>f.squadRole==='shield' && f.shieldT<=0);
+    const lead=sapper || shield || free.find(f=>f.squadRole==='captain');
+    if(!lead || free.length<2)return;
+    const at=lead.ch.feet,home=distance(at,guard.at);
+    let target,score=Infinity;
+    // Prefer a wall across the actual route and weapons covering this
+    // approach. A distant workshop on another front must not attract a file.
+    for(const b of targets()){
+      const d=distance(at,b.at),rear=distance(b.at,guard.at);
+      if(d>rule.radius || d+rear>home+7 || b.def.recipes || b.def.bed)continue;
+      const priority=d-(b.def.shoots?6:b.def.cover?4:b.def.nurse?3:0)-
+        (team.breach===b?3:0)-2*(1-b.hp/b.hpMax);
+      if(priority<score){score=priority;target=b;}
+    }
+    if(!target && home<=rule.radius)target=guard;
+    if(!target){team.breach=null;return;}
+    if(team.breach!==target){
+      team.breach=target;
+      events.push({type:'assault',by:lead.id,to:target===guard?'guard':target.id,at:target.at});
+    }
+    for(const f of free){
+      if(!['breach','shield','archer','battery','captain'].includes(f.squadRole))continue;
+      if(distance(f.ch.feet,at)>rule.cover*1.7)continue;
+      members.get(f).breach=target;
+      if(f===shield && sapper && distance(at,f.ch.feet)<rule.cover)f.screening=true;
+    }
+  }
   function step(){
-    for(const t of teams)if(t.row.some(up))muster(t);
+    for(const t of teams)if(t.row.some(up)){muster(t);coordinate(t);}
     for(const [f,o] of orders){
       if(!up(f) || (o.until && combat.time>=o.until) ||
         (o.target && o.target!==guard && (!o.target.collider || o.target.hp<=0)))orders.delete(f);

@@ -108,10 +108,14 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     const u = reserve(record.id, record.type);
     u.record = record; u.f.dye = record.dye;
     refresh(u, true);
+    if(!cfg.care?.rescue)delete record.fallen;
     if(!cfg.care){delete record.stored;delete record.life;delete record.recover;}
     if(cfg.care && Number.isFinite(record.life))u.f.hp=Math.min(record.life,u.f.hpMax);
     if(cfg.care && u.f.hp<=0)u.rest=Math.min(record.recover || cfg.rest,cfg.rest);
-    if(cfg.care && (record.stored || u.rest))hide(u.f);
+    if(cfg.care?.rescue && !record.stored && u.f.hp<=0){
+      const ground=record.fallen || [...hero.feet];
+      moveTo(u.f,ground);faint(u);
+    }else if(cfg.care && (record.stored || u.rest))hide(u.f);
     else moveTo(u.f, at || here(u.n));
     remember(u);
     updateSeen(u.type);
@@ -209,6 +213,27 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   }
   // HP belongs to the individual, never to its world body. Stowing
   // releases the post and every pending order but does not refresh a skill.
+  function faint(u){
+    const a=u.f;
+    free(u);u.returnPost=null;u.helping.clear();u.rest=0;
+    const [x,y,z]=a.ch.feet,floor=level.groundAt?.(x,z);
+    const at=[x,Number.isFinite(floor) && Math.abs(y-floor)>1.3?floor:y,z];
+    u.record.fallen=at;
+    a.awaitRescue=true;a.hp=0;a.act={kind:'down',t:0,knock:null};
+    a.ch.teleport(at);a.ch.collider.setEnabled(false);
+  }
+  function reachable(u){
+    return u?.f.awaitRescue && combat.hero.hp>0 && !waves?.spectating &&
+      near(combat.hero,u.f,2.45) && Math.abs(hero.feet[1]-u.f.ch.feet[1])<2 && combat.clearLine(combat.hero,u.f);
+  }
+  function rescue(u){
+    if(!reachable(u))return;
+    u.f.awaitRescue=false;u.f.act=null;u.f.freeze=0;
+    hide(u.f);delete u.record.fallen;
+    u.record.stored=true;u.rest=cfg.rest;
+    remember(u);
+    events.push({type:'rescued',id:u.id,text:u.f.name+'已收回 · 背包休养后才能放出'});
+  }
   function remember(u){
     if(!cfg.care)return;
     u.record.life=u.f.hp;
@@ -257,6 +282,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   }
   function nearby() {
     if (cfg.orders !== 'field' || page || done) return null;
+    const down=team().filter(reachable).sort((a,b)=>dist(a.f.ch.feet,hero.feet)-dist(b.f.ch.feet,hero.feet))[0];
+    if(down)return down;
     // The normal stopping point after following must still allow an order.
     return team().filter(({ f }) => activeActor(f) && dist(hero.feet, f.ch.feet) <= BEHAVE.followNear
       && sameHeight(combat.hero, f) && combat.clearLine(combat.hero, f))
@@ -394,7 +421,26 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   }
   function stepUnit(u, dt, targets) {
     const a = u.f;
+    if(waves?.spectating && !u.record.stored && !u.at && !u.waiting && a.hp>0){
+      if(!a.gone)hide(a);
+      return;
+    }
+    if(cfg.care?.rescue && !u.record.stored && a.hp<=0){
+      if(!a.awaitRescue){
+        faint(u);
+        events.push({type:'fallen',id:u.id,at:[...a.ch.feet],text:a.name+'倒地 · 走近收回'});
+      }
+      return;
+    }
     if(cfg.care && u.record.stored){
+      if(u.rest>0){
+        u.rest=Math.max(0,u.rest-dt);
+        if(!u.rest){
+          a.hp=Math.ceil(a.hpMax*cfg.care.revive);a.poise=a.poiseMax;
+          events.push({type:'recuperated',id:u.id,text:a.name+'已醒 · 可从背包放出'});
+        }
+        return;
+      }
       u.cool=Math.max(0,u.cool-dt);
       if(!waves || waves.canExplore() || waves.intermission || waves.away){
         a.hp=Math.min(a.hpMax,a.hp+a.hpMax*cfg.care.restRate*dt);
@@ -453,7 +499,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     if (done) return;
     if (intent?.talkPressed) {
       const u = nearby();
-      if (u) page = { id: u.id };
+      if(u?.f.awaitRescue)rescue(u);else if (u) page = { id: u.id };
     }
     for (const [id, fx] of flashes) { fx.t -= dt; if (fx.t <= 0) flashes.delete(id); }
     for (const f of wild) {
@@ -505,7 +551,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     }
     if (over()) { done = true; page = null; flashes.clear(); }
   }
-  const status = (u) => cfg.care && u.record.stored ? '已收回' : u.rest ? `休息 ${Math.ceil(u.rest)} 秒` : u.at ? `驻守 · ${u.at.name || '空地'}`
+  const status = (u) => u.f.awaitRescue?'倒地 · '+dirWord(hero.feet,u.f.ch.feet)+' '+Math.ceil(dist(hero.feet,u.f.ch.feet))+' 米':
+    u.rest && cfg.care?.rescue?'休养 '+Math.ceil(u.rest)+' 秒':cfg.care && u.record.stored ? '已收回' : u.rest ? `休息 ${Math.ceil(u.rest)} 秒` : u.at ? `驻守 · ${u.at.name || '空地'}`
     : u.waiting ? '原地等候' : u.target ? `追击${u.target.name}` : '跟随';
   const money = () => world.state.wallet.gold;
   const knownDistance = (f) => dist(hero.feet, f.obscured ? f.home : f.ch.feet);
@@ -549,6 +596,10 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       const about = `${status(u)} · 生命 ${Math.ceil(u.f.hp)}/${u.f.hpMax} · 经验 ${r.xp % cfg.xpStep}/${cfg.xpStep}\n${v.skill.name} · ${skill}`;
       // The greeting settles a field order. Paid training and equipment
       // stay in the bag, where both the cost and the result remain visible.
+      if(cfg.care?.rescue && (u.f.awaitRescue || u.rest)){
+        if(reachable(u))add('收回救治','在背包里休养，不能立即参战',()=>rescue(u),'summon');
+        return {title:u.f.name,about,options,skip:'返回'};
+      }
       if(state.joined && cfg.care){
         if(mayWait)add('留在原地','在这里等候，迎击附近敌人',()=>stay(u));
         add('收回背包','暂时休整，可随时放出',()=>store(u.id,true),'summon');
@@ -622,7 +673,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       // still need to be distinguishable before the player changes a dye.
       const name=companionName(u, companions);
       return { id: u.id, type: u.type, dye: u.record.dye, model: u.f.id, name, element: u.kind.element, home: u.kind.home,
-        quality:quality(u.type)?.name,stored:!!u.record.stored,
+        quality:quality(u.type)?.name,stored:!!u.record.stored,fallen:!!u.f.awaitRescue,recover:u.rest,
         level: v.lv, status: status(u), hp: Math.ceil(u.f.hp), max: u.f.hpMax, xp: u.record.xp % cfg.xpStep,
         step: cfg.xpStep, skill: v.skill.name, description: skillWords(v.skill, v.dmg, { current: true }) };
     });
@@ -708,10 +759,10 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
       if (!u?.record || u.rest) return null;
       return u.at ? 'defend' : u.waiting ? 'wait' : u.target ? 'target' : 'follow';
     },
-    fallback: true,
-    reach() { const u = nearby(); return u ? dist(hero.feet, u.f.ch.feet) : Infinity; },
+    get fallback(){return !cfg.care?.rescue || !nearby()?.f.awaitRescue;},
+    reach() { const u = nearby(); return u?.f.awaitRescue ? 0 : u ? dist(hero.feet, u.f.ch.feet) : Infinity; },
     spot() { const u = nearby(); return u ? { at: u.f.ch.feet, name: u.f.name, actor: u.f.id, h: u.f.ch.T.height } : null; },
-    act() { return '下令'; },
+    act() { return nearby()?.f.awaitRescue?'收回救治':'下令'; },
     join(mods) {
       things=mods.find(m=>m.id==='things');
       line = mods.find((m) => m.id === 'line'); waves = mods.find((m) => m.id === 'waves');
@@ -724,6 +775,7 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     },
     shortcut: '伙伴', open() { if (!done) page = {}; },
     phaseHint(phase, mode) {
+      if(waves?.clock)return '';
       if (mode !== 'body' || (phase !== 'prep' && phase !== 'hunt')) return '';
       const f = wild.find((f) => activeFoe(f) && !f.obscured && f.asleep && near(combat.hero, f, CATCH.reach));
       if(f && cfg.capture)return '靠近后收服，在亮区按下互动';

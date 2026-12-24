@@ -1,5 +1,6 @@
 // The same row reflects both the quote and the reason it is unavailable.
 const glyphs={
+  bed:'M3 5v15M3 16h18v4m0-4v-5H10v5M4 12h5V9H4',
   camp:'M4 21l16-5M4 16l16 5M12 15c-7-1-6-7-3-9v3c3-1 3-4 3-7 7 6 9 12 0 13Z',
   road:'M4 21 10 3h4l6 18M12 6v2m0 3v2m0 4v3',
   heart:'M12 21 3 12C-2 3 8 0 12 7c4-7 14-4 9 5Z M12 9v7m-3-3.5h6',

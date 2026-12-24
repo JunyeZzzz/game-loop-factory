@@ -27,6 +27,9 @@ export function soldierPose(f,now,out={}) {
   out.load=f.siegeDraw || 0;
   out.charge=f.charge?smooth(1+f.charge.t/.65):0;
   out.shield=f.shieldT>0 || f.act?.kind==='stagger';
+  out.screen=!!f.screening && !out.shield && !f.freeze;
+  const signal=now-(f.raisedAt ?? -Infinity);
+  out.signal=signal>=0 && signal<.95?Math.sin(Math.PI*signal/.95):0;
   out.role=f.squadRole;
   return out;
 }
@@ -100,6 +103,7 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     if(!cfg.rally || !f.def.rank || f!==u.captain || f.squadRole!=='captain' || combat.time<u.call || !fit(f))return;
     const to=u.group.filter(g=>g!==f && up(g) && dist(f.ch.feet,g.ch.feet)<cfg.rally.radius);
     if(!to.length)return;
+    f.raisedAt=combat.time;
     u.call=combat.time+cfg.rally.every;
     f.callUntil=combat.time+cfg.rally.secs;
     events.push({type:'rally',by:f.id,to:to.map(g=>g.id),at:[...f.ch.feet]});
@@ -198,7 +202,9 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     shoot(f,t,!!t.ch,u,gun);
     f.lastSalvo=combat.time;
     f.siegeDraw=0;
-    u.cool=combat.time+gun.interval-draw;
+    const joined=cfg.tactics?.assault && !f.pilot && u.breach===t &&
+      u.group.some(g=>g!==f && up(g) && members.get(g)?.breach===t && !g.pilot && dist(g.ch.feet,f.ch.feet)<cfg.tactics.assault.cover);
+    u.cool=combat.time+(gun.interval-draw)/(joined?cfg.tactics.assault.burst:1);
   }
   function reachable(f,t) {
     const p=f.ch.feet, ray=[p[0],p[1]+.7,p[2]];
@@ -282,7 +288,7 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     if(rush)return rush;
     const p=f.ch.feet, camp=dist(p,guard.at);
     const heavy=f.squadRole==='battery', gun=gunOf(f);
-    if(heroDist<2.7 && combat.hero.hp>0 && !gun)return;
+    if(heroDist<2.7 && activeActor(combat.hero) && !gun)return;
     const blocker=gun?crewContact(f,heroDist):meleeBlocker(f);
     if(blocker){f.siegeDraw=0;return blocker===combat.hero?undefined:{engage:blocker};}
     if(order)advanceLane(f);
@@ -300,6 +306,22 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     const wait=()=>({move:[0,0],face:facing(p,guard.at)});
     if(post && !gun)return wait();
     let t=order?.target, best=Infinity;
+    const joint=!order && u.breach?.hp>0 && (u.breach===guard || u.breach.collider) ? u.breach : null;
+    if(joint && gun && dist(p,joint.at)<=gun.range)t=joint;
+    // Close behind a shield, then attack from different shoulders. A wall
+    // actually in front still absorbs the projectile or stops the advance.
+    if(joint && !gun && !f.def.boss){
+      const d=dist(p,joint.at), axis=facing(p,joint.at);
+      if(d>3.8 && d<14 && heroDist>3.8 && (f.screening || f.squadRole==='breach')){
+        const flank=f.screening?-.55:.8;
+        const protectedBy=u.group.some(g=>g.screening && up(g) && dist(g.ch.feet,p)<cfg.tactics.assault.cover);
+        const rate=f.screening?1.22:protectedBy?1.07:1;
+        if(u.following!==joint){u.following=joint;u.approach=combat.time;}
+        if(combat.time-u.approach<2.75)
+          return go([joint.at[0]-p[0]+Math.cos(axis)*flank,joint.at[2]-p[2]-Math.sin(axis)*flank],
+            {face:axis,speedCap:speed*rate});
+      }
+    }
     if(t && !gun){
       const close=t===guard ? camp<(guard.r || 2.5)+.5 : gap(p,t)<f.ch.T.radius+.78;
       if(close && Math.abs(p[1]-t.at[1])<1.65 && reachable(f,t))
@@ -320,14 +342,14 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
       const ranging=heavy && gun.concentrate && b.def.shoots && dist(p,b.at)<=gun.range &&
         u.group.some(g=>g!==f && g.squadRole==='battery' && up(g) &&
           members.get(g)?.target===b && dist(p,g.ch.feet)<12);
-      const cost=d-(ranging?gun.concentrate:0)-(b.def.span && !gun?2:0)-(gun && b.def.shoots?3:0)-(u.target===b?1.5:0);
+      const cost=d-(b===joint?3:0)-(ranging?gun.concentrate:0)-(b.def.span && !gun?2:0)-(gun && b.def.shoots?3:0)-(u.target===b?1.5:0);
       if(cost<best){best=cost;t=b;}
     }
     if(gun) {
       const hero=combat.hero;
       const close=combat.allies?.find(a=>activeActor(a) && dist(p,a.ch.feet)<(heavy?6:gun.range*.72) && combat.clearLine(f,a));
-      if(!order?.target){
-        if(hero.hp>0 && (heroDist<5 || (!t && heroDist<gun.range && (!heavy || camp>gun.range) &&
+      if(!order?.target && (!joint || t!==joint || heroDist<4)){
+        if(activeActor(hero) && (heroDist<5 || (!t && heroDist<gun.range && (!heavy || camp>gun.range) &&
           combat.clearLine(f,hero))))t=hero;
         else if(close && (!t || dist(p,close.ch.feet)<4))t=close;
         else if(!t && camp<gun.range)t=guard;

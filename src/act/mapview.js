@@ -71,7 +71,7 @@ export function createMapView(level, { coarse = false } = {}) {
     const id=document.body.dataset?.drawn;
     if(lastStyle===id)return;
     if(artSet(id)||lastStyle){
-      const image=artSet(id) ? chart(pic,id,!!level.waves?.watch?.trails) : new ImageData(pic.data,pic.w,pic.h);
+      const image=artSet(id) ? chart(pic,id,!!(level.waves?.watch?.trails || level.waves?.watch?.clock)) : new ImageData(pic.data,pic.w,pic.h);
       base.getContext('2d').putImageData(image,0,0);
     }
     lastStyle=id;
@@ -117,14 +117,28 @@ export function createMapView(level, { coarse = false } = {}) {
   // starting point must not finish just because we are near the end.
   let leg, anchor, invalidUntil=0, names=[];
   const nearby=()=>!!local && region===local;
-  const outdoors=()=>watch?.trails && (nearby() || region===places);
+  const outdoors=()=>!!(watch?.trails || watch?.clock) && (nearby() || region===places);
+  // Rescue markers follow the actual body. A cleared marker must also
+  // release the route even when it is off the edge of the minimap.
+  let rescues=[];
+  function markFallen(fallen){
+    if(!watch.clock || (fallen.length===rescues.length &&
+      fallen.every((f,i)=>f===rescues[i].actor)))return;
+    if(rescues.includes(route))clearTrail();
+    rescues=fallen.map(f=>{
+      const [x,,z]=f.ch.feet;
+      return Object.assign([f.name+' · 倒地',x,z,'靠近后收回救治'],{actor:f});
+    });
+    places.splice(watch.places.length,Infinity,...rescues);
+    list.dataset.key='';
+  }
   const isTrip=r=>local && local.includes(r);
   const departure=()=>[last.feet[0],last.feet[2]];
   const beaconAt=([,x,z])=>watch.beacons?.find(b=>b.at[0]===x && b.at[1]===z);
   const where=place=>place.slice(1,3);
   // Named destinations follow the roads. An off-road flag is only a
   // compass bearing, so taking a shortcut never pulls you back to a road.
-  const pathTo=(from,target)=>!isTrip(target) && region.includes(target)
+  const pathTo=(from,target)=>watch.trails && !isTrip(target) && region.includes(target)
     ? fieldTrail(watch.trails,from,where(target)) : [where(target)];
   function plot(from) {
     anchor=from;
@@ -243,7 +257,7 @@ export function createMapView(level, { coarse = false } = {}) {
         else {invalidUntil=performance.now()+1600;hint.textContent='请选择陆地上的位置';}
       }
     });
-    hint.textContent='选地点引路　·　金色野生　青色伙伴　红色来敌';
+    hint.textContent=watch.clock?'点空地标记　·　点营火或倒地伙伴引路':'选地点引路　·　金色野生　青色伙伴　红色来敌';
   }
   panel.addEventListener('click', e => { if(!list || e.target===panel || e.target===hint) toggle(false); });
 
@@ -351,6 +365,10 @@ export function createMapView(level, { coarse = false } = {}) {
       else if (sp.kind === 'gate' || sp.kind === 'boat') dot(sp.at, 3, sp.open === false ? '#6c7a86' : '#2b8fd8');
       else if (sp.kind === 'board' || sp.kind === 'invest') dot(sp.at, 2.5, '#e0b94a');
     }
+    for(const [,x,z] of rescues){
+      dot([x,0,z],5,'#eb4264','#fff0bc');
+      dot([x,0,z],2,'#fff0bc');
+    }
     for (const f of foes) {
       if (f.friend) dot(f.at, 3.5, '#36ffe1');
       else if (f.wild) dot(f.at, 3.5, '#ffd444');
@@ -434,6 +452,10 @@ export function createMapView(level, { coarse = false } = {}) {
       // The detached town has its own chart. Don't show half a street in the margin.
       const edge=(pic.toPx(t.x0+(t.nx-1)*t.cell,0)[0]-left)*W/span;
       ctx.fillStyle='#19485a';ctx.fillRect(0,0,edge,W);
+      if(watch.clock){
+        const end=(pic.toPx(t.x0,0)[0]-left)*W/span;
+        ctx.fillRect(end,0,W-end,W);
+      }
       ctx.fillStyle='#ffeda8';ctx.textAlign='center';ctx.font='bold '+14*s+'px system-ui';
       ctx.fillText('↑',edge/2,23*s);ctx.fillText('北',edge/2,41*s);
     }
@@ -453,7 +475,7 @@ export function createMapView(level, { coarse = false } = {}) {
     dawn(next) {
       toggle(false);clearTrail();
       level=next;
-      places=destinations();day=outingsToday(level);local=short();
+      rescues=[];places=destinations();day=outingsToday(level);local=short();
       localBounds=local && outingBounds(day,homePoint);
       expanded=false; region=null; last=null; names=[]; plotted=[];
     },
@@ -467,8 +489,9 @@ export function createMapView(level, { coarse = false } = {}) {
     },
     toggle,
     /** Each frame: feet, yaw (the hero's), camYaw, next (guide.js nextThing), spots and foes as they are now. */
-    update({ feet, yaw, camYaw, next, spots = [], foes = [], lit = [], outings = [], defending = false, overhead, pressure }) {
+    update({ feet, yaw, camYaw, next, spots = [], foes = [], lit = [], outings = [], defending = false, overhead, pressure, fallen=[] }) {
       if (list) {
+        markFallen(fallen);
         const town=watch.town && (ride?.to && ride.mapRadius
           ? Math.hypot(feet[0]-ride.to[0],feet[2]-ride.to[2])<ride.mapRadius
           : watch.town.some(([,x,z])=>Math.hypot(feet[0]-x,feet[2]-z)<18));

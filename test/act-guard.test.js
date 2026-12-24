@@ -8,11 +8,11 @@ import {checkField} from '../src/act/field.js';
 import {checkModes,createTopView} from '../src/act/modes.js';
 import {nextRun} from '../src/act/world.js';
 import {workshop} from '../scripts/daybreak.mjs';
-import {twilight} from '../scripts/twilight.mjs';
+import {watchWithTown} from '../scripts/twilight.mjs';
 
 await R.init();
 const yard=JSON.parse(fs.readFileSync(new URL('../src/act/levels/yard.json',import.meta.url)));
-const camp=twilight(workshop());
+const camp=watchWithTown(workshop());
 function play(t,spec=yard){
   const sc=makeScene(R,spec,{combat:true});
   t.after(()=>{sc.cb.nav.dispose();sc.phys.world.free();});

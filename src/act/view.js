@@ -1310,6 +1310,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         }
         hero.root.visible = blob.visible = false;
       }
+      if(watch?.spectating)hero.root.visible=blob.visible=false;
       if (roll) camera.rotateZ(roll); // a ship's deck rolling (mods/storm.js): the horizon tips with it
       performanceCues?.draw(dt, camera, hero.rig, roaming, arrival, fromAbove);
       camera.updateMatrixWorld();

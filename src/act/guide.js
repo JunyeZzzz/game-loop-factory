@@ -117,12 +117,13 @@ export function mapPicture(level, { size = 256 } = {}) {
   const toWorld = (px, py) => [mx - (px / w - 0.5) * span, mz - (py / h - 0.5) * span];
   const data = new Uint8ClampedArray(w * h * 4);
   const top = new Float32Array(w * h).fill(-1e9);
-  const relief = !!level.waves?.watch?.trails;
+  const relief = !!(level.waves?.watch?.trails || level.waves?.watch?.clock);
+  const clip = rides.length || level.waves?.watch?.clock;
   const sea = Math.max(-1e9, ...level.waters.map((wt) => wt.max[1]));
   for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) {
     const [x, z] = toWorld(px + 0.5, py + 0.5); const i = py * w + px;
     let col = C.deep; let y = -1e9;
-    if (T && (!rides.length || (x >= T.x0 && x <= T.x0 + (T.nx - 1) * T.cell &&
+    if (T && (!clip || (x >= T.x0 && x <= T.x0 + (T.nx - 1) * T.cell &&
         z >= T.z0 && z <= T.z0 + (T.nz - 1) * T.cell))) {
       y = T.heightAt(x, z);
       const e = 0.8; const dx = T.heightAt(x + e, z) - T.heightAt(x - e, z); const dz = T.heightAt(x, z + e) - T.heightAt(x, z - e);

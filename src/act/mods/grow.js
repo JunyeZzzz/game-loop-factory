@@ -257,10 +257,10 @@ export function createGrow({ level, hero, combat, world, tune = {} }) {
     buy(id) { const b = (g.boons || []).find((x) => x.id === id); return !!(b && !(b.max && (bought.get(id) || 0) >= b.max) && boon(b)); },
     call() { const W = waves(); const r = W?.requestCall?.(); if (r && !r.manual && !r.regroup) events.push({ type: 'called', gold: r.gold, text: `提前叫来下一波，多给 ${r.gold} 金` }); return r || null; },
     reach() { return open ? 0 : accessible() && near() ? hyp(spot[0] - hero.feet[0], spot[2] - hero.feet[2]) : Infinity; },
-    act() { return camp()?'整备营火':'强化'; },
+    act() { return camp()?.ruined?'重建营火':camp()?'整备营火':'强化'; },
     spot() { return spot ? { at: spot, h: 2.6 } : null; },
     targets() {
-      if(camp())return spot && accessible()?[{id:'grow',at:spot,name:level.line.guard.name,word:'整备营火'}]:[];
+      if(camp())return spot && accessible()?[{id:'grow',at:spot,name:level.line.guard.name,word:camp()?.ruined?'重建营火':'整备营火'}]:[];
       return spot && offers().length ? [{ id: 'grow', at: spot, name: '强化人物', word: '强化' }] : []; },
     point() {
       if(camp()){if(accessible()){camp().clear();open=true;}return;}
