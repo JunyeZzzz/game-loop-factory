@@ -158,6 +158,9 @@ export function checkPlan(plan = readPlan(), { git = true } = {}) {
     for (const d of fs.readdirSync(at('src'))) if (!listed.includes(`src/${d}`)) bad.push(`src/${d} 没说是主线还是存档：写进 plan.json 的 entry.code`);
     const top = fs.readdirSync(at('.'), { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('.') && !['node_modules', 'src', 'docs'].includes(d.name));
     for (const d of top) if (!listed.includes(d.name)) bad.push(`${d.name}/ 没说是什么：写进 plan.json 的 entry.code`);
+    // what everyone reads first stays short enough to be read (SU.63): the rest belongs in entry.ref
+    const size = plan.entry.read.reduce((n, x) => n + (fs.existsSync(at(x.path)) ? fs.readFileSync(at(x.path), 'utf8').length : 0), 0);
+    if (size > READ_LIMIT) bad.push(`先读的几篇共 ${size} 字符，超过 ${READ_LIMIT}：把细节移到 entry.ref 里的文档`);
     const cur = fs.existsSync(at(NOW)) ? fs.readFileSync(at(NOW), 'utf8') : '';
     if (cur !== nowPage(plan)) bad.push(`${NOW} 和 docs/plan.json 不一致：跑 node scripts/plan.mjs --write`);
   }
@@ -237,6 +240,7 @@ function state(plan) {
 }
 
 export const NOW = 'docs/现在.md';
+const READ_LIMIT = 30000;
 const STAGE = { done: '完成', doing: '**正在做**', paused: '暂停', todo: '未开始', closed: '收起' };
 
 /** An item's why in one line: the reason, then which gameplay and foundation it serves, then what was dropped. */
@@ -275,7 +279,7 @@ export function nowPage(plan) {
   return [
     '# 现在',
     '',
-    '> 由 `node scripts/plan.mjs --write` 从 `docs/plan.json` 生成，不要手改；和计划不一致时 `npm test` 不过。agent 先读仓库根目录的 `CLAUDE.md`（方法和检查表），再读这一页；人进来先读这一页。',
+    '> 由 `node scripts/plan.mjs --write` 从 `docs/plan.json` 生成，不要手改；和计划不一致时 `npm test` 不过。想知道方向和来路，先读[主线](00-主线.md)。这一页只说今天做到哪。',
     '',
     '## 一句话', '', e.now, '',
     '## 当前优先项', '', ...focus(plan, doing, ready), '',

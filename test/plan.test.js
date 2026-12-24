@@ -148,6 +148,8 @@ test('the check catches the drifts it is there for', () => {
   // the entry page: a doc nobody has said is read now or history; an entry page that says something else
   assert.match(bad({ ...plan, items, entry: { ...plan.entry, read: plan.entry.read.filter((x) => x.path !== 'docs/24-自兼容.md') } }), /docs\/24-自兼容\.md 没有归类/);
   assert.match(bad({ ...plan, items, entry: { ...plan.entry, now: '别的' } }), /现在\.md 和 docs\/plan\.json 不一致/);
+  // the list to read first growing back until nobody reads it (SU.63)
+  assert.match(bad({ ...plan, items, entry: { ...plan.entry, read: [...plan.entry.read, { path: 'docs/20-路线.md', what: '路线' }] } }), /先读的几篇共 \d+ 字符/);
   // an open item that does not say why, or names a gameplay or foundation nobody knows
   const open = items.find((it) => it.status === 'todo' || it.status === 'doing');
   assert.match(bad({ ...plan, items: items.map((it) => (it === open ? { ...it, why: undefined } : it)) }), /没写 why/);
