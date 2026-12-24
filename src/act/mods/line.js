@@ -86,6 +86,9 @@ export function checkLine(line, posts = [], items = []) {
   if(line.squad) {
     const {battery,rally,charge,redoubts=[]}=line.squad;
     const valid=(...args)=>args.every(x=>Number.isFinite(x) && x>0);
+    const tactics=line.squad.tactics;
+    if(tactics!=null && (!valid(tactics.flank,tactics.hold) || typeof tactics.probe!=='boolean'))
+      bad.push('战场军令需要侧翼距离、结阵秒数和自动侧袭开关');
     if(battery && (!valid(battery.range,battery.interval,battery.draw,battery.speed,battery.hit,battery.damage) ||
       battery.interval<battery.draw || battery.range>battery.speed**2/19))
       bad.push('弩车需要真实可达的射程、正数伤害和足够的上弦时间');
@@ -176,7 +179,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     routes: () => (L.lanes || []).filter((l) => l.path?.length).map((l) => ({ from: [l.path[0][0], gy(l.path[0][0], l.path[0][1]), l.path[0][1]], to: guard.at, name: l.name || null })),
   });
   const bearing = at => Math.round(Math.atan2(at[0]-guard.at[0],at[2]-guard.at[2])*4/Math.PI)*Math.PI/4;
-  let moving = null, marked = null;
+  let moving = null, marked = null, intercept = null;
   const put = () => [...placer.things.values()].filter((t) => !t.unit && t.hp > 0);
   let sources = []; let waves, supplyPlace, field;
   const finished = () => !!lost || !!(level.plays?.includes('td') && waves?.held);
@@ -641,6 +644,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       return true;
     },
     get marked() {return marked;},
+    get intercept() {return intercept;},
     get threats() {return walkers.filter(visibleThreat);},
     // Only expose the visible walkers, not future spawns or hidden scouts.
     eachWalker(visit) {
@@ -648,8 +652,11 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
     },
     order(key,place) {
       if (key==='cancel') { moving=null; return; }
-      if (key==='focus') {
-        marked=place && walkers.includes(place) && visibleThreat(place) ? place : null;
+      if (key==='focus' || key==='intercept') {
+        const threat=place && walkers.includes(place) && visibleThreat(place) ? place : null;
+        if(key==='intercept' && (!siege?.ranks.orders || (place && !threat)))return;
+        marked=threat;
+        intercept=key==='intercept'?threat:null;
         return marked ? '射程内优先攻击 · '+marked.name : '已恢复自主射击';
       }
       if (moving) {
@@ -714,7 +721,7 @@ export function createLine({ level, hero, combat, world, react = null, tune = {}
       events.length = 0;
       if (impacts.length) { events.push(...impacts); impacts.length = 0; }
       if (!arranging()) moving=null;
-      if (marked && !visibleThreat(marked)) marked=null;
+      if (marked && (!visibleThreat(marked) || lost)) marked=intercept=null;
       if (lost) { picking = null; return; }
       if(intent.talkPressed && !picking) {
         const target=nearPost();

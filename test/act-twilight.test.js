@@ -655,9 +655,19 @@ test('首访点火才能往返。只带跟随者，留守和等候不动。开�
     assert.ok(!nextRun(save,spec,{rest:true}).meta.flags[star.id]);
     assert.ok(!nextRun(save,spec,{to:workshop()}).meta.flags[light.id]);
     arrive(base);
-    assert.ok(w.call());use(sc);
+    const signal=()=>t.shapes().find(x=>x.id===base.id);
+    assert.equal(t.act(),'借火远行');
+    assert.ok(!signal().resting);
+    use(sc);assert.equal(t.choice().options.length,1);
+    // Even a previously open route closes when fighting starts.
+    assert.ok(w.call());
     assert.equal(t.choice().options.length,0);
     t.choose(0);assert.ok(near(sc.ch.feet,land(base)));
+    t.cancel();use(sc);
+    assert.ok(signal().lit && signal().resting);
+    assert.notEqual(t.act(),'借火远行');
+    assert.equal(t.choice(),null);
+    assert.ok(near(sc.ch.feet,land(base)));
   }finally{close(sc);}
 });
 

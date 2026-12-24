@@ -214,8 +214,33 @@ export function createBehave(kit) {
     return f.agent;
   }
 
+  // A pilot can hand back a body pressed against a convex corner. The
+  // crowd's preferred velocity can then point into the edge indefinitely.
+  // Only after sustained effort without actual travel, steer briefly toward
+  // the next usable corner. The normal ledge and collision checks still run.
+  function unstuck(A,p,dt){
+    if(A.turn){
+      const dx=A.turn[0]-p[0],dz=A.turn[2]-p[2];
+      A.remaining-=dt;
+      if(A.remaining>0 && hyp(dx,dz)>.4)return [dx,dz];
+      A.turn=null;A.still=0;
+    }
+    if(!A.still || hyp(p[0]-A.x,p[2]-A.z)>.16){
+      A.x=p[0];A.z=p[2];A.still=0;
+    }
+    A.still+=dt;
+    if(A.still<.65)return;
+    A.still=0;
+    const route=A.nav.path(p,A.goal);
+    A.turn=route?.points.find(q=>hyp(q[0]-p[0],q[2]-p[2])>1);
+    if(A.turn){
+      A.remaining=.45;
+      return [A.turn[0]-p[0],A.turn[2]-p[2]];
+    }
+  }
+
   /** Walks to a point: its agent's way and steering (the crowd above); straight where there is no map. */
-  function goTo(f, target, extra = {}) {
+  function goTo(f, target, extra = {}, dt = 0) {
     const feet = f.ch.feet;
     const goal = [target[0], target.length > 2 ? target[1] : feet[1], target.length > 2 ? target[2] : target[1]];
     const to = [goal[0] - feet[0], goal[2] - feet[2]];
@@ -232,9 +257,14 @@ export function createBehave(kit) {
       const end = nav.closest(goal);
       if (end) A.a.requestMoveTarget({ x: end[0], y: end[1], z: end[2] });
       A.goal = goal; A.ver = kit.nav.version;
+      A.still=0;A.turn=null;
     }
     const v = A.a.desiredVelocityObstacleAdjusted();
-    if (hyp(v.x, v.z) > 0.05) return kit.go(f, [v.x, v.z], extra);
+    if (hyp(v.x, v.z) > 0.05) {
+      const corner=f.lane && dt>0 && hyp(...to)>1.6 && unstuck(A,feet,dt);
+      return kit.go(f, corner || [v.x, v.z], extra);
+    }
+    A.still=0;A.turn=null;
     // it stands: there (the last bit straight: the goal is a body, off the middle of the map), or as near as it gets
     if (!A.reached && hyp(to[0], to[1]) > BEHAVE.near) return { move: [0, 0], face: Math.atan2(to[0], to[1]) };
     return kit.go(f, to, extra);

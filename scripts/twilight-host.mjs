@@ -10,6 +10,7 @@ export function host(s) {
   };
   const army=s.line.squad;
   Object.assign(army,{columns,
+    tactics:{flank:13,hold:7,probe:true},
     rally:{every:8,secs:4,radius:12,speed:1.36},
     charge:{every:6.8,windup:.76,range:16,speed:13,damage:4},
     battery:{range:32,draw:1.65,interval:4.35,damage:7,hit:4,speed:30}

@@ -527,7 +527,14 @@ let focusingFire=false;
 let campWatch=null,overview=false,followed=null,freeLook=0;
 const war=seamless && modes.battle ? createBattleUI({
   current:()=>({battle:modes.battle,level,cb,waves,line,above:overview,device:input.device,project:view.project}),
-  sync:syncBattle,exit:returnToCamp,retry:enterDrill
+  sync:syncBattle,exit:returnToCamp,retry:enterDrill,
+  resumeOrders(message){
+    focusingFire=false;
+    input.handover();
+    edge={...NO_EDGE};pendingPoint=hoverT=pickTap=null;
+    modeShown='';pausedBackdrop=null;
+    if(message && !modes.battle.delegated)hud.notify(message,'toast');
+  }
 }) : null;
 function syncBattle(above=false) {
   const b=modes.battle;
@@ -666,6 +673,8 @@ function showMode() {
     extras.push({name:'转视角',icon:'orbit',press:()=>{topView.yaw+=Math.PI/2;}});
   }
   if(war && !finished && !line.lost && !field?.priority && !line.moving && !turning){
+    if(modes.battle.orders && line.threats.length)
+      extras.push({name:line.intercept?'截击 · '+line.intercept.name:'截击',icon:'intercept',press:war.command});
     if(waves.waitingForCall())extras.push({name:'进攻演练',icon:'drill',press:enterDrill});
     if(waves.waitingForCall() || waves.hour==='night')extras.push({name:'主角旁观',icon:'watch',press:shoulder});
   }
@@ -888,6 +897,8 @@ function frame(now) {
   const inp = input.read(dt);
   const battle=modes.battle;
   const delegated=battle?.delegated;
+  if(war && inp.pressed.has('KeyG') && !waiting() && !turning && !field?.priority && !line.moving && !wheel.isOpen)
+    war.command();
   if(delegated && !waiting() && (inp.pressed.has('Tab') || inp.pressed.has('Escape') || inp.pressed.has('Pad9'))){
     if(battle.exercise)war.troops();
     else {battle.resume();syncBattle();}
@@ -1345,7 +1356,7 @@ function frame(now) {
   const act = delegated || panel.isOpen() || chat?.isOpen() || cardsOut?.choice || fromAbove ? null : fAction(mods);
   // A click on a foe leaves the pointer resting on its feet. Do not draw
   // the empty-ground building prompt over the target or its health bar.
-  const focus=fromAbove && line?.marked;
+  const focus=fromAbove ? line?.marked : line?.intercept;
   const hint=fromAbove && !(focus && hoverT?.ground && !line.moving) && hoverT;
   // In a fight empty ground only needs a placement tint. The actual
   // click still explains a rejected order, and active tools keep their text.

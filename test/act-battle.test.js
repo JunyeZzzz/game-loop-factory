@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import R from '@dimforge/rapier3d-compat';
 import {makeScene,run} from '../src/act/sim.js';
+import {buildLevel} from '../src/act/level.js';
 import {checkModes} from '../src/act/modes.js';
 import {startMeta} from '../src/act/world.js';
 import {deployment} from '../src/act/battle.js';
@@ -222,4 +223,207 @@ test('弩车被贴身截停时，中断蓄力，只能近身反击，换成托�
   assert.ok(b.choose(gun,false));
   run(sc,.2);
   assert.equal(gun.siegeDraw,0);
+});
+
+test('关闭军令仍可排阵、手操和旁观。只配半套时指出缺项',t=>{
+  const copy=structuredClone(spec);
+  delete copy.line.squad.tactics.probe;
+  assert.throws(()=>buildLevel(copy),/战场军令/);
+  delete copy.line.squad.tactics;
+  const sc=makeScene(R,copy,{combat:true,meta:startMeta(copy)});
+  t.after(()=>{sc.cb.nav.dispose();sc.phys.world.free();});
+  const b=sc.modes.battle;
+  assert.ok(!b.orders && b.begin(create(t).b.snapshot()));
+  assert.ok(b.launch() && b.controlled);
+  assert.ok(b.choose(b.controlled,false));
+  assert.ok(!b.issue({},'all','hold') && !b.counter(null));
+});
+
+test('分兵只改变选中兵种的走法。步兵停稳，骑兵到达营地侧面后再压向守点',t=>{
+  const {sc,b}=drills(t),o=b.orders;
+  const rider=role(b,'rider'),shield=role(b,'shield'),bow=role(b,'archer');
+  assert.ok(b.launch(false));
+  const team=o.team(rider);
+  assert.ok(!b.issue({},'all','left') && !b.issue(team,'invalid','left') && !b.issue(team,'all','warp'));
+  assert.ok(b.issue(team,'foot','hold'));
+  assert.ok(b.issue(team,'horse','left'));
+  const waypoint=o.get(rider).at;
+  assert.ok(waypoint[0]<-8 && o.get(shield).kind==='hold' && !o.get(bow));
+  // Movement control. Keep the hero from killing the rider en route.
+  sc.modes.body=()=>({});
+  const before=up(shield);
+  const path=run(sc,5);
+  assert.ok(Math.abs(up(shield)-before)<5);
+  assert.ok(up(rider)<before-15 && rider.ch.feet[0]<-4);
+  assert.equal(o.get(rider).kind,'left');
+  const rest=run(sc,4);
+  assert.ok(!o.get(shield));
+  assert.ok([...path,...rest].flatMap(a=>a.mods).some(e=>e.type==='flank-arrived' && e.by===rider.id));
+  assert.equal(o.get(rider).kind,'press');
+  assert.ok(b.issue(team,'horse','auto'));
+  assert.ok(!o.get(rider));
+});
+
+test('护卫跟着真身，领队阵亡由盾兵带队，旧鼓舞消失。换人和改令不复活或重置技能',t=>{
+  const {sc,b}=drills(t),o=b.orders;
+  const captain=role(b,'captain'),shield=role(b,'shield'),rider=role(b,'rider');
+  b.plan.selected=captain;b.launch();
+  const team=o.team(captain);
+  assert.equal(o.leader(team),captain);
+  assert.ok(b.issue(team,'all','escort'));
+  go(sc,.18,{move:[0,-1],camYaw:Math.PI,guard:true});
+  assert.ok(rider.inspired && b.info.cool>0);
+  const cd=b.info.cool;
+  assert.ok(b.issue(team,'horse','right'));
+  assert.equal(o.get(shield).guide,captain);
+  assert.equal(b.info.cool,cd);
+  const goal=o.directive(shield,.01).post;
+  go(sc,.6,{move:[0,-1],camYaw:Math.PI});
+  assert.ok(o.directive(shield,.01).post[2]<goal[2]-.4);
+  sc.cb.strike(captain.id,{dmg:500,poise:30},captain.ch.feet,'test');
+  run(sc,.12);
+  assert.equal(o.leader(team),shield);
+  assert.ok(!rider.inspired && !o.get(captain));
+  assert.ok(b.live().every(f=>f.squadLead===shield.id));
+  assert.ok(!o.get(shield));
+  assert.equal(o.get(b.live().find(f=>f.squadRole==='archer')).guide,shield);
+  assert.equal(o.get(rider).kind,'right');
+  assert.ok(!b.choose(captain) && b.choose(shield));
+  assert.ok(!b.info.canRally);
+});
+
+test('两塔时骑兵会择翼。远射点名真实工事仍会遭到还击，目标被拆后旧令失效',t=>{
+  const home=create(t);
+  assert.ok(home.line.build('post1','turret') && home.line.build('post6','ballista'));
+  const {sc,b,line}=create(t,home.b.snapshot());
+  const rider=role(b,'rider'),bow=role(b,'archer'),o=b.orders;
+  b.launch(false);
+  run(sc,.12);
+  const team=o.team(bow),tower=line.placements()[0];
+  assert.ok(['left','right'].includes(o.get(rider)?.kind));
+  assert.ok(!b.issue(team,'guns','siege',{...tower}));
+  assert.ok(b.issue(team,'guns','siege',tower));
+  assert.ok(!o.get(rider).target && o.get(bow).target===tower);
+  // Give the archer one unopposed shot, then expose it to return fire.
+  sc.modes.body=()=>({});
+  for(const t of line.placements())t.cool=2;
+  const [x,,z]=tower.at;
+  bow.ch.teleport([x,sc.level.groundAt(x,z+7),z+7],Math.PI);
+  const fire=run(sc,1).flatMap(a=>a.mods).filter(e=>e.type==='salvo' && e.by===bow.id);
+  assert.ok(fire.length && fire.every(e=>e.to===tower.id));
+  const hp=bow.hp;
+  tower.hp=0;
+  o.step();
+  assert.ok(bow.hp>0 && !o.get(bow));
+  assert.ok(!b.issue(team,'guns','siege',tower));
+  const counter=run(sc,2.1).flatMap(a=>a.mods);
+  assert.ok(bow.hp<hp && counter.some(e=>e.type==='shot' && e.to===bow.id));
+  assert.ok(!b.counter(rider));
+});
+
+test('守方可指定截击并撤回，跟随者出击，驻守者不离开，被隐藏和下一波的兵不能选',t=>{
+  const {sc,b,pets,line,waves}=create(t);
+  pets.adopt('sprig');pets.adopt('agate');
+  assert.ok(line.station('agate','post2'));
+  assert.ok(!b.counter(sc.cb.foes.find(f=>f.dormant)));
+  waves.call();run(sc,.1);
+  const rider=line.threats.find(f=>f.squadRole==='rider');
+  assert.ok(rider && !b.issue(b.orders.team(rider),'horse','hold'));
+  rider.obscured=true;assert.ok(!b.counter(rider));rider.obscured=false;
+  const [x,,z]=sc.ch.feet;
+  rider.ch.teleport([x,sc.level.groundAt(x,z+10),z+10],Math.PI);
+  assert.ok(b.counter(rider));
+  assert.ok(line.intercept===rider && line.marked===rider);
+  run(sc,.2);
+  const party=()=>pets.readout().roster;
+  assert.equal(party()[0].target,rider.id);
+  assert.equal(party()[1].post,'post2');
+  assert.ok(!party()[1].target);
+  assert.ok(b.counter(null));run(sc,.1);
+  assert.equal(party()[0].target,null);
+  assert.equal(line.marked,null);
+  assert.ok(b.counter(rider));
+  sc.cb.strike(rider.id,{dmg:500},rider.ch.feet,'test');
+  run(sc,.1);assert.ok(!line.marked && !line.intercept && !b.counter(rider));
+  assert.equal(party()[1].post,'post2');
+});
+
+test('整队护卫时领队带路，交还托管后不与盾兵互相等待。取消和换波都能清空军令',t=>{
+  const {sc,b}=drills(t),o=b.orders,captain=role(b,'captain'),shield=role(b,'shield');
+  b.plan.selected=captain;b.launch();
+  const team=o.team(captain);
+  assert.ok(b.issue(team,'all','escort'));
+  const first=up(captain);
+  assert.ok(b.choose(captain,false));
+  run(sc,3.2);
+  assert.ok(up(captain)<first-6 && up(shield)<first-4);
+  assert.equal(o.get(shield).guide,captain);
+  assert.ok(b.issue(team,'all','auto'));
+  assert.ok(b.live().every(f=>!o.get(f)));
+  assert.ok(b.issue(team,'foot','hold'));
+  for(const f of b.live())sc.cb.strike(f.id,{dmg:500,poise:30},f.ch.feet,'test');
+  run(sc,.18);
+  assert.ok(b.plan && !b.issue(team,'all','hold'));
+  b.launch(false);
+  assert.ok(!b.issue(team,'all','press'));
+  assert.ok(b.live().every(f=>!o.get(f)));
+});
+
+test('换人后反向带队，旧护卫脱离跟随。放手后两人不会互相追逐',t=>{
+  const {sc,b}=drills(t),o=b.orders,rider=role(b,'rider'),shield=role(b,'shield');
+  b.plan.selected=rider;b.launch();
+  const team=o.team(rider);
+  assert.ok(!b.issue(team,'horse','escort'));
+  assert.ok(b.issue(team,'foot','escort'));
+  assert.equal(o.get(shield).guide,rider);
+  assert.ok(b.choose(shield) && b.issue(team,'horse','escort'));
+  assert.ok(!o.get(shield));
+  assert.equal(o.get(rider).guide,shield);
+  const before=up(shield);
+  b.choose(shield,false);run(sc,3.5);
+  assert.ok(up(shield)<before-6 && up(rider)<before-3);
+});
+
+test('林卫换岗不重收雇佣令。截击优先瞄准指定对象，箭要从新岗位飞出',t=>{
+  const {sc,b,line,waves}=create(t);
+  sc.world.bag.give('ranger',1);
+  assert.ok(line.build('post1','longbow'));
+  const [guard]=line.placements(),gold=sc.world.state.wallet.gold;
+  line.point('post1');line.order('move');
+  const dest=line.ground([0,2,6]);
+  assert.ok(dest.ok && line.moving);
+  line.order('land',dest);
+  assert.ok(!line.moving && line.placements()[0]===guard);
+  assert.equal(sc.world.bag.count('ranger'),0);
+  assert.equal(sc.world.state.wallet.gold,gold);
+  assert.ok(waves.call());
+  run(sc,.1);
+  const target=line.threats.find(f=>f.squadRole==='rider');
+  const [x,,z]=guard.at;
+  for(const f of line.threats){
+    const dx=f===target?0:4,dz=f===target?10:5;
+    f.ch.teleport([x+dx,sc.level.groundAt(x+dx,z+dz),z+dz],Math.PI);
+  }
+  assert.ok(b.counter(target));
+  const release=run(sc,.08).flatMap(a=>a.events).find(e=>e.type==='shoot' && e.by===guard.id);
+  assert.equal(release?.to,target.id);
+  assert.ok(Math.hypot(release.at[0]-x,release.at[2]-z)<4);
+});
+
+test('断桥转角交还领队。手操直走被石角挡住，托管能绕回进路',t=>{
+  const {sc,b}=drills(t,1),f=role(b,'captain');
+  b.plan.selected=f;
+  assert.ok(b.launch());run(sc,.15);
+  // Reproduce the corner reached by steering straight toward the fire.
+  const x=9.7,z=-20.5;
+  f.ch.teleport([x,sc.level.groundAt(x,z),z],-.3144);
+  go(sc,1.6,{move:[-.31,.95],camYaw:-.3144});
+  const gap=()=>Math.hypot(f.ch.feet[0]-x,f.ch.feet[2]-z);
+  assert.ok(gap()<.4);
+  assert.ok(b.choose(f,false));
+  sc.modes.body=()=>({}); // no return fire in this movement control
+  run(sc,.3);
+  assert.ok(gap()<1);
+  run(sc,6);
+  assert.ok(f.hp>0 && up(f)>-13);
 });

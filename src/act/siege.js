@@ -1,5 +1,6 @@
 // Squads belong to a single wave and entrance. Steering still goes through
 // the crowd, and the front rank cannot drag a stunned follower through cover.
+import {createOrders} from './tactics.js';
 import {edgeDistance,footOf} from './place.js';
 import {activeFoe as up, activeActor} from './react.js';
 const dist=(p,q)=>Math.hypot(p[0]-q[0],p[2]-q[2]);
@@ -25,6 +26,7 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
       members.set(f,{captain,front,index:i,cool:0,group,call:0});
     }
   }
+  const orders=cfg.tactics && createOrders({cfg:cfg.tactics,groups,members,combat,guard,put,level,events});
   // A mounted charge or a player can pass several waypoints without
   // touching any of their small arrival circles. Rejoin downstream.
   function advanceLane(f){
@@ -41,6 +43,9 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
   function march(f,go,speed) {
     const unit=members.get(f);
     if(!unit || !unit.index || !up(unit.front))return;
+    // A shield escorting the captain can no longer be the captain's
+    // march target. Leave an independently ordered file to its own route.
+    if(orders?.get(unit.front))return;
     const leader=unit.front, p=f.ch.feet, q=leader.ch.feet;
     // Someone who overtook the first file keeps pressing forward.
     if(unit.slot && (f.li>leader.li || dist(p,guard.at)+1<dist(q,guard.at)))return;
@@ -219,15 +224,32 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     const u=members.get(f);
     if(!u || f.def.bursts)return;
     rally(f,u);
-    const rush=charge(f,u,dt);
+    const order=orders?.directive(f,dt);
+    // Finish a charge already in motion. A staged rider waits for its
+    // flank or escort position before starting a new run.
+    const rush=(!order || f.charge || order.target===guard) && charge(f,u,dt);
     if(rush)return rush;
     const p=f.ch.feet, camp=dist(p,guard.at);
     const heavy=f.squadRole==='battery', gun=gunOf(f);
     if(heroDist<2.7 && combat.hero.hp>0 && !gun)return;
     const blocker=gun?crewContact(f,heroDist):meleeBlocker(f);
     if(blocker){f.siegeDraw=0;return blocker===combat.hero?undefined:{engage:blocker};}
-    let t=null, best=Infinity;
-    for(const b of put()){
+    if(order)advanceLane(f);
+    const moveTo=q=>go([q[0]-p[0],q[2]-p[2]],{speedCap:speed});
+    if(order?.via && order.advance())return moveTo(order.via);
+    const post=order?.post;
+    if(post && dist(p,post)>1.35)return moveTo(post);
+    const wait=()=>({move:[0,0],face:facing(p,guard.at)});
+    if(post && !gun)return wait();
+    let t=order?.target, best=Infinity;
+    if(t && !gun){
+      const close=t===guard ? camp<(guard.r || 2.5)+.5 : gap(p,t)<f.ch.T.radius+.78;
+      if(close && Math.abs(p[1]-t.at[1])<1.65 && reachable(f,t))
+        return {move:[0,0],face:facing(p,t.at),gnaw:t};
+      if(order.advance())return moveTo(t.at);
+      t=null;
+    }
+    if(!t)for(const b of put()){
       if(!b.collider || b.manned===false && gap(p,b)>2)continue;
       const d=gap(p,b);
       if(d>(gun?gun.range+1:f.squadRole==='breach'?8:5.5))continue;
@@ -238,9 +260,11 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     if(gun) {
       const hero=combat.hero;
       const close=combat.allies?.find(a=>activeActor(a) && dist(p,a.ch.feet)<(heavy?6:gun.range*.72) && combat.clearLine(f,a));
-      if(hero.hp>0 && (heroDist<5 || (!t && heroDist<gun.range && (!heavy || camp>gun.range))))t=hero;
-      else if(close && (!t || dist(p,close.ch.feet)<4))t=close;
-      else if(!t && camp<gun.range)t=guard;
+      if(!order?.target){
+        if(hero.hp>0 && (heroDist<5 || (!t && heroDist<gun.range && (!heavy || camp>gun.range))))t=hero;
+        else if(close && (!t || dist(p,close.ch.feet)<4))t=close;
+        else if(!t && camp<gun.range)t=guard;
+      }
       const at=t?.ch?.feet || t?.at;
       if(t && dist(p,at)<=gun.range) {
         const yaw=facing(p,at);
@@ -249,16 +273,18 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
           u.target=t;u.blocked=u.relocate=0;
         }
         u.directed=false;
-        if(combat.time<u.relocate && dist(p,at)>2.4){
+        if(!post && combat.time<u.relocate && dist(p,at)>2.4){
           const side=u.blocked%2?3:-3;
           return go([Math.sin(yaw)*4+Math.cos(yaw)*side,Math.cos(yaw)*4-Math.sin(yaw)*side],{speedCap:speed});
         }
         drawShot(f,u,t,gun,dt);
-        if(t===hero && heroDist<4 && f.siegeDraw===0)
+        if(!post && t===hero && heroDist<4 && f.siegeDraw===0)
           return go([-Math.sin(yaw)*3,-Math.cos(yaw)*3],{face:yaw,speedCap:speed*.68});
         return {move:[0,0],face:yaw};
       }
       f.siegeDraw=0;u.target=null;
+      if(post)return wait();
+      if(order?.target && order.advance())return moveTo(order.target.at);
     }else if(t) {
       u.target=t;
       if(gap(p,t)<f.ch.T.radius+.78 && Math.abs(p[1]-t.at[1])<1.65){
@@ -284,6 +310,7 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     if(heroDist>5)return march(f,go,speed);
   }
   function step(){
+    orders?.step();
     for(const [f] of members){
       f.inspired=boost(f)>1;
       if(f.charge && (!fit(f) || f.slowT>0))f.charge=null;
@@ -296,7 +323,7 @@ export function createSiege({cfg,walkers,level,combat,guard,put,events,hurt}) {
     pending.length=0;
   }
   const ranks={
-    units:[...members.keys()],
+    orders,units:[...members.keys()],
     arrange(f,front,index,slot){Object.assign(members.get(f),{front,index,slot});},
     info(f){
       const u=members.get(f);

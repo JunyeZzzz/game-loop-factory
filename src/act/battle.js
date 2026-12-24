@@ -55,7 +55,7 @@ export function deployment(team,level,phys,placed=[]) {
 }
 
 export function createBattle({cb,level,line,waves,mods,world,reset}) {
-  const ranks=line.ranks;
+  const ranks=line.ranks,orders=ranks.orders;
   const field=mods.find(m=>m.id==='field'), pets=mods.find(m=>m.id==='pets');
   let exercise=false,watch=false,controlled=null,focus=null,plan=null;
   const live=()=>ranks.units.filter(activeFoe);
@@ -127,7 +127,16 @@ export function createBattle({cb,level,line,waves,mods,world,reset}) {
     exercise=true;reset();return true;
   }
   return {
-    live,choose,snapshot,begin,launch,
+    live,choose,snapshot,begin,launch,orders,
+    issue(team,scope,kind,target){
+      if(!orders || !exercise || plan || over())return false;
+      return orders.issue(team,scope,kind,target,controlled);
+    },
+    counter(f){
+      if(!orders || exercise || line.lost || waves.held || (f && !line.threats.includes(f)))return false;
+      line.order('intercept',f);
+      return line.intercept===(f || null);
+    },
     lanes:level.line.lanes.filter(l=>l.path.length>1),
     get plan(){return plan;},
     get exercise(){return exercise;},

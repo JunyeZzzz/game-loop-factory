@@ -57,6 +57,9 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
     at:[b.at[0], level.groundAt(...b.at), b.at[1]] }));
   const lit = b => b.home || !!world.state.flags[b.id];
   let journey = null, waves, pets;
+  // A lit beacon has no action while travel is closed. It must not win
+  // the same interaction over a repair, chest or pickup beside it.
+  const resting=b=>!!waves && lit(b) && !waves.canExplore();
   const env = envOf({ world, combat });
   const foes = combat ? new Set(combat.foes.map((f) => f.id)) : undefined;
   const items = new Set(world.items.keys());
@@ -136,7 +139,11 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
   const usable = () => [...deposits.filter(canGather), ...chests.filter(c=>!cleared(c) || (c.inventory && c.restock!=='never')), ...boards, ...fires, ...(trips?.nearby() || [])];
   const nearest = () => {
     let best = null; let bd = T.reach;
-    for (const x of usable()) { const d = dist(x); if (d <= bd) { best = x; bd = d; } }
+    for (const x of usable()) {
+      if(x.kind==='beacon' && resting(x))continue;
+      const d = dist(x);
+      if (d <= bd) { best = x; bd = d; }
+    }
     return best;
   };
   // the hero's feet in a gate's opening (in front of its wall, between its posts)
@@ -345,7 +352,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
         else if (n?.kind === 'beacon') {
           if (!lit(n)) {
             world.state.flags[n.id] = true;
-            events.push({type:'lit',id:n.id,text:n.name+'已点亮'+(camp.name?' · 可往返'+camp.name:'')});
+            events.push({type:'lit',id:n.id,text:n.name+'已点亮'+(camp.name && waves?.canExplore()?' · 可往返'+camp.name:'')});
           } else journey=n;
         } else if (n?.kind === 'chest' && n.lock && !n.opened) {
           if (bag.count(n.lock) < 1) events.push({ type: 'locked', id: n.id, item: n.lock, text: `箱子锁着，要${bag.def(n.lock).name}` });
@@ -385,7 +392,7 @@ export function createThings({ phys, level, hero, combat = null, world, tune = {
         ...pickups.filter((p) => !p.taken || p.gather && p.form).map((p) => ({ id: p.id, ...(p.taken ? { spent:true } : {}), type: 'pickup', at: p.at, form: p.form, gold: p.gold !== undefined, kind: p.item && bag.has(p.item) ? bag.def(p.item).kind : null })),
         ...chests.map((c) => ({ id: c.id, type: 'chest', at: c.at, yaw: c.yaw, size: T.chest, opened: cleared(c) })),
         ...(trips?.shapes() || []),
-        ...fires.map(b=>({id:b.id,type:'beacon',at:b.at,lit:lit(b)})),
+        ...fires.map(b=>({id:b.id,type:'beacon',at:b.at,lit:lit(b),resting:resting(b)})),
         ...boards.map((b) => ({ id: b.id, type: 'board', at: b.at, yaw: b.yaw, size: T.board })),
         ...gates.map((g) => ({ id: g.id, type: 'gate', at: g.at, yaw: g.yaw, gate: G, open: st[g.id] === 'open' })),
       ];

@@ -1994,3 +1994,23 @@ body.watch-story .modebar .extra[data-icon=watch] {background:#1d4951;color:#e1f
   body.watch-story .modebar[data-mode=body]:has([data-icon=drill]) {max-width:97vw;gap:5px}
   body.watch-story .modebar[data-mode=body]:has([data-icon=drill]) button {padding:7px 8px;font-size:13px}
 }
+
+/* The field map pauses the same wave. Other controls stay in place. */
+.war-table .war-moves,.war-table .war-picks {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+}
+.war-table .war-picks {grid-template-columns:repeat(2,minmax(0,1fr));max-height:43dvh;overflow-y:auto}
+.war-picks button small {display:block;color:inherit;opacity:.82}
+.war-table .war-forts {display:flex;flex-wrap:wrap;gap:5px;max-height:110px;overflow:auto}
+.war-table .war-forts button {font-size:13px;padding:6px 9px;border-color:#69a899}
+.war-table .war-moves button {min-height:42px}
+.war-strip button.war-orders-button,body.watch-story .modebar .extra[data-icon=intercept] {
+  background:#71452c;border-color:#ebb471;color:#ffedc2;
+}
+@media (max-width:520px) {
+  .war-strip .war-row {gap:4px}
+  .war-strip .war-row button {font-size:12px;padding:7px 6px}
+  .war-table .war-forts {max-height:79px}
+  .war-table .war-moves button {padding:6px 2px}
+  .war-table .war-picks button {font-size:12px;min-height:44px}
+}

@@ -173,3 +173,19 @@ test('伸出的弩臂越过主角时，前面的弩仍看得清。转到背后�
   assert.ok(opacity(4)<.2);
   assert.equal(opacity(-4),1);
 });
+
+test('暂停往返的驿火保留火光，收起高处信标，白模和成品在恢复通行后都回到原尺寸',()=>{
+  const scene=new T.Group(),lamp={id:'home',type:'beacon',at:[1,0,2],lit:true};
+  let art=false;
+  const frame=addModMeshes(scene,[{id:'things',shapes:()=>[lamp]}],null,
+    {trails:{frontier:true},styled:()=>art});
+  for(art of [false,true]){
+    lamp.resting=true;frame([0,0,0]);
+    const g=scene.children.find(x=>x.userData.spark),u=g.userData;
+    assert.ok(g.scale.y<.4 && !u.spark.visible);
+    assert.ok(art?u.wick.mesh.visible:u.fire.visible);
+    lamp.resting=false;frame([0,0,0]);
+    assert.equal(g.scale.y,1);
+    assert.ok(u.spark.visible);
+  }
+});

@@ -412,6 +412,10 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
         } else if (s.type === 'beacon') {
           g.position.set(...s.at);
           const {basin,rim,cage,fire,heart,spark,wick,halo}=g.userData;
+          // The signal is decorative. Lower the lit lantern below sights
+          // during a defence. Keep a visible ember and the saved link.
+          g.scale.setScalar(s.resting ? .36 : 1);
+          spark.visible=!s.resting;
           const lantern=cage && styled();
           if(cage)cage.visible=lantern;
           basin.visible=rim.visible=!lantern;

@@ -321,6 +321,19 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
   // Melee commands, holding ground and occupying a post take precedence.
   function assist(group,targets) {
     if (!cfg.assist) return;
+    // A directed interception overrides automatic pursuit, never a stay,
+    // a post, a recall or a direct order to an individual companion.
+    const mark=line?.intercept;
+    if(mark && combat.hero.hp>0 && targets.includes(mark) && dist(hero.feet,mark.ch.feet)<=cfg.assist.range){
+      for(const u of group){
+        if(u.at || u.waiting || !rested(u.f) || (u.target && !u.auto) || combat.time<u.regroup)continue;
+        if(u.target!==mark)events.push({type:'pursue',by:u.f.id,to:mark.id});
+        u.target=mark;
+        if(!u.auto?.intercept)u.auto={intercept:true};
+        u.auto.until=combat.time+cfg.assist.secs;
+      }
+      return;
+    }
     for (const e of combat.events) {
       if (e.by !== combat.hero.id || (e.type !== 'shoot' && e.type !== 'hit') || !e.to) continue;
       const f = targets.find(t => t.id === e.to);
@@ -358,7 +371,8 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     }
     if (!rested(a)) return;
     const { skill, dmg } = stats(u);
-    const release = u.auto && (combat.hero.hp <= 0 || combat.time >= u.auto.until ||
+    const release = u.auto && ((u.auto.intercept && u.target!==line?.intercept) ||
+      combat.hero.hp <= 0 || combat.time >= u.auto.until ||
       dist(hero.feet,u.target.ch.feet) > cfg.assist.range+3);
     if (u.target && (release || !targets.includes(u.target) || (u.at && !ready(a, u.target, skill)))) {
       if(u.auto)u.returnUntil=combat.time+7;
@@ -372,7 +386,9 @@ export function createPets({ level, world, hero, combat, react, tune = {} }) {
     u.cool = Math.max(0, u.cool - dt);
     if (u.cool || a.freeze > 0 || a.act?.kind === 'stagger') return;
     const possible = targets.filter((f) => !f.pet || f === u.target || f.aware || f.hp < f.hpMax || near(a, f, f.def.notice || 0));
-    const t = u.target && (!u.auto || ready(a,u.target,skill)) ? u.target : aim(a, possible, skill);
+    const mark=line?.intercept;
+    const t = u.target && (!u.auto || ready(a,u.target,skill)) ? u.target :
+      mark && possible.includes(mark) && ready(a,mark,skill) ? mark : aim(a, possible, skill);
     if (t && ready(a, t, skill)) {
       u.cool = skill.every; cast(a, t, possible, skill, dmg, u);
     }
