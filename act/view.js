@@ -11,33 +11,44 @@ import { arrowWard, campArt, districtGround, watchTower } from './camp-art.js';
 import { marketArt } from './market-art.js';
 import { rangeStamp } from './range-art.js';
 import * as THREE from 'three';
-import { drawingOf } from './direction.js';
+import { drawingOf, HERO } from './direction.js';
 import { drawingPass } from './drawing.js';
+import { lightPass } from './light.js';
 import { pixelActors, pixelWeapon } from './pixel-art.js';
+import { baked, hug } from './crown.js';
+import { createWeaponStage } from './weapon-stage.js';
 import { modelPreview } from './model-preview.js';
 import { published } from './release.js';
 import { DEG } from './level.js';
 import { createFigure } from './figure.js';
+import { comingBlows } from './incoming.js';
 import { createHealthBar, separateBars, barOccluded } from './healthbar.js';
 import { actorWardrobe } from './finery.js';
 import { arrowView } from './arrow-view.js';
+import { createStones } from './stones.js';
 import { raiders, fragments, squadGear } from './watch-fight.js';
-import { watchDress } from './hearth.js';
 import { dressFigure } from './gear.js';
 import { createQuad } from './quad.js';
 import { bodyOf, bodiesOf } from './bodies.js';
-import { dressedBody, dressBody } from './host-art.js';
+import { dressedBody, dressBody, armour } from './host-art.js';
+import { createSoldier, drill } from './soldier.js';
+import { FOLK, embody, nameAt } from './folk.js';
 import { soldierPose } from './siege.js';
-import { createMade } from './made.js';
+import { createMade, WAITING } from './made.js';
 import { addMechMeshes } from './mechview.js';
 import { addModMeshes } from './modview.js';
 import { FN, assetFor, fitModel } from './props.js';
 import { landscape } from './artworld.js';
-import { partsOf, costume, clearance, replaceSlot, SLOTS } from './artkit.js';
+import { partsOf, replaceSlot, SLOTS } from './artkit.js';
+import { suit } from './uniform.js';
+import { dressUp, clothesStands } from './wardrobe-view.js';
+import { outfitKey, tidyOutfit } from './outfits.js';
 import { flowerField } from './flower-field.js';
 import { valley } from './valley.js';
 import { traveller, companions } from './artactors.js';
 import { appearance } from './presentation.js';
+import { heavens } from './heavens.js';
+import { portraitEye, standsBetween } from './portrait.js';
 
 const TAG_COLORS = { ground: '#c9ced3', solid: '#e4e7ea', climb: '#d8c39a', mover: '#9dbbe0' };
 const NOHOOK = '#737c86';
@@ -240,7 +251,7 @@ export function fitLabel(label, eye, at = label.position) {
 
 // A still of the same body and sockets for a menu, using the game's one
 // renderer. Draw only after changing looks, never once per frame or tab.
-function makePortrait(renderer, lib, states, camp) {
+function makePortrait(renderer, lib, states) {
   const width = 216, height = 288;
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-0.8, 0.8, 1.067, -1.067, 0.05, 12);
@@ -251,27 +262,26 @@ function makePortrait(renderer, lib, states, camp) {
   key.position.set(-2, 4, 3); scene.add(key);
   const model = createFigure(lib, { weapon: null, states });
   const outfit = dressFigure(model.rig);
-  const change = costume(model.rig);
-  const mantle=camp && watchDress(model.rig);
+  const clothes = dressUp(model.rig);
   const blade = pixelWeapon(model.rig);
   scene.add(model.root);
   const target = new THREE.WebGLRenderTarget(width, height);
   target.texture.colorSpace = THREE.SRGBColorSpace;
   const pixels = new Uint8Array(width * height * 4);
   const image = new ImageData(width, height);
-  let previous, previousKit;
-  return (canvas, looks, kit, back = false, drawWeapon = false) => {
-    const id = JSON.stringify([looks, !!kit, kit?.drawing, back, drawWeapon]);
-    if (previous !== id || previousKit !== kit) {
-      const fit = change(kit) ? clearance : undefined;
-      if(mantle)mantle.visible=!!fit && kit?.drawing==='cel';
+  let previous, previousKit, previousBody, dressed;
+  // back: true for the back, or how far round it is turned; t: seconds, for one that breathes
+  return (canvas, looks, kit, body, back = false, drawWeapon = false, t = 0, choice = undefined) => {
+    const worn = JSON.stringify([looks, !!kit, kit?.drawing, choice]), id = worn + back + drawWeapon + t;
+    if (previous !== id || previousKit !== kit || previousBody !== body) {
+      const same = dressed === worn && previousKit === kit && previousBody === body;
+      const fit = same ? undefined : clothes.wear(kit, body, choice) || undefined;
       camera.position.y = kit ? 1.725 : 1.65;
-      camera.zoom = kit ? 0.91 : 1;
+      camera.zoom = kit ? choice?.head === 'mage' ? 0.85 : 0.91 : 1; // room for a tall hat
       camera.updateProjectionMatrix();
-      outfit.wear(looks, kit?.drawing, fit);
-      blade(kit?.pixelBlade, looks.weapon);
-      model.update({ pose: 'idle', t: 0, speed: 0, acc: 0, turn: 0, armed: drawWeapon }, 0.1);
-      model.root.rotation.y = back ? Math.PI : 0;
+      if (!same) { outfit.wear(looks, kit?.drawing, fit); blade(kit?.pixelBlade, looks.weapon); dressed = worn; }
+      model.update({ pose: 'idle', t, speed: 0, acc: 0, turn: 0, armed: drawWeapon }, t ? 0.05 : 0.1);
+      model.root.rotation.y = back === true ? Math.PI : Number(back) || 0;
       const before = renderer.getRenderTarget(), alpha = renderer.getClearAlpha();
       try {
         renderer.setRenderTarget(target); renderer.setClearAlpha(0);
@@ -284,7 +294,7 @@ function makePortrait(renderer, lib, states, camp) {
       for (let y = 0; y < height; y++) {
         image.data.set(pixels.subarray(y * stride, (y + 1) * stride), (height - 1 - y) * stride);
       }
-      previous = id; previousKit = kit;
+      previous = id; previousKit = kit; previousBody = body;
     }
     canvas.width = width; canvas.height = height;
     canvas.getContext('2d').putImageData(image, 0, 0);
@@ -298,14 +308,28 @@ function watchLighting(scene, ambient, sun, glow) {
   const gold = new THREE.Color('#ffc385'), blue = new THREE.Color('#a4c1fe');
   const red = new THREE.Color('#995d85'), indigo = new THREE.Color('#141f4c');
   let amount = 0, last, base;
-  return (hour, land, dt) => {
-    const sky = land?.watch ? null : land?.sky?.material.uniforms;
-    if (!base || last !== land) {
+  const above = { sun: new THREE.Vector3(), moon: new THREE.Vector3(), aurora: 0, cloud: 0, mist: 0, rain: 0, live: 0 }, goal = new THREE.Vector3();
+  // Ease between moments: sleeping through the day or loading a new one moves
+  // the sun a long way at once.
+  function lift(land, now, dt) {
+    const k = above.live === now.live ? 1 - Math.exp(-dt * 1.7) : 1;
+    for (const id of ['sun', 'moon']) above[id].lerp(goal.fromArray(now[id]).normalize(), k).normalize();
+    for (const id of ['aurora', 'cloud', 'mist', 'rain']) above[id] += (now[id] - above[id]) * k;
+    above.live = now.live;
+    if (!land?.heaven) return;
+    land.heaven.sunAt.value.copy(above.sun); land.heaven.moonAt.value.copy(above.moon);
+    land.heaven.heaven.value.set(above.aurora, above.cloud, above.mist, above.live);
+  }
+  const step = (hour, land, dt, now) => {
+    lift(land, now, dt);
+    // While a theme is still loading, the lighting layer's own sky stands in and has no such colours.
+    const own = land?.watch ? null : land?.sky?.material.uniforms, sky = own?.hi ? own : null;
+    if (!base || last !== land || (sky && !base.hi)) {
       last = land;
       base = { power: sun.intensity, light: sun.color.clone(), tint: SKY.tint.value.clone(), fog: SKY.fogColor.value.clone(),
         hi: sky?.hi.value.clone(), lo: sky?.lo.value.clone() };
     }
-    const target = hour === 'night' ? 2 : hour === 'dusk' ? 1 : 0;
+    const target = now.dark ?? (hour === 'night' ? 2 : hour === 'dusk' ? 1 : 0);
     amount += (target - amount) * (1 - Math.exp(-dt * 1.7));
     const a = Math.min(1, amount), b = Math.max(0, amount - 1);
     SKY.day.value = 1 - a * .14 - b * .24;
@@ -314,7 +338,7 @@ function watchLighting(scene, ambient, sun, glow) {
     scene.background.copy(SKY.fogColor.value);
     scene.fog?.color.copy(scene.background);
     sun.color.copy(base.light).lerp(gold,a).lerp(blue,b);
-    sun.intensity = base.power * (1 - amount * .32);
+    sun.intensity = base.power * (1 - amount * .32) * (1 - .22 * above.cloud);
     if (land?.watch) land.watch.value = amount;
     ambient.intensity = 2.2 - amount * .5;
     glow.intensity = amount * 4;
@@ -324,6 +348,29 @@ function watchLighting(scene, ambient, sun, glow) {
       sky.twilight.value = b;
     }
     return amount > .4;
+  };
+  return { step, above };
+}
+
+// A passing shower: a few hundred strokes in a box around the camera. The
+// storm (mods/storm.js) is a rule and brings its own, this one is only seen.
+function drizzle(scene, low) {
+  const n = low ? 260 : 620, at = new Float32Array(n * 6);
+  const place = (o, y) => { const x = (Math.random() - .5) * 34, z = (Math.random() - .5) * 34; at.set([x, y, z, x + .09, y - .8, z], o); };
+  for (let i = 0; i < n; i++) place(i * 6, Math.random() * 20 - 4);
+  const lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#dff1ff', transparent: true, opacity: 0, depthWrite: false }));
+  lines.geometry.setAttribute('position', new THREE.BufferAttribute(at, 3));
+  lines.frustumCulled = false; lines.visible = false; scene.add(lines);
+  return (amount, pos, dt) => {
+    lines.visible = amount > .02;
+    if (!lines.visible) return;
+    lines.material.opacity = .8 * amount;
+    for (let o = 0; o < at.length; o += 6) {
+      at[o + 1] -= 17 * dt; at[o + 4] -= 17 * dt;
+      if (at[o + 1] < -4) place(o, 15 + Math.random() * 3);
+    }
+    lines.geometry.attributes.position.needsUpdate = true;
+    lines.position.set(pos[0], pos[1] - 6, pos[2]);
   };
 }
 
@@ -336,7 +383,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const gpu = ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
     if (/swiftshader|llvmpipe|software rasterizer|microsoft basic render/i.test(gpu)) low = true;
   }
-  const ratio = Math.min(devicePixelRatio || 1, low ? 1 : 2);
+  const density = () => Math.min(devicePixelRatio || 1, low ? 1 : 2), ratio = density();
   renderer.setDrawingBufferSize(canvas.clientWidth || 1,canvas.clientHeight || 1,ratio);
   const scene = new THREE.Scene();
   // the hour (样板关 SP.6): night is dim and blue, lamps light warm pools; a level that is not night stays as it was
@@ -382,7 +429,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const glow = new THREE.PointLight('#ffb35c', night ? 6 : 0, 14, 1.6); scene.add(glow);
   let lampT = 0;
   const watchLight = watch && watchLighting(scene, ambient, sun, glow);
-  const markMeshes = [], dangerSigns=[];
+  let shower = null;
+  const markMeshes = [], dangerSigns=[], blows = comingBlows(scene), coming = new Map();
   let pickSpan=null;
   let footprint, perimeter;
   let pickRing = null, pickReach=null; // where a thing would go, from above (setPick)
@@ -439,6 +487,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // by the original solid objects. Keep those keys for newly selected looks.
   const scenery=level.solids.slice();
   if(trails)for(const id of [trails.freight,trails.reunion,...(trails.ramparts||[]),...(trails.tents||[]),...(trails.crystals||[])]) if(id)displays.add(id);
+  const homesteads=new Set([...(level.homes?.plots || []), ...(level.rack || [])].map(p=>p.id).filter(Boolean));
   const localParts=[], parts=new Map(), assetIds=new Set();
   function addPart(s) {
     const [geo, y] = shapeGeo(s);
@@ -447,6 +496,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const fades = roomParts.has(s.id);
     const m = new THREE.Mesh(geo, fades ? gridMaterial(color, false, true) : mat(color));
     place(m, s, y);
+    if (homesteads.has(s.id)) m.layers.set(31); // the house on it is drawn by its module (mods/homes.js)
     if (displays.has(s.id) || presentation?.pieces?.[s.id] || s.fn === 'roof' || s.fn === 'wall') bound.set(s, m);
     if (fades) roomParts.set(s.id, m);
     if(stream) { parts.set(s,m); if(assetIds.has(s.prop))m.visible=false; }
@@ -593,7 +643,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   // the body list as this game has it (bodies.js bodiesOf, SU.7): each figure plays its body's clips
   const bodies = bodiesOf(level.bodies);
   const debris=stream && fragments(scene);
-  const updateMods = addModMeshes(scene, mods, mat, { lib, trails, debris, ground:level.groundAt, states: bodies.man.states, styled: () => SKY.styled.value, kit: () => land?.kit });
+  const updateMods = addModMeshes(scene, mods, mat, { lib, trails, debris, ground:level.groundAt, states: bodies.man.states, styled: () => SKY.styled.value, kit: () => land?.kit, folk: level.folk });
   let clock = 0;
   const worldText = new THREE.Group(); scene.add(worldText);
   const labels = new THREE.Group(), postNames=[]; worldText.add(labels);
@@ -605,13 +655,15 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     }
     if (stream && l.resident) s.userData.resident=l.resident;
     s.position.set(...l.at);
+    if (FOLK[l.attire]) s.position.y += nameAt(l.attire) - 2.25; // over that person's own head
     labels.add(s);
   }
 
   const hero = createFigure(lib, { weapon: combat ? 'blade' : null, states: bodies.man.states }); scene.add(hero.root);
+  if (level.folk) embody(hero, 'hero'); // its whitebox, cut like the others'; what it wears is as it was
   // what the hero wears shows on the body (SC.8, looks.js): worn() says what is on now, each frame
   const dress = combat && worn ? dressFigure(hero.rig) : null;
-  let portrait = null, preview = null;
+  let portrait = null, preview = null, weaponStage = null;
   const fortIcons = new WeakMap();
   // A thumbnail uses the same shader for all towers. Releasing the last
   // material after every card would drop and immediately relink its program.
@@ -622,8 +674,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     const canvas = document.createElement('canvas');
     const icon = {canvas,drawing};
     const def=stream && drawing && level.line?.builds?.find(b=>b.parts===parts);
-    const fort=def && {ranged:!!def.shoots,pierced:!!def.shoots?.pierce,hire:!!def.contract,
-      lit:!!def.fire,frost:!!def.slows};
+    const fort=def && {ranged:!!def.shoots && !def.shoots.lob,pierced:!!def.shoots?.pierce,hire:!!def.contract,
+      lit:!!def.fire,frost:!!def.slows,deck:def.deck};
     const m = watchTower(parts,iconMaterial,fort);
     try {
       preview ??= modelPreview(renderer, low);
@@ -675,17 +727,19 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     // or one the game made of parts (made.js, SG.1)
     const dressed=stream && body.frame==='made' && dressedBody(body);
     const m = body.frame === 'quad' ? createQuad(body, { color: look.color, scale: f.def.scale || 1 })
+      : body.frame === 'soldier' ? createSoldier(lib, body.soldier, { color: look.color, scale: f.def.scale || 1, height: body.collider.height, states: bodies.man.states, dress: armour })
       : body.frame === 'made' ? createMade(dressed ? {...body,parts:[]} : body, { color: look.color, scale: f.def.scale || 1, batch:!!f.lane && !f.pet })
         : createFigure(lib, { color: look.color, scale: f.def.scale || 1, weapon: look.weapon, shield: !!look.shield, states: body.states });
+    if (own?.uniform && !body.frame.match(/quad|soldier|made/)) suit(m.rig, own.uniform);
     scene.add(m.root);
-    const shadow = new THREE.Mesh(new THREE.CircleGeometry((body.frame === 'quad' ? body.size.length * 0.5 : body.frame === 'made' ? body.collider.radius : 0.32) * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry((body.frame === 'quad' ? body.size.length * 0.5 : body.frame === 'made' || body.frame === 'soldier' ? body.collider.radius : 0.32) * (f.def.scale || 1), 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.25, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; scene.add(shadow);
-    const bar = createHealthBar(f, (body.hover || 0) * (f.def.scale || 1), trails ? 88 : Infinity); scene.add(bar.mesh);
+    const bar = createHealthBar(f, (body.hover || 0) * (f.def.scale || 1), trails ? 88 : Infinity, !!level.turns); scene.add(bar.mesh);
     const ward = f.def.rage?.arrowWard ? arrowWard(scene, f.ch.T.height) : null;
     if (watchActors) m.root.visible=bar.mesh.visible=shadow.visible=false;
     const actor={ f, m, shadow, bar, body, ward, hitT: 0 };
     if(dressed)actor.costume=dressBody(actor);
-    else {
+    else if(!m.soldier) {
       if(fitRaider)actor.armour=fitRaider(actor);
       actor.gear=squadGear(actor);
     }
@@ -694,8 +748,23 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     return actor;
   }
   if (!watchActors) roster.forEach(makeActor);
+  else {
+    // The shapes of each kind that will come, cut while nothing else is to be done, not in the frame the first is seen.
+    const kinds=[...new Map(roster.map(f=>[bodyOf(f.def,bodies).soldier,f])).entries()].filter(([id])=>id);
+    const later=window.requestIdleCallback ? fn=>window.requestIdleCallback(fn,{timeout:4000}) : fn=>setTimeout(fn,300);
+    const cut=()=>{
+      const [id]=kinds.shift() || [];
+      if(!id)return;
+      createSoldier(lib,id,{dress:armour});
+      later(cut);
+    };
+    later(cut);
+  }
   const lockMark = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), new THREE.MeshBasicMaterial({ color: '#e8402f', depthTest: false }));
   lockMark.renderOrder = 22; lockMark.visible = false; scene.add(lockMark);
+  // The first lettering of a visit loads the font, some ten milliseconds: pay it here and not when a companion comes near.
+  if (stream) labelSprite('备', { detail: '名' });
+  const stones = createStones(scene, level.terrains?.length ? level.groundAt : null);
   const paintArrows = arrowView(scene,level.terrains?.length ? level.groundAt : null);
   let heroHitT = 0;
   const blob = new THREE.Mesh(new THREE.CircleGeometry(0.32, 24), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.3, depthWrite: false }));
@@ -705,8 +774,20 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   const lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, transparent: true, opacity: 0.8 }));
   lines.visible = false; lines.renderOrder = 10; scene.add(lines);
 
+  // How large the picture is on the page. Asking the page makes it lay everything out again if a word on it has changed
+  // since, and the numbers that jump off the hurt ask one by one: a dozen layouts in one frame. Ask again only when told.
+  let box = null;
+  const told = typeof ResizeObserver === 'function' && canvas instanceof Element ? new ResizeObserver(() => { box = null; }) : null;
+  told?.observe(canvas);
+  const frameBox = () => {
+    if (box && told) return box;
+    const r = canvas.getBoundingClientRect?.() || { left: 0, top: 0, width: canvas.clientWidth, height: canvas.clientHeight };
+    return box = { left: r.left, top: r.top, width: r.width, height: r.height, w: canvas.clientWidth, h: canvas.clientHeight };
+  };
   function resize() {
-    const w = canvas.clientWidth; const h = canvas.clientHeight;
+    const { w, h } = frameBox();
+    // zooming the page or moving it to another screen changes how fine the screen is
+    if (density() !== renderer.getPixelRatio()) renderer.setPixelRatio(density());
     if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
       renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
     }
@@ -714,20 +795,38 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
 
   // Decorations are built lazily, at most once per declared style. This view owns the overrides.
   const dressHero = traveller(hero.rig);
-  const outfit = costume(hero.rig);
-  const mantle=stream && watchDress(hero.rig);
+  const clothes = dressUp(hero.rig);
+  const stands = level.rack && clothesStands(scene, level, () => createFigure(lib, { weapon: null, states: bodies.man.states }));
+  let wearing = tidyOutfit(null); // the hero's clothes (outfits.js), whatever the drawing
+  // a coat of its own takes the place of the vest that stands for the body slot
+  const seen = (looks, on = wearing) => (looks?.body && on.body !== 'own' ? { ...looks, body: undefined } : looks);
   let fitGear;
   const blade = dress && pixelWeapon(hero.rig);
   const actorArt = pixelActors(foes);
   const wardrobe = actorWardrobe(foes);
   const packs = new Map();
   const seasons = new Map(), sketches = new Map();
-  let technique = 'original', display, voice;
-  // A pending or failed optional drawing keeps the playable base kit.
-  function combine(base) {
+  // One hero in every theme and drawing. Those choose the paint, never the person.
+  const person = { state: 'none', parts: null };
+  let technique = 'original', display, voice, lighting = false, light = null;
+  // A theme's own trees are eased into the solid crown once. Packed drawings arrive already fitted (drawing-pack.mjs).
+  const fitted = new WeakMap();
+  function planted(base) {
+    if (!fitted.has(base)) {
+      const kit = { ...base };
+      if (kit.broadleaf) { kit.broadleaf = new THREE.Mesh(hug(baked(kit.broadleaf)), kit.broadleaf.material); kit.broadleaf.updateMatrixWorld(); }
+      fitted.set(base, kit);
+    }
+    return fitted.get(base);
+  }
+  // A pending or failed optional drawing keeps the playable base kit. A shore keeps its palms and a moonlit wood its
+  // firs in every drawing: that is the place, not the way it is drawn.
+  function combine(base, edition) {
     const record = sketches.get(technique);
-    if (!base || !record?.parts) return base;
-    if (!record.kits.has(base)) record.kits.set(base, { ...base, ...record.parts, drawing: technique });
+    if (!base) return base;
+    const kit = planted(base);
+    if (!record?.parts) return kit;
+    if (!record.kits.has(base)) record.kits.set(base, { ...kit, ...record.parts, ...(edition ? { broadleaf: kit.broadleaf, broadleaf_far: null, maple: kit.maple } : {}), drawing: technique });
     return record.kits.get(base);
   }
   const original = { tint: SKY.tint.value.clone(), near: SKY.fogNear.value, far: SKY.fogFar.value, sun: sun.color.clone() };
@@ -752,12 +851,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
   }
   function showActors(eye, range, arrival, staging) {
     const count=foes.length;
+    let fresh=0; // a soldier takes a while to make: a column of them appears one a frame, far off
     for(const f of roster) {
       const p=f.ch.feet, cached=actors.get(f);
       const limit=range+(cached && !cached.away ? 8 : 0);
       const near=staging?.has(f) || !f.dormant && !f.gone && (f===arrival || f===combat.lock ||
         (eye.x-p[0])**2+(eye.z-p[2])**2 < limit*limit);
-      const v=cached || (near && addActor(f));
+      const v=cached || (near && (f===arrival || staging?.has(f) || !bodyOf(f.def,bodies).soldier || !fresh++) && addActor(f));
       if(!v || v.away===!near)continue;
       // Keep a single rig for a returning individual and its portrait. Don't
       // visit all of its bones during scene.updateMatrixWorld while away.
@@ -768,12 +868,59 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     if(count!==foes.length)styleActors(land?.kit,art);
   }
   const v3 = new THREE.Vector3(), sightOrigin = new THREE.Vector3();
+  let closeUp = null;
+  // Once per welcome, while the field is paused: what is really drawn between
+  // the lens and the newcomer. Bodies move aside on their own; glass, rings
+  // and water do not hide anyone. Only what stands near can hide the newcomer,
+  // and a slow phone settles for the best angle found in time.
+  const PORTRAIT_MS = 24;
+  function framePortrait(f, from, phys, ch) {
+    const until = performance.now() + PORTRAIT_MS;
+    const { height } = f.ch.T, [x, y, z] = f.ch.feet;
+    const reach = Math.max(2.55, height * 2.65);
+    const round = new THREE.Sphere(new THREE.Vector3(x, y + height * .67, z), reach + 1), sphere = new THREE.Sphere();
+    const near = o => {
+      const own = o.isInstancedMesh || o.isBatchedMesh || o.isSkinnedMesh ? o : o.geometry;
+      if (!own.boundingSphere) own.computeBoundingSphere();
+      if (!own.boundingSphere || own.boundingSphere.radius < 0) return false;
+      return round.intersectsSphere(sphere.copy(own.boundingSphere).applyMatrix4(o.matrixWorld));
+    };
+    const target = [x, y + height * .67, z];
+    const bodies = new Set([hero.root, labels, land?.sky, ...foes.map(v => v.m.root)]);
+    const drawn = [], ray = new THREE.Raycaster(), at = new THREE.Vector3(), eye = new THREE.Vector3();
+    const gather = o => {
+      if (!o.visible || bodies.has(o)) return;
+      if (o.isMesh && o.geometry?.attributes.position && ![o.material].flat().some(m => !m || m.transparent || m.visible === false) && near(o)) drawn.push(o);
+      for (const c of o.children) gather(c);
+    };
+    gather(scene);
+    ray.camera = camera;
+    const points = [[.25, 0], [.55, -.3], [.55, .3], [.9, 0]];
+    const seen = from => {
+      if (phys.waterAt(from) != null) return 0;
+      eye.fromArray(from);
+      const d = Math.hypot(x - from[0], z - from[2]) || 1, a = (z - from[2]) / d, b = (from[0] - x) / d;
+      let n = 0;
+      for (const [up, side] of points) {
+        at.set(x + a * side, y + height * up, z + b * side).sub(eye);
+        ray.far = at.length() - .45; ray.near = .02;
+        ray.set(eye, at.normalize());
+        if (!drawn.some(m => ray.intersectObject(m, false).length)) n++;
+      }
+      return n / points.length;
+    };
+    const best = portraitEye({ target, toward: Math.atan2(from[0] - x, from[2] - z),
+      reach, seen, late: () => performance.now() > until,
+      sweep: (p, dir, max) => phys.sweepBall(p, dir, max, .18, ch.collider) });
+    return best ? { target, eye: best.eye, yaw: best.yaw } : {};
+  }
   return {
     camera, scene, labels, lines,
     // A new watch changes the simulation. The landscape, WebGL programs,
     // selected drawing, rigs and town stay in the same renderer. Reuse a
     // rig only for the same body, side and role. Never retain an old body.
-    rebind(next) {
+    // stays: the hero is where he was and goes on with what he does (dawn.js).
+    rebind(next, stays = false) {
       const arrival=trails?.reunion && !scenery.some(p=>p.id===trails.reunion) &&
         next.level.solids.find(s=>s.id===trails.reunion);
       if(arrival) {
@@ -798,6 +945,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       for(const v of foes) {
         const f=pool.get(role(v.f))?.shift();
         v.hitT=0; v.away=true;
+        // Nothing eases while a line-up is open: a pose left over stays.
+        v.m.reset?.();v.motion=undefined;
         v.m.root.visible=v.bar.mesh.visible=v.shadow.visible=false;
         scene.remove(v.m.root,v.shadow);
         v.ward?.(v.m.root,false,0,true);
@@ -807,6 +956,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         v.bar.bind(v.f);
       }
       defender?.bind(combat.hero);
+      if(!stays)hero.reset?.();
       heroHitT=0;
     },
     residency() {
@@ -836,6 +986,14 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (art.world) this.setPresentation(art.id, art.pin, voice);
       return technique;
     },
+    // Light, air and focus over whichever drawing is on. Off gives every material back.
+    get light() { return light; },
+    get lit() { return lighting; },
+    setLight(on) {
+      lighting = !!on;
+      if (!lighting && light) { light.release(); light = null; if (!land?.kit?.drawing) { display?.release(); display = null; } if (art.world) this.setPresentation(art.id, art.pin, voice); }
+      return lighting;
+    },
     get awaitingLook() { return !!art.world?.pack && !land; },
     get flowers() { return land?.field?.state; },
     setFlowers(id) {
@@ -862,6 +1020,15 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           if (art.world === s) this.setPresentation(art.id, art.pin, voice);
         });
       }
+      if (s?.pack && person.state === 'none') {
+        person.state = 'loading';
+        const settle = state => { person.state = state; if (art.world) this.setPresentation(art.id, art.pin, voice); };
+        loadModel(published(HERO)).then(({ scene }) => {
+          const parts = partsOf(scene);
+          if (!parts.Head || !parts.spine_03) throw Error('主角造型不完整');
+          person.parts = parts; settle('ready');
+        }).catch(error => { console.warn('主角造型不可用，暂用素材包里的人物', error); settle('failed'); });
+      }
       const id = technique;
       if (s?.pack && id !== 'original' && !sketches.has(id)) {
         const record = { kits: new WeakMap() };
@@ -883,17 +1050,17 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       // still selects the light fallback, and a late response respects the current choice.
       const pack = packs.get(s), sketch = sketches.get(id);
       if (!land && pack && pack.state !== 'fallback' &&
-          (!pack.kit || (sketch && !sketch.parts && !sketch.failed))) {
+          (!pack.kit || person.state === 'loading' || (sketch && !sketch.parts && !sketch.failed))) {
         art = next;
         return art;
       }
-      const kit = combine(pack?.kit);
+      const kit = combine(pack?.kit, s?.edition);
       const key = kit || s;
       if (s && !seasons.has(key)) {
         const stage={...level,solids:scenery};
         const entry = landscape(stage, s, presentation?.pieces, kit);
         entry.stream=stream;
-        if(stream && kit?.drawing==='cel')entry.signals=trails.signals;
+        if(stream && kit)entry.signals=trails.signals;
         if(trails?.snowTrees)entry.snowTrees=new Set(trails.snowTrees);
         if (kit) {
           valley(entry, kit, stage, presentation?.pieces, grounds, sun, low, s.edition);
@@ -957,9 +1124,9 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         scene.fog = new THREE.Fog(horizon, 14, 67);
       }
       if (flakes) flakes.pts.material = s?.edition ? flakes.soft : flakes.original;
-      const equipped = outfit(kit);
-      if(mantle)mantle.visible=equipped && kit?.drawing==='cel';
-      fitGear = equipped ? clearance : undefined;
+      const equipped = clothes.wear(kit, person.parts, wearing);
+      fitGear = equipped || undefined;
+      stands?.paint(kit, person.parts);
       dressHero(equipped ? null : s);
       team ??= companions(foes, mods, worldText, labelSprite, play);
       styleActors(kit, next);
@@ -967,11 +1134,19 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (land !== prior) {
         document.body.dataset.drawn = kit?.drawing || 'original';
         const sheet = document.querySelector('.panel:not([hidden]) .pack-portrait');
-        if (sheet && portrait) sheet.refit ? sheet.refit() : portrait(sheet, worn(), kit);
+        if (sheet && portrait) sheet.refit ? sheet.refit() : portrait(sheet, seen(worn()), kit, person.parts, false, false, 0, wearing);
       }
-      if (!kit?.drawing && display) { display.release(); display = null; }
+      if (!kit?.drawing && !lighting && display) { display.release(); display = null; }
       art = next;
       return art;
+    },
+    /** The hero's clothes: { head, body, legs }, each a set of outfits.js. Looks only. Gives what is on. */
+    outfit(choice) {
+      if (choice) {
+        const next = tidyOutfit(choice);
+        if (outfitKey(next) !== outfitKey(wearing)) { wearing = next; fitGear = clothes.wear(land?.kit, person.parts, wearing) || undefined; }
+      }
+      return { ...wearing, shown: clothes.worn };
     },
     /** What the hero shows worn now ({ slot: look id }), or null without gear (SC.8). */
     shownGear: () => dress?.shown() ?? null,
@@ -998,14 +1173,17 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (actor) dyeCoat(actor);
       preview(canvas, actor, { ...pose, drawing: land?.kit?.drawing });
     },
-    fit: dress ? (out, looks, back, weapon) => {
-      portrait ??= makePortrait(renderer, lib, bodies.man.states, stream);
-      out.refit = () => portrait(out, looks, land?.kit, back, weapon);
+    /** One piece of gear by itself, in small pixels (weapon-stage.js): look from looks.js, tier its grade. */
+    piece: (out, look, how) => { weaponStage ??= createWeaponStage(renderer, hero.rig.rest); return weaponStage(out, look, land?.kit, how); },
+    fit: dress ? (out, looks, back, weapon, outfit = null) => {
+      portrait ??= makePortrait(renderer, lib, bodies.man.states);
+      out.refit = () => { const on = outfit || wearing; portrait(out, seen(looks, on), land?.kit, person.parts, back, weapon, 0, on); };
       out.refit();
     } : null,
-    portrait: dress ? (out) => {
-      portrait ??= makePortrait(renderer, lib, bodies.man.states, stream);
-      portrait(out, worn(), land?.kit);
+    portrait: dress ? (out, { looks, yaw = 0, armed = false, t = 0, outfit = null } = {}) => {
+      portrait ??= makePortrait(renderer, lib, bodies.man.states);
+      out.refit = () => { const on = outfit || wearing; portrait(out, seen(looks || worn(), on), land?.kit, person.parts, yaw, armed, t, on); };
+      out.refit();
     } : null,
     captionTop(id) {
       const badge = team?.caption(id);
@@ -1023,12 +1201,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
     project(p, outside = false) {
       v3.set(p[0], p[1], p[2]).project(camera);
       if (v3.z > 1 || v3.z < -1 || (!outside && (Math.abs(v3.x) > 1.1 || Math.abs(v3.y) > 1.1))) return null;
-      const r = canvas.getBoundingClientRect();
+      const r = frameBox();
       return [r.left + (v3.x + 1) / 2 * r.width, r.top + (1 - v3.y) / 2 * r.height];
     },
     /** The line through a point on the screen (css px), from the camera: { from, dir } (pointing from above, modes.js). */
     ray(x, y) {
-      const r = canvas.getBoundingClientRect();
+      const r = frameBox();
       v3.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1, 0.5).unproject(camera);
       const o = camera.position; const d = [v3.x - o.x, v3.y - o.y, v3.z - o.z]; const l = Math.hypot(...d) || 1;
       return { from: [o.x, o.y, o.z], dir: d.map((v) => v / l) };
@@ -1118,7 +1296,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       }
     },
     /** Draws a frame: hero at its feet and facing, the camera where the follow camera put it. */
-    render(ch, cam, dt, { staging, feet = ch.feet, soldier = null, attacking = false, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival, sheet, site } = {}) {
+    render(ch, cam, dt, { staging, feet = ch.feet, soldier = null, attacking = false, fromAbove = false, roaming = false, phys = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues, arrival, sheet, site, trace } = {}) {
       resize();
       if (camera.view?.enabled) camera.clearViewOffset();
       clock += dt;
@@ -1181,7 +1359,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         flakes.pts.position.set(cam.pos[0], cam.pos[1] - 8, cam.pos[2]);
       }
       if (watchLight) {
-        const active = watchLight(watch.hour, land, dt);
+        const { clock: calendar } = watch;
+        const active = watchLight.step(watch.hour, land, dt, heavens(calendar?.phase, calendar?.day, level.waves?.watch?.skies));
+        // Under a roof, from above and in a close-up it would only be in the way.
+        if (watchLight.above.rain > .02 || shower) (shower ??= drizzle(scene, low))(fromAbove || room || arrival ? 0 : watchLight.above.rain, cam.pos, dt);
         if (litAtDusk !== active) { litAtDusk = active; feedLamps(feet); }
       }
       if ((night || litAtDusk) && (lampT -= dt) <= 0) {
@@ -1200,18 +1381,22 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       // the legs are fitted to the ground under each foot
       const ground = phys ? (x, z, fromY) => { const h = phys.ray([x, fromY, z], [0, -1, 0], 2.5, ch.collider); return h ? { y: h.point[1], n: h.normal } : null; } : null;
       if (dress) {
-        const looks = worn();
+        const looks = seen(worn());
         dress.wear(looks, land?.kit?.drawing, fitGear);
         blade(land?.kit?.pixelBlade, looks.weapon);
       }
       hero.update(ch.anim, dt, { pos: feet, yaw: ch.yaw, ground });
+      clothes.step(dt); stands?.step(dt, feet);
       hero.root.visible = !!soldier || !cam.tooClose;
       if (combat) {
         // colour cues: hurt red, stunned yellow, winding up orange
+        const inbound = fromAbove ? [] : combat.incoming?.() || []; coming.clear(); for (const b of inbound) coming.set(b.id, b.now);
         const cue = (f, hitT) => {
           const a = f.act;
           if (hitT > 0) return ['#ff2a1a', hitT / 0.18 * 0.9];
           if (a?.kind === 'parried' || a?.kind === 'stagger') return ['#ffd21a', 0.35 + 0.2 * Math.sin(combat.time * 18)];
+          if (coming.get(f.id)) return ['#fff2c0', 0.75]; // now: meet it, or roll through it (combat.js incoming)
+          if (f.grit > 0) return ['#a63cff', 0.4 + 0.25 * Math.sin(combat.time * 14)]; // light blows no longer stop it (chains.js TURN.grit)
           if (f.side === 'foe' && a?.kind === 'swing' && a.t < a.spec.windup) return ['#ff7a00', 0.15 + 0.6 * (a.t / a.spec.windup)];
           if (f.side === 'foe' && a?.kind === 'shoot' && !a.fired) return ['#ff7a00', 0.1 + 0.5 * (a.t / a.spec.windup)];
           return ['#000000', 0];
@@ -1236,7 +1421,10 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           // Show the real wave at its proposed positions, keeping its
           // colliders asleep and its AI, cooldowns and command queue intact.
           const row=staging?.get(f);
-          if (!row && (trails || watchActors) && (f.dormant || f.gone || v.away)) {
+          // The last wave's fallen are frozen with the clock. Clear them from
+          // the table, but leave a companion who still has to be carried home.
+          const fallen=staging && !row && f.act?.kind==='down' && !f.awaitRescue;
+          if (!row && (trails || watchActors) && (f.dormant || f.gone || v.away) || fallen) {
             v.ward?.(v.m.root,false,dt,true);
             v.m.root.visible=v.shadow.visible=v.bar.mesh.visible=false;
             continue;
@@ -1247,8 +1435,11 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
             v.m.detail(trails ? Math.hypot(camera.position.x-p[0],camera.position.y-p[1],camera.position.z-p[2])/(f.grow||1) : 0, !!f.dye);
           v.m.root.position.set(p[0], p[1], p[2]); v.m.root.rotation.y = yaw;
           v.m.root.scale.setScalar(f.grow || 1); // grown (a module may set it: mods/lanes.js, a ball of snow rolling)
-          if(v.body.uniform)v.motion=soldierPose(f,combat.time,v.motion);
-          v.m.update(f.ch.anim, dt, { pos: p, yaw, ground: ground2(f.ch), motion:v.motion });
+          if(v.body.soldier)v.motion=soldierPose(f,combat.time,v.motion);
+          if(f.def.parade && !f.act)drill(v.body.soldier,combat.time+f.def.parade,v.motion); // shows its moves in a line-up
+          // Not on the field yet, a waiting soldier reads as 'gone' and a body
+          // would keep the last pose it was drawn in. Here everyone stands.
+          v.m.update(row ? WAITING : f.ch.anim, dt, { pos: p, yaw, ground: ground2(f.ch), motion:v.motion });
           // A distant silhouette can be spotted in person. Panning the tactical view must not scout it.
           if(row){v.m.root.visible=true;v.bar.mesh.visible=false;}
           else if (f.obscured && fromAbove) v.m.root.visible = false;
@@ -1256,7 +1447,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           v.hitT = Math.max(0, v.hitT - dt);
           dyeCoat(v);
           v.m.tint(...cue(f, v.hitT));
-          v.armour?.(land?.kit?.drawing==='cel',dt,performanceCues?.reduced,v.hitT);
+          v.armour?.(!!land?.kit,dt,performanceCues?.reduced,v.hitT);
           v.gear?.(performanceCues?.reduced,fromAbove);
           v.costume?.(dt,performanceCues?.reduced);
           const below = row?.at ? .12 : Number.isFinite(f.ch.below) ? f.ch.below : 1e9;
@@ -1264,6 +1455,8 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
           v.shadow.position.set(p[0], p[1] - below + 0.02, p[2]);
         }
         paintArrows(combat.arrows,fromAbove);
+        blows.paint(inbound, feet);
+        stones.paint(combat.marks || [], dt, performanceCues?.reduced);
         // where the captain's lightning will fall: a ring on the ground that fills as it comes (a roll gets out)
         const marks = combat.marks || [];
         for(const sign of dangerSigns)sign.visible=false;
@@ -1273,12 +1466,14 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
             if(markMeshes[i])markMeshes[i].visible=false;
             const sign=dangerSigns[i] ||= rangeStamp(scene,level.groundAt);
             sign.fit(mk.at,mk.r,'thunder');
-            sign.material.color.setRGB(1,.66-.46*k,.56-.4*k);
+            // Ours falls blue: nobody of the camp need run from it.
+            if(mk.ours)sign.material.color.setRGB(.5,.86,1);
+            else sign.material.color.setRGB(1,.66-.46*k,.56-.4*k);
             sign.material.opacity=.55+.45*k;
             return;
           }
           if (!markMeshes[i]) { markMeshes[i] = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), new THREE.MeshBasicMaterial({ color: '#ffe066', transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); markMeshes[i].rotation.x = -Math.PI / 2; markMeshes[i].renderOrder = 15; scene.add(markMeshes[i]); }
-          const m = markMeshes[i]; m.visible = true;
+          const m = markMeshes[i]; m.visible = true; m.material.color.set(mk.ours ? '#7fdcff' : '#ffe066');
           m.position.set(mk.at[0], mk.at[1] + 0.06, mk.at[2]); m.scale.setScalar(mk.r * (0.35 + 0.65 * k));
           m.material.opacity = 0.4 + 0.5 * k;
         });
@@ -1294,22 +1489,26 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       if (arrival && phys) {
         // Pause is owned by the existing choice. Frame the real teammate from a
         // clear side, keep the protagonist out of the portrait, restore on return.
-        const target = new THREE.Vector3(...arrival.ch.feet);
-        target.y += arrival.ch.T.height * 0.67;
-        const angle = Math.atan2(feet[0] - target.x, feet[2] - target.z);
-        const reach = Math.max(2.55, arrival.ch.T.height * 2.65);
-        for (const offset of [1.04, -1.04, 2.2, -2.2]) {
-          const yaw = angle + offset;
-          const dir = new THREE.Vector3(Math.sin(yaw), 0.28, Math.cos(yaw)).normalize();
-          if (phys.sweepBall(target.toArray(), dir.toArray(), reach, 0.18, ch.collider) < reach) continue;
-          camera.position.copy(target).addScaledVector(dir, reach);
-          camera.lookAt(target);
-          const model = foes.find(v => v.f === arrival);
-          if (model) model.m.root.rotation.y = yaw;
-          break;
+        const spot = [...arrival.ch.feet, ...feet, land?.kit?.drawing].join();
+        if (closeUp?.f !== arrival || closeUp.spot !== spot) {
+          closeUp = { f: arrival, spot };
+          trace?.('找镜头');
+          // Without a close-up the welcome still shows its card over the field.
+          try { Object.assign(closeUp, framePortrait(arrival, feet, phys, ch)); }
+          catch (error) { console.error('收服特写', error); }
+          trace?.('画');
         }
-        hero.root.visible = blob.visible = false;
-      }
+        if (closeUp.eye) {
+          camera.position.fromArray(closeUp.eye);
+          camera.lookAt(...closeUp.target);
+          for (const v of foes) {
+            if (v.f === arrival) v.m.root.rotation.y = closeUp.yaw;
+            else if (standsBetween(closeUp.eye, closeUp.target, v.f.ch.feet, v.f.ch.T.radius))
+              v.m.root.visible = v.shadow.visible = false;
+          }
+          hero.root.visible = blob.visible = false;
+        }
+      } else closeUp = null;
       if(watch?.spectating)hero.root.visible=blob.visible=false;
       if (roll) camera.rotateZ(roll); // a ship's deck rolling (mods/storm.js): the horizon tips with it
       performanceCues?.draw(dt, camera, hero.rig, roaming, arrival, fromAbove);
@@ -1317,7 +1516,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       // The two paused portraits share one owner for projection. A deployment
       // reset used to erase the welcome offset before it was ever drawn.
       if (arrival) {
-        const w = canvas.clientWidth, h = canvas.clientHeight;
+        const { w, h } = frameBox();
         const below = sheet ? sheet.width > w*.7 : w < 740 && h > w;
         const x = below ? w*.5 : (sheet?.left ?? w*.56)*.5;
         const y = below ? (sheet?.top ?? h*.52)*.52 : h*.47;
@@ -1330,7 +1529,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         // Reframe the paused image only. A bottom post in portrait can have
         // its entire northern arc hidden behind the sheet otherwise. Do not
         // change pan, yaw, player position or the next pick on the field.
-        const w = canvas.clientWidth, h = canvas.clientHeight;
+        const { w, h } = frameBox();
         const at = v3.set(...site).project(camera);
         const tall = w <= 700 && h >= w;
         const cx = tall ? 0 : (at.x > 0 ? 1 : -1) * Math.min(.51, Math.max(320 / w, .35));
@@ -1342,12 +1541,13 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       updateMods?.(feet, camera.position, dt, fromAbove, camera, performanceCues?.reduced,
         watch?.hour==='night' && !watch.intermission, !!performanceCues);
       for(const tag of postNames)if(tag.visible)tag.visible=!!updateMods?.postVisible(tag.userData.post);
-      if(debris)debris.step(dt,land?.kit?.drawing==='cel' && !performanceCues?.reduced);
+      if(debris)debris.step(dt,!!land?.kit && !performanceCues?.reduced);
       // Lift the scenery fog by the same amount as the ground shader in
       // the planning view. Reset it on leaving, including after a zoom.
       if(trails && scene.fog) {
         const lift=fromAbove ? Math.max(0,camera.position.y-feet[1]-6) : 0;
-        scene.fog.near=14+lift;scene.fog.far=67+lift;
+        const thick=watchLight ? 1/(1+.8*watchLight.above.mist) : 1;
+        scene.fog.near=14*thick+lift;scene.fog.far=67*thick+lift;
         SKY.fogNear.value=12+lift;SKY.fogFar.value=67+lift;
         if(land?.raisedView)land.raisedView.value=lift;
       }
@@ -1368,7 +1568,7 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
       for (const v of foes) {
         if((trails || watchActors) && (v.f.dormant || v.f.gone || v.away)) continue;
         v.bar.update(v.m.root.position, camera, canvas, renderer.getPixelRatio(),attacking,v.f===focus);
-        if(trails && v.f===arrival || soldier===v.f) v.bar.mesh.visible=false;
+        if(trails && v.f===arrival || soldier===v.f || arrival && !v.m.root.visible) v.bar.mesh.visible=false;
         if(soldier===v.f && cam.tooClose)v.m.root.visible=false;
         // A formation beyond a wall used to look shootable from indoors.
         // Skip off-screen actors and keep tactical overview intelligence.
@@ -1415,9 +1615,12 @@ export function createView(canvas, level, { combat = null, lib, mechs = null, mo
         lockMark.rotation.y = combat.time * 3;
       }
       team?.frame(clock,dt,camera,fromAbove,defending,focus);
-      if (drawing) {
+      if (drawing || lighting) {
         display ??= drawingPass(renderer, scene, low, foes, worldText, stream && !!level.line);
-        display.draw(drawing, camera, hero);
+        if (lighting) light ??= lightPass(renderer, scene, { level, sun, low, lamps: SKY.lamps.value,
+          actors: () => foes.filter(v => !v.away && !v.f.gone && !v.f.dormant && v.m.root.visible).map(v => v.m.root.position) });
+        display.draw(drawing || 'original', camera, hero, light?.frame({ id: drawing || 'original', camera, land, feet, dt, clock, fromAbove, watch: land?.watch?.value || 0 }));
+        light?.rest();
       } else renderer.render(scene, camera);
     },
     DEG,

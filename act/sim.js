@@ -10,6 +10,7 @@ import { createWorld, startMeta } from './world.js';
 import { withParts } from './parts.js';
 import { createModeState } from './modes.js';
 import { createPlays } from './plays.js';
+import { shotVelocity } from './ballistics.js';
 
 export const DT = 1 / 60;
 
@@ -23,9 +24,9 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
   const level = buildLevel(withParts(spec), { meta, phase: ph });
   const phys = createPhysics(R, level);
   const v = view ? level.views[view] : null;
-  const ch = createCharacter(phys, { pos: at || v?.at || level.spawn, yaw: at ? yaw * Math.PI / 180 : v ? v.yaw : level.spawnYaw, tune });
+  const ch = createCharacter(phys, { pos: at || v?.at || level.spawn, yaw: at ? yaw * Math.PI / 180 : v ? v.yaw : level.spawnYaw, tune: { ...level.move, ...tune } });
   const cb = combat ? createCombat(phys, level, { hero: ch, tune: combatTune }) : null;
-  const world = createWorld({ ...(meta ? { meta } : {}), start: spec.start, items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, place: level.name, phase: level.phase });
+  const world = createWorld({ ...(meta ? { meta } : {}), start: spec.start, items: level.items, loot: level.loot, quests: level.quests, seed: level.seed, hero: ch, combat: cb, forge: level.homes?.forge, place: level.name, phase: level.phase });
   const mx = level.mechs.length || level.gives.length ? createMechs(phys, level, { hero: ch, combat: cb, world }) : null;
   if (cb && mx) cb.strikables = mx.strikables;
   const mods = createMods({ phys, level, hero: ch, combat: cb, mechs: mx, world });
@@ -35,6 +36,32 @@ export function makeScene(R, spec, { at, yaw = 0, view, tune, combat = false, co
   // asks for is only noted (sc.plays.wanted): a scripted player drives the body (main.js goes there)
   const plays = createPlays(level, mods, modes);
   return { level, phys, ch, cb, mx, mods, world, modes, plays, prev: { jump: false, crouch: false, attack: false, roll: false, lock: false, hook: false, talk: false, power: false, slow: false } };
+}
+
+/**
+ * One shot as a player makes it: the other hand's button raises the weapon, attack held draws it to `pull` (0…1), let go
+ * it flies. The crosshair is held on `to` (a place, or a body: its middle), above it by the arrow's own fall. Steps on
+ * for `after` seconds once it is loosed. Returns the trace; without a shot in `patience` seconds it gives up.
+ */
+export function shoot(sc, to, { pull = 1, after = 0.8, patience = 5 } = {}) {
+  const H = sc.cb.hero; const W = H.wpn; const s = W.combo[0].shot;
+  const need = W.draw ? W.draw * pull : 0.01;
+  const trace = [];
+  const frame = (more) => {
+    const p = H.ch.feet; const from = [p[0], p[1] + H.ch.T.height * 0.8, p[2]];
+    const f = to.ch?.feet; const at = f ? [f[0], f[1] + (to.ch.T.hover || 0) + to.ch.T.height * 0.55, f[2]] : to;
+    const dir = s.free ? shotVelocity(from, at, s.speed, s.grav || 0) : at.map((v, i) => v - from[i]);
+    const [q] = run(sc, DT, () => ({ view: 'shoulder', camYaw: Math.atan2(dir[0], dir[2]), aim: { from, dir }, ...more }));
+    trace.push(q);
+    return q.events.some((e) => e.type === 'shoot' && e.by === H.id);
+  };
+  for (let i = 0; i < patience / DT; i++) {
+    const a = H.act?.kind === 'aim' ? H.act : null;
+    const up = !!a && a.t >= sc.cb.C.aimRaise && H.reloadT <= 0;
+    if (frame({ guard: true, attack: up && (a.draw || 0) < need })) break;
+  }
+  for (let i = 0; i < after / DT; i++) frame({});
+  return trace;
 }
 
 /**

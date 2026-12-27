@@ -135,7 +135,7 @@ export function dressPart(drawing, look) {
   // Authored copper trim. Preserve the socket, blade length and reference
   // tip. Leave the original drawing and bespoke author geometry alone.
   if(look.trim==='copper' && id==='vest') {
-    const leather='#793642', copper='#d76b32';
+    const [leather,copper]=look.tint || ['#793642','#d76b32'];
     const band=(color,y,top,bottom,h,d)=>part(new T.CylinderGeometry(top,bottom,1,10),
       color,0,y,0,1,h,d);
     band(dark,0,.237,.2,.439,.75);
@@ -200,6 +200,40 @@ export function dressPart(drawing, look) {
     box(cloth,0,.119,-.19,.022,.024,.58);
     mark(stone,0,.121,-.47,.065,.059,.142);
     for(let i=0;i<3;i++)box(metal,0,.059,.066+i*.036,.091,.089,.014);
+  } else if(id==='bow'){
+    // In the fist: the limbs run along z, the belly and the string toward -y.
+    box(cloth,0,0,0,.062,.074,.25);
+    for(const s of [-1,1]){
+      box(metal,0,-.002,s*.145,.07,.086,.04);
+      box(dark,0,-.028,s*.29,.05,.062,.3,0,s*.18);
+      box(light,0,-.012,s*.29,.018,.05,.28,0,s*.18);
+      box(dark,0,-.122,s*.53,.042,.05,.27,0,s*.56);
+      box(metal,0,-.17,s*.62,.05,.05,.07,0,s*.3);
+      gem(stone,0,-.075,s*.425,.085,.1,.075);
+    }
+    mark(stone,0,.055,0,.075,.07,.11);
+  } else if(id==='shield'){
+    // Flat to the back of the hand: -x is out of the board.
+    const n=9;
+    part(new T.CylinderGeometry(.5,.5,1,n).rotateZ(Math.PI/2),dark,-.055,-.04,0,.05,.74,.74);
+    part(new T.CylinderGeometry(.5,.5,1,n).rotateZ(Math.PI/2),metal,-.068,-.04,0,.042,.69,.69);
+    part(new T.CylinderGeometry(.5,.5,1,n).rotateZ(Math.PI/2),cloth,-.08,-.04,0,.042,.58,.58);
+    box(light,-.1,-.04,0,.022,.56,.07);
+    box(light,-.1,-.04,0,.022,.07,.56);
+    gem(metal,-.115,-.04,0,.12,.25,.25);
+    mark(stone,-.15,-.04,0,.12,.13,.13);
+  } else if(id==='staff'){
+    box(dark,0,.2,0,.052,1.46,.052);
+    for(let i=0;i<4;i++)box(metal,0,-.42+i*.3,0,.066,.03,.066);
+    box(cloth,0,.02,0,.064,.2,.064);
+    gem(metal,0,-.55,0,.09,.13,.09);
+    box(metal,0,.92,0,.24,.05,.07);
+    for(const s of [-1,1]){
+      box(metal,s*.135,1.03,0,.042,.24,.05,0,s*-.22);
+      gem(cloth,s*.115,1.2,0,.07,.15,.06);
+    }
+    gem(light,0,1.08,0,.15,.26,.15);
+    gem(stone,0,1.08,0,.18,.17,.18);
   } else if(id==='pistol'){
     box(dark,0,.051,-.12,.063,.064,.308);
     box(metal,0,.076,-.126,.064,.025,.3);
@@ -279,7 +313,7 @@ export function actorWardrobe(actors) {
       kind='quad';rig.head.add(mount);
       mount.scale.setScalar(body.size.length*.18);
       mount.position.z=body.size.length*.135;
-    } else if(rig.B && rig.rest?.Head) {
+    } else if(rig.B && rig.rest?.Head && !m.soldier && !rig.uniform) {
       kind='biped';
       const bone=rig.B('Head');
       const rest=bone.matrixWorld.clone().invert().multiply(new T.Matrix4().setPosition(rig.rest.Head));

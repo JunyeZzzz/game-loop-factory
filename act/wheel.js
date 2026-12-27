@@ -5,7 +5,7 @@
 // on it again on a phone. The ring's last slot is 物品: the things in the bag to use (药), used on letting go.
 //
 // The slots are kinds of weapon worked out from what the weapon does (combat.js WEAPONS), never from which one it
-// is: one that aims is ranged, one that is thrown is 投掷, any other is 近战. A new weapon falls into its kind with
+// is: one that aims or casts is ranged, one that is thrown is 投掷, any other is 近战. A new weapon falls into its kind with
 // no change here. Each weapon shows bars of its own feel data (伤害, 距离, 出手, 装弹), the exemplar's look.
 //
 // wheelOf(world, weapons) -> { slots: [{ id, name, entries: [entry] }], center } is the ring as things stand;
@@ -15,8 +15,8 @@ import { itemIcon } from './loadout.js';
 import { describeEffects } from './panel.js';
 
 export const KINDS = [
-  { id: 'melee', name: '近战', of: (w) => !w.aim && !w.throw },
-  { id: 'gun', name: '远程', of: (w) => !!w.aim },
+  { id: 'melee', name: '近战', of: (w) => !w.aim && !w.throw && !w.cast },
+  { id: 'gun', name: '远程', of: (w) => !!(w.aim || w.cast) },
   { id: 'throw', name: '投掷', of: (w) => !!w.throw },
 ];
 export const DEAD = 0.35; // the pointer nearer the middle than this (of the ring's radius): 收起
@@ -29,7 +29,7 @@ export const weaponOf = (d) => d?.fight?.weapon || 'blade';
 export function barsOf(w, weapons = ALL) {
   const first = (x) => x.combo?.[0] || {};
   const dmg = (x) => first(x).shot?.dmg ?? first(x).dmg ?? 0;
-  const reach = (x) => x.aim?.range ?? x.throw?.range ?? x.reach ?? 0;
+  const reach = (x) => x.aim?.lock ?? x.aim?.range ?? x.cast?.range ?? x.throw?.range ?? x.reach ?? 0;
   const quick = (x) => { const b = first(x); const t = (b.windup || 0) + (b.active || 0) + (b.recover || 0); return t ? 1 / t : 0; };
   const list = Object.values(weapons).filter((x) => x.combo);
   const top = (f) => Math.max(...list.map(f), 1e-6);

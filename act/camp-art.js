@@ -1,7 +1,8 @@
 // Local scenery for the watch. Decorations read the real sockets, rooms,
 // elevations and cleared nights. A single vertex-colour batch per landmark.
 import * as T from 'three';
-import { frontierArt, distantCrown } from './frontier-art.js';
+import { frontierArt } from './frontier-art.js';
+import { baked, coarse } from './crown.js';
 import { rampart, batteryCourt, prop, festivalLine, caravanTent, fireCourt, gateCord, cabinTrim } from './hearth.js';
 import { revetment } from './watch-fight.js';
 import { craft } from './finery.js';
@@ -11,11 +12,13 @@ import { createThing, geometryOf } from './made.js';
 // bow tips must turn with the stock. Flames keep their individual joints.
 export function watchTower(parts, shared = null, fort = null) {
   const result=createThing(parts.filter(p=>p.role==='flame'));
-  for(const aim of [false,true]) {
-    const group=parts.filter(p=>p.role!=='flame' && (p.role==='aim')===aim);
+  // What is lifted (a gate's leaf) moves as one piece too.
+  for(const role of [undefined,'aim','lift','throw']) {
+    const aim=role==='aim';
+    const group=parts.filter(p=>p.role!=='flame' && (role ? p.role===role : p.role!=='aim' && p.role!=='lift' && p.role!=='throw'));
     if(!group.length) continue;
     const c=craft(), {part,finish}=c;
-    if(fort && !aim)revetment(c,fort);
+    if(fort && !role)revetment(c,fort);
     for(const p of group){
       const g=geometryOf(p);
       if(p.off)g.translate(...p.off);
@@ -27,6 +30,8 @@ export function watchTower(parts, shared = null, fort = null) {
     result.mats.push(mat);
     result.root.add(piece);
     if(aim)result.aims.push(piece);
+    if(role==='lift')(result.lifts ??= []).push(piece);
+    if(role==='throw')(result.arms ??= []).push(piece);
   }
   return result;
 }
@@ -56,7 +61,8 @@ function tools(){
   return {...c,pillar,lamp,cask};
 }
 
-export function harvest(form, spent=false) {
+export function harvest(form, spent=false, left=5) {
+  if(form==='gold')return lode(spent ? 0 : left);
   const {pillar,petal,gem,finish}=tools();
   const berry=form==='berry';
   for(let i=0;i<7;i++){
@@ -80,6 +86,24 @@ export function harvest(form, spent=false) {
     pillar('#fff3a2',0,1.04,0,.149,.22,0);
   }
   if(!spent) gem('#ffffcf',0,berry?1.026:1.398,0,.113,.238,.114);
+  return finish();
+}
+
+// A boulder split by gold. Each blow takes a nugget off, so what is left to
+// earn is read off the rock itself. Broad and low: a crystal it is not.
+function lode(left) {
+  const {pillar,petal,gem,finish}=tools();
+  for(let i=0;i<6;i++){
+    const a=i*1.047+.3,x=Math.sin(a),z=Math.cos(a);
+    petal(i%2?slate:iron,x*.62,.24+(i%3)*.08,z*.62,.9,.74,.84);
+  }
+  petal(iron,0,.62,0,1.16,1.18,1.08);petal(slate,.15,1.02,-.05,.72,.66,.68);
+  for(let i=0;i<Math.min(left,6);i++){
+    const a=i*2.4+.5,x=Math.sin(a),z=Math.cos(a),y=.5+(i%3)*.33,r=.74-(i%3)*.12;
+    petal(i%2?'#ffb01f':'#ffd23f',x*r,y,z*r,.56,.48,.53);
+    gem('#fff6b5',x*(r+.22),y+.14,z*(r+.22),.11,.17,.11);
+  }
+  if(left)pillar('#ffc52e',.02,1.38,-.03,.17,.42,.6,.2,.15);
   return finish();
 }
 
@@ -535,12 +559,10 @@ export function districtGround(geometry,material) {
 
 export function campArt(entry,level,art) {
   districtProps(entry);
-  // Limit this LOD to the authored cel kit. Keep replacement models,
-  // ink and both pixel silhouettes intact. Culling still uses each tile's
-  // original (conservative) bounds for both camera and shadows.
-  const tree=art.frontier && entry.kit?.drawing==='cel' && entry.kit.broadleaf;
-  const forest=tree && entry.batches?.get(tree)?.group;
-  const distant=forest?.isGroup && distantCrown();
+  // The treeline shows a coarser copy of whatever tree this drawing grows. Culling still
+  // uses each tile's original bounds for both camera and shadows.
+  const tree=art.frontier && entry.kit?.broadleaf, forest=tree && entry.batches?.get(tree)?.group, far=entry.kit?.broadleaf_far;
+  const distant=forest?.isGroup && (far?baked(far):coarse(baked(tree))).applyMatrix4(new T.Matrix4().copy(tree.matrixWorld||new T.Matrix4()).invert());
   const material=new T.MeshLambertMaterial({vertexColors:true});
   // The level stores the bottom of a solid at at[1], not its centre.
   const groups=[], solids=new Map(level.solids.map(s=>[s.id,s]));
@@ -659,11 +681,9 @@ export function campArt(entry,level,art) {
   const town=level.spots.find(p=>p.ride?.returnFocus)?.ride;
   const update=(eye,dt,feet,top,reduced,room)=>{
     if(distant && forest.visible) for(const part of forest.children){
-      const {center,radius}=part.boundingSphere;
-      const d=Math.hypot(eye.x-center.x,eye.z-center.z)-radius;
-      part.visible=top || d<84;
-      if(d>43) part.geometry=distant;
-      else if(d<36) part.geometry=tree.geometry;
+      const {center,radius}=part.boundingSphere, d=Math.hypot(eye.x-center.x,eye.z-center.z)-radius;
+      if(d>26) part.geometry=distant;
+      else if(d<21) part.geometry=tree.geometry;
     }
     if(sparks) sparks(eye,reduced ? 0 : dt);
     const away=town && Math.hypot(feet[0]-town.to[0],feet[2]-town.to[2])<town.mapRadius;

@@ -1,6 +1,9 @@
+import {timingBar} from './forge-ui.js';
+import {judge} from './forge.js';
+
 // Management reads the same structures and previews as the placement picker.
 // Nothing is spent when surveying a site or cancelling the ghost.
-export function estateMenu({current,preview,place,notify}) {
+export function estateMenu({current,preview,place,notify,news=()=>null,sound=()=>{}}) {
   const dlg=document.createElement('dialog');
   dlg.className='estate';
   dlg.setAttribute('aria-label','营地经营');
@@ -43,7 +46,8 @@ export function estateMenu({current,preview,place,notify}) {
       preview(canvas,site.id,{icon:true,parts:(built?.def||site).parts});
       node(btn,'b',site.name);
       const note=row.armed && camp.canBuild ? bag.count(row.armed)?' · 已备':' · 缺货' : '';
-      node(btn,'small',built?(built.lv+1)+' 级'+note:site.cost+' 金');
+      const held=built && camp.held?.(site.id);
+      node(btn,'small',built?(built.lv+1)+' 级'+note+(held?' · '+held.n+'/'+held.cap:''):site.cost+' 金');
     }
     const row=node(left,'div',null,'row');
     node(row,'h3',b.name);
@@ -53,9 +57,21 @@ export function estateMenu({current,preview,place,notify}) {
         dlg.close();place(b.id);
       },why);
     }else if(next){
-      button(row,camp.canBuild?'扩建 · '+next.cost+' 金':'明日可扩建',()=>finish(camp.upgrade(b.id),'扩建完成，每班多产一份'),!camp.canBuild?'明日可建':next.cost>stock.gold?'金币不足':null);
+      button(row,camp.canBuild?'扩建 · '+next.cost+' 金':'明日可扩建',()=>finish(camp.upgrade(b.id),next.done || '扩建完成，每班多产一份'),!camp.canBuild?'明日可建':next.cost>stock.gold?'金币不足':null);
     }else node(row,'b','已扩建');
-    const about=node(left,'p',b.about+(t?' 耐久 '+Math.ceil(t.hp)+'/'+t.hpMax+(next?'，扩建每班多产一份。':''):' 每种限建一座。'));
+    const about=node(left,'p',b.about+(t?' 耐久 '+Math.ceil(t.hp)+'/'+t.hpMax+(next?'。'+(next.about || '扩建每班多产一份')+'。':''):' 每种限建一座。'));
+    const g=t?.def.grows || b.grows, held=camp.held?.(b.id);
+    if(g){
+      const goods=node(left,'div',null,'row goods'), product=node(goods,'div');
+      node(product,'b',bag.def(g.item).name+(held?'　存了 '+held.n+'/'+held.cap:''));
+      node(product,'small','每 '+g.every+' 秒 1 份，最多存 '+g.cap+' 份，走近自动收');
+      node(product,'small',!held?'派伙伴来干活会更快':held.hand?held.hand.name+' 在干活 · 快 '+Math.round((held.pace-1)*100)+'%':'没人干活 · 到伙伴页派一只');
+    }
+    if(b.beds){
+      const d=t?.def || b, goods=node(left,'div',null,'row goods'), product=node(goods,'div');
+      node(product,'b','床位 +'+d.beds+'　巡逻 +'+d.patrol);
+      node(product,'small','床位多才能多收伙伴。巡逻的夜里会迎击。');
+    }
     for(const [i,r] of b.recipes.entries()){
       const q=camp.quote(b.id,i), out=q.out || r.make;
       const goods=node(left,'div',null,'row goods');
@@ -63,7 +79,19 @@ export function estateMenu({current,preview,place,notify}) {
       node(product,'b',name(out));
       if(t)node(product,'span','背包 '+bag.count(out[0]),'owned');
       node(product,'small',[...r.need.map(requirement),...(r.fee?[r.fee+' 金']:[])].join(' · '));
-      if(t)button(goods,q.why || '开工',()=>finish(camp.work(b.id,i),'已入包　'+name(out)),q.why);
+      // The bench is worked by hand: one tap to start, one as the pointer crosses the light, for one more of it.
+      if(t && bag.def(out[0]).slot)button(goods,q.why || '开工',()=>finish(camp.work(b.id,i),'已入包　'+name(out)),q.why);
+      else if(t){
+        const begin=button(goods,q.why || '开工',()=>{
+          const at=.3+Math.random()*.4, zone=.2, bar=timingBar(goods);
+          goods.classList.add('working');bar.at(at,zone,1);
+          begin.replaceWith(button(goods,'落锤',()=>{
+            const fine=judge(bar.read(),at,zone)==='true';bar.stop();sound(fine?'block':'mend');
+            finish(camp.work(b.id,i,fine),fine?'火候正好 · 多出一份　'+bag.def(out[0]).name+' ×'+(out[1]+1):'已入包　'+name(out));
+          }));
+          goods.querySelector('button').focus();
+        },q.why);
+      }
       else node(goods,'small','背包 '+bag.count(out[0]));
     }
     const r=b.support;
@@ -103,6 +131,7 @@ export function estateMenu({current,preview,place,notify}) {
     node(store,'small','交货从背包扣货，不占工班。');
     if(camp.maintenance && r?.to==='fort')node(left,'small','战时靠近受损建筑，互动可花 1 份'+
       bag.def(camp.maintenance.item).name+'抢修 '+Math.round(camp.maintenance.fraction*100)+'%。');
+    if(news())node(left,'p',news(),'news');
     const foot=node(dlg,'footer');
     node(foot,'strong',message || '开工一批用一班人手，守完一波补一班。').setAttribute('role','status');
     node(foot,'small',camp.canBuild?'可在营火周围 '+camp.radius+' 米内建造。俯视点工场可搬迁或拆除，守住就能留到明天。':'今天还可以开工和交货，明早再建新工场。');

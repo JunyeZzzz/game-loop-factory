@@ -1,5 +1,6 @@
 // Optional, read-only observer. Sample the simulation at its fixed step so a quick
 // takeoff, contact or last shot isn't swallowed by a long rendered frame.
+import { Vector3 } from 'three';
 import { bladeTrack, contactPoint } from './blade-track.js';
 import { observeBattle } from './battle-cues.js';
 import { CUES, shotResult } from './cues.js';
@@ -10,12 +11,12 @@ const above = (v, h) => [v[0], v[1] + h, v[2]];
 
 export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
   const mod = id => combatOnly ? null : mods.find(m => m.id === id);
-  const line = mods.find(m=>m.id==='line' && m.placements), waves = mod('waves'), pets = mod('pets'), capture = mod('catch');
+  const line = mods.find(m=>m.id==='line' && m.placements), waves = mod('waves'), pets = mod('pets'), capture = mod('catch'), things = mod('things');
   const battle=observeBattle({cb,mods},emit);
-  let running = false, heading = 0, jump = false, swing = null, stride = 0;
+  let running = false, heading = 0, jump = false, swing = null, cut = 0, stride = 0;
   let built = new Map();
   const orders = new Map();
-  const at = f => above(f.ch.feet, f.ch.T.height * 0.58);
+  const at = f => above(f.ch.feet, (f.ch.T.hover || 0) + f.ch.T.height * 0.58);
   function motion() {
     const { speed, dist } = ch.anim;
     if (ch.grounded && ch.mode === 'ground' && speed > 2.4) {
@@ -40,13 +41,23 @@ export function observeActions({ cb, ch, mods }, emit, combatOnly = false) {
   function combat() {
     const a = cb.hero.act, fight = ch.anim.fight;
     if (a?.kind === 'swing' && a !== swing && fight?.phase === 'active' && !a.spec.shot) {
-      swing = a;
-      emit('swing', 'hero', above(ch.feet, 1.05), { action: a });
+      swing = a; cut = 0;
+      emit('swing', 'hero', above(ch.feet, 1.05), { action: a, heat: a.spec.embers ?? cb.hero.embers ?? 0, far: a.spec.embers || 0 });
+    }
+    if (a && a === swing && a.cut > cut) { // a blow of several cuts: a trail each; the ground's own is a crack in it
+      cut = a.cut;
+      if (!a.spec.cuts[cut].quake) emit('swing', 'hero', above(ch.feet, 1.05), { action: a, heat: a.spec.embers ?? 0, far: a.spec.embers || 0 });
     }
     for (const e of cb.events) {
       if (e.type === 'hit' && e.by === 'hero' && e.dmg > 0 && e.at)
         emit('impact', 'hero', above(e.at, 0.86), { target: e.to });
+      // a turn (chains.js TURN) burns where it lands, the more embers the more; a blow it met rings
+      if (e.type === 'hit' && e.by === 'hero' && a?.spec?.embers && e.at) emit('burn', 'hero', above(e.at, 0.95), { heat: a.spec.embers });
+      if (e.type === 'crack') emit('crack', 'hero', above(e.at, 0.06), { yaw: e.yaw, r: e.r, arc: e.arc * Math.PI / 180, heat: a?.spec?.embers || 0 });
+      if (e.type === 'slip') emit('clash', 'hero', above(e.at, 0.9), { heat: 3 });
+      if (e.type === 'parry' && e.clash) emit('clash', 'hero', above(e.at, 1.15), { heat: 2 });
     }
+    for (const e of things?.events || []) if (e.type === 'chip') emit('impact', 'hero', above(e.at, .75), { target: e.id });
   }
 
   function companions() {
@@ -120,7 +131,7 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
   let waves = combatOnly ? null : context.mods.find(m => m.id === 'waves');
   const marks = waves && approachMarks(view.scene, context.level, reduced);
   let sample = bladeTrack(reduced);
-  const queue = [];
+  const queue = [], hilt = new Vector3();
   const emit = (key, subject, at, detail = {}) => {
     if (queue.length >= 96) return;
     const seq = trace && trace.events.length < 1500 ? trace.events.length : null;
@@ -179,7 +190,9 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
       if (!reduced && roaming && !arrival && recoil > 0)
         camera.rotateX(-0.009 * Math.sin(recoil * Math.PI / 0.12));
       const action = context.cb.hero.act;
-      const path = sample(rig, action, ch.anim.fight?.phase, dt);
+      // the pause when a blow bites holds its trail too: gone by the time the body moved again, the cut that bit looked like one through air
+      const held = action?.kind === 'swing' && context.cb.hero.freeze > 0;
+      const path = sample(rig, action, ch.anim.fight?.phase, held ? 0 : dt);
       for (const q of queue) {
         if (q.key === 'swing') {
           if (q.action !== action || !path) continue;
@@ -196,7 +209,10 @@ export function createPerformance(context, { audio, view, reduced, audit, combat
         effects.start(q, q.fx, q.sound);
       }
       if(context.cb.arrows?.length) effects ??= makeEffects();
-      effects?.frame(camera, dt, trace, frame, context.cb.arrows, fromAbove);
+      const lit = rig.inHand?.visible && root.visible && rig.edge && context.cb.hero.embers;
+      if (lit) { effects ??= makeEffects(); rig.inHand.updateWorldMatrix(true, false); }
+      effects?.frame(camera, dt, trace, frame, context.cb.arrows, fromAbove,
+        lit ? { edge: rig.edge.map(p => hilt.fromArray(p).applyMatrix4(rig.inHand.matrixWorld).toArray()), embers: lit } : null, held);
       queue.length = 0;
       frame++;
     },

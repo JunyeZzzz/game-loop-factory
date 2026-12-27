@@ -13,6 +13,7 @@ export function createWatchClock({config:c,world,hero,focus,dusk}) {
   const daylight=()=>time<c.day;
   const hour=()=>time>=c.day?'night':time>=dusk?'dusk':'day';
   const text=()=>{
+    if(ready)return '天亮了';
     const n=Math.max(0,Math.ceil((daylight()?c.day:c.day+c.night)-time));
     const t=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
     return (stats.truce || stats.restNight ? (daylight()?'休战白昼':'休战夜') :stats.ruined?'待重建':daylight()?(time>=dusk?'日落前':'白昼'):absent?'离营观战':'夜晚')+' '+t;
@@ -26,9 +27,15 @@ export function createWatchClock({config:c,world,hero,focus,dusk}) {
     get peaceful(){return !raid && (safe() || !!stats.restNight);},
     get elapsed(){return time;},
     get ruined(){return !!stats.ruined;},
+    /** How far through the day, or the night: what the sky follows (heavens.js). */
+    get phase(){return daylight()?{day:true,u:time/c.day}:{day:false,u:(time-c.day)/c.night};},
     get remaining(){return Math.max(0,(daylight()?c.day:c.day+c.night)-time);},
     get radius(){return c.radius;},
     get gap(){return c.rest;},
+    /** With one, a wave comes every so many seconds of the night, whether the last is beaten or not. */
+    get every(){return c.every || 0;},
+    get into(){return Math.max(0,time-c.day);},
+    /** To nightfall at once, from by the fire: for trying the night out (playtest.js). In the game time is sat through (mods/calm.js). */
     sleep(){
       if(!daylight() || metres()>c.radius)return false;
       time=stats.sun=c.day;

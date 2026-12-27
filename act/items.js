@@ -2,7 +2,7 @@
 // bag holds how many of each in slots, stacked up to the item's stack. Gold is no item: it is the
 // wallet's (rules.js earns and pays it). A level or a game brings its items as data:
 //   { id, name, kind: material | consumable | gear | quest, stack? (1), value? (0: what a shop pays
-//     for it, W2.9), use?: [effects] (a consumable's, rules.js), slot?: weapon | body | charm and
+//     for it, W2.9), use?: [effects] (a consumable's, rules.js), slot?: weapon | off | body | charm and
 //     move?/fight? (gear: the same as a card's, modifiers.js; worn, W2.5), text?,
 //     set?: { id, name, n, move?, fight? } (gear, 样板关 SP.10: n pieces of the same set worn together
 //     give the set's own modifier on top; each piece of the set carries the same set) }
@@ -25,8 +25,8 @@ export const PART = {
 };
 
 export const KINDS = ['material', 'consumable', 'gear', 'quest', 'relic'];
-export const SLOTS = ['weapon', 'body', 'charm'];
-export const BAG_SIZE = 20;
+export const SLOTS = ['weapon', 'off', 'body', 'charm']; // off: the other hand, a shield
+export const BAG_SIZE = 24;
 const posInt = (n) => Number.isInteger(n) && n > 0;
 
 const KIND_NAMES = { material: '材料', consumable: '用掉的', gear: '装备', quest: '任务物品', relic: '遗物' };
@@ -154,9 +154,9 @@ export function createBag({ state, items = new Map(), size = BAG_SIZE, emit = ()
  * modifier on the hero's list (modifiers.js), so its numbers change while it is on and come back
  * when it is off. Gear comes out of the bag to be worn and goes back into it when taken off (what
  * was worn in that slot before swaps with it). Gear already worn in the state (a save) is put on
- * at once. Events: equipped { item, slot }, unequipped { item, slot }.
+ * at once. forged(d): what a smith did to it, a modifier beside its own (forge.js); reforge(): read again. Events: equipped { item, slot }, unequipped { item, slot }.
  */
-export function createEquip({ state, bag, items, modifiers, emit = () => {} }) {
+export function createEquip({ state, bag, items, modifiers, emit = () => {}, forged = () => null }) {
   const slots = state.equip;
   // a weapon worn that names no weapon is a blade (an iron blade with only more damage)
   const modOf = (slot, d) => ({ id: `gear:${slot}`, name: d.name, from: 'gear', move: d.move, fight: slot === 'weapon' ? { weapon: 'blade', ...d.fight } : d.fight });
@@ -176,7 +176,8 @@ export function createEquip({ state, bag, items, modifiers, emit = () => {} }) {
     for (const id of [...sets]) if (!worn.has(id)) { sets.delete(id); modifiers?.remove(`set:${id}`); emit('setOff', { set: id }); }
     for (const [id, mod] of worn) if (!sets.has(id)) { sets.add(id); modifiers?.add(mod); emit('setOn', { set: id, name: mod.name }); }
   };
-  const wear = (slot, id) => { slots[slot] = id; if (id) modifiers?.add(modOf(slot, items.get(id))); else modifiers?.remove(`gear:${slot}`); checkSets(); };
+  const reforge = () => { const m = slots.weapon && forged(items.get(slots.weapon)); if (m) modifiers?.add(m); else modifiers?.remove('forge:weapon'); };
+  const wear = (slot, id) => { slots[slot] = id; if (id) modifiers?.add(modOf(slot, items.get(id))); else modifiers?.remove(`gear:${slot}`); if (slot === 'weapon') reforge(); checkSets(); };
   for (const slot of SLOTS) {
     const id = slots[slot] ?? null;
     if (id && items.get(id)?.kind !== 'gear') throw new Error(`worn ${slot}: no gear ${id}`);
@@ -200,7 +201,7 @@ export function createEquip({ state, bag, items, modifiers, emit = () => {} }) {
   };
   syncRelics();
   return {
-    slots,
+    slots, reforge, forged,
     /** The relics' powers again after the bag changed (the world calls it on got). */
     syncRelics,
     /** The relic modifiers on now (relic:<id>, relicset:<set>). */
@@ -212,10 +213,11 @@ export function createEquip({ state, bag, items, modifiers, emit = () => {} }) {
     preview(d) {
       if (d?.kind !== 'gear' || !modifiers?.preview) return null;
       const next = wholeSets({ ...slots, [d.slot]: d.id });
-      const change = modOf(d.slot, d);
-      const active = modifiers.list.filter(m => m.id !== change.id &&
+      const change = modOf(d.slot, d), worked = d.slot === 'weapon' && forged(d);
+      const active = modifiers.list.filter(m => m.id !== change.id && !(d.slot === 'weapon' && m.id === 'forge:weapon') &&
         !(m.id.startsWith('set:') && sets.has(m.id.slice(4)) && !next.has(m.id.slice(4))));
       active.push(change);
+      if (worked) active.push(worked);
       for (const [id, mod] of next) if (!sets.has(id)) active.push(mod);
       return modifiers.preview(active);
     },

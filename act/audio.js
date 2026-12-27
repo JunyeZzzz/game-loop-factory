@@ -234,6 +234,29 @@ export function createAudio({ store = null, drawing = () => null } = {}) {
     hook: (t) => { burst(t, { len: 0.28, type: 'bandpass', f: 600, sweep: 3200, q: 2, vel: 0.35 }); tone(t + 0.26, { f: 900, f1: 500, len: 0.06, type: 'square', vel: 0.12 }); },
     hit: (t, o) => { burst(t, { len: 0.12, type: 'bandpass', f: 1400, vel: 0.55 }); tone(t, { f: o.big ? 90 : 140, f1: 50, len: 0.18, vel: 0.5 }); },
     block: (t) => { tone(t, { f: 1250, len: 0.18, type: 'triangle', vel: 0.25 }); tone(t, { f: 1870, len: 0.14, type: 'triangle', vel: 0.15 }); },
+    blaze: (t, { n = 1 }) => { burst(t, { len: 0.2 + n * 0.06, type: 'lowpass', f: 700 + n * 300, sweep: 220, vel: 0.14 + n * 0.08 }); tone(t, { f: 150, f1: 60, len: 0.16 + n * 0.04, type: 'triangle', vel: 0.08 + n * 0.05 }); }, // a turn, with so many embers
+    beat: (t) => tone(t, { f: 1760, len: 0.07, type: 'triangle', vel: 0.09 }), // the moment to go on with a chain
+    levelup: (t) => [523, 659, 988].forEach((f, i) => tone(t + i * 0.08, { f, len: 0.3, type: 'triangle', vel: 0.12 })),
+    // A staff's cast: a breath and a rising note; and what a small element does where it lands.
+    cast: (t) => { burst(t, { len: 0.22, type: 'bandpass', f: 700, sweep: 2600, q: 2, vel: 0.2 }); tone(t, { f: 420, f1: 880, len: 0.2, type: 'triangle', vel: 0.13 }); },
+    spell: (t, o) => {
+      if (o.kind === 'thunder') { burst(t, { len: 0.09, type: 'highpass', f: 3000, vel: 0.35 }); tone(t, { f: 1500, f1: 300, len: 0.12, type: 'square', vel: 0.05 }); }
+      else if (o.kind === 'fire' || o.kind === 'blaze') burst(t, { len: 0.38, type: 'lowpass', f: 900, sweep: 260, vel: 0.35 });
+      else if (o.kind === 'water' || o.kind === 'steam') burst(t, { len: 0.28, type: 'lowpass', f: 1700, sweep: 500, vel: 0.26 });
+      else { tone(t, { f: 1760, len: 0.16, type: 'triangle', vel: 0.08 }); tone(t + 0.05, { f: 2349, len: 0.2, type: 'triangle', vel: 0.06 }); }
+    },
+    // An engine's arm let go; a stone or a great blow coming down on the ground.
+    fling: (t, o) => { tone(t, { f: 210, f1: 90, len: 0.16, type: 'triangle', vel: o.near ? 0.3 : 0.12 }); burst(t + 0.05, { len: 0.4, type: 'bandpass', f: 500, sweep: 1500, q: 1.4, vel: o.near ? 0.3 : 0.12 }); },
+    crash: (t, o) => { burst(t, { len: 0.42, type: 'lowpass', f: 900, sweep: 120, vel: o.near ? 0.9 : 0.4 }); tone(t, { f: 96, f1: 34, len: 0.42, vel: o.near ? 0.7 : 0.3 }); },
+    drum: (t) => { for (const [d, v] of [[0, 0.8], [0.3, 0.55], [0.45, 0.6], [0.75, 0.9]]) { tone(t + d, { f: 118, f1: 52, len: 0.34, vel: v }); burst(t + d, { len: 0.06, type: 'lowpass', f: 700, vel: v * 0.5 }); } },
+    // the smith's hammer on hot metal, a step higher for every good blow in a row; on cold; and the quench
+    anvil: (t, o) => { const f = 880 * 2 ** (Math.min(9, o.n || 0) * 2 / 12); burst(t, { len: 0.05, type: 'highpass', f: 2600, vel: 0.5 }); tone(t, { f: 150, f1: 60, len: 0.12, vel: 0.55 }); for (const [k, v, l] of [[1, 0.24, 0.55], [2.76, 0.12, 0.4], [5.4, 0.06, 0.24]]) tone(t, { f: f * k, len: l * (o.fine ? 1.5 : 1), type: 'triangle', vel: v }); if (o.fine) tone(t + 0.07, { f: f * 1.5, len: 0.6, type: 'triangle', vel: 0.16 }); },
+    clank: (t) => { burst(t, { len: 0.08, type: 'bandpass', f: 900, q: 2, vel: 0.5 }); tone(t, { f: 210, f1: 120, len: 0.14, type: 'square', vel: 0.12 }); tone(t + 0.01, { f: 333, len: 0.09, type: 'square', vel: 0.07 }); },
+    quench: (t) => { burst(t, { len: 1.1, type: 'highpass', f: 5200, sweep: 1400, vel: 0.4 }); burst(t, { len: 0.3, type: 'lowpass', f: 500, vel: 0.4 }); },
+    // a piece of gear put on: a buckle, then two notes, up when it is the better one
+    dress: (t, o) => { burst(t, { len: 0.07, type: 'bandpass', f: 1900, q: 2, vel: 0.35 }); burst(t + 0.06, { len: 0.12, type: 'lowpass', f: 700, vel: 0.35 }); const [a, b] = o.up === false ? [494, 392] : [587, 880]; tone(t + 0.1, { f: a, len: 0.16, type: 'triangle', vel: 0.2 }); tone(t + 0.2, { f: b, len: 0.42, type: 'triangle', vel: 0.24 }); },
+    // a mallet on wood
+    mend: (t) => { tone(t, { f: 330 + Math.random() * 40, f1: 190, len: 0.07, type: 'triangle', vel: 0.16 }); burst(t, { len: 0.05, type: 'bandpass', f: 1500, q: 2, vel: 0.16 }); },
     swing: (t) => burst(t, { len: 0.16, type: 'bandpass', f: 900, sweep: 2200, q: 3, vel: 0.22 }),
     shot: (t) => { burst(t, { len: 0.35, type: 'lowpass', f: 2600, sweep: 300, vel: 0.9 }); tone(t, { f: 110, f1: 40, len: 0.35, vel: 0.7 }); },
     bark: (t) => { for (const dt of [0, 0.22]) { tone(t + dt, { f: 520, f1: 260, len: 0.12, type: 'sawtooth', vel: 0.22 }); burst(t + dt, { len: 0.1, f: 900, q: 4, vel: 0.2 }); } },

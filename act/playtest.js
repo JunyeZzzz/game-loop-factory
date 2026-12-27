@@ -23,6 +23,7 @@ export function developerMenu({session,prepare,current,exit}) {
     tag.hidden=!state.active;
     tag.textContent='测试中'+(state.hero?' · 无敌':'');
   };
+  const putAway=e=>{ if(e.target.closest('button:not(.wipe)'))dlg.close(); };
   const fork=()=>{
     if(!state.active){prepare();session.enter();}
   };
@@ -41,6 +42,8 @@ export function developerMenu({session,prepare,current,exit}) {
       b.onclick=()=>{fork();fn();draw();};
       group.append(b);
     }
+    const {yard}=current();
+    if(yard)button('去训练场练连招','左攻右变、顶刀、处决、伙伴合击。营地存好，练完从训练目录回来',yard);
     const toggle=(title,key,detail)=>button(title,detail,()=>{state[key]=!state[key];},key);
     toggle('主角无敌','hero','免疫战斗与地表伤害');
     toggle('无限体力','stamina','持续冲刺、格挡和翻滚');
@@ -49,14 +52,30 @@ export function developerMenu({session,prepare,current,exit}) {
     button('回复主角',Math.ceil(hero.hp)+' / '+hero.hpMax+' 生命',()=>{
       if(hero.hp>0) {hero.hp=hero.hpMax;hero.stamina=hero.staminaMax;}
     });
+    const clock=current().clock;
+    if(clock)button('直接到日落',clock.daylight()?'先回到营火附近':'天已经黑了',()=>{
+      if(!clock.sleep())current().notify('要在白天，并且站在营火附近');
+    });
     button('增加 100 金','持有 '+world.state.wallet.gold+' 金',()=>world.state.wallet.gold+=100);
     for(const grant of current().grants || []){
       const d=grant.items.filter(p=>world.items.has(p.item));
-      if(d.length)button(grant.name,d.map(p=>world.items.get(p.item).name+' '+world.bag.count(p.item)).join(' · '),()=>{
+      // Things to wear are given once; what is used up, as often as asked.
+      const own=p=>world.bag.count(p.item)>0 || Object.values(world.equip.slots).includes(p.item);
+      if(d.length)button(grant.name,grant.once?(d.every(own)?'都有了 · 在背包里穿上':grant.about):d.map(p=>world.items.get(p.item).name+' '+world.bag.count(p.item)).join(' · '),()=>{
         const rejected=[];
-        for(const p of d)if(!world.bag.give(p.item,p.n,{quiet:true}))rejected.push(world.items.get(p.item).name);
+        for(const p of d)if(!(grant.once && own(p)) && !world.bag.give(p.item,p.n,{quiet:true}))rejected.push(world.items.get(p.item).name);
         if(rejected.length)current().notify('背包已满，未加入 '+rejected.join('、'));
       });
+    }
+    const pets=current().pets;
+    if(pets?.befriend)button('野生伙伴各来一只',pets.full() || '不用打晕，直接入队',()=>{
+      if(!pets.befriend())current().notify('今天的野生伙伴都在营里了');
+    });
+    // The menu's own test buttons (hud.js). One of them shows its work in the world, so the sheet is put away first.
+    const {tests}=current();
+    if(tests){
+      dlg.querySelector('footer').before(tests);
+      tests.addEventListener('click',putAway,true);
     }
     const foot=dlg.querySelector('footer');
     if(state.active){

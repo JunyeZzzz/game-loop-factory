@@ -17,7 +17,10 @@ const etched = {
   cutlass: ['M4 24l4-4 4 4-5 5zM6 14Q1 30 18 26L6 14z','M9 16Q23 14 28 2Q30 17 15 22z'],
   spear: ['M4 26L22 8l2 2L6 29zM13 14l4 3-7 3z','M16 10L30 2l-7 14-6-1z'],
   crossbow: ['M13 4h6v24h-6zM3 14L16 6l13 8v4l-13-7-13 7z','M15 2h2v22h-2zM3 16l13 6 13-6-13 9z'],
+  bow: ['M6 3Q28 4 29 26l-3.500-.5Q24 9 6.500 6.500z','M6 4.500 27.500 26M4 28 19 13M17 10l6-1-1 6z'],
+  shield: ['M4 5l12-3 12 3v11Q27 25 16 30 5 25 4 16z','M14 4h4v23l-2 1-2-1zM6 12h20v4H6z'],
   pistol: ['M3 12l7-3 5 5-4 13-6-2 3-9z','M6 8h22v7H7zM21 5h4v3h-4z'],
+  staff: ['M5 26L20 11l3 3L8 29zM17 6l4 4 4-1 1 6 4-9-6-4z','M23 2l5 5-5 5-5-5z'],
   charm: ['M3 3l13 10L29 3l-4 11-9 5-9-5z','M16 11l8 8-8 11-8-11z'],
   body: ['M10 4L3 8v9l5 2v9h16v-9l5-2V8l-7-4-6 5z','M8 11l8 4 8-4v5l-8 5-8-5z'],
   consumable: ['M10 3h12v5H10zM12 9h8v4l6 6v7l-4 3H10l-4-3v-7l6-6z','M10 20h12v5H10zM14 16h4v11h-4z'],
@@ -40,20 +43,11 @@ export function itemIcon(item) {
     return `<svg class="pack-icon" viewBox="0 0 32 32" stroke="#27384a" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g>${stock[item.emblem]}</g></svg>`;
   }
   const kind = item?.slot || item?.kind;
-  const color = /^#[0-9a-f]{6}$/i.test(item?.look?.color) ? item.look.color : tone[kind] || '#a6e7db';
+  const own = item?.look?.tint?.[1] || item?.look?.color; // a set's piece wears its set's colour
+  const color = /^#[0-9a-f]{6}$/i.test(own) ? own : tone[kind] || '#a6e7db';
   const model = typeof item?.look==='string'?item.look:item?.look?.base || item?.fight?.weapon;
   const [frame,inlay]=kind==='weapon' ? (Object.hasOwn(etched,model)?etched[model]:etched.blade) :
     Object.hasOwn(etched,kind)?etched[kind]:etched.material;
   return `<svg class="pack-icon" viewBox="0 0 32 32" stroke="${color}" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" fill="${color}" fill-opacity=".27" aria-hidden="true"><path d="${outlines[kind] || outlines.material}"/><g class="etch" display="none" stroke-width="1.3" fill-opacity="1"><path fill="var(--metal)" stroke="var(--etched-edge)" d="${frame}"/><path fill="${color}" stroke="var(--etched-edge)" d="${inlay}"/></g></svg>`;
 }
 export const reading = (now,max) => Math.max(0, Math.ceil(now)) + ' / ' + Math.ceil(max);
-export function personSheet(hero, worn, escape, portrait, progress) {
-  const row = (label,value) => `<div><span>${label}</span><strong>${value}</strong></div>`;
-  return `${portrait ? '<canvas class="pack-portrait" role="img" aria-label="当前穿戴"></canvas>' : ''}<div class="pack-stats"><b>人物${progress?' · '+progress.lv+' 级':''}</b>
-    ${progress ? '<div class="career" title="击倒或参与击倒敌人可得经验，跨夜保留"><span>参战经验</span><strong>'+
-      (progress.need ? reading(progress.xp,progress.need) : '满级')+'</strong></div>'+
-      (progress.next?'<small>'+progress.next.at+' 级 · '+escape(progress.next.name+' '+(progress.next.about||''))+'</small>':'') : ''}
-    ${row('生命',reading(hero.hp,hero.hpMax))}${row('体力',reading(hero.stamina,hero.staminaMax))}
-    ${hero.ch?.T?.run ? row('跑速', Number(hero.ch.T.run.toFixed(1)) + ' 米/秒') : ''}</div>
-    <div class="pack-gear"><b>已穿戴</b>${Object.entries(worn).map(([slot,d]) => `<div>${itemIcon(d || {slot})}<span>${escape(d?.name || '未装备')}</span></div>`).join('')}</div>`;
-}

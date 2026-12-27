@@ -38,7 +38,9 @@
 //   quests      { person, name, quests }          a talk with a person who has bounties ends (quests.js)
 //   quest       { id, state }                     a bounty taken, ready, back to active, turned in (quests.js)
 // Anything may also emit its own (emit(type, fields)).
+import { cleanAttire } from './attire.js';
 import { itemTable, createBag, createEquip } from './items.js';
+import { forgedMod } from './forge.js';
 import { createModifiers } from './modifiers.js';
 import { createLoot } from './loot.js';
 import { createQuests, checkQuests } from './quests.js';
@@ -50,9 +52,9 @@ export const countsOf = (e) => {
   const k = KEY[e.type] && e[KEY[e.type]];
   return [[e.type, 1], ...(k != null ? [[`${e.type}:${k}`, e.type === 'got' ? e.n || 1 : 1]] : [])];
 };
-const KEY = { chest: 'id', 'foe-down': 'kind', 'room-clear': 'room', got: 'item', talked: 'person', read: 'id', card: 'id', open: 'id', checkpoint: 'id' };
+const KEY = { chest: 'id', 'foe-down': 'kind', 'room-clear': 'room', got: 'item', feat: 'id', talked: 'person', read: 'id', card: 'id', open: 'id', checkpoint: 'id' };
 
-export const emptyMeta = () => ({ wallet: { gold: 0 }, bag: [], equip: { weapon: null, body: null, charm: null }, flags: {}, quests: {}, stats: {}, world: {} });
+export const emptyMeta = () => ({ wallet: { gold: 0 }, bag: [], equip: { weapon: null, off: null, body: null, charm: null }, flags: {}, quests: {}, stats: {}, world: {} });
 
 // Made before the systems (their conditions read its state), then attach()ed to them. items: the
 // level's or game's item definitions (items.js); the world's bag holds them in state.bag. With the
@@ -106,8 +108,12 @@ export function newCycle(meta, spec, keep = []) {
   // what grows from run to run and stays (SB.5b T4, mods/grow.js): the points not spent and the tree's nodes bought
   if (spec.grow?.hero?.persistent && meta.stats?.heroXp>0) m.stats.heroXp=meta.stats.heroXp;
   if (spec.line?.guard?.upkeep && meta.stats?.campTier>0) m.stats.campTier=meta.stats.campTier;
+  for (const q of spec.quests || []) if (q.auto && meta.quests?.[q.id]) m.quests[q.id] = structuredClone(meta.quests[q.id]);
+  if (spec.field?.arms) for (const k of ['rod', 'tip', 'tipN']) if (meta.stats?.[k] > 0) m.stats[k] = meta.stats[k]; // what the bow and the staff carry
   if (meta.stats?.points) m.stats.points = meta.stats.points;
+  if (meta.stats?.chains?.length) m.stats.chains = [...meta.stats.chains];
   if (meta.stats?.tree?.length) m.stats.tree = [...meta.stats.tree];
+  if (cleanAttire(meta.attire)) m.attire = cleanAttire(meta.attire); // the clothes picked (attire.js)
   if (meta.crew) m.crew = cleanCrew({ seen: meta.crew.seen, roster: meta.crew.roster });
   return m;
 }
@@ -136,6 +142,9 @@ export function nextRun(meta, spec, { to = null, rest = false } = {}) {
   }
   if (!to && spec.line?.keepPosts && meta.world?.[spec.name]?.forts)
     m.world[spec.name] = { forts: structuredClone(meta.world[spec.name].forts) };
+  // The houses mended, who lives in them, and what was done to the weapons (mods/homes.js).
+  if (!to && spec.homes && meta.world?.[spec.name]?.homes)
+    (m.world[spec.name] ??= {}).homes = structuredClone(meta.world[spec.name].homes);
   // A watch carrying its supplies into another night must also carry
   // receipts for one-off chests. Ordinary daily caches still refill.
   if (!to && spec.line?.keepSupplies && spec.waves?.watch) {
@@ -173,7 +182,7 @@ export function nextRun(meta, spec, { to = null, rest = false } = {}) {
 // place: the level's name (what is kept of it: chests opened, things on the ground, stock sold, under
 // state.world[place]); phase: day or night, whose count (stats.day, stats.night) says which day or night
 // it is, so a chest opened tonight is open until tomorrow night (样板关 SP.4)
-export function createWorld({ meta = emptyMeta(), start = null, items = [], loot = [], quests: bounties = [], seed = 1, hero = null, combat: fight = null, place = 'level', phase = 'day' } = {}) {
+export function createWorld({ meta = emptyMeta(), start = null, items = [], loot = [], quests: bounties = [], seed = 1, hero = null, combat: fight = null, place = 'level', phase = 'day', forge = null } = {}) {
   // Replaying a night must not start with the purchases or captures of a failed attempt.
   const state = { ...emptyMeta(), ...structuredClone(meta), counts: {} };
   if (meta.crew) state.crew = cleanCrew(meta.crew);
@@ -198,6 +207,18 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
     return e;
   }
 
+  // How something was done, for what asks for a way of doing it (a set's pieces): feat { id }.
+  const feats = (list) => {
+    const shot = new Set(list.filter((e) => e.type === 'arrowHit' && e.by === 'hero').map((e) => e.to));
+    for (const e of list) {
+      if (e.type === 'takedown' && !e.open) emit('feat', { id: 'backstab' });
+      else if (e.type === 'counter' && e.by === 'hero') emit('feat', { id: e.orb ? 'counter-staff' : 'counter-bow' });
+      else if (e.type === 'down' && foeById.has(e.to)) {
+        if (e.by === 'hero' && shot.has(e.to)) emit('feat', { id: 'shot' });
+        else if (combat.allies.some((a) => a.id === e.by)) emit('feat', { id: 'pet' });
+      }
+    }
+  };
   const fromFight = (e) => {
     if (e.type === 'down' && e.to === 'hero') emit('hero-down', { at: [...combat.hero.ch.feet] });
     else if (e.type === 'down') {
@@ -225,6 +246,7 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
     else if (MECH.has(e.type)) emit(e.type, { id: e.id, name: e.name, ...where });
   };
   const fromMod = (m, e) => {
+    if (e.feat) emit('feat', { id: e.feat });
     if (m.id === 'people' && e.type === 'talk') emit('talked', { person: e.id, name: e.name });
     else if (m.id === 'people' && e.type === 'give') emit('got', { item: e.item, n: 1, from: e.id });
     else if (m.id === 'people' && e.type === 'read') emit('read', { id: e.id, name: e.name });
@@ -256,7 +278,8 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
   };
   restoreGear();
   const modifiers = hero ? createModifiers({ hero, combat: fight }) : null;
-  const equip = createEquip({ state, bag, items: table, modifiers, emit });
+  const equip = createEquip({ state, bag, items: table, modifiers, emit,
+    forged: (d) => forgedMod(forge, d, state.world[place]?.homes?.forge?.[d.id]) });
   // a level with weapons to wear: the hand holds only what is worn, nothing worn is bare fists (not a blade);
   // a level with nothing to wear keeps the hero's blade (combat.js setBare)
   if (modifiers && fight?.setBare && [...table.values()].some((d) => d.kind === 'gear' && d.slot === 'weapon')) { fight.setBare('fists'); modifiers.refresh(); }
@@ -290,6 +313,7 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
       events.splice(0, handed);
       if (missing.length && bag.slots.length < bag.size) restoreGear();
       for (const e of combat?.events || []) fromFight(e);
+      if (bounties.length && combat) feats(combat.events);
       for (const e of mechs?.events || []) fromMech(e);
       for (const m of mods) for (const e of m.events) fromMod(m, e);
       world.quests.step();
@@ -303,6 +327,7 @@ export function createWorld({ meta = emptyMeta(), start = null, items = [], loot
     replace(meta) {
       for (const k of ['wallet', 'bag', 'equip', 'flags', 'quests', 'stats', 'world']) state[k] = structuredClone(meta[k] ?? (k === 'bag' ? [] : {}));
       if (meta.crew) state.crew = cleanCrew(meta.crew); else delete state.crew;
+      if (cleanAttire(meta.attire)) state.attire = cleanAttire(meta.attire); else delete state.attire;
     },
   };
   world.quests = createQuests({ list: bounties, world });
@@ -320,11 +345,17 @@ export function campMorning(meta,spec,{lost,peaceful,forts,garrison=[]}) {
     m.stats.best=prior.best || 0;
   }
   if(lost)m.stats.truce=1;
+  // Nights lost in a row: those who came paid for it too, and fewer come next time (mods/waves.js, watch.mercy).
+  if(lost)m.stats.falls=(prior.falls || 0)+1;
+  else if(!peaceful)delete m.stats.falls;
   if(lost || prior.ruined)m.stats.ruined=1;
   const prev=meta.world?.[spec.name];
   const saved=m.world[spec.name]??={};
   saved.forts=structuredClone(forts);
   saved.garrison=structuredClone(garrison);
+  // What was laid down lies there in the morning too (the raid's leavings are swept up by nextRun).
+  const laid=(prev?.ground || []).filter(p=>!p.spoil).slice(-24);
+  if(laid.length)saved.ground=[...(saved.ground || []),...structuredClone(laid)];
   // No first-day stipend or new kit every time somebody sleeps. The
   // resources on an unfinished battlefield don't pay a victory bonus.
   m.wallet.gold=meta.wallet.gold+(prev?.ground || []).reduce((n,p)=>n+(p.spoil?p.gold || 0:0),0);

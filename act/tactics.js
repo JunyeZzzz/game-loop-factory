@@ -16,7 +16,7 @@ export function flankPoint(cfg,lane,c,side){
   return [x,z];
 }
 
-export function createOrders({cfg,groups,members,combat,guard,put,level,events}) {
+export function createOrders({cfg,groups,members,combat,guard,put,level,events,want=null}) {
   const teams=Array.from(groups.values(),row=>({row:row.filter(f=>members.has(f)),started:false}));
   const roster=(team,scope='all')=>team.row.filter(f=>up(f) && (scope==='all'||kindOf(f)===scope));
   const leader=team=>team.row.find(f=>up(f)&&f.squadRole==='captain') ||
@@ -75,6 +75,11 @@ export function createOrders({cfg,groups,members,combat,guard,put,level,events})
   function issue(team,scope,kind,target,guide,via) {
     const order=preview(team,scope,kind,target,guide);
     if(!order)return false;
+    // "Stand there": walk over first, then hold for the usual time.
+    if(via && kind==='hold'){
+      order.until+=distance(order.at,via)/2;
+      order.at=[...via];via=null;
+    }
     // Taking the lead ends any previous escort duty. A controlled rider
     // can order the shield to follow, then swap bodies and reverse the order.
     if(order.guide && orders.get(order.guide)?.guide)orders.delete(order.guide);
@@ -140,8 +145,10 @@ export function createOrders({cfg,groups,members,combat,guard,put,level,events})
     for(const b of targets()){
       const d=distance(at,b.at),rear=distance(b.at,guard.at);
       if(d>rule.radius || d+rear>home+7 || b.def.recipes || b.def.bed)continue;
-      const priority=d-(b.def.shoots?6:b.def.cover?4:b.def.nurse?3:0)-
-        (team.breach===b?3:0)-2*(1-b.hp/b.hpMax);
+      // What stands behind the fire in the wave's list is left alone (jobs.js), short of what is in the very way.
+      if(want && want(lead,b)>want(lead,guard) && d>4)continue;
+      const priority=d-(b.def.shoots?6:b.def.gate?6:b.def.edge?1:b.def.cover?4:b.def.nurse?3:0)-
+        (team.breach===b?3:0)-2*(1-b.hp/b.hpMax)+(want?want(lead,b)*2.6:0);
       if(priority<score){score=priority;target=b;}
     }
     if(!target && home<=rule.radius)target=guard;

@@ -10,7 +10,7 @@ void main(){ at=uv; gl_Position=vec4(position.xy,0.,1.); }
 const fragmentShader = `
 uniform sampler2D paint, depthMap, palette;
 uniform vec2 texel;
-uniform float nearPlane, farPlane, focus, screenScale;
+uniform float nearPlane, farPlane, focus, line, sharp;
 varying vec2 at;
 float z(vec2 p) {
   return nearPlane*farPlane / max(.0001,farPlane-texture2D(depthMap,p).x*(farPlane-nearPlane));
@@ -22,7 +22,18 @@ void main() {
   vec2 dx=vec2(texel.x,0.),dy=vec2(0.,texel.y);
   float depth=z(uv);
   vec3 c=ink(uv);
-  #ifdef RETRO
+  #if !defined(RETRO) && !defined(PIXEL)
+    // A picture drawn smaller than the screen is stretched. Bring its edges back, never past what stands beside them.
+    if(sharp>0.) {
+      vec3 e=ink(uv+dx),w=ink(uv-dx),n=ink(uv+dy),s=ink(uv-dy);
+      c=clamp(c+(c-.25*(e+w+n+s))*sharp,min(c,min(min(e,w),min(n,s))),max(c,max(max(e,w),max(n,s))));
+    }
+    // A line keeps its width on the screen however finely the picture is drawn.
+    dx*=line; dy*=line;
+  #endif
+  #ifdef ORIGINAL
+    // The low-poly look has no hand finish. It passes through here only when it is lit (light.js).
+  #elif defined(RETRO)
     // One-pixel silhouettes at depth discontinuities, not at every grass fleck.
     float edge=max(max(z(uv+dx),z(uv-dx)),max(z(uv+dy),z(uv-dy)))-depth;
     // The same surface must not change swatches as it crosses odd/even cells.
@@ -47,11 +58,13 @@ void main() {
     c*=1.-.29*dot(uv-.5,uv-.5);
   #else
     #ifdef BADLANDS
-      dx*=screenScale*1.25;dy*=screenScale*1.25;
+      dx*=1.25;dy*=1.25;
     #endif
     vec3 l=ink(uv-dx),r=ink(uv+dx),t=ink(uv+dy),b=ink(uv-dy);
     float jump=max(abs(z(uv-dx)+z(uv+dx)-2.*depth),abs(z(uv-dy)+z(uv+dy)-2.*depth))/max(depth,.1);
     float edge=length(c-.25*(l+r+t+b));
+    // A blade of grass a few pixels wide is a brush mark already. Outlining it turns a meadow into scribble.
+    float stout=1.-smoothstep(.02,.05,(min(z(uv-dx*3.),z(uv+dx*3.))-depth)/max(depth,2.));
     float y=lum(c);
     #ifdef INK
       // Keep the foreground line on the nearer side only. Changes of
@@ -62,12 +75,13 @@ void main() {
       float accent=smoothstep(.28,.57,edge)*smoothstep(.01,.07,jump);
       vec3 wash=mix(vec3(.072,.114,.196),vec3(1.02,.99,.914),c);
       c=mix(wash,vec3(lum(wash)*1.03,lum(wash),lum(wash)*.95),.09+.27*(1.-fade));
-      c=mix(c,vec3(.046,.069,.13),(.078+.79*fade)*max(silhouette,accent*.38));
+      c=mix(c,vec3(.046,.069,.13),(.078+.79*fade)*max(silhouette,accent*.38)*stout);
     #elif defined(BADLANDS)
       // Black keyline, cool flat shadows and sun-baked ochre. Broad
       // colour separations stay inside the silhouette at long range.
       float fade=1.-smoothstep(11.,65.,depth);
-      float key=max(smoothstep(.043,.132,jump),smoothstep(.239,.47,edge)*.82);
+      float front=max(max(z(uv-dx),z(uv+dx)),max(z(uv-dy),z(uv+dy)))-depth;
+      float key=max(smoothstep(.043,.132,jump)*smoothstep(.0,.03,front/max(depth,2.)),smoothstep(.239,.47,edge)*.82)*stout;
       vec3 base=mix(vec3(y),c,1.09);
       base=clamp(base*.995+vec3(.015,-.016,-.021),0.,1.);
       vec3 plate=mix(base,floor(base*8.+.48)/8.,.54);
@@ -79,7 +93,7 @@ void main() {
       vec3 lift=mix(vec3(.115,.111,.215),vec3(.98,1.,1.022),c);
       vec3 dye=mix(vec3(lum(lift)),lift,1.105);
       vec3 sun=vec3(1.,.89,.64)*smoothstep(.73,.94,y)*.112;
-      c=mix(dye+sun,vec3(.133,.087,.206),border*.46);
+      c=mix(dye+sun,vec3(.133,.087,.206),border*stout*.46);
     #endif
   #endif
   gl_FragColor=vec4(c,1.);
@@ -108,6 +122,17 @@ function indexedOutput(depth) {
   return { cells, material, size };
 }
 
+// How many pixels a drawing is painted with. A smooth one gets every pixel the screen has, up to a large laptop's; it was
+// once held to 1120 lines, and on a dense screen every drawing came out soft. scale: what a slow device gives up, never
+// below the lines that read clearly. Cells are whole screen pixels, or some come out wider than their neighbours.
+export function pictureSize(id, width, height, low = false, scale = 1) {
+  const cells = id === 'retro' ? low ? 288 : 360 : id === 'pixel' ? low ? 360 : 450 : 0, tall = Math.max(height, width * .55);
+  let k;
+  if (cells) { const cell = tall / cells, whole = Math.floor(cell + .25); k = cell <= 1 ? 1 : 1 / (id === 'pixel' && whole >= 2 ? whole : cell); }
+  else { const full = low ? id === 'original' ? 900 : 680 : 1600; k = Math.min(1, Math.max(Math.min(tall, full) * scale, Math.min(full, 690)) / tall); }
+  return { k, w: Math.max(1, Math.round(width * k)), h: Math.max(1, Math.round(height * k)) };
+}
+
 export function drawingPass(renderer, scene, low, foes, worldText, warm = false) {
   // Keep the one-quad bars at native pixel resolution, including the fill and border.
   const overlays = new T.Scene();
@@ -120,11 +145,11 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
   const display = new T.Scene(), eye = new T.OrthographicCamera(-1,1,1,-1,0,1);
   const uniforms = {
     palette:{value:null},paint:{value:target.texture},depthMap:{value:depth},texel:{value:new T.Vector2()},
-    nearPlane:{value:0},farPlane:{value:0},focus:{value:0},screenScale:{value:1},
+    nearPlane:{value:0},farPlane:{value:0},focus:{value:0},line:{value:1},sharp:{value:0},
   };
   const shaders = new Map(), quad = new T.Mesh(new T.PlaneGeometry(2,2),null);
   quad.frustumCulled=false;display.add(quad);
-  let indexed, prepared, waiting = false;
+  let indexed, prepared, waiting = false, lit = false;
   const variants = new T.Group();
   if (warm) {
     // Selection rings, the translucent build ghost and the fading roofs.
@@ -134,10 +159,21 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
       variants.add(new T.Mesh(geometry,new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide})));
     }
     // Translucent shields appear only when a fighter raises them.
-    variants.add(new T.Mesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({transparent:true,vertexColors:true})));
-    variants.add(new T.Mesh(new T.PlaneGeometry(),new T.MeshLambertMaterial({transparent:true,vertexColors:true})));
+    const dot = new T.DataTexture(new Uint8Array(4).fill(255),1,1), plane = new T.PlaneGeometry();
+    const {DoubleSide} = T, clear = {transparent:true,depthWrite:false};
+    for (const spec of [{transparent:true,vertexColors:true},{...clear},{...clear,side:DoubleSide},{...clear,vertexColors:true,side:DoubleSide},
+      {...clear,map:dot},{...clear,map:dot,side:DoubleSide},{...clear,blending:T.AdditiveBlending},{...clear,blending:T.AdditiveBlending,side:DoubleSide},{},{vertexColors:true}]) {
+      // Shots, stones, rings of dust, marks and light: gone again in a second, and never there when the game starts.
+      variants.add(new T.Mesh(plane,new T.MeshBasicMaterial(spec)));
+    }
+    for (const spec of [{transparent:true,vertexColors:true},{transparent:true},{vertexColors:true},{}]) variants.add(new T.Mesh(plane,new T.MeshLambertMaterial(spec)));
+    // The name over a companion or a resident is lettering: it is drawn over the picture, without the light.
+    const name = new T.Sprite(new T.SpriteMaterial({map:dot,depthWrite:false}));
+    name.visible = false; overlays.add(name);
   }
-  function prepare(camera) {
+  function prepare(camera, light) {
+    // The light changes every program it touches: what is only being prepared has to wear it too.
+    light?.clothe?.(variants);
     // Batch links before the first expensive draw, with the actual scene
     // lighting, output colour space, overlays and postprocess target.
     const jobs = [], parallel = renderer.extensions.has('KHR_parallel_shader_compile');
@@ -173,10 +209,14 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
   return {
     sample,
     add(actor) { overlays.add(actor.bar.mesh); },
-    draw(id,camera,hero) {
-      const retro=id==='retro', pixel = id==='pixel', el=renderer.domElement;
-      const k = Math.min(1,(retro ? low ? 288 : 360 : pixel ? low ? 360 : 450 : low ? 680 : 1120)/Math.max(el.height,el.width*.55));
-      const w=Math.max(1,Math.round(el.width*k)), h=Math.max(1,Math.round(el.height*k));
+    draw(id,camera,hero,light=null) {
+      const retro=id==='retro', el=renderer.domElement;
+      const {k,w,h} = pictureSize(id,el.width,el.height,low,light ? light.target.scale : 1);
+      const filter=light ? light.target.filter : T.NearestFilter;
+      if(target.texture.magFilter!==filter || lit!==!!light) {
+        lit=!!light; target.dispose();
+        Object.assign(target.texture,{magFilter:filter,minFilter:filter,format:T.RGBAFormat,type:T.UnsignedByteType},light?.target.format);
+      }
       target.setSize(w,h);
       if(!shaders.has(id)) shaders.set(id,new T.ShaderMaterial({
         uniforms,vertexShader,fragmentShader,defines:{ [id.toUpperCase()]:1 },depthWrite:true,depthTest:true,depthFunc:T.AlwaysDepth,
@@ -184,20 +224,20 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
       quad.material=shaders.get(id);
       uniforms.texel.value.set(1/w,1/h);
       uniforms.nearPlane.value=camera.near;uniforms.farPlane.value=camera.far;
-      uniforms.screenScale.value=Math.max(1,h/690);
+      uniforms.line.value=Math.max(1,h/(id==='badlands' ? 690 : 1000)); uniforms.sharp.value=k<.99 ? Math.min(1.2,(1-k)*2.4) : 0;
       uniforms.focus.value=camera.position.distanceTo(hero.root.position);
       if (retro) uniforms.palette.value ??= indexedPalette();
-      if (warm && prepared !== id) {
-        prepared = id;
-        prepare(camera);
+      if ((warm || light) && prepared !== id+lit) {
+        prepared = id+lit;
+        prepare(camera, light);
       }
       if (waiting) return;
       const auto = renderer.autoClear, reset = renderer.info.autoReset;
       renderer.info.autoReset = false;
       renderer.info.reset();
       try {
-        renderer.setRenderTarget(target);
-        renderer.render(scene,camera);
+        if (light) light.paint(target,camera);
+        else { renderer.setRenderTarget(target); renderer.render(scene,camera); }
         if (retro && (w !== el.width || h !== el.height)) {
           indexed ??= indexedOutput(depth);
           indexed.cells.setSize(w,h);
@@ -211,7 +251,7 @@ export function drawingPass(renderer, scene, low, foes, worldText, warm = false)
         renderer.autoClear = false;
         if (overlays.children.some(m => m.visible)) renderer.render(overlays,camera);
         const { calls, triangles } = renderer.info.render;
-        Object.assign(sample, { calls, triangles, width:w, height:h, articulated: hero.root.visible });
+        Object.assign(sample, { calls, triangles, width:w, height:h, fine: filter===T.NearestFilter && light ? 1 : k, articulated: hero.root.visible });
       } finally {
         renderer.autoClear = auto;
         renderer.info.autoReset = reset;

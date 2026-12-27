@@ -67,20 +67,24 @@
 // }
 // `at` is the center of a piece's bottom face; yaw is in degrees around +y.
 
+import { checkWilds, onDay, vanguard } from './wilds.js';
 import { fieldHeading } from './field-config.js';
 import { makeTerrain, meshOf } from './terrain.js';
 import { KIT, expandKit } from './kit.js';
 import { isProp, propParts } from './props.js';
 import { test as holds } from './rules.js';
-import { bodiesOf, checkBodies } from './bodies.js';
+import { ARMY, bodiesOf, checkBodies } from './bodies.js';
 import { checkField } from './field.js';
 import { checkLine } from './mods/line.js';
 import { checkPets } from './crew.js';
 import { checkGrow, treeBuilds, boughtNodes } from './mods/grow.js';
+import { checkHomes } from './mods/homes.js';
+import { checkRack } from './rack.js';
 import { checkBehave } from './behave.js';
 import { checkReactions } from './react.js';
 import { checkModes } from './modes.js';
 import { checkTable, fillTable, threatOf } from './spawns.js';
+import { checkChains } from './chains.js';
 import { checkPlaysOf, checkProgression } from './plays.js';
 
 export const DEG = Math.PI / 180;
@@ -139,7 +143,14 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     field: spec.field || null,
     react: spec.react || null, // the game's own reactions over the table's (react.js, SB.1): [{ on, has, does, far? }]
     grow: spec.grow || null, // getting stronger in a run: the hero's levels, boons, combos and streaks (mods/grow.js, SB.5b)
+    chains: spec.chains || null, // the chains the hero knows from the start (chains.js): true or a list
+    joins: !!spec.joins, // a turn at its hottest brings the companion in (chains.js TURN.join)
+    turns: !!spec.turns, // the guard button in a string turns the blow into its finisher (chains.js TURN)
     pets: spec.pets || null,
+    wardrobe: !!spec.wardrobe, // the hero's clothes are picked in the bag (attire.js)
+    folk: !!spec.folk, // its people each have a build of their own (folk.js)
+    rack: spec.rack || null, // clothes stands: [{ set, at, yaw }] (rack.js)
+    homes: spec.homes || null, // houses to mend and who comes to live in them (mods/homes.js)
     // a line to hold: a kept thing, the ways to it, what can be put (mods/line.js); what can be put with the tree's nodes
     // bought between runs laid on (mods/grow.js treeBuilds, SB.5b T4)
     line: spec.line ? (spec.grow?.tree && meta?.stats?.tree?.length ? { ...spec.line, builds: treeBuilds(spec.line.builds, boughtNodes(spec.grow, meta.stats)) } : spec.line) : null,
@@ -150,6 +161,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
     tune: spec.tune || null, // a game's own numbers for its modules: { modId: { key: value } } over their defaults (config.js, mods/index.js)
     stage: spec.stage ? { part: spec.stage.part, kind: spec.stage.kind } : null, // a part's stage (stage.js)
     lit: !!spec.lit, // lit enough at night to see (a stage, stage.js: view.js)
+    move: spec.move || null, // the hero's own movement numbers over the base's (controller.js MOVE)
     ui: spec.ui || null, // the screen's own settings (ui.js uiOf: the test field shows the debug numbers, the key list, the places)
   };
   // a game's own bodies (bodies.js, SG.1: one made of parts) are checked, and every kind's body is one there is
@@ -161,12 +173,16 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
   for (const [k, v] of Object.entries(out.foeKinds)) if (v.body && !bodyIds[v.body]) throw new Error(`${v.name || k}：没有叫 ${v.body} 的身体`);
   { const bad = checkModes(spec.modes); if (bad.length) throw new Error(`操作模式：${bad.join('；')}`); }
   { const bad = [...checkPlaysOf(spec.plays || []), ...checkProgression(spec)]; if (bad.length) throw new Error(`玩法：${bad.join('；')}`); }
+  for (const [k, v] of Object.entries(out.foeKinds)) if (v.uniform && !ARMY.includes(v.uniform)) throw new Error(`${v.name || k}：没有叫 ${v.uniform} 的盔甲`);
   { const bad = checkReactions(spec.react || [], out.foeKinds); if (bad.length) throw new Error(`性质和反应：${bad.join('；')}`); }
   // what the foes do (behave.js): a kind's behaviour, a placed one's
   for (const [k, v] of Object.entries(out.foeKinds)) if (v.behave != null) { const bad = checkBehave(v.behave, `${v.name || k}的行为`); if (bad.length) throw new Error(bad.join('；')); }
   for (const p of spec.pieces || []) if (p.kind === 'foe' && p.behave != null) { const bad = checkBehave(p.behave, `${p.id || p.type}的行为`); if (bad.length) throw new Error(bad.join('；')); }
   if (spec.grow) { const bad = checkGrow(spec.grow, spec.items || []); if (bad.length) throw new Error(`越打越强：${bad.join('；')}`); }
+  { const bad = checkChains(spec.chains); if (bad.length) throw new Error(bad.join('；')); }
   { const bad = checkPets(spec); if (bad.length) throw new Error(`伙伴：${bad.join('；')}`); }
+  if (spec.homes) { const bad = checkHomes(spec); if (bad.length) throw new Error(`住家：${bad.join('；')}`); }
+  if (spec.rack) { const bad = checkRack(spec.rack); if (bad.length) throw new Error(bad.join('；')); }
   if (spec.field) checkField(spec.field,spec.items,spec.pieces);
   if (spec.line) { const bad = checkLine(spec.line, (spec.pieces || []).filter((p) => p.kind === 'post'),spec.items || []); if (bad.length) throw new Error(`守线：${bad.join('；')}`); }
   // the harder sea: from its round on, a kind of foe is another
@@ -174,6 +190,12 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
   const swapType = (t) => swaps.reduce((k, w) => (w.from === k ? w.to : k), t);
   // the terrain first: the pieces standing on it need its heights
   out.terrains = terrains || (spec.pieces || []).filter((p) => p.kind === 'terrain').map(makeTerrain);
+  // Land with slopes to walk up has no cliffs to stop anyone at its edge (controller.js stops them).
+  const land = (spec.pieces || []).find((p) => p.kind === 'terrain' && p.repose);
+  if (land) {
+    const [x, , z] = land.at || [0, 0, 0], [w, d] = land.size, rim = land.rim ?? 5;
+    out.bounds = [x - w / 2 + rim, x + w / 2 - rim, z - d / 2 + rim, z + d / 2 - rim];
+  }
   out.groundAt = (x, z) => groundAt(out, x, z);
   out.phase = phase || spec.phase || 'day';
   const chapter=out.waves?.watch?.chapters?.[out.cycle];
@@ -182,9 +204,20 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
   if (table?.length) out.waves={...out.waves, table};
   if (out.waves?.phase && out.waves.phase !== out.phase) out.waves = null; // waves held only at their hour
   out.lamps = []; out.rooms = []; out.props = []; out.ghosts = []; // props: the things standing there (props.js); ghosts: volumes drawn, walked through
-  const here = (p) => (!p.phase || p.phase === out.phase) && (!p.show || holds(p.show, { state: meta || { flags: {}, wallet: { gold: 0 }, bag: [], quests: {}, stats: {} } }));
+  // The day's places (wilds.js): what is there today, by the calendar where there is one.
+  const today = out.today = meta?.stats?.calendar ?? out.cycle;
+  if (spec.wilds) {
+    const bad = checkWilds(spec.wilds, spec.pieces, (out.line?.lanes || []).map((l) => l.id));
+    if (bad.length) throw new Error(`野外去处：${bad.join('；')}`);
+    out.wilds = { ...spec.wilds, sites: spec.wilds.sites.filter((s) => onDay(s, out.cycle, today)) };
+  }
+  const away = (p) => p.site != null && out.wilds && !out.wilds.sites.some((s) => s.id === p.site);
+  // One of a kind already lives at the camp: another of them is about today, itself and not that one (pets.home).
+  const again = (p) => p.pet && spec.pets?.home && (meta?.crew?.roster || []).some((r) => r.id === p.id && r.day !== today) ? { ...p, id: `${p.id}-${today}` } : p;
+  const here = (p) => (!p.phase || p.phase === out.phase) && onDay(p, out.cycle, today) && !away(p) && (!p.show || holds(p.show, { state: meta || { flags: {}, wallet: { gold: 0 }, bag: [], quests: {}, stats: {} } }));
   const flat = [];
-  for (const p of spec.pieces || []) {
+  for (const piece of spec.pieces || []) {
+    const p = again(piece);
     if (!here(p)) continue;
     if (isProp(p.kind)) {
       const k = propParts(p, out.groundAt);
@@ -220,7 +253,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
           if(!Array.isArray(ranks))throw new Error(lane+'：编队需要兵种列表');
           for(const id of ranks) {
             const rank=kindOf(id)?.rank;
-            if(!rank || (rank==='battery' && !out.line.squad.battery) || (rank==='rider' && !out.line.squad.charge))
+            if(!rank || (rank==='battery' && !out.line.squad.battery) || (rank==='mortar' && !out.line.squad.mortar) || (rank==='rider' && !out.line.squad.charge))
               throw new Error(lane+'：编队兵种或战术缺失 '+id);
           }
         }
@@ -257,6 +290,12 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
       }
     }
     flat.push(...pool);
+    // Some of them wait by the road by day (mods/wilds.js).
+    if (out.wilds?.front && out.line) {
+      const ahead = vanguard(out.wilds.front, pool, out.line.lanes);
+      out.wilds = { ...out.wilds, sites: [...out.wilds.sites, ...ahead.sites] };
+      flat.push(...ahead.pieces);
+    }
   }
   if (out.line) {
     const routes = new Set(out.line.lanes.map((l) => l.id));
@@ -324,6 +363,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
           ...(p.notice != null ? { notice: p.notice, flee: p.notice } : {}), ...(p.dazed != null ? { dazed: p.dazed } : {}),
           ...(p.wakeHpPct != null ? { wakeHpPct: p.wakeHpPct } : {}) },
       } : {}), ...(p.room ? { room: p.room } : {}), ...(p.loot || spec.foeLoot?.[p.type] ? { loot: p.loot || spec.foeLoot[p.type] } : {}),
+        ...(p.site ? { site: p.site } : {}), ...(p.stands ? { stands: p.stands } : {}), ...(p.front ? { front: true } : {}), ...(p.worth != null ? { worth: p.worth } : {}), ...(!p.wave && p.drill ? { drill: p.drill } : {}),
         ...(p.patrol ? { patrol: p.patrol } : {}), ...(p.wake || p.wave ? { wake: p.wake || `wave-${p.wave}` } : {}), ...(p.watch != null ? { watch: p.watch } : {}),
         ...(p.wave ? { wave: p.wave, ...(p.drill?{drill:p.drill}:{}) } : {}), ...(p.boss ? { boss: true } : {}), ...(p.from ? { from: p.from } : {}), ...(p.catch ? { catch: p.catch } : {}), ...(p.lane ? { lane: p.lane } : {}), ...(p.behave ? { behave: p.behave } : {}) }); // lane: the way it walks (mods/line.js) // wave: comes in that wave (mods/waves.js); catch: caught into the bag as that item (mods/catch.js)
     } else if (p.kind === 'label') {
@@ -333,7 +373,7 @@ export function buildLevel(spec, { meta = null, phase = null, terrains = null } 
       out.spots.push(s);
       if (p.kind === 'person') {
         if (!p.name || !p.say?.length) throw new Error(`person ${s.id}: needs a name and something to say`);
-        if (!p.routine) out.labels.push({ at: [at[0], at[1] + 2.25, at[2]], text: p.name, ...(p.attire ? {resident:s.id} : {}) }); // one on its rounds carries its own (modview.js)
+        if (!p.routine) out.labels.push({ at: [at[0], at[1] + 2.25, at[2]], text: p.name, ...(p.attire ? {resident:s.id} : {}), ...(p.attire && spec.folk ? {attire:p.attire} : {}) }); // one on its rounds carries its own (modview.js)
         if (p.give) out.gives.push({ item: p.give.item, name: p.give.name || p.give.item, by: s.id });
       }
       if (p.kind === 'sign' && !p.text) throw new Error(`sign ${s.id}: needs a text`);

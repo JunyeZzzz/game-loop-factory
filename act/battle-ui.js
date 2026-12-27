@@ -31,6 +31,7 @@ export function createBattleUI({current,sync,exit,retry,start,settings,resumeOrd
   const strip=el(document.body,'div','war-strip');
   const read=el(strip,'div','unit-read'),buttons=el(strip,'div','war-row');
   const aim=el(document.body,'div','war-aim');
+  let steered=false;
   const guardButton=document.querySelector('.touch-btn.guard');
   let last='',panel='',previous=null;
   strip.hidden=aim.hidden=true;
@@ -70,7 +71,7 @@ export function createBattleUI({current,sync,exit,retry,start,settings,resumeOrd
     function render(){
       open('stages');
       const head=el(sheet,'header');
-      el(head,'h2','','选关演练');
+      el(head,'h2','','沙盘演练');
       button(head,'返回营地',leave);
       el(sheet,'small','','沿用当前伙伴与 '+line.placements().length+' 座设施，胜负和消耗不写入营地');
       const row=el(sheet,'div','stage-grid');
@@ -129,8 +130,10 @@ export function createBattleUI({current,sync,exit,retry,start,settings,resumeOrd
     }
     document.body.toggleAttribute('data-drill',!!b?.exercise);
     document.body.toggleAttribute('data-special',!!action);
+    // someone else's body in hand: the button is its skill, or a guard; the hero's own word is main.js's
     const skillName=action || '格挡';
-    if(guardButton && guardButton.textContent!==skillName)guardButton.textContent=skillName;
+    if(guardButton && (manual || steered) && guardButton.textContent!==skillName)guardButton.textContent=skillName;
+    steered=!!manual;
     aim.hidden=!!field || !manual || !i?.gun || sheet.open;
     if(!aim.hidden){
       const t=i.target;

@@ -77,20 +77,20 @@ function nlerpInto(out, o, a, ao, b, bo, u) {
   out[o + 2] = z / l;
   out[o + 3] = w / l;
 }
-function sample(clip, t2, out, loop = false) {
-  const last2 = clip.frames - 1;
+function sample(clip2, t2, out, loop = false) {
+  const last2 = clip2.frames - 1;
   let f;
   if (loop) {
-    const d = clip.dur || 1e-6;
-    f = (t2 % d + d) % d * clip.fps;
-  } else f = Math.max(0, Math.min(clip.dur, t2)) * clip.fps;
+    const d = clip2.dur || 1e-6;
+    f = (t2 % d + d) % d * clip2.fps;
+  } else f = Math.max(0, Math.min(clip2.dur, t2)) * clip2.fps;
   f = Math.min(f, last2);
   const i = Math.floor(f);
   const j = Math.min(last2, i + 1);
   const u = f - i;
-  const n = clip.q.length / clip.frames;
-  for (let k = 0; k < n; k += 4) nlerpInto(out.q, k, clip.q, i * n + k, clip.q, j * n + k, u);
-  for (let c = 0; c < 3; c++) out.p[c] = clip.p[i * 3 + c] + (clip.p[j * 3 + c] - clip.p[i * 3 + c]) * u;
+  const n = clip2.q.length / clip2.frames;
+  for (let k = 0; k < n; k += 4) nlerpInto(out.q, k, clip2.q, i * n + k, clip2.q, j * n + k, u);
+  for (let c = 0; c < 3; c++) out.p[c] = clip2.p[i * 3 + c] + (clip2.p[j * 3 + c] - clip2.p[i * 3 + c]) * u;
   return out;
 }
 function blend(out, a, b, w, mask = null) {
@@ -210,6 +210,7 @@ var FIELD_CONFIG = {
 // src/act/bodies.js
 var QUAD_STATES = ["idle", "walk", "run", "alert", "sniff", "bark", "pounce", "hurt", "lie", "down"];
 var MADE_STATES = ["idle", "move", "attack", "hurt", "down"];
+var ARMY = ["standard", "pavise", "lancer", "engine", "shooter", "sapper", "mortar", "king"];
 var MOVES = { roll: "\u6EDA\u7740\u8D70", fly: "\u6251\u7740\u7FC5\u8180\u98DE", scuttle: "\u591A\u6761\u817F\u722C" };
 var SHAPES = { box: 3, ball: 1, cyl: 2, cone: 2 };
 var FRAMES = {
@@ -245,7 +246,9 @@ var FRAMES = {
     "carry"
   ],
   quad: QUAD_STATES,
-  made: MADE_STATES
+  made: MADE_STATES,
+  soldier: MADE_STATES
+  // one of the army's, on the man's bones with its own gear (soldier.js): { frame: 'soldier', soldier: 'pavise', collider }
 };
 var STATE_NAMES = {
   idle: "\u7AD9\u7740",
@@ -349,6 +352,7 @@ function checkBodies(list = BODIES, clips = null) {
       for (const k of ["shoulder", "length"]) if (!(b.size?.[k] > 0)) bad.push(`${id}\uFF1A\u56DB\u6761\u817F\u7684\u8981\u5199 size.${k}`);
     }
     if (b.frame === "made") bad.push(...checkMade(id, b));
+    if (b.frame === "soldier" && !ARMY.includes(b.soldier)) bad.push(`${id}\uFF1A\u6CA1\u6709\u8FD9\u79CD\u5175 ${b.soldier}\uFF08\u53EA\u6709 ${ARMY.join("\u3001")}\uFF09`);
     for (const s of need) {
       const v = b.states?.[s];
       if (v == null) {
@@ -395,7 +399,7 @@ function bodiesOf(own = null, list = BODIES) {
   const out = { ...list };
   for (const [id, b] of Object.entries(own)) {
     if (list[id]) out[id] = { ...list[id], states: { ...list[id].states, ...b.states || {} } };
-    else if (b.frame === "made") out[id] = madeBody(b);
+    else if (b.frame === "made" || b.frame === "soldier") out[id] = madeBody(b);
   }
   return out;
 }
@@ -411,7 +415,7 @@ var CONFIG = {
   defaults: BODIES,
   about: "\u6BCF\u79CD\u4EBA\u7269\u505A\u6BCF\u4EF6\u4E8B\u65F6\u653E\u54EA\u6BB5\u52A8\u4F5C\u7247\u6BB5\uFF0C\u4E3B\u89D2\u3001\u654C\u4EBA\u3001\u6E38\u620F\u91CC\u7684\u4EBA\u90FD\u7167\u8FD9\u5F20\u8868\u52A8\uFF1B\u56DB\u6761\u817F\u7684\u662F\u7A0B\u5E8F\u753B\u7684\uFF0C\u6CA1\u6709\u7247\u6BB5\u53EF\u6362\u3002",
   store: { kinds: "bodies", all: true, plain: true },
-  note: (e) => `${{ quad: "\u56DB\u6761\u817F", made: "\u96F6\u4EF6\u62FC\u7684" }[e.base.frame] || "\u4E24\u6761\u817F"}${e.base.model ? "" : "\uFF0C\u767D\u6A21"}`,
+  note: (e) => `${{ quad: "\u56DB\u6761\u817F", made: "\u96F6\u4EF6\u62FC\u7684", soldier: "\u5175" }[e.base.frame] || "\u4E24\u6761\u817F"}${e.base.model ? "" : "\uFF0C\u767D\u6A21"}`,
   fields: FRAMES.biped.filter((k) => k !== "swing").map((k) => ({
     k,
     name: STATE_NAMES[k] || k,
@@ -431,10 +435,10 @@ var CONFIG = {
 
 // src/act/surfaces.js
 var elements = {
-  water: { name: "\u6CFC\u6C34", text: "\u94FA\u6C34\u5BFC\u96F7\uFF0C\u9047\u706B\u5347\u8D77\u84B8\u6C7D", color: "#56cbe3" },
-  ice: { name: "\u51DD\u51B0", text: "\u51CF\u901F\uFF0C\u6C34\u6D3C\u7ED3\u51B0\u540E\u80FD\u77ED\u6682\u51BB\u4F4F\u654C\u4EBA", color: "#b8f8ff" },
-  fire: { name: "\u5F15\u706B", text: "\u70B9\u71C3\u76F8\u8FDE\u7684\u6CB9\uFF0C\u878D\u51B0\u6210\u6C34", color: "#ff9148" },
-  thunder: { name: "\u843D\u96F7", text: "\u6253\u65AD\u654C\u4EBA\uFF0C\u6CBF\u76F8\u8FDE\u7684\u6C34\u6D3C\u4F20\u5BFC", color: "#cba0ff" }
+  water: { name: "\u6CFC\u6C34", text: "\u94FA\u6C34\u5BFC\u96F7\uFF0C\u9047\u706B\u5347\u8D77\u84B8\u6C7D", color: "#56cbe3", arrow: "\u6C34\u7BAD", beats: ["\u706B"] },
+  ice: { name: "\u51DD\u51B0", text: "\u51CF\u901F\uFF0C\u6C34\u6D3C\u7ED3\u51B0\u540E\u80FD\u77ED\u6682\u51BB\u4F4F\u654C\u4EBA", color: "#b8f8ff", arrow: "\u51B0\u7BAD", beats: ["\u98CE"] },
+  fire: { name: "\u5F15\u706B", text: "\u70B9\u71C3\u76F8\u8FDE\u7684\u6CB9\uFF0C\u878D\u51B0\u6210\u6C34", color: "#ff9148", arrow: "\u706B\u7BAD", beats: ["\u51B0", "\u96F7"] },
+  thunder: { name: "\u843D\u96F7", text: "\u6253\u65AD\u654C\u4EBA\uFF0C\u6CBF\u76F8\u8FDE\u7684\u6C34\u6D3C\u4F20\u5BFC", color: "#cba0ff", arrow: "\u96F7\u7BAD", beats: ["\u5CA9", "\u51B0"] }
 };
 
 // src/act/field.js
@@ -522,6 +526,20 @@ function dirWord(from, to, previous) {
   if (i >= 0 && Math.abs((a - i * 45 + 540) % 360 - 180) <= 30) return previous;
   return directions[Math.round((a + 360) % 360 / 45) % 8];
 }
+
+// src/act/ways.js
+var WAYS = {
+  pounce: { name: "\u6251\u54AC", about: "\u6251\u5230\u8EAB\u4E0A\u54AC\u4E00\u53E3", share: 1.15, knock: 3, poise: 3 },
+  charge: { name: "\u51B2\u649E", about: "\u76F4\u7EBF\u51B2\u8FC7\u53BB\uFF0C\u6CBF\u8DEF\u5168\u649E\u5F00", share: 1, knock: 7, poise: 4 },
+  slam: { name: "\u9707\u5730", about: "\u8DF3\u8D77\u7838\u5730\uFF0C\u9707\u5F00\u4E00\u5708", share: 1, knock: 4, poise: 5, r: 3 },
+  lob: { name: "\u629B\u6295", about: "\u629B\u8FC7\u53BB\uFF0C\u843D\u5730\u70B8\u5F00\u4E00\u7247", share: 1.1, knock: 3, poise: 3, r: 2.2 },
+  cone: { name: "\u5410\u606F", about: "\u671D\u524D\u55B7\u4E00\u7247\uFF0C\u8FDE\u4E2D\u4E09\u4E0B", share: 0.38, knock: 0.6, poise: 0.6 },
+  chain: { name: "\u8FDE\u9501", about: "\u6253\u4E2D\u4E00\u4E2A\uFF0C\u518D\u8DF3\u5230\u65C1\u8FB9\u4E24\u4E2A", share: 1, knock: 1, poise: 2, jumps: 3, leap: 5.5 },
+  orbit: { name: "\u73AF\u5203", about: "\u7ED5\u7740\u81EA\u5DF1\u8F6C\uFF0C\u78B0\u5230\u5C31\u4F24", joined: 1.5, share: 0.28, knock: 1.5, poise: 1, secs: 3.2, r: 2.3 },
+  boomerang: { name: "\u56DE\u65CB", about: "\u98DE\u51FA\u53BB\u518D\u98DE\u56DE\u6765\uFF0C\u6765\u56DE\u5404\u6253\u4E00\u6B21", share: 0.55, knock: 1, poise: 1 },
+  rain: { name: "\u5929\u964D", about: "\u4ECE\u5929\u4E0A\u8FDE\u7740\u7838\u4E0B\u56DB\u5904", share: 0.35, knock: 1.5, poise: 2, drops: 4, r: 1.4 },
+  spikes: { name: "\u5730\u523A", about: "\u8D34\u7740\u5730\u9762\u4E00\u8DEF\u523A\u8FC7\u53BB", share: 1, knock: 2, poise: 3, r: 0.95 }
+};
 
 // src/act/pet-config.js
 var wild = (ctx) => Object.entries(ctx.levels).flatMap(([lv, s]) => (s.pieces || []).filter((p) => p.pet).map((obj) => {
@@ -621,21 +639,170 @@ var encounter = {
     }))
   ]
 };
+var species = (ctx) => Object.entries(ctx.levels).flatMap(([lv, s]) => Object.entries(s.pets?.kinds || {}).map(([type, obj]) => ({
+  id: `${lv}|${type}`,
+  lv,
+  obj,
+  name: `${ctx.label(lv)}\xB7${s.foeKinds?.[type]?.name || type}`
+})));
+var moves = (ctx) => species(ctx).flatMap((e) => e.obj.skills.map((obj, i) => ({
+  id: `${e.id}|${obj.id}`,
+  lv: e.lv,
+  name: e.name + "\xB7" + obj.name,
+  obj,
+  first: i === 0
+})));
+var PET_COMPONENTS = [
+  encounter,
+  {
+    id: "species",
+    name: "\u4F19\u4F34\u79CD\u7C7B",
+    store: { entries: species },
+    about: "\u6309\u5730\u56FE\u548C\u79CD\u7C7B\u6539\u3002\u51FA\u6218\u8840\u91CF\u548C\u901F\u5EA6\u53EA\u6539\u4F19\u4F34\u3002\u5C5E\u6027\u4E5F\u4F5C\u7528\u4E8E\u540C\u79CD\u6765\u654C\u3002\u6362\u5C5E\u6027\u65F6\u53EF\u4EE5\u4E00\u8D77\u6539\u514B\u5236\u5B83\u7684\u62DB\u5F0F\u3002",
+    fields: [
+      { k: "home", name: "\u56FE\u9274\u91CC\u7684\u6816\u606F\u5730", type: "text", max: 32, about: "\u53EA\u6539\u63D0\u793A\uFF0C\u4E0D\u79FB\u52A8\u5B9E\u9645\u4F4D\u7F6E\u3002\u7528\u5B9E\u9645\u5730\u6807\u548C\u5730\u5F62\uFF0C\u4E0D\u8981\u731C\u65B9\u4F4D\u6216\u7F16\u9020\u5730\u56FE\u4E0A\u6CA1\u6709\u7684\u666F\u7269\u3002\u6E38\u620F\u4F1A\u6309\u73A9\u5BB6\u4F4D\u7F6E\u53E6\u62A5\u5B9E\u65F6\u65B9\u5411" },
+      { k: "element", name: "\u5C5E\u6027", type: "text", max: 12 },
+      { k: "hp", name: "\u521D\u59CB\u51FA\u6218\u8840\u91CF", type: "number", min: 1, max: 9999, int: true },
+      { k: "speed", name: "\u79FB\u52A8\u901F\u5EA6", type: "number", min: 0.5, max: 16, step: 0.1, unit: " \u7C73/\u79D2" }
+    ]
+  },
+  {
+    id: "skill",
+    name: "\u4F19\u4F34\u62DB\u5F0F",
+    store: { entries: moves },
+    about: "\u6BCF\u6761\u5BF9\u5E94\u4E00\u5F20\u56FE\u7684\u4E00\u79CD\u4F19\u4F34\u7684\u4E00\u62DB\u3002\u6539\u6574\u5C40\u65F6\u6BCF\u5F20\u56FE\u5404\u6539\u4E00\u6B21\u3002\u7B2C\u4E00\u62DB\u53CC\u65B9\u5171\u7528\uFF0C\u5B66\u4F1A\u7684\u62DB\u5F0F\u4EC5\u4F9B\u6211\u65B9\u3002\u6280\u80FD\u3001\u4F24\u5BB3\u3001\u8303\u56F4\u548C\u7279\u6548\u9A6C\u4E0A\u5728\u6218\u6597\u4E2D\u751F\u6548\u3002",
+    note: (e) => e.first ? "\u5929\u751F\uFF0C\u53CC\u65B9\u90FD\u4F1A\u7528" : "\u53EF\u4EE5\u5728\u56FE\u9274\u5B66\u4F1A\u548C\u5207\u6362",
+    fields: [
+      { k: "name", name: "\u62DB\u5F0F\u540D", type: "text" },
+      { k: "cost", name: "\u5B66\u4E60\u8D39\u7528", type: "number", min: 1, max: 9999, int: true, unit: " \u91D1", if: (e) => !e.first },
+      { k: "dmg", name: "\u57FA\u7840\u4F24\u5BB3", type: "number", min: 0.1, max: 9999, step: 0.1 },
+      { k: "every", name: "\u51FA\u62DB\u95F4\u9694", type: "number", min: 0.05, max: 60, step: 0.05, unit: " \u79D2" },
+      { k: "r", name: "\u5C04\u7A0B", type: "number", min: 0.1, max: 150, step: 0.1, unit: " \u7C73" },
+      {
+        k: "beats",
+        name: "\u514B\u5236\u5C5E\u6027",
+        type: "text",
+        max: 12,
+        about: "\u586B\u5BF9\u65B9\u7684\u5C5E\u6027\u540D\uFF0C\u586B\u65E0\u53D6\u6D88",
+        get: (e) => e.now.beats || "\u65E0",
+        set(e, v) {
+          if (v === "\u65E0") delete e.obj.beats;
+          else e.obj.beats = v;
+        }
+      },
+      {
+        k: "splash",
+        name: "\u6CE2\u53CA\u534A\u5F84",
+        type: "number",
+        min: 0,
+        max: 100,
+        step: 0.1,
+        unit: " \u7C73",
+        about: "0 \u53EA\u6253\u4E00\u4E2A",
+        get: (e) => e.now.splash || 0,
+        set(e, v) {
+          if (!v) delete e.obj.splash;
+          else e.obj.splash = v;
+        }
+      },
+      {
+        k: "slow",
+        name: "\u51CF\u901F\u5E45\u5EA6",
+        type: "number",
+        min: 0,
+        max: 99,
+        unit: "%",
+        int: true,
+        get: (e) => Math.round((1 - (e.now.slow?.by ?? 1)) * 100),
+        set(e, v) {
+          if (!v) delete e.obj.slow;
+          else e.obj.slow = { by: (100 - v) / 100, secs: e.now.slow?.secs || 2 };
+        }
+      },
+      {
+        k: "seconds",
+        name: "\u51CF\u901F\u65F6\u95F4",
+        type: "number",
+        min: 0.1,
+        max: 60,
+        step: 0.1,
+        unit: " \u79D2",
+        if: (e) => !!e.now.slow,
+        get: (e) => e.now.slow.secs,
+        set(e, v) {
+          e.obj.slow.secs = v;
+        }
+      },
+      {
+        k: "way",
+        name: "\u6253\u6CD5",
+        type: "choice",
+        options: [{ id: "none", name: "\u4E00\u95EA\u5373\u4E2D", value: null }, ...Object.entries(WAYS).map(([id, w]) => ({ id, name: w.name, value: id }))],
+        about: "\u600E\u4E48\u6253\u51FA\u53BB\uFF1A\u6251\u3001\u649E\u3001\u7838\u3001\u629B\u3001\u55B7\u3001\u8FDE\u9501\u3001\u73AF\u7ED5\u3001\u56DE\u65CB\u3001\u5929\u964D\u3001\u5730\u523A",
+        get: (e) => e.now.way || "none",
+        set(e, v) {
+          if (!v || v === "none") delete e.obj.way;
+          else e.obj.way = v;
+        }
+      },
+      {
+        k: "pierce",
+        name: "\u7A7F\u7532",
+        type: "choice",
+        options: [{ id: "yes", name: "\u7A7F\u7532", value: true }, { id: "no", name: "\u666E\u901A", value: false }],
+        get: (e) => e.now.pierce ? "yes" : "no",
+        set(e, v) {
+          e.obj.pierce = v === "yes";
+        }
+      },
+      { k: "color", name: "\u62DB\u5F0F\u7279\u6548", type: "color", get: (e) => e.now.color || "#7ceaff" }
+    ]
+  }
+];
+
+// src/act/chains.js
+var CHAINS = {
+  roll: { name: "\u6EDA\u8EAB\u523A", at: "roll", how: ["\u7FFB\u6EDA", "\u70B9"], about: "\u7FFB\u6EDA\u4E00\u505C\u9A6C\u4E0A\u70B9\uFF0C\u501F\u7740\u6EDA\u52BF\u7A81\u8FDB\u523A\u51FA\uFF0C\u4E5F\u7B97\u4E00\u4E0B\uFF0C\u8FDE\u62DB\u4E0D\u65AD\u3002\u5F13\u5219\u662F\u7FFB\u6EDA\u540E\u62C9\u5F26\u5FEB\u4E00\u500D\u3002" },
+  riposte: { name: "\u6321\u53CD", at: "guard", how: ["\u6321\u4F4F", "\u70B9"], about: "\u6321\u4F4F\u4E00\u4E0B\u9A6C\u4E0A\u70B9\uFF0C\u53CD\u624B\u6A2A\u626B\uFF0C\u4E0D\u4F1A\u88AB\u5C0F\u4F24\u6253\u65AD\uFF0C\u4E5F\u7B97\u4E00\u4E0B\uFF0C\u8FDE\u62DB\u4E0D\u65AD\u3002" },
+  sweep: { name: "\u56DE\u65CB\u65A9", at: "h2", how: ["\u70B9", "\u6309\u4F4F", "\u677E\u624B"], about: "\u8F6C\u8EAB\u8FDE\u626B\u4E24\u5708\uFF0C\u8EAB\u8FB9\u4E00\u5708\u4EBA\u90FD\u6328\u4E24\u4E0B\uFF0C\u706B\u6EE1\u65F6\u4E09\u5708\u4E09\u4E0B\u3002\u88AB\u56F4\u4F4F\u65F6\u7528\u3002" },
+  lift: { name: "\u4E0A\u6311", at: "h3", how: ["\u70B9", "\u70B9", "\u6309\u4F4F", "\u677E\u624B"], about: "\u81EA\u4E0B\u800C\u4E0A\u628A\u4EBA\u6311\u98DE\uFF0C\u4EBA\u5728\u7A7A\u4E2D\u518D\u8865\u4E00\u5200\uFF0C\u6A2A\u7740\u626B\u4E00\u6574\u5708\uFF0C\u5171\u4E24\u4E0B\u3002\u843D\u5730\u524D\u63A5\u7740\u6253\u4F24\u5BB3\u7FFB\u500D\u3002" },
+  finish: { name: "\u88C2\u5730\u65A9", at: "h4", how: ["\u70B9", "\u70B9", "\u70B9", "\u6309\u4F4F", "\u677E\u624B"], about: "\u8DC3\u8D77\u91CD\u5288\uFF0C\u5200\u843D\u4E4B\u540E\u5730\u9762\u518D\u70B8\u5F00\u4E00\u6B21\uFF0C\u706B\u6EE1\u65F6\u4E24\u6B21\uFF0C\u4E00\u6B21\u6BD4\u4E00\u6B21\u8FDC\u3002\u6CD5\u6756\u5219\u662F\u7B2C\u56DB\u53D1\u653E\u51FA\u5927\u6CD5\u7403\u3002" },
+  execute: { name: "\u5904\u51B3", at: "open", how: ["\u5BF9\u65B9\u8E09\u8DC4", "\u70B9"], about: "\u6536\u62DB\u6253\u51FA\u8E09\u8DC4\uFF0C\u6216\u5F39\u5F00\u5BF9\u65B9\u4E4B\u540E\uFF0C\u4E0A\u524D\u70B9\u4E00\u4E0B\uFF0C\u4E00\u51FB\u91CD\u521B\u3002" }
+};
+var CHAIN_IDS = Object.keys(CHAINS);
+var RUNGS = 4;
+var NEEDS = Object.fromEntries(CHAIN_IDS.map((id) => [CHAINS[id].at, id]));
+function armed(w) {
+  const moves2 = {};
+  for (const [id, m] of Object.entries(w.moves)) moves2[id] = { id, step: /^[ah]\d$/.test(id) ? id[1] - 1 : 0, ...NEEDS[id] ? { chain: NEEDS[id] } : {}, .../^h/.test(id) || id === "open" ? { heavyBlow: true } : {}, ...m };
+  return { ...w, moves: moves2, combo: Array.from({ length: RUNGS }, (_, i) => moves2["a" + (i + 1)]), heavy: moves2.h1, dash: moves2.run, air: moves2.air };
+}
+
+// src/act/attire.js
+var OUTFITS = [
+  { id: "own", name: "\u65C5\u4EBA", about: "\u7FBD\u6BDB\u5E3D\u3001\u80CC\u5305", head: "\u7FBD\u6BDB\u5E3D", body: "\u80CC\u5305", legs: "\u957F\u9774" },
+  { id: "night", name: "\u591C\u884C", about: "\u515C\u5E3D\u3001\u8499\u9762\u3001\u957F\u6597\u7BF7", head: "\u515C\u5E3D", body: "\u6597\u7BF7", legs: "\u7ED1\u817F\u9774" },
+  { id: "archer", name: "\u6E38\u4FA0", about: "\u675F\u53D1\u7FBD\u3001\u77ED\u8863\u3001\u7BAD\u888B", head: "\u675F\u53D1\u7FBD", body: "\u7BAD\u888B", legs: "\u7FFB\u53E3\u9774" },
+  { id: "mage", name: "\u79D8\u6CD5", about: "\u5C16\u9876\u5E3D\u3001\u5F00\u8869\u957F\u888D", head: "\u5C16\u9876\u5E3D", body: "\u957F\u888D", legs: "\u7FD8\u5934\u9774" },
+  { id: "tamer", name: "\u9A6F\u517D", about: "\u517D\u8033\u5E3D\u3001\u6BDB\u9886\u76AE\u7532", head: "\u517D\u8033\u5E3D", body: "\u76AE\u7532", legs: "\u6BDB\u8FB9\u9774" }
+];
+var IDS = new Set(OUTFITS.map((o) => o.id));
 
 // src/act/actions.js
 var BUTTONS = {
   jump: { keys: ["Space"], pad: [0], show: "\u7A7A\u683C", padShow: "A", touch: "\u8DF3\u8DC3" },
-  crouch: { keys: ["ControlLeft", "KeyC"], pad: [3], show: "Ctrl", padShow: "Y", touch: "\u4E0B\u8E72" },
+  // (C is the one shown: with Ctrl held, a browser takes W for closing the page and nothing can stop it)
+  crouch: { keys: ["ControlLeft", "KeyC"], pad: [3], show: "C", padShow: "Y", touch: "\u4E0B\u8E72" },
   sprint: { keys: ["ShiftLeft", "ShiftRight"], pad: [10], show: "Shift", padShow: "L3", touch: "\u63A8\u8FDC\u6447\u6746" },
   walk: { keys: ["AltLeft", "KeyZ"], pad: [], show: "Alt", padShow: null, touch: null },
-  attack: { keys: ["KeyJ", "Mouse0"], pad: [2], show: "J", padShow: "X", touch: "\u653B\u51FB" },
-  // the guard gave LB to the weapon wheel (SR.4) and took RB from the sprint, which kept L3
-  guard: { keys: ["KeyK"], pad: [5], show: "K", padShow: "RB", touch: "\u683C\u6321" },
+  // the two hands of the mouse: left strikes, right is what the other hand does (blocks, lifts the shield, raises a
+  // bow to the eye). A trigger each on a gamepad, so the right thumb stays on the view while a bow is drawn
+  attack: { keys: ["Mouse0", "KeyJ"], pad: [2, 7], show: "\u5DE6\u952E", padShow: "RT", touch: "\u653B\u51FB" },
+  guard: { keys: ["Mouse2", "KeyK"], pad: [6], show: "\u53F3\u952E", padShow: "LT", touch: "\u683C\u6321" },
   roll: { keys: ["KeyL", "KeyE"], pad: [1], show: "L", padShow: "B", touch: "\u7FFB\u6EDA" },
-  // 对准 (docs/26 §0, after the exemplar game): the right mouse button / LT. It locks on a foe; later (SR.3), with
-  // the weapon away, at a person, what can be done to them. A gun aims with attack, not here (the user 12-14)
-  lock: { keys: ["Mouse2", "KeyQ", "Mouse1"], pad: [6, 11], show: "\u53F3\u952E", padShow: "LT", touch: "\u5BF9\u51C6" },
-  hook: { keys: ["KeyX"], pad: [7], show: "X", padShow: "RT", touch: "\u94A9\u7D22" },
+  // locks on a foe; with the weapon away, at a person, what can be done to them (SR.3)
+  lock: { keys: ["KeyQ", "Mouse1"], pad: [11], show: "Q", padShow: "R3", touch: "\u9501\u5B9A" },
+  hook: { keys: ["KeyX"], pad: [5], show: "X", padShow: "RB", touch: "\u94A9\u7D22" },
   use: { keys: ["KeyF"], pad: [12], show: "F", padShow: "\u2191", touch: "\u4E92\u52A8" },
   power: { keys: ["KeyU"], pad: [13], show: "U", padShow: "\u2193", touch: "\u5927\u62DB" },
   bag: { keys: ["KeyB", "KeyI"], pad: [8], show: "B", padShow: "Back", touch: "\u80CC\u5305" },
@@ -675,7 +842,7 @@ var files = [0, 0.65, -0.65, 1.25, -1.25, 2, -2, 3, -3, 4, -4].map((d) => [d, 0]
 var openFiles = [...files, ...[0, -1, 1, -2, 2, -3, 3, -4, -5].flatMap((d) => [[d, step], [d, -step]])];
 
 // src/act/mods/waves.js
-var WAVES = { r: 12, gap: 4, prep: 0, early: 1, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
+var WAVES = { r: 12, gap: 4, prep: 0, early: 1, notice: 12, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
 
 // src/act/level.js
 var DEG = Math.PI / 180;
@@ -686,66 +853,149 @@ import { generateTileCache, createDefaultTileCacheMeshProcess } from "recast-nav
 await init();
 
 // src/act/combat.js
-var WEAPON = {
+var C4 = (from, at, to) => ({ anim: "Sword_Heavy_Combo", animFrom: from, animAt: at, animTo: to });
+var ROUND = 0.16;
+var spins = (...shares) => shares.map((share, i) => ({ at: i * ROUND, span: ROUND, share, knock: 1, round: 100 }));
+var spun = (n, after) => [[0, 0.385], [ROUND, 0.53], [n * ROUND, 0.55, (n - 1) * 360], [n * ROUND + after, 0.62, (n - 1) * 360]];
+var BLADE = {
+  a1: { name: "\u6A2A\u65A9", dmg: 2, knock: 1.8, poise: 1, windup: 0.18, active: 0.1, recover: 0.26, lunge: 0, swing: "r2l", anim: "Sword_Regular_A" },
+  a2: { name: "\u53CD\u624B\u65A9", dmg: 2, knock: 1.8, poise: 1, windup: 0.17, active: 0.1, recover: 0.28, lunge: 0, swing: "l2r", anim: "Sword_Regular_B" },
+  a3: { name: "\u62D6\u5200", dmg: 2, knock: 1.8, poise: 1.5, windup: 0.18, active: 0.12, recover: 0.3, lunge: 0, swing: "r2l", arc: 150, ...C4(1.6, 1.82, 2.2) },
+  a4: { name: "\u8F6C\u8EAB\u5288", cuts: [{ at: 0.05, span: 0.07 }], dmg: 3, knock: 5, poise: 2, windup: 0.32, active: 0.12, recover: 0.42, lunge: 0, swing: "spin", anim: "Sword_Regular_C" },
+  h1: { name: "\u91CD\u5288", cuts: [{ at: 0.07, span: 0.07 }], dmg: 5, knock: 7, poise: 5, windup: 0.14, active: 0.14, recover: 0.5, lunge: 0, swing: "down", reach: 2.4, arc: 140, anim: "Sword_Attack", animFrom: 0.23, animTo: 0.74 },
+  h2: {
+    name: "\u56DE\u65CB\u65A9",
+    cost: 20,
+    dmg: 4,
+    knock: 8,
+    poise: 4,
+    windup: 0.14,
+    active: 0.32,
+    recover: 0.34,
+    lunge: 1.5,
+    swing: "spin",
+    reach: 3,
+    arc: 360,
+    ...C4(0.2, 0.435, 0.95),
+    cuts: spins(0.4, 0.6),
+    track: spun(2, 0.34),
+    hot: { active: 0.48, cuts: spins(0.25, 0.25, 0.5), track: spun(3, 0.34) }
+  },
+  h3: {
+    name: "\u4E0A\u6311",
+    cost: 20,
+    dmg: 3,
+    knock: 1,
+    poise: 7,
+    lift: 8,
+    windup: 0.16,
+    active: 0.34,
+    recover: 0.32,
+    lunge: 2.5,
+    swing: "l2r",
+    reach: 2.7,
+    arc: 100,
+    ...C4(0.88, 1.14, 1.6),
+    cuts: [{ at: 0.02, span: 0.07, share: 0.5, force: true }, { at: 0.23, span: 0.11, share: 0.5, knock: 0.6, arc: 360, far: 1.15, round: 100, back: true }],
+    track: [[0, 1.09], [0.1, 1.2], [0.13, 1.26, 0, 0.2], [0.19, 1.68, 0, 0.75], [0.25, 1.78, 0, 0.95], [0.34, 1.91, 0, 0.85], [0.48, 2.02, 0, 0], [0.66, 2.15]]
+  },
+  h4: {
+    name: "\u88C2\u5730\u65A9",
+    cost: 30,
+    armor: true,
+    dmg: 7,
+    knock: 9,
+    poise: 8,
+    windup: 0.3,
+    active: 0.26,
+    recover: 0.45,
+    lunge: 5.5,
+    swing: "down",
+    reach: 2.8,
+    arc: 150,
+    ...C4(2.22, 2.57, 3.3),
+    cuts: [{ at: 0.06, span: 0.05, share: 0.7, force: true }, { at: 0.2, span: 0.06, share: 0.3, knock: 3, quake: true, reach: 3.7 }],
+    track: [[0, 2.52], [0.1, 2.64], [0.26, 2.75], [0.71, 3.3]],
+    hot: {
+      active: 0.4,
+      cuts: [{ at: 0.06, span: 0.05, share: 0.6, force: true }, { at: 0.2, span: 0.06, share: 0.2, knock: 3, quake: true, reach: 3.7 }, { at: 0.34, span: 0.06, share: 0.2, knock: 4, quake: true, reach: 4.8 }],
+      track: [[0, 2.52], [0.1, 2.64], [0.4, 2.8], [0.8, 3.3]]
+    }
+  },
+  // Running selects a stronger opener. Grounded blade swings plant through recovery.
+  run: { name: "\u51B2\u523A\u65A9", cuts: [{ at: 0.03, span: 0.11 }], dmg: 3, knock: 3, poise: 2, windup: 0.14, active: 0.14, recover: 0.36, lunge: 0, swing: "thrust", reach: 2.4, arc: 120, dash: true, anim: "Sword_Dash" },
+  roll: { name: "\u6EDA\u8EAB\u523A", cuts: [{ at: 0.03, span: 0.11 }], dmg: 3, knock: 3, poise: 3, windup: 0.14, active: 0.14, recover: 0.32, lunge: 8, swing: "thrust", reach: 2.6, arc: 80, anim: "Sword_Dash" },
+  guard: { name: "\u6321\u53CD", armor: true, dmg: 4, knock: 3, poise: 7, windup: 0.16, active: 0.13, recover: 0.36, lunge: 2.5, swing: "r2l", reach: 2.4, arc: 170, ...C4(1.6, 1.82, 2.2) },
+  // on a foe that reels (what it takes then is doubled: COMBAT.riposte), once each time it does
+  open: { name: "\u5904\u51B3", armor: true, dmg: 5, knock: 5, poise: 0, windup: 0.24, active: 0.12, recover: 0.42, lunge: 8, swing: "thrust", form: "thrust", reach: 2.6 },
+  // in the air: straight down, onto a foe below as well
+  air: { name: "\u8DF3\u5288", cuts: [{ at: 0.09, span: 0.09 }], dmg: 3, knock: 3, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: "down", reach: 2, arc: 140, air: true, anim: "Sword_Attack", animFrom: 0.2, animTo: 0.74 }
+};
+var clip = (anim) => ({ anim, animFrom: void 0, animAt: void 0, animTo: void 0, cuts: void 0, track: void 0, hot: void 0 });
+var thrust = (m) => ({ swing: "thrust", form: "thrust", ...clip(void 0), arc: void 0, ...m });
+var like = (from, more) => Object.fromEntries(Object.keys(from).map((id) => [id, { ...from[id], ...more[id]?.anim ? clip(more[id].anim) : {}, ...more[id] }]));
+var WEAPON = armed({
   name: "\u5200",
   reach: 2.1,
   arc: 110,
   planted: true,
-  combo: [
-    { dmg: 2, knock: 3.5, poise: 1, windup: 0.18, active: 0.1, recover: 0.26, lunge: 0, swing: "r2l", anim: "Sword_Regular_A" },
-    { dmg: 2, knock: 3.5, poise: 1, windup: 0.17, active: 0.1, recover: 0.28, lunge: 0, swing: "l2r", anim: "Sword_Regular_B" },
-    { dmg: 3, knock: 6, poise: 2.5, windup: 0.32, active: 0.12, recover: 0.42, lunge: 0, swing: "spin", anim: "Sword_Regular_C" }
-  ],
-  heavy: { dmg: 5, knock: 9, poise: 5, windup: 0.14, active: 0.14, recover: 0.5, lunge: 0, swing: "down", reach: 2.4, arc: 140, anim: "Sword_Attack", animFrom: 0.23 },
-  // Running selects a stronger opener. Grounded blade swings plant through recovery.
-  dash: { dmg: 3, knock: 6, poise: 2, windup: 0.14, active: 0.14, recover: 0.36, lunge: 0, swing: "thrust", reach: 2.4, arc: 120, dash: true, anim: "Sword_Dash" },
-  // in the air: straight down, onto a foe below as well
-  air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: "down", reach: 2, arc: 140, air: true, anim: "Sword_Attack", animFrom: 0.2 },
+  moves: BLADE,
+  // struck with the guard button (chains.js TURN): what differs from the finisher held for
+  turns: { h1: { recover: 0.4 }, h2: { dmg: 4.5 }, h3: { dmg: 4 }, h4: { windup: 0.26, recover: 0.4 } },
   stopsArrows: false,
-  // a blade's guard does not stop an arrow (a shield will)
+  // a blade's guard does not stop an arrow (a shield does: SHIELDS)
   // how it feels in the hand (SC.8): stop scales the pause when a blow lands; move changes the hero's
   // movement while it is held (modifiers.js applies it, the same changes as gear: 'x0.9', '+1', '=2')
   feel: { stop: 1 }
-};
+});
+var BASH = { dmg: 1.5, knock: 6, poise: 2, windup: 0.13, active: 0.09, recover: 0.26, lunge: 1.8, swing: "thrust", anim: "Punch_Cross" };
 var WEAPONS = {
   blade: WEAPON,
   // light: quicker blows (a shorter windup and recovery), quick to turn, a short pause on a hit
-  cutlass: {
+  cutlass: armed({
     ...WEAPON,
     name: "\u5F2F\u5200",
-    combo: WEAPON.combo.map((b) => ({ ...b, windup: +(b.windup * 0.85).toFixed(3), recover: +(b.recover * 0.9).toFixed(3) })),
-    feel: { stop: 0.85, move: { turnRun: "x1.1" } }
-  },
+    feel: { stop: 0.85, move: { turnRun: "x1.1" } },
+    moves: Object.fromEntries(Object.entries(BLADE).map(([id, m]) => [id, /^[ag]/.test(id) && id !== "air" ? { ...m, windup: +(m.windup * 0.85).toFixed(3), recover: +(m.recover * 0.9).toFixed(3) } : m]))
+  }),
   // a spear (SC.16): every blow is a thrust (form 'thrust': two hands drive it along a line and draw it back; no
   // clip, figure.js poses it), hitting along that line out to the tip; the heavy one ends lifting the tip (挑);
   // in the air it stabs down
-  spear: {
+  spear: armed({
     name: "\u957F\u77DB",
     reach: 3.1,
     arc: 50,
     stopsArrows: false,
+    hands: 2,
     feel: { stop: 1.15, move: { run: "x0.95", turnRun: "x0.85", turnStill: "x0.85" } },
     // long: slower to turn, it bites
-    combo: [
-      { dmg: 2, knock: 4, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.3, lunge: 2.2, swing: "thrust", form: "thrust" },
-      { dmg: 2, knock: 4, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.32, lunge: 2.2, swing: "thrust", form: "thrust" },
-      { dmg: 3, knock: 7, poise: 3, windup: 0.3, active: 0.14, recover: 0.45, lunge: 3.4, swing: "thrust", form: "thrust", reach: 3.4 }
-    ],
-    heavy: { dmg: 6, knock: 7, poise: 9, lift: 9, windup: 0.16, active: 0.14, recover: 0.55, lunge: 5, swing: "thrust", form: "thrust", reach: 3.6 },
-    dash: { dmg: 4, knock: 8, poise: 3, windup: 0.14, active: 0.16, recover: 0.4, lunge: 0, swing: "thrust", form: "thrust", reach: 3.3, dash: true },
-    air: { dmg: 3, knock: 5, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, swing: "thrust", form: "thrust", pitch: -50, reach: 2.6, arc: 70, air: true },
-    // a weapon with throw (SC.7): a held attack let go at a foe out of the heavy blow's reach (locked, or the
-    // nearest in front within range) throws it instead of the heavy blow; near, it is the heavy blow; it leaves the hand
+    moves: like(BLADE, {
+      a1: thrust({ name: "\u76F4\u523A", dmg: 2, knock: 2, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.3, lunge: 2.2 }),
+      a2: thrust({ name: "\u8FDE\u523A", dmg: 2, knock: 2, poise: 1.5, windup: 0.2, active: 0.1, recover: 0.32, lunge: 2.2 }),
+      a3: thrust({ name: "\u538B\u4F4E\u523A", dmg: 2, knock: 2, poise: 1.5, windup: 0.18, active: 0.1, recover: 0.32, lunge: 2.2, pitch: -12 }),
+      a4: thrust({ name: "\u8FDB\u6B65\u957F\u523A", dmg: 3, knock: 6, poise: 3, windup: 0.3, active: 0.14, recover: 0.45, lunge: 3.4, reach: 3.4 }),
+      h1: thrust({ name: "\u91CD\u6311", dmg: 6, knock: 7, poise: 9, lift: 9, windup: 0.16, active: 0.14, recover: 0.55, lunge: 5, reach: 3.6 }),
+      h2: { name: "\u6A2A\u626B\u5343\u519B", dmg: 3.5, knock: 9, reach: 3.3 },
+      h3: { name: "\u6311\u77DB", dmg: 4, lift: 9.5, reach: 3 },
+      h4: { name: "\u5288\u77DB", reach: 3.4, arc: 70 },
+      run: thrust({ name: "\u51B2\u523A\u523A", dmg: 4, knock: 4, poise: 3, windup: 0.14, active: 0.16, recover: 0.4, lunge: 0, reach: 3.3 }),
+      roll: thrust({ name: "\u6EDA\u8EAB\u7A81\u523A", dmg: 4, knock: 4, poise: 3, windup: 0.13, active: 0.16, recover: 0.36, lunge: 9, reach: 3.6 }),
+      guard: thrust({ name: "\u6321\u53CD\u523A", dmg: 5, knock: 4, poise: 7, windup: 0.14, active: 0.12, recover: 0.4, lunge: 3, reach: 3.5 }),
+      open: thrust({ name: "\u8D2F\u7A7F", dmg: 6, reach: 3.5 }),
+      air: thrust({ name: "\u4E0B\u523A", dmg: 3, knock: 3, poise: 2.5, windup: 0.12, active: 0.18, recover: 0.3, lunge: 0, pitch: -50, reach: 2.6, arc: 70 })
+    }),
+    // a weapon with throw (SC.7): a held attack with no foe within the heavy blow's reach raises it, and let go it
+    // flies: at the foe locked on, else at what the crosshair is on (or the nearest foe in front within range, or just
+    // ahead, where there is no crosshair); with a foe near, it is the heavy blow; it leaves the hand
     // (the hand is bare after: combat.bare) and lies where it lands, to be picked up again (mods/things.js)
-    throw: { dmg: 7, knock: 8, poise: 6, speed: 26, grav: 6, range: 14 }
-  },
-  // a flintlock pistol (SR.2; the user 12-14: no button of its own for aiming): attack in two steps. The first
-  // press raises it to the eye, the view over the shoulder and the crosshair on, the feet slow (on the ground,
-  // crouched, or in the air, where time slows: timeScaleOf); the second fires where the crosshair is. It stays up
-  // after the shot and reloads by itself (reload: seconds; the real reload clip), a press meanwhile only clicks;
-  // loaded and not fired for aimDrop seconds, or a roll, a sprint, it comes down. Not raised, it never fires.
-  // The body is the motion library's own pistol clips (figure.js form 'pistol'). Any weapon with aim and reload
-  // works the same way.
+    throw: { dmg: 7, knock: 8, poise: 6, speed: 27, grav: 7, range: 14, far: 34 }
+  }),
+  // What must be aimed (aim): the other hand's button held raises it to the eye, the view over the shoulder and the
+  // crosshair on, the feet slow (on the ground, crouched, or in the air, where time slows: timeScaleOf); attack,
+  // pressed and let go, looses it. With draw it is a bow: the longer held (draw: seconds to the full), the
+  // faster and harder the arrow, and it flies where it points (shot.free) and falls on the way, nothing worked out
+  // for the player. A gun has no draw: it fires where the crosshair is, then reloads (a press meanwhile clicks).
+  // Not raised, neither ever shoots: attack is a knock with whatever is in the hand (bash).
   pistol: {
     name: "\u71E7\u53D1\u624B\u67AA",
     reach: 1.5,
@@ -753,6 +1003,7 @@ var WEAPONS = {
     stopsArrows: false,
     reload: 1.67,
     aim: { speed: 2.2, range: 40 },
+    bash: BASH,
     // m/s on the feet while aiming; how far the crosshair's line reaches
     feel: { stop: 1.15 },
     // a hit lands hard
@@ -769,6 +1020,31 @@ var WEAPONS = {
       shot: { dmg: 6, knock: 5, poise: 4, speed: 60 }
     }]
   },
+  bow: {
+    name: "\u730E\u5F13",
+    reach: 1.5,
+    arc: 100,
+    stopsArrows: false,
+    reload: 0.3,
+    draw: 0.95,
+    hands: 2,
+    aim: { speed: 2.8, range: 60, lock: 46 },
+    bash: BASH,
+    arts: { roll: { name: "\u6EDA\u8EAB\u901F\u5C04", quick: 2 } },
+    // quick: the string comes back so much faster
+    combo: [{
+      dmg: 0,
+      knock: 0,
+      poise: 0,
+      windup: 0.03,
+      active: 0.05,
+      recover: 0.24,
+      lunge: 0,
+      swing: "thrust",
+      form: "bow",
+      shot: { bolt: true, free: true, dmg: 5, knock: 4, poise: 2.5, speed: 48, grav: 18, stay: 7 }
+    }]
+  },
   crossbow: {
     name: "\u730E\u624B\u5F29",
     reach: 1.5,
@@ -776,6 +1052,7 @@ var WEAPONS = {
     stopsArrows: false,
     reload: 0.74,
     aim: { speed: 2.8, range: 46, lock: 46 },
+    bash: BASH,
     combo: [{
       dmg: 0,
       knock: 0,
@@ -789,24 +1066,60 @@ var WEAPONS = {
       shot: { bolt: true, lead: true, dmg: 4, knock: 4, poise: 2, speed: 37, grav: 22 }
     }]
   },
+  // A staff casts the element it is set to (field.js: infuse), at once and with no aiming: at the foe locked on, or the
+  // one the view is on, or else where it looks (cast.arc: how far off the middle still counts). Held, it goes on casting.
+  // It needs no scrolls, it draws on the wind instead (cost: stamina a cast), reaches less far than a bow, and its bolt
+  // bursts (splash) on whoever stands close by.
+  staff: {
+    name: "\u6CD5\u6756",
+    reach: 1.5,
+    arc: 100,
+    stopsArrows: false,
+    reload: 0.5,
+    casts: true,
+    cost: 15,
+    hands: 2,
+    cast: { speed: 4, range: 20, arc: 32 },
+    arts: { finish: { name: "\u5927\u6CD5\u7403", after: 3, within: 1.4, shot: { orb: true, lead: true, big: 1.9, dmg: 5, knock: 6, poise: 5, speed: 22, splash: { r: 3.4, dmg: 4 } } } },
+    // the cast after so many, each within so long of the last
+    combo: [{
+      dmg: 0,
+      knock: 0,
+      poise: 0,
+      windup: 0.09,
+      active: 0.05,
+      recover: 0.24,
+      lunge: 0,
+      swing: "thrust",
+      form: "pistol",
+      shot: { orb: true, lead: true, dmg: 3, knock: 3, poise: 2, speed: 27, splash: { r: 2.1, dmg: 1.5 } }
+    }]
+  },
   // nothing in the hand: fists. Where a level has weapons to wear, this is what the hero fights with until one is on
   // (world.js setBare): short, light, quick: a jab, a cross, a hook; held, a big hook
-  fists: {
+  fists: armed({
     name: "\u7A7A\u624B",
     bare: true,
     reach: 1.5,
     arc: 100,
     stopsArrows: false,
     feel: { stop: 0.8 },
-    combo: [
-      { dmg: 1, knock: 2.5, poise: 0.7, windup: 0.12, active: 0.08, recover: 0.2, lunge: 1.8, swing: "thrust", anim: "Punch_Jab" },
-      { dmg: 1, knock: 2.5, poise: 0.7, windup: 0.15, active: 0.08, recover: 0.22, lunge: 1.8, swing: "thrust", anim: "Punch_Cross" },
-      { dmg: 1.5, knock: 5, poise: 1.5, windup: 0.22, active: 0.1, recover: 0.34, lunge: 2.4, swing: "l2r", anim: "Melee_Hook" }
-    ],
-    heavy: { dmg: 2.5, knock: 8, poise: 4, windup: 0.2, active: 0.12, recover: 0.45, lunge: 3.4, swing: "l2r", reach: 1.7, arc: 90, anim: "Melee_Hook" },
-    dash: { dmg: 1.5, knock: 5, poise: 1.5, windup: 0.12, active: 0.12, recover: 0.32, lunge: 0, swing: "thrust", reach: 1.7, arc: 100, dash: true, anim: "Sword_Dash" },
-    air: { dmg: 1.5, knock: 4, poise: 1.5, windup: 0.1, active: 0.16, recover: 0.28, lunge: 0, swing: "down", reach: 1.5, arc: 140, air: true, anim: "Sword_Attack", animFrom: 0.2 }
-  }
+    moves: like(BLADE, {
+      a1: { name: "\u523A\u62F3", dmg: 1, knock: 1.5, poise: 0.7, windup: 0.12, active: 0.08, recover: 0.2, lunge: 1.8, swing: "thrust", anim: "Punch_Jab" },
+      a2: { name: "\u76F4\u62F3", dmg: 1, knock: 1.5, poise: 0.7, windup: 0.15, active: 0.08, recover: 0.22, lunge: 1.8, swing: "thrust", anim: "Punch_Cross" },
+      a3: { name: "\u523A\u62F3", dmg: 1, knock: 1.5, poise: 0.7, windup: 0.12, active: 0.08, recover: 0.2, lunge: 1.8, swing: "thrust", arc: 100, ...clip("Punch_Jab") },
+      a4: { name: "\u6446\u62F3", dmg: 1.5, knock: 4, poise: 1.5, windup: 0.22, active: 0.1, recover: 0.34, lunge: 2.4, swing: "l2r", anim: "Melee_Hook" },
+      h1: { name: "\u91CD\u6446\u62F3", dmg: 2.5, knock: 8, poise: 4, windup: 0.2, active: 0.12, recover: 0.45, lunge: 3.4, swing: "l2r", reach: 1.7, arc: 90, ...clip("Melee_Hook") },
+      h2: { name: "\u56DE\u65CB\u626B", dmg: 2, reach: 1.9 },
+      h3: { name: "\u4E0A\u52FE\u62F3", dmg: 1.5, reach: 1.7 },
+      h4: { name: "\u7838\u5730\u62F3", dmg: 3.5, reach: 1.9 },
+      run: { name: "\u51B2\u62F3", dmg: 1.5, knock: 3, poise: 1.5, windup: 0.12, active: 0.12, recover: 0.32, reach: 1.7, arc: 100 },
+      roll: { name: "\u6EDA\u8EAB\u76F4\u62F3", dmg: 2, knock: 3, poise: 2, windup: 0.16, active: 0.1, recover: 0.26, lunge: 7, reach: 1.8, arc: 90, anim: "Punch_Cross" },
+      guard: { name: "\u683C\u6321\u53CD\u62F3", dmg: 2.5, knock: 3, poise: 6, windup: 0.2, active: 0.1, recover: 0.3, lunge: 3, swing: "l2r", reach: 1.8, arc: 110, ...clip("Melee_Hook") },
+      open: { name: "\u91CD\u62F3", dmg: 3, windup: 0.2, active: 0.12, recover: 0.4, reach: 1.9, arc: 90, form: void 0, ...clip("Punch_Cross") },
+      air: { name: "\u4E0B\u7838", dmg: 1.5, knock: 3, poise: 1.5, windup: 0.1, active: 0.16, recover: 0.28, reach: 1.5 }
+    })
+  })
 };
 var FOES = {
   dummy: { name: "\u6728\u6869", hp: 20, poise: 3, speed: 0, scale: 1, rooted: true, notice: 0 },
@@ -1107,7 +1420,7 @@ var CONFIG2 = {
 
 // src/act/looks.js
 var SOCKETS = {
-  biped: { hand: "hand_r", back: "spine_03", chest: "spine_03", hip: "pelvis" }
+  biped: { hand: "hand_r", fist: "hand_l", back: "spine_03", chest: "spine_03", hip: "pelvis" }
 };
 var STEEL = "#8d969e";
 var DARK = "#3a3f45";
@@ -1126,19 +1439,43 @@ var LOOKS = {
     part([0.12, 0.06, 0.1], [0, 0.11, 0.02], BRASS),
     part([0.035, 0.16, 0.035], [0, 0, 0], DARK)
   ] },
-  spear: { name: "\u957F\u67AA", socket: "hand", sheath: "back", grip2: 0.55, parts: [
+  // hold: how it is carried when no blow is on (figure.js); lie: how it lies across the back, turned (radians about x, z)
+  // and moved in the back's own space (gear.js): a long shaft with its head up, a bow flat against the back
+  spear: { name: "\u957F\u67AA", socket: "hand", sheath: "back", grip2: 0.55, hold: "spear", lie: { turn: [0, Math.PI], at: [0, 1.05, 0] }, parts: [
     part([0.04, 2.4, 0.04], [0, 0.75, 0], WOOD),
     part([0.07, 0.26, 0.025], [0, 2.07, 0], STEEL),
     part([0.09, 0.05, 0.05], [0, 1.92, 0], DARK)
   ] },
   // a flintlock pistol (SR.2): held in one fist, the grip through it (+y), the barrel out over the knuckles
   // (the hand bone's length, -z here) the way the forearm points; holstered at the hip
+  // a bow, in the left fist: the limbs along the thumb's line, the string on the wrist's side (gear.js strings it and lays
+  // the arrow on; figure.js draws it)
+  bow: { name: "\u730E\u5F13", socket: "fist", sheath: "back", string: [0.66, -0.2], hold: "bow", lie: { turn: [Math.PI / 2, 0], at: [0, 0.38, 0.14] }, parts: [
+    part([0.05, 0.06, 0.24], [0, 0, 0], DARK),
+    part([0.045, 0.05, 0.3], [0, -0.03, 0.26], WOOD),
+    part([0.045, 0.05, 0.3], [0, -0.03, -0.26], WOOD),
+    part([0.035, 0.05, 0.28], [0, -0.12, 0.52], WOOD),
+    part([0.035, 0.05, 0.28], [0, -0.12, -0.52], WOOD)
+  ] },
+  shield: { name: "\u76FE", socket: "fist", sheath: "back", parts: [
+    part([0.05, 0.56, 0.56], [-0.07, -0.04, 0], WOOD),
+    part([0.055, 0.62, 0.1], [-0.075, -0.04, 0], STEEL),
+    part([0.09, 0.16, 0.16], [-0.1, -0.04, 0], BRASS)
+  ] },
   crossbow: { name: "\u730E\u624B\u5F29", socket: "hand", sheath: "hip", parts: [
     part([0.076, 0.09, 0.61], [0, 0.06, -0.13], WOOD),
     part([0.062, 0.18, 0.065], [0, -0.023, 0.023], DARK),
     part([0.64, 0.051, 0.05], [0, 0.09, -0.32], WOOD),
     part([0.04, 0.034, 0.58], [0, 0.117, -0.19], BRASS),
     part([0.68, 0.018, 0.016], [0, 0.09, -0.27], STEEL)
+  ] },
+  // a staff: held upright in one fist, a stone set in a ring at its head
+  staff: { name: "\u6CD5\u6756", socket: "hand", sheath: "back", grip2: 0.3, hold: "staff", lie: { turn: [0, Math.PI], at: [0, 0.72, 0] }, parts: [
+    part([0.045, 1.42, 0.045], [0, 0.22, 0], WOOD),
+    part([0.2, 0.04, 0.05], [0, 0.93, 0], BRASS),
+    part([0.04, 0.24, 0.05], [-0.1, 1.05, 0], BRASS),
+    part([0.04, 0.24, 0.05], [0.1, 1.05, 0], BRASS),
+    part([0.11, 0.17, 0.11], [0, 1.07, 0], "#7fe6ff")
   ] },
   pistol: { name: "\u71E7\u53D1\u624B\u67AA", socket: "hand", sheath: "hip", parts: [
     part([0.032, 0.032, 0.3], [0, 0.055, -0.13], "#4a4f55"),
@@ -1151,7 +1488,7 @@ var LOOKS = {
   ] },
   charm: { name: "\u6302\u4EF6", socket: "hip", parts: [part([0.07, 0.1, 0.04], [0, 0, 0], BRASS), part([0.01, 0.08, 0.01], [0, 0.08, 0], DARK)] }
 };
-var BY_SLOT = { body: "vest", charm: "charm" };
+var BY_SLOT = { off: "shield", body: "vest", charm: "charm" };
 function looksOf(own = null, looks = LOOKS) {
   if (!own) return looks;
   const out = { ...looks };
@@ -1164,7 +1501,7 @@ function lookOf(item, looks = LOOKS) {
   const base = own.base || (item.slot === "weapon" ? item.fight?.weapon || "blade" : BY_SLOT[item.slot]);
   const L = looks[base];
   if (!L) return null;
-  return { id: base, ...L, parts: own.color ? L.parts.map((p, i) => i === 0 ? { ...p, color: own.color } : p) : L.parts };
+  return { id: base, ...L, ...own.tint ? { tint: own.tint, ...base === "vest" ? { trim: "copper" } : {} } : {}, parts: own.color ? L.parts.map((p, i) => i === 0 ? { ...p, color: own.color } : p) : L.parts };
 }
 function checkLooks(items = [], weapons = {}, looks = LOOKS, sockets = SOCKETS.biped) {
   const bad = [];
@@ -1175,7 +1512,7 @@ function checkLooks(items = [], weapons = {}, looks = LOOKS, sockets = SOCKETS.b
     for (const p of L.parts || []) if (p.size?.length !== 3 || p.at?.length !== 3 || p.size.some((v) => !(v > 0))) bad.push(`${id}\uFF1A\u6709\u4E00\u5757\u7684\u5927\u5C0F\u6216\u4F4D\u7F6E\u4E0D\u5BF9`);
   }
   for (const [w, d] of Object.entries(weapons)) if (w !== "blade" && !d?.bare && !looks[w]) bad.push(`\u6B66\u5668 ${w} \u6CA1\u6709\u6837\u5B50`);
-  for (const [id, L] of Object.entries(looks)) if (L.socket === "hand" && L.sheath && !["back", "hip"].includes(L.sheath)) bad.push(`${id}\uFF1A\u62FF\u5728\u624B\u91CC\u7684\u6536\u8D77\u6765\u53EA\u80FD\u6302\u80CC\u4E0A\u6216\u8170\u4E0A`);
+  for (const [id, L] of Object.entries(looks)) if (["hand", "fist"].includes(L.socket) && L.sheath && !["back", "hip"].includes(L.sheath)) bad.push(`${id}\uFF1A\u62FF\u5728\u624B\u91CC\u7684\u6536\u8D77\u6765\u53EA\u80FD\u6302\u80CC\u4E0A\u6216\u8170\u4E0A`);
   for (const it of items) if (it.kind === "gear" && !lookOf(it, looks)) bad.push(`${it.id}\uFF08${it.name}\uFF09\u7A7F\u4E0A\u770B\u4E0D\u89C1\uFF1A\u6CA1\u6709\u6837\u5B50`);
   return bad;
 }
@@ -1187,11 +1524,11 @@ var CONFIG3 = {
   defaults: LOOKS,
   about: "\u6B66\u5668\u548C\u8863\u670D\u7A7F\u5728\u8EAB\u4E0A\u4EC0\u4E48\u6837\uFF1A\u51E0\u5757\u65B9\u5757\u5404\u591A\u5927\u3001\u5728\u54EA\u3001\u4EC0\u4E48\u989C\u8272\uFF1B\u6B66\u5668\u6536\u8D77\u6765\u6302\u80CC\u4E0A\u8FD8\u662F\u8170\u4E0A\u3002\u4E3B\u89D2\u7A7F\u4E0A\u5C31\u662F\u8FD9\u6837\u3002",
   store: { kinds: "looks", all: true, plain: true },
-  note: (e) => e.base.socket === "hand" ? "\u62FF\u5728\u624B\u91CC" : `\u6302\u5728${SOCKET_NAMES.find((x) => x.id === e.now.socket)?.name || e.now.socket}`,
+  note: (e) => ["hand", "fist"].includes(e.base.socket) ? "\u62FF\u5728\u624B\u91CC" : `\u6302\u5728${SOCKET_NAMES.find((x) => x.id === e.now.socket)?.name || e.now.socket}`,
   fields: [
     { k: "name", name: "\u540D\u5B57", type: "text", max: 10, people: true },
-    { k: "sheath", name: "\u6536\u8D77\u6765\u6302", type: "choice", options: SOCKET_NAMES.slice(0, 2), people: true, about: "\u6B66\u5668\u6536\u8D77\u6765\u6302\u5728\u54EA", if: (e) => e.base.socket === "hand" },
-    { k: "socket", name: "\u6302\u5728", type: "choice", options: SOCKET_NAMES, about: "\u8FD9\u4EF6\u88C5\u5907\u7A7F\u5728\u54EA", if: (e) => e.base.socket !== "hand" },
+    { k: "sheath", name: "\u6536\u8D77\u6765\u6302", type: "choice", options: SOCKET_NAMES.slice(0, 2), people: true, about: "\u6B66\u5668\u6536\u8D77\u6765\u6302\u5728\u54EA", if: (e) => ["hand", "fist"].includes(e.base.socket) },
+    { k: "socket", name: "\u6302\u5728", type: "choice", options: SOCKET_NAMES, about: "\u8FD9\u4EF6\u88C5\u5907\u7A7F\u5728\u54EA", if: (e) => !["hand", "fist"].includes(e.base.socket) },
     { k: "grip2", name: "\u5DE6\u624B\u63E1\u5728", type: "number", min: 0.1, max: 1.5, step: 0.05, unit: " \u7C73", about: "\u957F\u5175\u5668\u5DE6\u624B\u63E1\u5728\u79BB\u53F3\u624B\u591A\u8FDC", if: (e) => !!e.base.grip2 },
     { k: "parts", name: "\u65B9\u5757", type: "boxes", min: 5e-3, max: 3, reach: 3, most: 12, about: "\u51E0\u5757\u65B9\u5757\u62FC\u6210\u7684\u6837\u5B50\uFF1Asize \u957F\u5BBD\u9AD8\u3001at \u79BB\u6302\u70B9\u7684\u4F4D\u7F6E\uFF08\u7C73\uFF1B\u6B66\u5668\u7684 y \u662F\u6CBF\u7740\u5200\u8EAB\u5411\u524D\uFF09\uFF0Ccolor \u989C\u8272" }
   ],
@@ -1250,7 +1587,7 @@ function dressPart(drawing, look) {
   const { dark, metal, light, gem: stone, cloth } = set;
   const mark = drawing === "retro" ? box2 : drawing === "cel" ? petal : gem;
   if (look.trim === "copper" && id === "vest") {
-    const leather = "#793642", copper = "#d76b32";
+    const [leather, copper] = look.tint || ["#793642", "#d76b32"];
     const band = (color, y, top, bottom, h, d) => part2(
       new T.CylinderGeometry(top, bottom, 1, 10),
       color,
@@ -1322,6 +1659,38 @@ function dressPart(drawing, look) {
     box2(cloth, 0, 0.119, -0.19, 0.022, 0.024, 0.58);
     mark(stone, 0, 0.121, -0.47, 0.065, 0.059, 0.142);
     for (let i = 0; i < 3; i++) box2(metal, 0, 0.059, 0.066 + i * 0.036, 0.091, 0.089, 0.014);
+  } else if (id === "bow") {
+    box2(cloth, 0, 0, 0, 0.062, 0.074, 0.25);
+    for (const s of [-1, 1]) {
+      box2(metal, 0, -2e-3, s * 0.145, 0.07, 0.086, 0.04);
+      box2(dark, 0, -0.028, s * 0.29, 0.05, 0.062, 0.3, 0, s * 0.18);
+      box2(light, 0, -0.012, s * 0.29, 0.018, 0.05, 0.28, 0, s * 0.18);
+      box2(dark, 0, -0.122, s * 0.53, 0.042, 0.05, 0.27, 0, s * 0.56);
+      box2(metal, 0, -0.17, s * 0.62, 0.05, 0.05, 0.07, 0, s * 0.3);
+      gem(stone, 0, -0.075, s * 0.425, 0.085, 0.1, 0.075);
+    }
+    mark(stone, 0, 0.055, 0, 0.075, 0.07, 0.11);
+  } else if (id === "shield") {
+    const n = 9;
+    part2(new T.CylinderGeometry(0.5, 0.5, 1, n).rotateZ(Math.PI / 2), dark, -0.055, -0.04, 0, 0.05, 0.74, 0.74);
+    part2(new T.CylinderGeometry(0.5, 0.5, 1, n).rotateZ(Math.PI / 2), metal, -0.068, -0.04, 0, 0.042, 0.69, 0.69);
+    part2(new T.CylinderGeometry(0.5, 0.5, 1, n).rotateZ(Math.PI / 2), cloth, -0.08, -0.04, 0, 0.042, 0.58, 0.58);
+    box2(light, -0.1, -0.04, 0, 0.022, 0.56, 0.07);
+    box2(light, -0.1, -0.04, 0, 0.022, 0.07, 0.56);
+    gem(metal, -0.115, -0.04, 0, 0.12, 0.25, 0.25);
+    mark(stone, -0.15, -0.04, 0, 0.12, 0.13, 0.13);
+  } else if (id === "staff") {
+    box2(dark, 0, 0.2, 0, 0.052, 1.46, 0.052);
+    for (let i = 0; i < 4; i++) box2(metal, 0, -0.42 + i * 0.3, 0, 0.066, 0.03, 0.066);
+    box2(cloth, 0, 0.02, 0, 0.064, 0.2, 0.064);
+    gem(metal, 0, -0.55, 0, 0.09, 0.13, 0.09);
+    box2(metal, 0, 0.92, 0, 0.24, 0.05, 0.07);
+    for (const s of [-1, 1]) {
+      box2(metal, s * 0.135, 1.03, 0, 0.042, 0.24, 0.05, 0, s * -0.22);
+      gem(cloth, s * 0.115, 1.2, 0, 0.07, 0.15, 0.06);
+    }
+    gem(light, 0, 1.08, 0, 0.15, 0.26, 0.15);
+    gem(stone, 0, 1.08, 0, 0.18, 0.17, 0.18);
   } else if (id === "pistol") {
     box2(dark, 0, 0.051, -0.12, 0.063, 0.064, 0.308);
     box2(metal, 0, 0.076, -0.126, 0.064, 0.025, 0.3);
@@ -2225,18 +2594,20 @@ var BLOW_CLIPS = {
   Sword_Regular_C: { start: 0.2 },
   Sword_Attack: { start: 0 },
   Sword_Dash: { start: 0.1 },
+  Sword_Heavy_Combo: { start: 0.2 },
+  // four blows in one clip: a blow of it says which (animFrom, animAt, animTo)
   // bare fists (12-14): the jab is the left hand, the cross and the hook the right (act-anims.mjs strike.hand)
   Punch_Jab: { start: 0 },
   Punch_Cross: { start: 0 },
   Melee_Hook: { start: 0, rec: "Melee_Hook_Rec" }
 };
 var HALF = 0.05;
-function blowTimes(lib2, name, from = null) {
+function blowTimes(lib2, name, from = null, at = null, to = null) {
   const c = lib2.clips[name];
   const b = BLOW_CLIPS[name];
-  const peak = c.strike.peak;
+  const peak = at ?? c.strike.peak;
   const rec = b.rec ? lib2.clips[b.rec].dur : 0;
-  return { start: from ?? b.start, t1: peak - HALF, t2: peak + HALF, end: c.dur + rec };
+  return { start: from ?? b.start, t1: peak - HALF, t2: peak + HALF, end: to ?? c.dur + rec };
 }
 var clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 var ease2 = (u) => u * u * (3 - 2 * u);
@@ -2248,14 +2619,15 @@ function createFigure(lib2, opts = {}) {
   const n = lib2.B;
   const I = lib2.index;
   const PEL = I.pelvis;
-  const clip = (name) => lib2.clips[name];
+  const clip2 = (name) => lib2.clips[name];
   const ST = clipsOf(lib2, opts.states);
   const LOCO = [ST.idle, ST.walk, ST.jog, ST.run];
   const CROUCH = [ST.crouch, ST.crouchWalk];
   const UPPER = maskOf(lib2, ["spine_01"]);
   UPPER[PEL] = 0;
   const ARMS = maskOf(lib2, ["clavicle_l", "clavicle_r", "neck_01"]);
-  const T2 = lib2.bones.map((b) => new THREE3.Vector3().fromArray(b.t));
+  const ARM = { l: maskOf(lib2, ["clavicle_l"]), r: maskOf(lib2, ["clavicle_r"]) };
+  const T3 = lib2.bones.map((b) => new THREE3.Vector3().fromArray(b.t));
   const parent2 = lib2.bones.map((b) => b.parent);
   const Wq = Array.from({ length: n }, () => new THREE3.Quaternion());
   const Wp = Array.from({ length: n }, () => new THREE3.Vector3());
@@ -2271,7 +2643,7 @@ function createFigure(lib2, opts = {}) {
   function fk(pose) {
     for (let i = 0; i < n; i++) {
       fq.fromArray(pose.q, i * 4);
-      const t2 = i === PEL ? fv.fromArray(pose.p) : T2[i];
+      const t2 = i === PEL ? fv.fromArray(pose.p) : T3[i];
       const p = parent2[i];
       if (p < 0) {
         Wq[i].copy(fq);
@@ -2355,7 +2727,7 @@ function createFigure(lib2, opts = {}) {
   const footPhase = {};
   const tmp = newPose(n);
   for (const name of /* @__PURE__ */ new Set([...LOCO.slice(1), ...CROUCH.slice(1)])) {
-    const c = clip(name);
+    const c = clip2(name);
     let best = -1e9;
     let at = 0;
     for (let k = 0; k < c.frames - 1; k++) {
@@ -2369,7 +2741,7 @@ function createFigure(lib2, opts = {}) {
     }
     footPhase[name] = at;
   }
-  const speedOf = (name) => clip(name).travel > 0.05 ? clip(name).travel / clip(name).dur : 0;
+  const speedOf = (name) => clip2(name).travel > 0.05 ? clip2(name).travel / clip2(name).dur : 0;
   const LOCO_SPEED = [0, ...LOCO.slice(1).map(speedOf)];
   const CROUCH_SPEED = [0, speedOf(ST.crouchWalk)];
   fk(rest);
@@ -2404,7 +2776,7 @@ function createFigure(lib2, opts = {}) {
     while (i < names.length - 2 && speed > speeds[i + 1]) i++;
     const u = clamp((speed - speeds[i]) / (speeds[i + 1] - speeds[i]), 0, 1);
     const at = (k, pose) => {
-      const c = clip(names[k]);
+      const c = clip2(names[k]);
       const t2 = k === 0 ? st.time : ((phase + footPhase[names[k]]) % 1 + 1) % 1 * c.dur;
       return sample(c, t2, pose, true);
     };
@@ -2418,11 +2790,11 @@ function createFigure(lib2, opts = {}) {
     let i = 0;
     while (i < names.length - 2 && speed > speeds[i + 1]) i++;
     const u = clamp((speed - speeds[i]) / (speeds[i + 1] - speeds[i]), 0, 1);
-    const s = (k) => Math.max(0.6, clip(names[k]).travel || 0);
+    const s = (k) => Math.max(0.6, clip2(names[k]).travel || 0);
     return s(i) + (s(i + 1) - s(i)) * u;
   }
   function blowTime(f) {
-    const Tm = blowTimes(lib2, f.anim, f.animFrom);
+    const Tm = blowTimes(lib2, f.anim, f.animFrom, f.animAt, f.animTo);
     const [W, R] = [f.w[0], f.w[2]];
     const u = clamp(f.u ?? 0, 0, 1);
     if (f.phase === "windup") {
@@ -2438,10 +2810,25 @@ function createFigure(lib2, opts = {}) {
     if (f.phase === "active") return Tm.t1 + u * (Tm.t2 - Tm.t1);
     return Tm.t2 + u * Math.min(Tm.end - Tm.t2, R * 1.2);
   }
+  function tracked(f) {
+    if (!f.track || f.phase === "windup") return null;
+    const t2 = f.phase === "active" ? (f.u ?? 0) * f.w[1] : f.w[1] + (f.u ?? 0) * f.w[2], K2 = f.track;
+    let i = 0;
+    while (i < K2.length - 2 && t2 >= K2[i + 1][0]) i++;
+    const [[t0, c0, r0 = 0, h0 = 0], [t1, c1, r1 = 0, h1 = 0]] = [K2[i], K2[i + 1]], k = clamp((t2 - t0) / (t1 - t0), 0, 1);
+    return { t: c0 + (c1 - c0) * k, spin: (r0 + (r1 - r0) * k) * Math.PI / 180, up: h0 + (h1 - h0) * ease2(k) };
+  }
+  function spinBody(p, rad) {
+    const c = Math.cos(rad / 2), s = Math.sin(rad / 2), [x, y, z, w] = p.q;
+    p.q[0] = c * x + s * z;
+    p.q[1] = c * y + s * w;
+    p.q[2] = c * z - s * x;
+    p.q[3] = c * w - s * y;
+  }
   function blowPose(name, t2, p) {
-    const c = clip(name);
+    const c = clip2(name);
     const r = BLOW_CLIPS[name].rec;
-    if (t2 > c.dur && r) return sample(clip(r), t2 - c.dur, p);
+    if (t2 > c.dur && r) return sample(clip2(r), t2 - c.dur, p);
     return sample(c, t2, p);
   }
   function base(anim, dt, p) {
@@ -2461,7 +2848,7 @@ function createFigure(lib2, opts = {}) {
         st.phase += dir2 * dt * sp / stride(LOCO, LOCO_SPEED, sp);
         loops(p, LOCO, LOCO_SPEED, sp, st.phase);
         if (f?.pose === "ready" && opts.weapon === "blade" && sp < 0.5) {
-          sample(clip(ST.ready), st.keyT, a1, true);
+          sample(clip2(ST.ready), st.keyT, a1, true);
           blend(p, p, a1, clamp(1 - sp / 0.5, 0, 1));
         }
         return "loco";
@@ -2472,75 +2859,78 @@ function createFigure(lib2, opts = {}) {
         loops(p, CROUCH, CROUCH_SPEED, sp, st.crouchPhase);
         return "crouch";
       case "push":
-        sample(clip(ST.push), st.keyT, p, true);
+        sample(clip2(ST.push), st.keyT, p, true);
         return "push";
       case "powerSlide":
-        sample(clip(ST.slide), st.keyT, p, true);
+        sample(clip2(ST.slide), st.keyT, p, true);
         return "powerSlide";
       case "jump": {
-        const c = clip(ST.jumpStart);
+        const c = clip2(ST.jumpStart);
         sample(c, Math.min(c.dur, 0.3 + st.keyT * 1.4), p);
         return "jump";
       }
       case "fall":
-        sample(clip(ST.jump), st.keyT, p, true);
+        sample(clip2(ST.jump), st.keyT, p, true);
         return "fall";
       case "land": {
         const d = clamp(((anim.impact || 0) - 3) / 9, 0.3, 1);
         loops(a4, LOCO, LOCO_SPEED, sp, st.phase);
-        sample(clip(ST.land), 0.08 + st.keyT * 1.6, p);
+        sample(clip2(ST.land), 0.08 + st.keyT * 1.6, p);
         blend(p, a4, p, d);
         return "land";
       }
       case "landHard":
-        sample(clip(ST.landHard), 0.05 + st.keyT * 1.2, p);
+        sample(clip2(ST.landHard), 0.05 + st.keyT * 1.2, p);
         return "landHard";
       case "vault": {
-        const c = clip(ST.climb);
+        const c = clip2(ST.climb);
         sample(c, clamp(anim.k, 0, 1) * c.dur, p);
         return "vault";
       }
       case "swim": {
-        const c = clip(ST.swim);
+        const c = clip2(ST.swim);
         st.swim += dt * Math.max(0.6, sp / Math.max(0.5, speedOf(ST.swim)));
         sample(c, st.swim * c.dur, p, true);
         p.p[2] += WATERLINE;
         return "swim";
       }
       case "tread":
-        sample(clip(ST.tread), st.keyT, p, true);
+        sample(clip2(ST.tread), st.keyT, p, true);
         p.p[2] += WATERLINE;
         return "tread";
       // the townsfolk (SC.6, bodies.js): sitting, sitting and talking, talking on its feet, at work, carrying
       case "sit":
-        sample(clip(ST.sit), st.keyT, p, true);
+        sample(clip2(ST.sit), st.keyT, p, true);
         return "sit";
       case "sitTalk":
-        sample(clip(ST.sitTalk), st.keyT, p, true);
+        sample(clip2(ST.sitTalk), st.keyT, p, true);
         return "sitTalk";
       case "talk":
-        sample(clip(ST.talk), st.keyT, p, true);
+        sample(clip2(ST.talk), st.keyT, p, true);
         return "talk";
       // answering the hero (SR.3): a nod (打招呼), a shake of the head
       case "nod": {
-        const c = clip(ST.nod);
+        const c = clip2(ST.nod);
         sample(c, Math.min(c.dur, st.keyT), p);
         return "nod";
       }
       case "shake":
-        sample(clip(ST.shake), st.keyT, p, true);
+        sample(clip2(ST.shake), st.keyT, p, true);
         return "shake";
       case "work":
-        sample(clip(ST.work), st.keyT, p, true);
+        sample(clip2(ST.work), st.keyT, p, true);
         return "work";
+      case "calm":
+        seated(p);
+        return "calm";
       case "carry": {
-        const c = clip(ST.carry);
+        const c = clip2(ST.carry);
         st.carry = (st.carry || 0) + dt * Math.max(0.3, sp / Math.max(0.5, speedOf(ST.carry)));
         sample(c, st.carry * c.dur, p, true);
         return "carry";
       }
       case "dive": {
-        const c = clip(ST.swim);
+        const c = clip2(ST.swim);
         const v = Math.hypot(sp, anim.vy || 0);
         st.swim += dt * Math.max(0.45, v / Math.max(0.5, speedOf(ST.swim)));
         sample(c, st.swim * c.dur, p, true);
@@ -2559,12 +2949,16 @@ function createFigure(lib2, opts = {}) {
     switch (f.pose) {
       case "swing":
       case "heavy": {
-        if (f.form === "thrust") return thrust(f, p);
+        if (f.form === "thrust") return thrust2(f, p);
+        if (f.form === "throw") return throwing(f, p);
         if (f.form === "pistol") return pistolShot(f, p);
+        if (f.form === "bow") return bowShot(f, p);
         if (!f.anim || !lib2.clips[f.anim]) return "";
-        const t2 = blowTime(f);
-        st.blowEnd = { name: f.anim, t: t2 };
+        const run = tracked(f), t2 = run?.t ?? blowTime(f);
+        st.blowEnd = f.animTo != null || f.track ? null : { name: f.anim, t: t2 };
         blowPose(f.anim, t2, a1);
+        if (run?.spin) spinBody(a1, run.spin);
+        if (run?.up) a1.p[2] += run.up;
         if (f.phase === "windup" && f.w[0] > 0.4) shake(a1, f.u);
         if (f.strafe && !air && !f.air && (anim.speed || 0) > 0.3) {
           blend(p, p, a1, 1, UPPER);
@@ -2579,25 +2973,27 @@ function createFigure(lib2, opts = {}) {
         return `blow:${f.anim}:${f.step}`;
       }
       case "charge": {
+        if (f.form === "throw") return throwing(f, p);
         if (f.form === "thrust") {
-          const key = thrust({ phase: "windup", u: 1, step: 0 }, p);
+          const key = thrust2({ phase: "windup", u: 1, step: 0 }, p);
           shake(p, f.k ?? 0, f.k >= 1 ? 2.5 : 1);
           return `charge:${key}`;
         }
-        const Tm = blowTimes(lib2, "Sword_Attack");
-        sample(clip("Sword_Attack"), Tm.t1 - 0.1, a1);
+        const name = f.anim && lib2.clips[f.anim]?.strike ? f.anim : "Sword_Attack";
+        sample(clip2(name), f.animFrom ?? blowTimes(lib2, name).t1 - 0.1, a1);
         shake(a1, f.k ?? 0, f.k >= 1 ? 2.5 : 1);
         copyPose(p, a1);
         return "charge";
       }
       case "roll": {
-        const c = clip(ST.roll);
+        const c = clip2(ST.roll);
         sample(c, 0.25 + clamp(f.u, 0, 1) * 0.85, p);
         return "roll";
       }
       case "guard":
       case "block": {
-        const c = clip(ST.guard);
+        if (f.board) return shieldUp(f, p);
+        const c = clip2(ST.guard);
         sample(c, 0.45, a1);
         blend(p, p, a1, 1, UPPER);
         return f.pose;
@@ -2605,7 +3001,7 @@ function createFigure(lib2, opts = {}) {
       case "hurt": {
         const front = Math.abs(f.dir ?? 0) < 1.2;
         if (front) {
-          const c = clip(ST.hurt);
+          const c = clip2(ST.hurt);
           sample(c, clamp(f.u, 0, 1) * c.dur, a1);
           blend(p, p, a1, 1);
         }
@@ -2613,12 +3009,12 @@ function createFigure(lib2, opts = {}) {
       }
       case "stagger":
       case "parried": {
-        const c = clip(ST.stagger);
+        const c = clip2(ST.stagger);
         sample(c, clamp(f.u, 0, 1) * c.dur, p);
         return f.pose;
       }
       case "down": {
-        const c = clip(ST.down);
+        const c = clip2(ST.down);
         sample(c, Math.min(c.dur, f.u * 1.1), p);
         return "down";
       }
@@ -2626,11 +3022,12 @@ function createFigure(lib2, opts = {}) {
         copyPose(p, procPose);
         return "draw";
       case "aim":
-        return pistolAim(f, p);
+        return f.form === "bow" ? bowAim(f, p) : pistolAim(f, p);
       case "reload":
         return pistolReload(f, p);
+      // a spear is held ready as it strikes: low at the side, both hands on it
       case "ready":
-        return "";
+        return rig.hold === "spear" && anim.armed !== false && !BUSY.has(anim.pose) ? thrust2({ phase: "recover", u: 1, step: 0 }, p) : "";
       default:
         return "";
     }
@@ -2644,22 +3041,70 @@ function createFigure(lib2, opts = {}) {
     if (f.lift) pitch += (f.phase === "recover" ? ease2(u) : f.phase === "active" ? 0.25 * u : 0) * 0.95;
     return { k, pitch };
   }
-  function thrust(f, p) {
+  function thrust2(f, p) {
     const { k, pitch } = thrustAt(f);
     const out2 = Math.max(0, k);
+    if (f.deep > 0) lungeLegs(f, p);
     fk(p);
     for (const b of ["spine_01", "spine_02"]) {
-      turn(p, I[b], ry.setFromAxisAngle(UP, 0.22 * k));
+      turn(p, I[b], ry.setFromAxisAngle(UP, -0.3 + 0.42 * k));
       fk(p);
     }
+    turn(p, I.neck_01, ry.setFromAxisAngle(UP, 0.5 - 0.5 * k));
+    fk(p);
     if (out2 > 0) {
       turn(p, I.spine_01, rx.setFromAxisAngle(v2.set(1, 0, 0), 0.14 * out2));
       fk(p);
     }
-    dir.set(0, Math.sin(pitch), Math.cos(pitch));
-    hand.copy(Wp[I.upperarm_r]).add(v1.set(0.1, -0.3 + 0.16 * out2, 0.2)).addScaledVector(dir, 0.4 * k);
+    dir.set(0.07, Math.sin(pitch), Math.cos(pitch)).normalize();
+    hand.copy(Wp[I.upperarm_r]);
+    hand.x = -SIDE + 0.16 * out2;
+    hand.y += -0.32 + 0.16 * out2;
+    hand.z += 0.14 + 0.1 * out2;
+    hand.addScaledVector(dir, 0.4 * k);
     holdLine(p, hand, dir);
     return `thrust:${f.step}`;
+  }
+  const LEGS = maskOf(lib2, ["thigh_l", "thigh_r"]);
+  LEGS[PEL] = 1;
+  const trunk = new THREE3.Quaternion();
+  function lungeLegs(f, p) {
+    const T22 = blowTimes(lib2, "Sword_Dash");
+    const u = clamp(f.u ?? 0, 0, 1);
+    const t2 = f.phase === "windup" ? T22.start + ease2(u) * (T22.t1 - T22.start) : f.phase === "active" ? T22.t1 + u * (T22.t2 - T22.t1) : T22.t2 + Math.min(0.25, u * f.w[2]);
+    const w = f.deep * (f.phase === "windup" ? ease2(Math.min(1, u * 1.6)) : f.phase === "active" ? 1 : 1 - ease2(clamp((u - 0.35) / 0.65, 0, 1)));
+    fk(p);
+    trunk.copy(Wq[I.spine_01]);
+    sample(clip2("Sword_Dash"), t2, a2);
+    blend(p, p, a2, w, LEGS);
+    fk(p);
+    p.p[2] -= Math.min(...["l", "r"].map((s) => Math.min(Wp[I["foot_" + s]].y - FOOT_REST_H, Wp[I["ball_" + s]].y - BALL_REST_H)));
+    q1.copy(Wq[PEL]).invert().multiply(trunk).normalize().toArray(p.q, I.spine_01 * 4);
+  }
+  const SIDE = 0.3;
+  function throwing(f, p) {
+    const u = clamp(f.u ?? 0, 0, 1), k = f.phase === "active" ? 1 - (1 - u) ** 2 : f.phase === "recover" ? 1 : 0;
+    const low = f.phase === "recover" ? ease2(u) : 0, pitch = (f.pitch || 0) * Math.PI / 180;
+    fk(p);
+    for (const b of ["spine_01", "spine_02", "spine_03"]) {
+      turn(p, I[b], ry.setFromAxisAngle(UP, (-0.3 + 0.52 * k) * (1 - low)));
+      fk(p);
+    }
+    turn(p, I.spine_01, rx.setFromAxisAngle(v2.set(1, 0, 0), (-0.1 + 0.3 * k) * (1 - low)));
+    fk(p);
+    turn(p, I.neck_01, ry.setFromAxisAngle(UP, (0.75 - 1.1 * k) * (1 - low)));
+    fk(p);
+    dir.set(0.05, Math.sin(pitch), Math.cos(pitch)).normalize();
+    spot.copy(Wp[I.upperarm_l]).add(v1.set(0.06, 0.05 - 0.4 * k, 0.42 - 0.4 * k));
+    twoBone(p, I.upperarm_l, I.lowerarm_l, I.hand_l, spot);
+    fk(p);
+    hand.copy(Wp[I.upperarm_r]);
+    hand.x = Math.min(hand.x, -0.26) - 0.06 * (1 - k);
+    hand.y += 0.26 - 0.1 * k - 0.6 * low;
+    hand.z += -0.1 + 0.5 * k - 0.3 * low;
+    holdLine(p, hand, dir);
+    if (f.pose === "charge") shake(p, f.k ?? 0, f.k >= 1 ? 1.5 : 0.6);
+    return `throw:${f.phase || "raised"}`;
   }
   function holdLine(p, at, along) {
     twoBone(p, I.upperarm_r, I.lowerarm_r, I.hand_r, at);
@@ -2690,7 +3135,7 @@ function createFigure(lib2, opts = {}) {
     fk(p);
   }
   function pistolAim(f, p) {
-    sample(clip("Pistol_Aim_Neutral"), 0, a1);
+    sample(clip2("Pistol_Aim_Neutral"), 0, a1);
     tiltChest(a1, (f.pitch || 0) * Math.PI / 180 - PISTOL_HIGH);
     upperOver(p, a1, ease2(clamp(f.k ?? 1, 0, 1)));
     return "pistol:aim";
@@ -2699,17 +3144,73 @@ function createFigure(lib2, opts = {}) {
     const [W, A2, R] = f.w;
     const u = clamp(f.u ?? 0, 0, 1);
     const t2 = f.phase === "windup" ? u * W : f.phase === "active" ? W + u * A2 : W + A2 + u * R;
-    const c = clip("Pistol_Shoot");
+    const c = clip2("Pistol_Shoot");
     sample(c, Math.min(c.dur, t2 * c.dur / (W + A2 + R)), a1);
     tiltChest(a1, (f.pitch || 0) * Math.PI / 180 - PISTOL_HIGH);
     upperOver(p, a1, 1);
     return "pistol:shot";
   }
   function pistolReload(f, p) {
-    const c = clip("Pistol_Reload");
+    const c = clip2("Pistol_Reload");
     sample(c, clamp(f.u ?? 0, 0, 1) * c.dur, a1);
     upperOver(p, a1, 1);
     return "pistol:reload";
+  }
+  const mx = new THREE3.Matrix4();
+  const vx = new THREE3.Vector3();
+  const vz = new THREE3.Vector3();
+  const spot = new THREE3.Vector3();
+  const qh = new THREE3.Quaternion();
+  function handAlong(p, i, cant) {
+    fk(p);
+    vz.set(Math.sin(cant), Math.cos(cant), 0).addScaledVector(dir, -dir.y * Math.cos(cant)).normalize();
+    vx.crossVectors(dir, vz);
+    mx.makeBasis(vx, dir, vz);
+    turn(p, i, qh.setFromRotationMatrix(mx).multiply(q2.copy(Wq[i]).invert()));
+    fk(p);
+  }
+  function archer(p, pitch, back, k) {
+    sample(clip2("Pistol_Aim_Neutral"), 0, a1);
+    for (const b of ["spine_01", "spine_02", "spine_03"]) {
+      fk(a1);
+      turn(a1, I[b], ry.setFromAxisAngle(UP, -0.24));
+    }
+    fk(a1);
+    turn(a1, I.neck_01, ry.setFromAxisAngle(UP, 0.6));
+    tiltChest(a1, pitch * 0.55 - PISTOL_HIGH);
+    dir.set(0, Math.sin(pitch), Math.cos(pitch));
+    spot.copy(Wp[I.upperarm_l]).addScaledVector(dir, ARM_L * 0.96);
+    spot.x *= 0.45;
+    spot.y += 0.04;
+    twoBone(a1, I.upperarm_l, I.lowerarm_l, I.hand_l, spot);
+    handAlong(a1, I.hand_l, 0.16);
+    spot.copy(Wp[I.hand_l]).addScaledVector(dir, GRIP.along - back - GRIP.along * 1.1);
+    twoBone(a1, I.upperarm_r, I.lowerarm_r, I.hand_r, spot);
+    handAlong(a1, I.hand_r, 0.16);
+    upperOver(p, a1, k);
+  }
+  function bowAim(f, p) {
+    const pull = clamp(f.draw || 0, 0, 1);
+    archer(p, (f.pitch || 0) * Math.PI / 180, rig.bow ? rig.bow(pull, true) : 0.2 + 0.4 * pull, ease2(clamp(f.k ?? 1, 0, 1)));
+    if (pull >= 1) shake(p, 1, 0.5);
+    return "bow:aim";
+  }
+  function bowShot(f, p) {
+    const u = clamp(f.u ?? 0, 0, 1);
+    rig.bow?.(f.phase === "windup" ? 0.9 : 0, f.phase === "windup");
+    archer(p, (f.pitch || 0) * Math.PI / 180, 0.62 - (f.phase === "recover" ? 0.3 * ease2(u) : 0), 1);
+    return "bow:shot";
+  }
+  function shieldUp(f, p) {
+    sample(clip2("Idle_Shield_Loop"), 0.3, a1);
+    fk(a1);
+    const kick = f.pose === "block" ? 0.1 * (1 - clamp(f.u ?? 1, 0, 1)) : 0;
+    spot.copy(Wp[I.spine_03]).add(v1.set(0.12, 0.06, 0.42 - kick));
+    twoBone(a1, I.upperarm_l, I.lowerarm_l, I.hand_l, spot);
+    dir.set(-0.95, 0.3, 0.1).normalize();
+    handAlong(a1, I.hand_l, 0);
+    upperOver(p, a1, 1);
+    return f.pose === "block" ? "block" : "guard";
   }
   function shake(p, k, amp = 1) {
     const w = Math.sin(st.time * 55) * 0.02 * amp * clamp(k, 0, 1);
@@ -2722,14 +3223,18 @@ function createFigure(lib2, opts = {}) {
     if (key.startsWith("blow:")) return prev.startsWith("blow:") ? 0.09 : 0.07;
     if (key.startsWith("thrust:")) return prev.startsWith("thrust:") ? 0.02 : 0.07;
     if (key === "pistol:shot" || key === "pistol:aim") return 0.08;
+    if (key === "bow:shot") return 0.02;
+    if (key === "bow:aim") return 0.1;
     if (key === "pistol:reload") return 0.15;
     if (key.startsWith("hurt") || key === "block") return 0.05;
+    if (key.startsWith("throw:")) return key === "throw:active" ? 0.03 : 0.12;
     if (key === "roll") return 0.06;
     if (key === "land" || key === "landHard") return 0.06;
     if (key === "jump") return 0.1;
     if (key === "guard") return 0.1;
     if (key === "charge") return 0.12;
     if (prev.startsWith("tail:")) return 0.3;
+    if (prev.startsWith("blow:") && key === "loco") return st.blowEnd ? 0.32 : 0.55;
     if (prev.startsWith("blow:") || prev === "roll") return 0.16;
     return 0.2;
   };
@@ -2851,6 +3356,42 @@ function createFigure(lib2, opts = {}) {
       q2.copy(Wq[ci]).invert().multiply(q1).normalize().toArray(p.q, fi * 4);
     }
   }
+  const point = (p, from, to, at) => {
+    fk(p);
+    v1.copy(Wp[to]).sub(Wp[from]).normalize();
+    v2.copy(at).sub(Wp[from]).normalize();
+    turn(p, from, q1.setFromUnitVectors(v1, v2));
+  };
+  function seated(p) {
+    sample(clip2(LOCO[0]), 0, p);
+    fk(p);
+    const breath = Math.sin(st.keyT * 1.5) * 0.5 + 0.5;
+    v1.set(0, 0.13 - (Wp[I.thigh_l].y + Wp[I.thigh_r].y) / 2, 0).applyQuaternion(rootInv);
+    p.p[0] += v1.x;
+    p.p[1] += v1.y;
+    p.p[2] += v1.z;
+    for (const [s, x] of [["l", 1], ["r", -1]]) {
+      const [th, ca, fo] = [I[`thigh_${s}`], I[`calf_${s}`], I[`foot_${s}`]];
+      fk(p);
+      point(p, th, ca, spot.set(Wp[th].x + x * 0.3, 0.17, Wp[th].z + 0.34));
+      fk(p);
+      point(p, ca, fo, spot.set(-x * 0.1, 0.09, Wp[th].z + (s === "l" ? 0.36 : 0.27)));
+      fk(p);
+      point(p, fo, I[`ball_${s}`], spot.set(Wp[fo].x - x * 0.12, 0.06, Wp[fo].z + 0.03));
+    }
+    fk(p);
+    turn(p, I.spine_02, q1.setFromAxisAngle(v3.set(1, 0, 0), 0.05 + breath * 0.03));
+    fk(p);
+    turn(p, I.neck_01, q1.setFromAxisAngle(v3.set(1, 0, 0), 0.14));
+    for (const s of ["l", "r"]) {
+      fk(p);
+      spot.copy(Wp[I[`calf_${s}`]]);
+      spot.y += 0.09;
+      spot.z -= 0.03;
+      twoBone(p, I[`upperarm_${s}`], I[`lowerarm_${s}`], I[`hand_${s}`], spot);
+    }
+    fk(p);
+  }
   function twoBone(p, ti, ci, fi, target) {
     fk(p);
     const l1 = Wp[ci].distanceTo(Wp[ti]);
@@ -2869,6 +3410,37 @@ function createFigure(lib2, opts = {}) {
     v2.copy(target).sub(Wp[ti]).normalize();
     turn(p, ti, q1.setFromUnitVectors(v1, v2));
   }
+  const CARRY = {
+    bow: { hand: "l", x: 0.36, y: 0.93, z: 0.05, tilt: [0.42, 0.3], swing: 0.3 },
+    spear: { hand: "r", x: 0.36, y: 0.98, z: 0.1, tilt: [1.12, 0.32], swing: 0.3 },
+    staff: { hand: "r", x: 0.4, y: 1, z: 0.16, tilt: [1.4, 0.62], swing: 0.35 }
+  };
+  const thumb = new THREE3.Vector3(), aim3 = new THREE3.Vector3();
+  function handTo(p, i, along, up) {
+    fk(p);
+    vz.copy(up).normalize();
+    aim3.copy(along).addScaledVector(vz, -along.dot(vz)).normalize();
+    vx.crossVectors(aim3, vz);
+    mx.makeBasis(vx, aim3, vz);
+    turn(p, i, qh.setFromRotationMatrix(mx).multiply(q2.copy(Wq[i]).invert()));
+    fk(p);
+  }
+  function carrying(anim, p, dt, busy) {
+    const C = CARRY[rig.hold], want = C && anim.armed !== false && !busy && !BUSY.has(anim.pose) && anim.pose !== "calm" ? 1 : 0;
+    st.hold = (st.hold || 0) + (want - (st.hold || 0)) * (1 - Math.exp(-dt * 14));
+    if (!C || st.hold < 0.02) return;
+    fk(p);
+    copyPose(a4, p);
+    const s = C.hand === "l" ? 1 : -1, i = I["hand_" + C.hand], low = Wp[PEL].y - 0.92, fast = clamp((anim.speed || 0) / 4.5, 0, 1);
+    const sway = clamp(Wp[i].z, -0.4, 0.4) * C.swing;
+    spot.set(s * C.x, C.y + low, C.z + sway);
+    twoBone(a4, I["upperarm_" + C.hand], I["lowerarm_" + C.hand], i, spot);
+    const t2 = C.tilt[0] + (C.tilt[1] - C.tilt[0]) * fast;
+    thumb.set(s * 0.06, Math.sin(t2), Math.cos(t2));
+    v1.set(s * 0.25, -0.6, 0.5);
+    handTo(a4, i, v1, thumb);
+    blend(p, p, a4, st.hold, C.hand === "l" ? ARM.l : ARM.r);
+  }
   const GRIP_AX = new THREE3.Vector3(...GRIP.axis);
   const grip = new THREE3.Vector3();
   fk(rest);
@@ -2876,8 +3448,9 @@ function createFigure(lib2, opts = {}) {
   const BUSY = /* @__PURE__ */ new Set(["hang", "shimmy", "climb", "climbIdle", "climbUp", "swim", "dive", "pull", "push", "ledge"]);
   function twoHands(anim, p, dt) {
     const fp = anim.fight?.pose;
-    const want = rig.grip2 > 0 && anim.armed !== false && !BUSY.has(anim.pose) && !["roll", "down", "stagger", "gone"].includes(fp) ? 1 : 0;
-    st.two = (st.two || 0) + (want - (st.two || 0)) * (1 - Math.exp(-dt * 12));
+    const both = rig.hold ? !!fp && anim.fight.form !== "throw" : true;
+    const want = rig.grip2 > 0 && both && anim.armed !== false && !BUSY.has(anim.pose) && !["roll", "down", "stagger", "gone"].includes(fp) ? 1 : 0;
+    st.two = (st.two || 0) + (want - (st.two || 0)) * (1 - Math.exp(-dt * (rig.hold ? 20 : 12)));
     if (st.two < 0.02) return;
     fk(p);
     const hr = I.hand_r;
@@ -2920,7 +3493,7 @@ function createFigure(lib2, opts = {}) {
     },
     /** A clip as it was recorded, at t seconds (looped), on the bones; nothing else. */
     showClip(name, t2) {
-      const c = clip(name);
+      const c = clip2(name);
       sample(c, t2, out, true);
       writeBones(out);
       fk(out);
@@ -2940,6 +3513,7 @@ function createFigure(lib2, opts = {}) {
       fromMannequin(procPose);
       let key = base(anim, dt, a1);
       copyPose(out, a1);
+      if (rig.bow && anim.fight?.form !== "bow") rig.bow(0, false);
       const fk2 = fight(anim, out, dt);
       const f = anim.fight;
       if (fk2) st.tail = null;
@@ -2975,14 +3549,22 @@ function createFigure(lib2, opts = {}) {
         else blend(out, st.fadeFrom, out, ease2(u));
       }
       additive(anim, out, f?.planted ? fk2 : key, dt);
+      carrying(anim, out, dt, !!fk2 || !!st.tail);
       copyPose(st.last, out);
       fitLegs(anim, out, env, dt);
       twoHands(anim, out, dt);
+      opts.layer?.({ p: out, I, Wp, Wq, restW, fk, turn, twoBone, handTo, copyPose, blend }, anim, dt);
       writeBones(out);
       rig.root.visible = f?.pose !== "gone";
       if (rig.inHand) {
         const held = anim.armed !== false && !(f?.drawing > 0 && f.drawing < 0.5);
         rig.inHand.visible = held;
+        if (rig.inFist) rig.inFist.visible = held;
+        if (rig.onArm) {
+          const on2 = held && !anim.slung;
+          rig.onArm.visible = on2;
+          rig.slung.visible = !on2;
+        }
         if (rig.onBack) rig.onBack.visible = !held;
         if (rig.onHip) rig.onHip.visible = !held;
       }
@@ -3005,6 +3587,142 @@ function bladeEnds(parts) {
     base = Math.min(base, Math.max(0.1, at[1] - size[1] / 2));
   }
   return tip ? [[0, base, 0], tip] : null;
+}
+
+// src/act/temper.js
+import * as T2 from "three";
+var METALS = [
+  { name: "\u94C1", edge: ["#434a57", "#7b8692", "#b4bdc5"], trim: ["#3f332f", "#86684c"], shine: null },
+  { name: "\u4EAE\u94A2", edge: ["#5c6f82", "#b7c8d3", "#f6fcff"], trim: ["#6d431f", "#dc9f48"], shine: null },
+  { name: "\u84DD\u94A2", edge: ["#1b4672", "#3f97cc", "#c4f0ff"], trim: ["#41506a", "#c0d0df"], shine: "#6fe0ff", inlay: "line" },
+  { name: "\u661F\u94C1", edge: ["#251d58", "#5746b2", "#b3a2ff"], trim: ["#7a5820", "#f2cf74"], shine: "#efe4ff", inlay: "stars" },
+  { name: "\u96F7\u94C1", edge: ["#181c3a", "#38417a", "#93a1ea"], trim: ["#7f5e0f", "#ffd640"], shine: "#fff27c", inlay: "bolt" },
+  { name: "\u66DC\u91D1", edge: ["#8c2712", "#f0772a", "#ffd873"], trim: ["#742218", "#ffc13c"], shine: "#fff6bf", inlay: "sun" },
+  { name: "\u5929\u7389", edge: ["#237a74", "#86eed8", "#ffffff"], trim: ["#b28431", "#ffe7a0"], shine: "#a5ffe6", inlay: "wings" }
+];
+var SPOTS = {
+  blade: { zone: (x, y) => y > 0.15 ? "edge" : y > 0.06 || y < -0.075 ? "trim" : null, lines: [{ a: [0, 0.2, 0], b: [0, 0.97, 0], wide: [0, 0, 1], w: 0.034 }] },
+  cutlass: { zone: (x, y) => y > 0.15 ? "edge" : y > 0.06 || y < -0.075 ? "trim" : null, lines: [{ a: [0, 0.2, 0], b: [0, 0.88, 0.02], wide: [0, 0, 1], w: 0.036 }] },
+  spear: { zone: (x, y) => y > 1.87 ? "edge" : null, lines: [{ a: [0, 1.97, 0], b: [0, 2.17, 0], wide: [0, 0, 1], w: 0.03 }], rings: [0.55, 1.05, 1.5] },
+  staff: { zone: (x, y) => y > 0.97 && Math.abs(x) < 0.1 ? "edge" : y > 0.86 || y < -0.47 ? "trim" : null, lines: [{ a: [0, 0.34, 0], b: [0, 0.82, 0], wide: [0, 0, 1], w: 0.022 }], rings: [0.86] },
+  bow: { zone: (x, y, z) => Math.abs(z) > 0.17 ? "edge" : Math.abs(z) > 0.11 ? "trim" : null, lines: [1, -1].map((s) => ({ a: [0, -0.03, s * 0.2], b: [0, -0.12, s * 0.52], wide: [0, 1, 0], w: 0.02 })) },
+  crossbow: { zone: (x, y, z) => z < -0.2 ? "edge" : y > 0.07 ? "trim" : null, lines: [{ a: [0, 0.13, -0.05], b: [0, 0.13, -0.4], wide: [1, 0, 0], w: 0.02 }] },
+  pistol: { zone: (x, y) => y > 0.03 ? "edge" : null, lines: [] }
+};
+var tierable = (id) => Object.hasOwn(SPOTS, id);
+var lum = (r, g, b) => 0.3 * r + 0.59 * g + 0.11 * b;
+function loose(geometry, matrix = null) {
+  const src = geometry.index ? geometry.toNonIndexed() : geometry, g = new T2.BufferGeometry();
+  for (const k of ["position", "normal", "color"]) {
+    const a = src.attributes[k];
+    if (!a) continue;
+    const v = new Float32Array(a.count * 3);
+    for (let i = 0; i < a.count; i++) {
+      v[i * 3] = a.getX(i);
+      v[i * 3 + 1] = a.getY(i);
+      v[i * 3 + 2] = a.getZ(i);
+    }
+    g.setAttribute(k, new T2.BufferAttribute(v, 3));
+  }
+  if (!g.attributes.normal) g.computeVertexNormals();
+  return matrix ? g.applyMatrix4(matrix) : g;
+}
+function tempered(geometry, id, tier, matrix = null) {
+  const spot = SPOTS[id], metal = METALS[Math.max(0, Math.min(METALS.length - 1, tier | 0))];
+  const g = loose(geometry, matrix);
+  if (!spot || !g.attributes.color) return g;
+  const p = g.attributes.position, src = g.attributes.color, col = new Float32Array(p.count * 3);
+  const face = [], range = { edge: [9, -9], trim: [9, -9] }, c = new T2.Color();
+  for (let i = 0; i < p.count; i += 3) {
+    let x = 0, y = 0, z = 0;
+    for (let k = 0; k < 3; k++) {
+      x += p.getX(i + k) / 3;
+      y += p.getY(i + k) / 3;
+      z += p.getZ(i + k) / 3;
+    }
+    const zone = spot.zone(x, y, z), l = Math.sqrt(lum(src.getX(i), src.getY(i), src.getZ(i)));
+    face.push([zone, l]);
+    if (zone) {
+      const r = range[zone];
+      r[0] = Math.min(r[0], l);
+      r[1] = Math.max(r[1], l);
+    }
+  }
+  const ramps = { edge: metal.edge.map((h) => new T2.Color(h)), trim: metal.trim.map((h) => new T2.Color(h)) };
+  face.forEach(([zone, l], f) => {
+    for (let k = 0; k < 3; k++) {
+      const i = f * 3 + k;
+      if (!zone) c.setRGB(src.getX(i), src.getY(i), src.getZ(i));
+      else {
+        const [lo, hi] = range[zone], ramp = ramps[zone], u = hi - lo < 0.04 ? 0.5 : (l - lo) / (hi - lo), at = u * (ramp.length - 1), n = Math.min(ramp.length - 2, Math.floor(at));
+        c.copy(ramp[n]).lerp(ramp[n + 1], at - n);
+      }
+      c.toArray(col, i * 3);
+    }
+  });
+  g.setAttribute("color", new T2.BufferAttribute(col, 3));
+  return g;
+}
+function inlay(id, tier, t2 = 0.036) {
+  const metal = METALS[Math.max(0, Math.min(METALS.length - 1, tier | 0))], spot = SPOTS[id];
+  if (!metal.shine || !spot) return null;
+  const { box: box2, gem, finish } = craft(), white = "#ffffff", c = metal.shine;
+  for (const L of spot.lines) {
+    const at = (u, side = 0) => L.a.map((v, i) => v + (L.b[i] - v) * u + L.wide[i] * side * L.w);
+    const along = L.b.map((v, i) => v - L.a[i]), len = Math.hypot(...along), dir = along.map((v) => v / len);
+    const plate = (u, s, u2, s2, w, color, thick = 2 * t2) => {
+      const a = at(u, s), b = at(u2, s2), d = b.map((v, i) => v - a[i]), n = Math.hypot(...d) || 1e-3;
+      const tilt = dir[1] > 0.5 ? Math.atan2(d[2], d[1]) : Math.atan2(d[2], d[1] || 1e-6);
+      box2(color, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, thick, n, w, 0, tilt);
+    };
+    const star = (u, s, r) => {
+      const p = at(u, s);
+      gem(white, ...p, 2 * t2 + 6e-3, r * 2.2, r * 0.7);
+      gem(c, ...p, 2 * t2 + 4e-3, r * 0.7, r * 2.2);
+    };
+    if (metal.inlay === "line") plate(0.04, 0, 0.8, 0, L.w * 0.3, c);
+    if (metal.inlay === "stars") {
+      plate(0.03, 0, 0.3, 0, L.w * 0.22, c);
+      [[0.2, 0.5], [0.36, -0.45], [0.52, 0.35], [0.68, -0.3], [0.84, 0.1]].forEach(([u, s], i) => star(u, s, Math.max(0.02, L.w * (i % 2 ? 0.75 : 1.05))));
+    }
+    if (metal.inlay === "bolt") {
+      const n = Math.max(3, Math.round(len / 0.11));
+      for (let i = 0; i < n; i++) plate(0.04 + i / n * 0.86, i % 2 ? 0.72 : -0.72, 0.04 + (i + 1) / n * 0.86, i % 2 ? -0.72 : 0.72, L.w * 0.42, i % 3 ? c : white);
+    }
+    if (metal.inlay === "sun") {
+      plate(0.02, 0, 0.88, 0, L.w * 0.62, c);
+      plate(0.02, 0, 0.6, 0, L.w * 0.26, white, 2 * t2 + 6e-3);
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) plate(0.03 + i * 0.13, s * 0.9, 0.1 + i * 0.13, s * 2.1, L.w * 0.32, i ? c : white, 0.02);
+    }
+    if (metal.inlay === "wings") {
+      plate(0.03, 0, 0.82, 0, L.w * 0.34, white);
+      star(0.5, 0, L.w * 0.8);
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) plate(0.01 + i * 0.035, s * 1.1, 0.13 + i * 0.07, s * (3.6 - i * 0.65), L.w * (0.62 - i * 0.1), i % 2 ? white : c, 0.022);
+      for (const [u, s] of [[0.42, 2.3], [0.62, -2.2], [0.8, 2]]) gem(c, ...at(u, s), 0.02, L.w * 1.5, L.w * 0.6);
+    }
+  }
+  for (const y of spot.rings || []) box2(c, 0, y, 0, 0.062, 0.022, 0.062);
+  return finish();
+}
+var glass = new T2.MeshBasicMaterial({ vertexColors: true });
+function shineOf(id, tier, body) {
+  let t2 = 0.03;
+  if (body) {
+    const p = body.attributes.position, spot = SPOTS[id];
+    t2 = 0;
+    for (let i = 0; i < p.count; i++) if (spot?.zone(p.getX(i), p.getY(i), p.getZ(i)) === "edge") t2 = Math.max(t2, Math.abs(p.getX(i)));
+    t2 = Math.min(0.05, t2 || 0.03) + 3e-3;
+  }
+  const g = inlay(id, tier, id === "staff" ? 0.03 : t2);
+  if (!g) return null;
+  const m = new T2.Mesh(g, glass);
+  m.name = "shine";
+  return m;
+}
+function boxed(parts) {
+  const { box: box2, finish } = craft();
+  for (const p of parts) box2(p.color, ...p.at, ...p.size);
+  return finish();
 }
 
 // src/act/gear.js
@@ -3037,10 +3755,21 @@ function dressFigure(rig, sockets = SOCKETS.biped) {
   const holster = place(sockets.hip, new THREE4.Matrix4().makeRotationX(-Math.PI / 2).setPosition(P.thigh_r.clone().add(new THREE4.Vector3(-0.1, 0.02, 0.02))));
   const hip = new THREE4.Group();
   holster.add(hip);
+  at.fist = new THREE4.Group();
+  at.fist.position.set(0, GRIP.along, 0);
+  rig.B(sockets.fist).add(at.fist);
+  const fist = new THREE4.Group(), arm = new THREE4.Group(), slung = new THREE4.Group();
+  at.fist.add(fist, arm);
+  const sling = place(sockets.back, new THREE4.Matrix4().makeBasis(new THREE4.Vector3(0, 0, 1), new THREE4.Vector3(1, 0, 0), new THREE4.Vector3(0, 1, 0)).setPosition(P.spine_03.clone().add(new THREE4.Vector3(0, 0.02, -0.2))));
+  sling.add(slung);
   rig.edge = null;
   rig.inHand = hand;
   rig.onBack = back;
   rig.onHip = hip;
+  rig.inFist = fist;
+  rig.onArm = arm;
+  rig.slung = slung;
+  rig.bow = null;
   const mats = /* @__PURE__ */ new Map();
   const mat = (c) => {
     if (!mats.has(c)) {
@@ -3052,7 +3781,13 @@ function dressFigure(rig, sockets = SOCKETS.biped) {
   };
   let enamel;
   const build = (L, drawing) => {
-    const skin = drawing && dressPart(drawing, L);
+    let skin = drawing && dressPart(drawing, L);
+    const worked = L.tier != null && tierable(L.id);
+    if (worked) {
+      const plain = skin || boxed(L.parts);
+      skin = tempered(plain, L.id, L.tier);
+      plain.dispose();
+    }
     if (skin) {
       if (!enamel) {
         enamel = new THREE4.MeshLambertMaterial({ vertexColors: true });
@@ -3060,7 +3795,9 @@ function dressFigure(rig, sockets = SOCKETS.biped) {
       }
       const mesh = new THREE4.Mesh(skin, enamel);
       mesh.name = L.id;
-      mesh.userData.finish = drawing;
+      if (drawing) mesh.userData.finish = drawing;
+      const shine = worked && shineOf(L.id, L.tier, skin);
+      if (shine) mesh.add(shine);
       return mesh;
     }
     const g = new THREE4.Group();
@@ -3072,7 +3809,52 @@ function dressFigure(rig, sockets = SOCKETS.biped) {
     }
     return g;
   };
+  const lay = (m, lie) => {
+    if (!lie) return m;
+    const g = new THREE4.Group();
+    g.name = m.name;
+    g.userData.finish = m.userData.finish;
+    m.rotation.set(lie.turn[0], 0, lie.turn[1]);
+    m.position.fromArray(lie.at);
+    g.add(m);
+    return g;
+  };
   const on2 = {};
+  function stringed(bow, [tip, back2]) {
+    const cord = mat("#f2dfb8"), wood = mat("#c98b4a"), iron = mat("#dfe9ee");
+    const thin = () => {
+      const m = new THREE4.Mesh(new THREE4.BoxGeometry(0.012, 0.012, 1), cord);
+      bow.add(m);
+      return m;
+    };
+    const up = thin(), low = thin(), arrow = new THREE4.Group();
+    bow.add(arrow);
+    const shaft = new THREE4.Mesh(new THREE4.BoxGeometry(0.018, 0.74, 0.018), wood);
+    shaft.position.y = 0.37;
+    const head = new THREE4.Mesh(new THREE4.OctahedronGeometry(0.045).scale(0.7, 1.6, 0.7), iron);
+    head.position.y = 0.77;
+    const vane = new THREE4.Mesh(new THREE4.BoxGeometry(0.07, 0.13, 0.012), cord);
+    vane.position.y = 0.1;
+    arrow.add(shaft, head, vane);
+    const a = new THREE4.Vector3(), b = new THREE4.Vector3();
+    const lay2 = (m, z2, y2) => {
+      a.set(0, back2, z2);
+      b.set(0, y2, 0);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.scale.z = a.distanceTo(b);
+      m.rotation.x = Math.atan2(a.y - b.y, b.z - a.z);
+    };
+    const set = (pull, laid) => {
+      const y2 = back2 - 0.4 * pull;
+      lay2(up, tip, y2);
+      lay2(low, -tip, y2);
+      arrow.visible = laid;
+      arrow.position.y = y2;
+      return -y2;
+    };
+    set(0, false);
+    return set;
+  }
   const clear2 = (slot) => {
     for (const g of on2[slot]?.groups || []) {
       g.parent?.remove(g);
@@ -3088,19 +3870,23 @@ function dressFigure(rig, sockets = SOCKETS.biped) {
     wear(worn, drawing, fit) {
       for (const slot of /* @__PURE__ */ new Set([...Object.keys(on2), ...Object.keys(worn)])) {
         const L = worn[slot];
-        const key = L ? `${drawing || ""}:${L.id}:${L.grip2 || 0}:${L.sheath || ""}:${L.socket}:${L.trim || ""}:${JSON.stringify(L.parts)}` : null;
+        const key = L ? `${drawing || ""}:${L.id}:${L.grip2 || 0}:${L.sheath || ""}:${L.socket}:${L.trim || ""}:${L.tint || ""}:${L.tier ?? ""}:${JSON.stringify(L.parts)}` : null;
         if (on2[slot]?.key === key && on2[slot].fit === fit) continue;
         const sameEdge = slot === "weapon" && L && on2[slot]?.parts === JSON.stringify(L.parts) ? rig.edge : null;
         clear2(slot);
         if (slot === "weapon") {
           rig.grip2 = 0;
           rig.edge = null;
+          rig.bow = null;
+          rig.hold = null;
         }
         if (!L) continue;
         if (slot === "weapon") {
           rig.edge = sameEdge || bladeEnds(L.parts);
-          const a = build(L, drawing), b = build(L, drawing);
-          hand.add(a);
+          const a = build(L, drawing), b = lay(build(L, drawing), L.lie);
+          rig.hold = L.hold || null;
+          (L.socket === "fist" ? fist : hand).add(a);
+          if (L.string) rig.bow = stringed(a, L.string);
           if (L.sheath === "hip") hip.add(b);
           else {
             fit?.(b, "back");
@@ -3108,6 +3894,12 @@ function dressFigure(rig, sockets = SOCKETS.biped) {
           }
           on2[slot] = { key, fit, show: `${L.id}:${L.parts[0].color}`, parts: JSON.stringify(L.parts), groups: [a, b] };
           rig.grip2 = L.grip2 || 0;
+        } else if (slot === "off") {
+          const a = build(L, drawing), b = build(L, drawing);
+          arm.add(a);
+          fit?.(b, "back");
+          slung.add(b);
+          on2[slot] = { key, fit, show: `${L.id}:${L.parts[0].color}`, groups: [a, b] };
         } else {
           const g = build(L, drawing);
           fit?.(g, L.socket);

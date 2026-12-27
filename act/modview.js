@@ -9,6 +9,7 @@
 //   sign  a stone slab of `size` standing at `at`, facing `yaw`
 //   altar  a gold block of `size` (an altar's cards: mods/cards.js), its top cube turning while it is open;
 //          grey while its room's foes stand, grey with no top cube once spent
+//   stuck   a weapon thrown, standing in the ground where it fell (look: whose), a light over it to find it by
 //   pickup  a small thing bobbing and turning over the floor: a gold coin, or a cube coloured by what
 //           it is (a potion red, gear steel, a material tan, a quest item violet) (mods/things.js)
 //   chest   a brown box of `size`, its lid up once opened
@@ -22,8 +23,9 @@
 //           while hp < hpMax; `flash`: release recoil, the projectile belongs to combat
 // Meshes are made the first time a shape's id is seen and hidden when it is not there; a ring the
 // camera is right by (just pulled past it) is hidden too, so it does not fill the view.
-import { rangeStamp } from './range-art.js';
+import { rangeStamp, groundPatch } from './range-art.js';
 import { crewSignal } from './hearth.js';
+import { createWaysView } from './ways-view.js';
 import * as THREE from 'three';
 import { cargoMesh, surfaceMesh } from './field-view.js';
 import { fieldSign } from './outing-art.js';
@@ -31,16 +33,19 @@ import { createFigure } from './figure.js';
 import { fitLabel, residentLabel } from './view.js';
 import { winch } from './watch-fight.js';
 import { tailorFor } from './resident-art.js';
+import { FOLK, scaleOf, embody, bearing, nameAt } from './folk.js';
 import { hearthFire, fireGlow, signalLamp } from './hearth.js';
 import { harvest, watchTower, spoils } from './camp-art.js';
 import { createThing } from './made.js';
+import { LOOKS } from './looks.js';
+import { dressPart } from './finery.js';
 import { costume } from './artkit.js';
 
 const COLORS = { ring: '#5d6670', hot: '#4caf50', pole: '#8b939b', rope: '#3b3f44', no: '#9aa1a8', person: '#c4a8e0', sign: '#8d8478', altar: '#d4a73c', altarOff: '#6f675a',
   gold: '#e0b840', consumable: '#e05a6a', gear: '#8fb3d9', material: '#b09a7a', quest: '#c78ae0', chest: '#8a5a2b', lid: '#6e4520',
   wood: '#9a7a4e', note: '#efe6cf', stone: '#7d7a74', gateOpen: '#5b8fd6', gateShut: '#3a3d42' };
 
-export function addModMeshes(scene, mods, mat, { lib = null, ground = null, states = null, trails = null, debris = null, styled = () => false, kit = () => null } = {}) {
+export function addModMeshes(scene, mods, mat, { lib = null, ground = null, states = null, trails = null, debris = null, styled = () => false, kit = () => null, folk = false } = {}) {
   const list = mods.filter((m) => m.shapes);
   if (!list.length) return null;
   const meshes = new Map();
@@ -55,6 +60,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
       scene.add(lamp);
     }
   }
+  const ways = list.some((m) => m.id === 'pets') ? createWaysView(scene) : null;
   // plain colours: the grid of the level's material turns a thin ring into mostly lines
   const flat = (color) => new THREE.MeshLambertMaterial({ color });
   const ringMat = flat(COLORS.ring); const hotMat = flat(COLORS.hot); const ropeMat = flat(COLORS.rope); const noMat = flat(COLORS.no);
@@ -94,14 +100,14 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
       add(new THREE.BoxGeometry(.41,.05,.08),'#4c312d',0,.253,.2);
       add(new THREE.CylinderGeometry(.204,.269,.111,12),'#80312c',0,.328,-.016);
       add(new THREE.CylinderGeometry(.265,.27,.022,12),brass,0,.285,-.016);
-    } else if (job === 'keeper') {
+    } else if (job === 'keeper' || job === 'herbal') {
       for (const side of [-1,1]) {
         add(new THREE.ConeGeometry(.095,.21,7),'#e16451',side*.145,.367,0).rotation.z=-side*.3;
         add(new THREE.SphereGeometry(.064,8,6),brass,side*.18,.188,.06);
       }
     } else {
-      const green = job === 'ranger';
-      const cloth = green ? '#205450' : '#ac5435';
+      const green = job === 'ranger' || job === 'tamer';
+      const cloth = { ranger: '#205450', tamer: '#8a5a2c', hawker: '#2a4a8a' }[job] || '#ac5435';
       add(new THREE.CylinderGeometry(.305,.316,.046,14),cloth,0,.265,.024);
       add(new THREE.CylinderGeometry(.142,.222,.157,14),cloth,0,.344,.014);
       add(new THREE.CylinderGeometry(.208,.222,.036,14),brass,0,.31,.014);
@@ -169,13 +175,16 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
       const line = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1, 6), ropeMat); g.add(line);
       g.userData.line = line;
     } else if (s.type === 'person' && lib) {
-      const fig = createFigure(lib, { color: COLORS.person, weapon: null, states }); g.add(fig.root); // the game's own clips (SU.7)
+      const who = folk && FOLK[s.attire] ? s.attire : null; // a body of its own (folk.js)
+      const fig = createFigure(lib, { color: COLORS.person, weapon: null, states, ...(who && { scale: scaleOf(who), layer: bearing(who) }) }); g.add(fig.root); // the game's own clips (SU.7)
+      const own = who && embody(fig, who);
+      g.userData.size = who ? scaleOf(who) : 1; // shorter legs step quicker over the same ground
       g.userData.fig = fig;
-      const tailor=trails?.frontier ? tailorFor(s.attire) : null;
+      const tailor=trails?.frontier || who ? tailorFor(s.attire) : null;
       g.userData.resident=!!tailor;
-      g.userData.dress = costume(fig.rig, true, tailor);
+      g.userData.dress = costume(fig.rig, true, tailor, own?.fit);
       if (s.attire && !tailor) g.userData.hat = headwear(fig.rig, s.attire);
-      if (s.name) { const l = residentLabel(s.name); l.position.y = 2.25; g.add(l); g.userData.label = l; } // one on its rounds: its name goes with it
+      if (s.name) { const l = residentLabel(s.name); l.position.y = who ? nameAt(who) : 2.25; g.add(l); g.userData.label = l; } // one on its rounds: its name goes with it
     } else if (s.type === 'sign') {
       const slab = new THREE.Mesh(new THREE.BoxGeometry(...s.size), mat(COLORS.sign)); slab.position.y = s.size[1] / 2; g.add(slab);
     } else if (s.type === 'altar') {
@@ -183,7 +192,35 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
       const block = new THREE.Mesh(new THREE.BoxGeometry(...s.size), on); block.position.y = s.size[1] / 2; g.add(block);
       const top = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.4, 0.4), on); top.position.y = s.size[1] + 0.45; g.add(top);
       Object.assign(g.userData, { top, block, on, off });
+    } else if (s.type === 'plume') {
+      // A soft shaft over a place worth walking to, seen over the trees from
+      // the fire. Unlit, unfogged, no depth written: it hides nothing.
+      const m = new THREE.MeshBasicMaterial({ vertexColors: true, color: s.color, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.NormalBlending });
+      for (const [r, a] of [[.95, .34], [.36, .62]]) {
+        const geo = new THREE.CylinderGeometry(r * 1.25, r, 30, 12, 6, true).translate(0, 15, 0);
+        const y = geo.attributes.position, c = new Float32Array(y.count * 4);
+        for (let i = 0; i < y.count; i++) { const k = 1 - y.getY(i) / 30; c.set([1, 1, 1, a * Math.min(1, k * 1.5) * Math.min(1, (1 - k) * 12 + .15)], i * 4); }
+        geo.setAttribute('color', new THREE.BufferAttribute(c, 4));
+        const shaft = new THREE.Mesh(geo, m); shaft.renderOrder = 3; g.add(shaft);
+      }
+      g.userData.shaft = m;
+    } else if (s.type === 'stuck') {
+      const L = LOOKS[s.look] || LOOKS.spear, skin = styled() && dressPart(document.body.dataset.drawing || 'cel', L), m = new THREE.Group();
+      if (skin) m.add(new THREE.Mesh(skin, new THREE.MeshLambertMaterial({ vertexColors: true })));
+      else for (const p of L.parts) { const b = new THREE.Mesh(new THREE.BoxGeometry(...p.size), flat(p.color)); b.position.fromArray(p.at); m.add(b); }
+      const tip = Math.max(...L.parts.map((p) => p.at[1] + p.size[1] / 2));
+      m.position.y = -tip + .3; const lean = new THREE.Group(); lean.add(m); lean.rotation.set(Math.PI - .34, 0, .16); g.add(lean);
+      const light = new THREE.Mesh(new THREE.CylinderGeometry(.1, .16, 7, 8, 1, true), new THREE.MeshBasicMaterial({ color: '#8ff5e0', transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide }));
+      light.position.y = 3.5; g.add(light);
     } else if (s.type === 'pickup') {
+      if (s.form === 'gold') {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(.62), flat('#56606c')); rock.scale.y = .8; rock.position.y = .4; g.add(rock);
+        g.userData.nuggets = Array.from({ length: s.hits }, (_, i) => {
+          const m = new THREE.Mesh(new THREE.OctahedronGeometry(.2), flat('#ffc62e'));
+          m.position.set(Math.sin(i * 2.4) * .5, .45 + (i % 3) * .22, Math.cos(i * 2.4) * .5); g.add(m); return m;
+        });
+        return g;
+      }
       if (s.form === 'ore' || s.form === 'berry') {
         const berry = s.form === 'berry';
         for (const side of [-1,0,1]) {
@@ -338,10 +375,10 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
   const focus=new THREE.Frustum(), projection=new THREE.Matrix4();
   const region=new THREE.Sphere(new THREE.Vector3(),2);
   function pile(s,reduced) {
-    const fixed=s.form==='ore' || s.form==='berry';
-    const key=fixed ? s.form+(s.spent?':spent':':ripe') : s.kind || 'material';
+    const fixed=['ore','berry','gold'].includes(s.form);
+    const key=fixed ? s.form+(s.spent?':spent':s.left ? ':'+s.left : ':ripe') : s.kind || 'material';
     let bin=piles.get(key);
-    if(!bin) piles.set(key,bin={geometry:fixed ? harvest(s.form,s.spent):spoils(key),groups:[],count:0});
+    if(!bin) piles.set(key,bin={geometry:fixed ? harvest(s.form,s.spent,s.left):spoils(key),groups:[],count:0});
     let group=bin.groups[Math.floor(bin.count++/32)];
     if(!group){
       group=new THREE.InstancedMesh(bin.geometry,finish,32);
@@ -356,6 +393,70 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
     propPose.updateMatrix();
     group.setMatrixAt(group.count++,propPose.matrix);
   }
+  // A wall is many of one piece: one batch for each look, however long it runs.
+  const walls=new Map(), tint=new THREE.Color(), hurtAt=new Map();
+  function rampart(s) {
+    let bin=walls.get(s.parts);
+    if(!bin)walls.set(s.parts,bin={geometry:watchTower(s.parts,finish).root.children[0].geometry,mesh:null,n:0,size:0});
+    if(bin.n>=bin.size){
+      const old=bin.mesh, size=bin.size=Math.max(48,bin.size*2);
+      const mesh=bin.mesh=new THREE.InstancedMesh(bin.geometry,finish,size);
+      mesh.frustumCulled=false;
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      if(old){for(let i=0;i<bin.n;i++){old.getMatrixAt(i,propPose.matrix);mesh.setMatrixAt(i,propPose.matrix);old.getColorAt(i,tint);mesh.setColorAt(i,tint);}
+        scene.remove(old);old.dispose();}
+      scene.add(mesh);
+    }
+    propPose.position.fromArray(s.at);
+    // A wall about to give way leans.
+    propPose.rotation.set(s.wear>.5?(s.wear-.5)*.22:0,s.yaw || 0,0,'YXZ');
+    propPose.updateMatrix();
+    propPose.rotation.set(0,0,0,'XYZ');
+    bin.mesh.setMatrixAt(bin.n,propPose.matrix);
+    const w=s.wear;
+    tint.setRGB(s.hit?1.5:1-.3*w,s.hit?.75:1-.55*w,s.hit?.7:1-.6*w);
+    bin.mesh.setColorAt(bin.n++,tint);
+    if(s.hit && debris && clock-(hurtAt.get(s.id) ?? -9)>.4){hurtAt.set(s.id,clock);debris.burst(s.at,.8,'wood');}
+  }
+  // The squares to build on: drawn once over the ground, seen only from above.
+  let lattice=null;
+  function squares(s) {
+    if(!lattice){
+      const {cell:c,frame,reach}=s, n=Math.floor(reach/c), points=[], colors=[];
+      const height=(x,z)=>(ground(x,z) ?? s.at[1])+.09;
+      const line=(x0,z0,x1,z1,color,wide=.07)=>{
+        const k=Math.ceil(Math.hypot(x1-x0,z1-z0));
+        const w=wide/2/Math.hypot(x1-x0,z1-z0), sx=-(z1-z0)*w, sz=(x1-x0)*w;
+        for(let i=0;i<k;i++){
+          const q=[i/k,(i+1)/k].flatMap(t=>[-1,1].map(e=>{
+            const x=x0+(x1-x0)*t+sx*e,z=z0+(z1-z0)*t+sz*e;
+            return [x,height(x,z),z];
+          }));
+          for(const j of [0,1,2,2,1,3]){points.push(...q[j]);colors.push(...color);}
+        }
+      };
+      const [ox,,oz]=s.at, faint=[1,1,1,.34], strong=[1,.82,.36,.95];
+      for(let i=-n;i<=n;i++){
+        // (inside the round the camp may be built in)
+        const h=Math.floor(Math.sqrt(Math.max(0,reach*reach-i*i*c*c))/c)*c;
+        line(ox+i*c,oz-h,ox+i*c,oz+h,faint);line(ox-h,oz+i*c,ox+h,oz+i*c,faint);
+      }
+      if(frame)for(const k of [-1,1]){
+        line(ox-frame,oz+k*frame,ox+frame,oz+k*frame,strong,.17);line(ox+k*frame,oz-frame,ox+k*frame,oz+frame,strong,.17);
+      }
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+      g.setAttribute('color',new THREE.Float32BufferAttribute(colors,4));
+      const lines=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+      lines.renderOrder=3;
+      const mark=new THREE.Mesh(new THREE.RingGeometry(.32,.62,24).rotateX(-Math.PI/2),
+        new THREE.MeshBasicMaterial({color:'#7eefaf',transparent:true,opacity:.95,depthTest:false,depthWrite:false}));
+      mark.renderOrder=16;
+      lattice={lines,mark};scene.add(lines,mark);
+    }
+    lattice.lines.visible=true;
+    if(s.mark){lattice.mark.visible=true;lattice.mark.position.set(s.mark[0],s.mark[1]+.12,s.mark[2]);}
+  }
   function update(feet, eye = null, dt = 0, fromAbove = false, camera = null, reduced = false, defending = false, accents = true) {
     clock += dt;
     for(const bin of piles.values()){
@@ -363,13 +464,19 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
       for(const group of bin.groups) group.count=0;
     }
     if(camera)focus.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    for(const bin of walls.values())bin.n=0;
+    if(lattice)lattice.lines.visible=lattice.mark.visible=false;
     const packs=trails && styled();
     const seen = new Set();
+    ways?.begin();
     sources.length = 0;
     let hearth;
     for (const m of list) {
       for (const s of m.shapes()) {
+        if (s.type === 'way') { ways?.add(s); continue; }
         const id = `${m.id}:${s.id}`; seen.add(id);
+        if(s.type==='rampart'){rampart(s);continue;}
+        if(s.type==='lattice'){if(fromAbove)squares(s);continue;}
         const old = meshes.get(id);
         if (trails?.frontier && (s.type==='person' || s.type==='pickup' || s.type==='chest' || s.type==='beacon')) {
           // Keep small props on the atlas. Defer their mesh and animation
@@ -382,7 +489,7 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
             continue;
           }
         }
-        if (s.type==='pickup' && s.spent && (!packs || !['ore','berry'].includes(s.form))) {
+        if (s.type==='pickup' && s.spent && (!packs || !['ore','berry','gold'].includes(s.form))) {
           if(old)old.visible=false;
           continue;
         }
@@ -480,7 +587,15 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
           u.block.material = u.top.material = lit ? u.on : u.off;
           u.top.visible = s.state !== 'spent';
           u.top.rotation.y += s.open ? 0.08 : lit ? 0.01 : 0;
-        } else if (s.type === 'pickup') {
+        } else if (s.type === 'plume') {
+          // From above the map already says where. Up close the thing itself does.
+          g.position.set(...s.at); g.visible = !fromAbove && !defending && s.fade > .02;
+          g.userData.shaft.opacity = s.fade * (reduced ? .9 : .84 + .12 * Math.sin(clock * 1.7 + s.at[0]));
+        } else if (g.userData.nuggets) {
+          g.position.set(...s.at);
+          g.userData.nuggets.forEach((n, i) => { n.visible = i < s.left; });
+        } else if (s.type === 'stuck') g.position.set(...s.at);
+        else if (s.type === 'pickup') {
           g.position.set(s.at[0], s.at[1] + 0.35 + 0.08 * Math.sin(clock * 3 + s.at[0]), s.at[2]);
           g.rotation.y += dt * 2;
         } else if (s.type === 'chest') {
@@ -553,7 +668,8 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
             u.opacity = opacity;
             u.thing.root.visible = opacity > 0;
             for (const m of u.thing.mats) {
-              m.transparent = opacity < 1; m.opacity = opacity; m.depthWrite = opacity === 1; m.needsUpdate = true;
+              const clear = opacity < 1; if (m.transparent !== clear) m.needsUpdate = true; // another program only when it starts or stops being see-through
+              m.transparent = clear; m.opacity = opacity; m.depthWrite = !clear;
             }
           }
           for (const a of u.thing.aims) {
@@ -567,6 +683,14 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
               a.position.set(c*p.x+d*z,p.y,c*z-d*p.x);
             }
           }
+          // A throwing arm turns about its axle, and the whole of it turns to face what it throws at.
+          if(u.thing.arms && s.arm)for(const a of u.thing.arms){
+            const yaw=(s.aim || 0)-(s.yaw || 0),up=-1.75*(s.swing || 0),[y,z]=s.arm;
+            a.rotation.set(up,yaw,0,'YXZ');
+            const py=y-(y*Math.cos(up)-z*Math.sin(up)),pz=z-(y*Math.sin(up)+z*Math.cos(up));
+            a.position.set(Math.sin(yaw)*pz,py,Math.cos(yaw)*pz);
+          }
+          if(u.thing.lifts)for(const leaf of u.thing.lifts)leaf.position.y=1.78*(s.open || 0)*(2-(s.open || 0));
           u.winch?.(s.load,styled());
           if(u.fort && debris){
             if(s.hp<u.health && s.hit)debris.burst(s.at,s.ranged ? 1.2 : .65,'wood');
@@ -603,7 +727,15 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
              Math.hypot(s.at[0]-feet[0],s.at[2]-feet[2])<3);
           if (u.bar.visible) { u.fill.scale.x = Math.max(0.001, s.hp / s.hpMax); if (eye) u.bar.lookAt(eye); }
           if (u.band) {
-            const show=!!s.reach && !defending && (fromAbove || !trails?.frontier);
+            // At the camp the ground shows what a trap or a lamp reaches, day and night, from either eye. The painted ring is
+            // for the one being looked at.
+            const lies=!!s.reach && !!trails?.frontier && styled();
+            if(lies){
+              const patch=u.patch ||= groundPatch(g,ground,s.frost?'ice':s.lit?'fire':'heal');
+              patch.root.visible=true;patch.fit(s.at,s.reach,g.rotation.y);
+              patch.glow(s.picked || s.busy ? 1 : fromAbove ? .7 : .85);
+            }else if(u.patch)u.patch.root.visible=false;
+            const show=!!s.reach && !defending && (lies ? fromAbove && !!s.picked : fromAbove || !trails?.frontier);
             const painted=show && trails?.frontier && styled();
             u.band.visible = show && !painted;
             if(u.stamp)u.stamp.visible=false;
@@ -641,10 +773,11 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
           // on its rounds (people.js): walking (carrying), at its work, sitting, talking with the hero, or standing
           const pose = s.doing === 'walk' ? (s.carry ? 'carry' : s.speed > 2.5 ? 'run' : 'walk') : s.doing === 'work' ? 'work'
             : s.doing === 'sit' ? (s.talking ? 'sitTalk' : 'sit') : s.reply ? s.reply : s.talking || s.doing === 'talk' ? 'talk' : 'idle';
-          g.userData.fig?.update({ pose, speed: s.speed || 0, t: clock, acc: 0, turn: 0, armed: false }, dt, null);
+          g.userData.fig?.update({ pose, speed: (s.speed || 0) / (g.userData.size || 1), t: clock, acc: 0, turn: 0, armed: false }, dt, null);
         }
       }
     }
+    ways?.end();
     if (lamps.length) {
       const distance = at => (at[0]-feet[0])**2+(at[2]-feet[2])**2;
       if (sources.length>lamps.length) sources.sort((a,b)=>distance(a)-distance(b));
@@ -658,6 +791,10 @@ export function addModMeshes(scene, mods, mat, { lib = null, ground = null, stat
     for(const bin of piles.values()) for(const group of bin.groups){
       group.visible=group.count>0;
       if(group.visible) group.instanceMatrix.needsUpdate=true;
+    }
+    for(const {mesh,n} of walls.values())if(mesh){
+      mesh.count=n;mesh.visible=n>0;
+      if(n){mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;}
     }
     for (const [id, g] of meshes) if (!seen.has(id)) {
       if (g.userData.fort) { releaseFort(id, g); continue; }

@@ -1,4 +1,5 @@
 import {createWatchClock} from '../watch-clock.js';
+import {checkSkies} from '../heavens.js';
 // Gameplay: hold a place against waves (样板关 SP.19, docs/22 §4 layer 3: "夜里改成守城"). The foes with
 // wave: n (level.js: asleep until woken, like a boss's men) come one wave after another once the hero
 // comes within r of the place: the next wave a few seconds after the last foe of this one is down. The
@@ -21,9 +22,10 @@ import {createWatchClock} from '../watch-clock.js';
 import { SPAWN, waveWords, dirWord } from '../spawns.js';
 import { threats } from '../tactics-rules.js';
 import { activeFoe } from '../react.js';
+import { planOf } from '../jobs.js';
 
 export const CAMP_RADIUS = 22; // shared with overhead framing in a watch campaign
-export const WAVES = { r: 12, gap: 4, prep: 0, early: 1, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
+export const WAVES = { r: 12, gap: 4, prep: 0, early: 1, notice: 12, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
 const hyp = (x, z) => Math.sqrt(x * x + z * z);
 
 export function createWaves({ level, hero, combat, world }) {
@@ -37,7 +39,7 @@ export function createWaves({ level, hero, combat, world }) {
   // A lone defender still needs a way to find the optional supply trip.
   const supplies=!level.pets && combat.foes.some(f=>f.def?.assault)
     ? (level.spots||[]).filter(c=>c.kind==='chest'&&!c.lock&&c.drops?.some(d=>d.gold)) : [];
-  let things;
+  let things, wilds;
   function supplyHint() {
     if(!supplies.length||!things) return null;
     const {opened}=things.readout();
@@ -51,8 +53,11 @@ export function createWaves({ level, hero, combat, world }) {
   if (!ns.length) throw new Error('waves: no foe has a wave');
   const name = w.name || '这里';
   let daylight = 0;
+  const odd=checkSkies(w.watch?.skies);
+  if(odd.length)throw Error(odd.join('；'));
   const clock=createWatchClock({config:w.watch?.clock,world,hero,focus:focus || w.at,dusk:w.watch?.dusk});
   let wiped=false;
+  let hurry=1, pace=1; // how fast the camp's time goes this step (mods/calm.js asks for it, a step at a time)
   const hour = () => !w.watch ? null : clock ? clock.hour() : done ? 'dawn' : i >= 0 ? 'night' : daylight >= w.watch.dusk ? 'dusk' : 'day';
   const events = [];
   let i = -1; let gap = 0; let done = !!(w.flag && world?.state.flags[w.flag]); let ready = null; // ready: s of getting ready left
@@ -60,7 +65,18 @@ export function createWaves({ level, hero, combat, world }) {
   // a wave's foes: its own, and its spare ones when they were called (the hero had it easy when it was told)
   const spare = (f) => f.wake?.endsWith('-spare');
   const more = new Set(); // the waves whose spare foes come
-  const inWave = (n) => level.foes.filter((f) => f.wave === n && (!spare(f) || more.has(n))).map((f) => f.id);
+  // Those beaten by day where they waited (mods/wilds.js) do not march.
+  // After a lost night the army comes back short of men, its engines first (watch.mercy: { cut, most }).
+  const weary = new Set(), mercy = w.watch?.mercy, falls = world?.state.stats.falls || 0;
+  if (mercy && falls) for (const n of ns) {
+    const kin = level.foes.filter((f) => f.wave === n && !f.boss && !spare(f));
+    const heavy = (f) => { const x = combat.foes.find((g) => g.id === f.id); return x?.def.rank === 'mortar' ? 2 : x?.def.rank === 'battery' ? 1 : 0; };
+    const take = Math.max(0, Math.min(Math.round(kin.length * Math.min(mercy.most, mercy.cut * falls)), kin.length - 2));
+    for (const f of [...kin].reverse().sort((a, b) => heavy(b) - heavy(a)).slice(0, take)) weary.add(f.id);
+  }
+  // What wave k is out for (jobs.js), in a word.
+  const planName = (k) => planOf(level.line?.squad?.plans, level.cycle, k)?.name || null;
+  const inWave = (n) => { const cut = wilds?.cut; return level.foes.filter((f) => f.wave === n && !cut?.has(f.id) && !weary.has(f.id) && (!spare(f) || more.has(n))).map((f) => f.id); };
   const down = (n) => inWave(n).every((id) => combat.isDown(id));
   const where = [w.at[0], 0, w.at[1]];
   // a wave's boss: a foe put there as one (a table's boss), or one of a boss kind (combat.js: boss)
@@ -97,17 +113,22 @@ export function createWaves({ level, hero, combat, world }) {
       const lane = level.foes.find(f => f.id === id)?.lane;
       if (lane) approaching.add(lane);
     }
-    events.push({ type: 'wave-next', n: k + 1, what: next, more: easy, text: `下一波：${next}${easy ? '（打得轻松，多来几个）' : ''}` });
+    events.push({ type: 'wave-next', n: k + 1, what: next, more: easy, text: `下一波${planName(k) ? '（' + planName(k) + '）' : ''}：${next}${easy ? '（打得轻松，多来几个）' : ''}` });
   };
   // the lull before the next wave: longer when the hero is hurt
   const lull = () => (w.gap ?? WAVES.gap) * (hp() < (w.hurt ?? WAVES.hurt) ? (w.lull ?? WAVES.lull) : 1);
   const start = (k) => {
+    for (const id of [...(wilds?.cut || []), ...weary]) { const f = combat.foes.find((x) => x.id === id); if (f?.dormant) f.wake = 'beaten'; }
     i = k; next = ''; combat.wake(`wave-${ns[k]}`); if (more.has(ns[k])) combat.wake(`wave-${ns[k]}-spare`);
     for (const id of inWave(ns[k])) { const f = combat.foes.find((x) => x.id === id); if (f) { f.aware = true; f.watch = false; } }
     events.push(k === 0 ? { type: 'waves-start', of, text: `守住${name}：敌人分 ${of} 波来了` } : { type: 'wave', n: k + 1, of, text: `第 ${k + 1} 波（共 ${of} 波）` });
     const b = bossOf(ns[k]);
     if (b) events.push({ type: 'boss-come', id: b.id, name: b.def.name || b.type, text: `首领来了：${b.def.name || b.type}，从${fromOf(b) || dirWord(where, b.home)}来` });
   };
+  // By the clock (clock.every): beating a wave fast buys time, being slow brings the next on top of it.
+  const beaten = () => i >= 0 && ns.slice(0, i + 1).every(down);
+  const due = () => (i + 1) * clock.every - clock.into;
+  const lullNow = () => clock?.every ? beaten() : true;
   /** Can the next wave be called now, and for what: { secs saved, gold } or null. */
   const canCall = () => {
     if (done || away) return null;
@@ -121,11 +142,20 @@ export function createWaves({ level, hero, combat, world }) {
   };
   return {
     events,clock,
+    /** The next step counts for this many on the clock. */
+    hasten(n){hurry=n;},
+    /** How many seconds of the camp's time a second is, this step: for what goes by the clock. */
+    get pace(){return pace;},
+    /** Who stays away tonight, having lost men last time. */
+    planName,
+    get weary(){return weary.size;},
+    /** Nobody is coming just now: by day, on a night of truce, and once the last of them is beaten. */
+    get quiet(){return !done && (clock ? !clock.raid || wiped : i<0);},
     get spectating(){return !!clock?.spectating;},
     canCall:()=>clock?null:canCall(),
     // Only the announced wave, including reinforcements actually called.
     muster:()=>!done && (i<0 || next) && canCall() ? inWave(ns[i+1]) : [],
-    join(mods) { things=mods.find(m=>m.id==='things'); },
+    join(mods) { things=mods.find(m=>m.id==='things'); wilds=mods.find(m=>m.id==='wilds'); },
     visit(value) { away = value; if (away) departure = null; },
     get away(){return away;},
     get held() { return done; },
@@ -135,7 +165,7 @@ export function createWaves({ level, hero, combat, world }) {
     get incoming() { return next && !away && !done ? approaching : null; },
     get hour() { return hour(); },
     waitingForCall() { return !!w.manual && i < 0 && !done && !away; },
-    get intermission() { if(clock?.spectating)return false; return !!w.watch?.regroup && !done && i>=0 && !!next; },
+    get intermission() { if(clock?.spectating)return false; return !!w.watch?.regroup && !done && i>=0 && !!next && lullNow(); },
     extra() {
       if(clock)return null;
       if (this.intermission) return { name:'下一波', icon:'advance', press:()=>this.call() };
@@ -175,9 +205,10 @@ export function createWaves({ level, hero, combat, world }) {
     },
     step(dt) {
       events.length = 0;
+      pace=hurry;hurry=1;
       if (done) return;
       if(clock){
-        clock.tick(dt,events);
+        clock.tick(dt*pace,events);
         if(!clock.raid){
           if(!next && !clock.peaceful)tell(0);
           return;
@@ -190,6 +221,15 @@ export function createWaves({ level, hero, combat, world }) {
             hero.collider.setEnabled(false);
           }
           start(0);return;
+        }
+        if(!clock.ready && clock.every){
+          if(i===ns.length-1){
+            if(!wiped && beaten()){wiped=true;events.push({type:'field-clear',text:'来敌已退 · 天亮前可以收集战利品'});}
+            return;
+          }
+          if(!next && (due()<=WAVES.notice || beaten()))tell(i+1);
+          if(due()<=1e-7)start(i+1);
+          return;
         }
         if(!clock.ready){
           if(wiped || !down(ns[i]))return;
@@ -241,14 +281,21 @@ export function createWaves({ level, hero, combat, world }) {
       if(clock){
         const distance=Math.ceil(clock.metres());
         const row={id:'waves',text:'第 '+clock.day+' 天 · '+clock.text(),tone:clock.spectating?'warn':undefined};
-        const hint=clock.ruined?'营火已毁 · 带琥珀晶回营重建':clock.peaceful?'今夜安全 · 可外出采集':
+        const late=clock.daylight() && hour()==='dusk',far=distance>clock.radius;
+        const mend=clock.ruined && level.line?.guard?.upkeep,need=mend?.rebuild?.n;
+        const held=need?Math.min(need,world.bag.count(mend.item)):0;
+        const hint=clock.ruined?!need?'营火已毁 · 带琥珀晶回营重建':'营火已毁 · 琥珀晶 '+held+'/'+need+(held<need?' · 矿脉在营地外围':' · 回营火重建'):clock.peaceful?'今夜安全 · 可外出采集':
           clock.spectating?(wiped?'来敌已退 · 等待天亮':'营地守军 · 第 '+(i+1)+'/'+of+' 波'):
-          clock.daylight()?distance>clock.radius?'营火 '+distance+' 米 · 入夜前回到 '+clock.radius+' 米内':
-          hour()==='dusk'?'日落将至 · 留在营地':'俯视点空地布防 · 床可跳过白天':
-          wiped?'来敌已退 · 拾取战利品':next?'下一波 '+Math.ceil(clock.gap-gap)+' 秒 · 整备':
-          '守营 · 第 '+(i+1)+'/'+of+' 波';
+          clock.daylight()?late?far?'日落将至 · 营火 '+distance+' 米，快回营':'日落将至 · 留在营地':
+          far?'营火 '+distance+' 米 · 入夜前回到 '+clock.radius+' 米内':
+          clock.day>1 && chapter?.brief?'今晚 · '+chapter.brief:'俯视点空地布防 · 蹲下可冥想快进':
+          wiped?'来敌已退 · 拾取战利品':
+          clock.every?'第 '+(i+1)+'/'+of+' 波'+(planName(i)?' · '+planName(i):'')+(i<of-1?' · 下一波 '+Math.max(1,Math.ceil(due()))+' 秒':' · 守到天亮'):
+          next?'下一波 '+Math.ceil(clock.gap-gap)+' 秒 · 整备':'守营 · 第 '+(i+1)+'/'+of+' 波';
         const b=bossUp();
-        return [row,{id:'waves-next',text:hint},...(b?[{id:'waves-boss',boss:{name:b.name,hp:b.hp,max:b.hpMax},text:b.name}]:[])];
+        // Small screens hide this line unless missing it would cost the player the night.
+        const urgent=clock.ruined || late && !clock.peaceful || clock.every && !clock.daylight() && !clock.peaceful && !wiped && i<of-1;
+        return [row,{id:'waves-next',text:hint,...(urgent?{tone:'warn'}:{})},...(b?[{id:'waves-boss',boss:{name:b.name,hp:b.hp,max:b.hpMax},text:b.name}]:[])];
       }
       if (away) return [{ id: 'waves', text: '镇上整备 · 返程已付' }];
       if (w.watch?.regroup && (done || this.intermission)) {

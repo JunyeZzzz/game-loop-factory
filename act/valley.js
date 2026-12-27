@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { furnish } from './artkit.js';
 import { scatter } from './wildflowers.js';
+import { groundOf, groundPaint } from './ground-paint.js';
 
 function field(t, level, signals) {
   const n = 384, data = new Uint8Array(n * n * 4);
@@ -92,7 +93,8 @@ const common = hourColor + `
   uniform float time, snowLine, raisedView;
   uniform sampler2D stamps;
   uniform vec4 area;
-  uniform vec3 feet;
+  uniform vec3 feet, sunAt, moonAt;
+  uniform vec4 heaven; // aurora, clouds, mist, and whether the clock moves them
   varying vec3 p, norm;
   float hash(vec2 p) {
     vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z);
@@ -103,6 +105,8 @@ const common = hourColor + `
   }
   vec3 stamp(vec2 v){return texture2D(stamps,(v-area.xy)*area.zw).rgb;}
   vec3 haze(vec3 c,float d){
+    d*=1.+.8*heaven.z;
+    c*=1.-heaven.y*vec3(.19,.13,.07);
     #if defined(LUNAR)
       return mix(c,vec3(.39,.37,.66),smoothstep(8.,68.,d)*.88);
     #elif defined(COAST)
@@ -115,7 +119,7 @@ const common = hourColor + `
   }
 `;
 // Art-directed sRGB ramp in the display shader. World-space brush marks follow sloped paths.
-const ground = common + `
+const ground = forms => common + forms + `
   varying vec2 paint;
   #ifdef FIRE_COURT
     uniform vec2 hearth;
@@ -146,71 +150,25 @@ const ground = common + `
     #if defined(PIXEL_FIELD) || defined(RETRO_FIELD)
       dist*=.77;
     #endif
-    float broad=noise2(x*.28);
-    float dab=noise2(x*.86)*.5+noise2(x*2.7)*.32+noise2(x*7.)*.18;
-    float flakes=noise2(x*vec2(11.,17.));
-    vec3 grass=mix(vec3(.13,.48,.36),vec3(.61,.834,.325),smoothstep(.16,.91,broad*.48+dab*.6));
-    grass+=.015*step(.58,dab)+.043*(flakes-.5);
-    vec3 sand=mix(vec3(.78,.52,.32),vec3(1.,.86,.62),dab*.9+broad*.23);
-    #ifdef SNOW
-    grass=mix(vec3(.32,.47,.71),vec3(.81,.91,1.),broad*.36+dab*.66);
-    grass+=step(.82,flakes)*.13;
-    sand=mix(vec3(.19,.31,.59),vec3(.47,.72,.87),dab*.91+broad*.19);
+    #ifdef BARE
+      dist=0.; // photographed from high above, but wanted as seen from beside it
     #endif
-    #if defined(COAST)
-      #ifdef SNOW
-        grass=mix(vec3(.45,.69,.81),vec3(1.,.97,.87),grass.g);
-        sand=mix(vec3(.31,.59,.71),vec3(.82,.96,.95),dab);
+    Ground made=groundAt(p,norm,paint,dist);
+    float broad=noise2(x*.28), dab=made.dab, flakes=made.flakes, trail=made.road;
+    vec3 c=made.c;
+    #ifdef LIT
+      // The lighting layer (light.js) wants the brushwork alone. Light, shadow and haze are its job.
+      c=mix(c,mix(vec3(.54,.69,.81),vec3(.89,.96,1.),.49*broad+.51*dab),smoothstep(snowLine,snowLine+.84,p.y)*smoothstep(.45,.95,norm.y)*(1.-.74*trail));
+      #ifdef FIRE_COURT
+        c=mix(c,mix(vec3(.55,.34,.265),vec3(.93,.681,.442),.76*dab+.24*flakes),(1.-smoothstep(4.7,6.45,length(x-hearth)+(dab-.5)*1.1))*.81);
+      #endif
+      #ifdef BARE
+        gl_FragColor=vec4(c,made.lush); // the grass that grows here asks how thick it stands
       #else
-        grass=mix(vec3(.025,.53,.42),vec3(.76,.91,.41),smoothstep(.22,.89,broad*.4+dab*.79));
-        sand=mix(vec3(.89,.68,.46),vec3(1.,.95,.78),dab);
+        gl_FragColor=vec4(c,1.);
       #endif
-    #elif defined(LUNAR)
-      #ifdef SNOW
-        grass=mix(vec3(.13,.18,.40),vec3(.56,.72,.93),broad*.41+dab*.62);
-        sand=mix(vec3(.08,.15,.39),vec3(.16,.46,.65),dab);
-      #else
-        grass=mix(vec3(.082,.136,.319),vec3(.14,.64,.60),smoothstep(.15,.92,broad*.64+dab*.54));
-        grass+=vec3(.04,.19,.15)*step(.80,flakes)*step(.5,dab);
-        sand=mix(vec3(.25,.18,.42),vec3(.93,.59,.57),dab*.86);
-      #endif
+      return;
     #endif
-    #if !defined(SNOW) && !defined(LUNAR)
-      #ifdef CEL_FIELD
-        float paintBand=smoothstep(.464,.534,.41*broad+.46*dab+.13*flakes);
-        vec3 wash=mix(vec3(.115,.575,.469),vec3(.60,.835,.337),paintBand);
-        grass=mix(grass,wash,.64)+step(.78,flakes)*vec3(.13,.088,.039);
-        sand=mix(vec3(.927,.69,.457),vec3(.968,.824,.615),smoothstep(.42,.54,dab));
-      #elif defined(INK_FIELD)
-        grass=mix(vec3(.22,.46,.48),vec3(.63,.754,.518),smoothstep(.12,.93,broad*.75+dab*.25));
-        sand=mix(vec3(.765,.615,.5),vec3(.941,.821,.651),.8*broad+.2*dab);
-      #elif defined(BADLANDS_FIELD)
-        float mesa=smoothstep(.38,.51,.71*broad+.29*dab);
-        grass=mix(vec3(.64,.314,.156),vec3(.878,.558,.252),mesa);
-        grass=mix(grass,vec3(.278,.469,.333),.84*smoothstep(.71,.831,.61*broad+.39*dab));
-        sand=mix(vec3(.721,.459,.298),vec3(.896,.677,.397),smoothstep(.34,.61,dab+.28*broad));
-      #elif defined(RETRO_FIELD)
-        float patchValue=.5*broad+.42*dab+.08*hash(floor(x*6.));
-        grass=mix(vec3(.035,.406,.387),vec3(.66,.84,.30),floor(patchValue*6.)/5.);
-        float moss=hash(floor(x*2.));
-        grass+=step(.91,moss)*vec3(.1,.093,.02);
-        sand=mix(vec3(.799,.423,.29),vec3(1.,.863,.52),floor(dab*4.)/3.);
-      #elif defined(PIXEL_FIELD)
-        float fleck=hash(floor(x*10.));
-        grass=mix(vec3(.044,.324,.39),vec3(.67,.85,.353),floor((.5*broad+.55*dab+.1*fleck)*7.)/6.);
-        grass+=step(.95,fleck)*.085;
-        sand*=.96+.092*step(.64,fleck);
-      #endif
-    #endif
-    float trail=smoothstep(.33,.68,paint.x+(dab-.5)*.96);
-    vec3 c=mix(grass,sand+step(.8,flakes)*.07,trail);
-    float steep=smoothstep(.19,.66,1.-normalize(norm).y);
-    vec3 rock=mix(vec3(.145,.294,.44),vec3(.54,.69,.75),dab*.54+broad*.46);
-    #ifdef BADLANDS_FIELD
-      float shelf=smoothstep(.18,.24,fract(p.y*.88+.12*broad));
-      rock=mix(vec3(.316,.172,.259),vec3(.725,.334,.177),shelf*(.5+.52*broad));
-    #endif
-    c=mix(c,rock,max(steep,paint.y));
     float sun=dot(normalize(norm),normalize(vec3(.52,1.,.37)));
     float cloud=noise2(x*.076+vec2(.017*time,1.8));
     float shadow=max(stamp(x+(dab-.5)*.32).r, (1.-smoothstep(.31,.55,cloud))*.65);
@@ -311,10 +269,19 @@ const sky = common + `
     vec3 c=mix(vec3(.89,.976,1.),vec3(.144,.555,.902),smoothstep(.01,.43,dir.y));
     uv.x+=time*.016;
     float a=noise2(uv*.84)*.58+noise2(uv*1.82)*.27+noise2(uv*4.4)*.11+noise2(uv*10.)*.04;
+    a+=.16*heaven.y;
     vec3 clouds=mix(vec3(.78,.9,1.),vec3(1.,.995,.916),smoothstep(.48,.645,a));
+    clouds=mix(clouds,vec3(.56,.64,.74)+.2*smoothstep(.6,.86,a),.9*heaven.y);
     c=mix(c,clouds,smoothstep(.485,.517,a));
-    float glow=distance(dir,normalize(vec3(.52,.31,1.)));
-    c+=vec3(.96,.68,.34)*(.44*exp(-6.*glow)+1.-smoothstep(.041,.047,glow));
+    float glow=distance(dir,sunAt);
+    // Low over the ridge the disc grows and reddens. High, it is as drawn.
+    float low=1.-smoothstep(.02,.2,sunAt.y);
+    float disc=1.-smoothstep(.041+.034*low,.047+.034*low,glow);
+    // A wide halo bleaches the whole sky once the sun is really in view.
+    float halo=mix(.44*exp(-6.*glow),.3*exp(-(13.-8.*low)*glow),heaven.w);
+    c+=vec3(.96,.68-.2*low,.34-.2*low)*(halo+disc)*(1.-.85*heaven.y);
+    c=mix(c,vec3(1.,.93,.62),disc*heaven.w*(1.-.8*heaven.y));
+    c=mix(c,vec3(.8,.87,.92),.62*heaven.z*(1.-smoothstep(.02,.4,dir.y)));
     #ifdef SNOW
     vec2 night=dir.xz/max(.13,dir.y+.18);
     float r=smoothstep(-.03,.54,dir.y);
@@ -354,17 +321,39 @@ const sky = common + `
       c+=.96*(1.-smoothstep(.076,.081,glow));
     #endif
     if(watch>0.){
-      float moon=distance(dir,normalize(vec3(-.32,.2,1.)));
+      float moon=distance(dir,moonAt);
       vec3 deep=mix(vec3(.38,.4,.65),vec3(.055,.082,.24),smoothstep(-.1,.41,dir.y));
-      float glow=.27*exp(-7.*moon) + 1.-smoothstep(.046,.05,moon);
-      deep+=vec3(.75,.81,1.)*glow + vec3(.09,.08,.13)*smoothstep(.5,.59,a);
+      float shine=.27*exp(-7.*moon) + 1.-smoothstep(.046,.05,moon);
+      deep+=vec3(.75,.81,1.)*shine*(1.-.6*heaven.y) + vec3(.09,.08,.13)*smoothstep(.5,.59,a);
       #ifdef WATCH_SKY
         vec2 star=dir.xz/max(.15,dir.y+.27)*33.;
         vec2 pt=fract(star)-.5;
         deep+=vec3(.84,.95,1.)*(1.-smoothstep(.019,.086,length(pt)))*
-           step(.921,hash(floor(star)))*smoothstep(.012,.28,dir.y);
+           step(.921,hash(floor(star)))*smoothstep(.012,.28,dir.y)*(1.-.8*heaven.y);
+        // Two hanging curtains. A sharp lower hem, rays that fade upward, the
+        // rays drawn along the horizon ring so there is no seam behind you.
+        if(heaven.x>0.){
+          vec2 ringAt=normalize(dir.xz);
+          for(int i=0;i<2;i++){
+            float k=float(i);
+            float hem=.085+.095*k+.034*sin(ringAt.x*4.1+ringAt.y*2.3+time*.06+k*2.1)
+              +.017*sin(ringAt.x*9.-ringAt.y*7.+time*.11+k);
+            float up=dir.y-hem;
+            if(up<-.004 || up>.46)continue; // most of the dome has no curtain
+            vec2 along=ringAt*(17.+6.*k)+vec2(time*.05,-time*.04);
+            float rays=.42+.38*noise2(along)+.34*noise2(along*3.1);
+            float veil=smoothstep(-.004,.016,up)*exp(-max(0.,up)*(8.5-2.5*k))*rays;
+            float sweep=.42+.58*smoothstep(.28,.72,noise2(ringAt*1.7+vec2(time*.012+k*4.,3.)));
+            vec3 tone=mix(vec3(.2,1.,.56),vec3(.55,.36,.98),smoothstep(.03,.24,up));
+            deep=mix(deep,tone,min(.86,veil*sweep*(1.04-.3*k))*heaven.x*(1.-.8*heaven.y));
+          }
+        }
       #endif
-      c=mix(atHour(c),deep,max(0.,watch-1.));
+      vec3 evening=atHour(c);
+      // A clocked dusk has a real gradient: ember by the sun, violet overhead.
+      vec3 ember=mix(vec3(1.,.63,.36),vec3(.45,.4,.7),smoothstep(-.02,.5,dir.y+.16*glow));
+      evening=mix(evening,ember+vec3(1.,.5,.2)*(.3*exp(-3.4*glow)+disc),.66*heaven.w*min(1.,watch));
+      c=mix(evening,deep,max(0.,watch-1.));
     }
     gl_FragColor=vec4(c,1.);
   }`;
@@ -374,14 +363,15 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
   entry.edition = edition;
   const style = edition === 'lunar' ? { LUNAR: 1 } : edition === 'coast' ? { COAST: 1 } : {};
   if (kit.drawing) style[kit.drawing.toUpperCase() + '_FIELD'] = 1;
-  if(kit.drawing==='cel' && level.waves?.watch?.chapters)style.WATCH_SKY=1;
+  if(level.waves?.watch?.chapters)style.WATCH_SKY=1;
   furnish(entry, kit, level, pieces);
   if (!entry.sky.visible) return;
   const snow = level.theme?.weather === 'snow';
   const feet = { value: new T.Vector3(0, -1e4, 0) };
   entry.watch = { value: 0 };
   entry.raisedView={value:0};
-  const uniforms = { time: entry.time, feet, watch: entry.watch, raisedView: entry.raisedView, snowLine: { value: 1e4 } };
+  entry.heaven = { sunAt: { value: new T.Vector3(.52, .31, 1).normalize() }, moonAt: { value: new T.Vector3(-.32, .2, 1).normalize() }, heaven: { value: new T.Vector4() } };
+  const uniforms = { ...entry.heaven, time: entry.time, feet, watch: entry.watch, raisedView: entry.raisedView, snowLine: { value: 1e4 } };
   // The authored ramp is already in display space. The drawing target expects linear inputs.
   const shader = (source, extra = {}) => {
     const fragmentShader = kit.drawing ? source.replace('void main()', 'void fieldColor()') + `
@@ -401,14 +391,14 @@ export function valley(entry, kit, level, pieces, grounds, sun, low, edition) {
       entry.shadows = true;
     }
     const defines = { GROUND: 1, ...style };
-    if(kit.drawing==='cel' && level.waves?.watch?.chapters && level.line?.guard){
+    if(level.waves?.watch?.chapters && level.line?.guard){
       defines.FIRE_COURT=1;
       local.hearth={value:new T.Vector2(...level.line.guard.at)};
     }
     if (!low) defines.SHADOWS = 1;
     if (snow) defines.SNOW = 1;
-    const material = shader(ground, { defines, uniforms: local });
-    if (!low) material.onBeforeRender = () => { local.depth.value = sun.shadow.map.depthTexture; };
+    const material = shader(ground(groundPaint(groundOf(kit.drawing, edition, snow))), { defines, uniforms: local });
+    if (!low) material.onBeforeRender = () => { local.depth.value = sun.shadow.map?.depthTexture ?? null; };
     return material;
   });
   entry.feet = feet;

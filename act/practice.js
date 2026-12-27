@@ -83,7 +83,7 @@ export function practiceGuide({config,current,params,scene,overhead}) {
   const open=(name,extra={})=>{
     const url=new URL(location.href);
     const route=new URLSearchParams({level:name,...extra});
-    for(const key of ['detail','trace','cues'])if(params.has(key))route.set(key,params.get(key));
+    for(const key of ['detail','trace','cues','from'])if(params.has(key) && !(key==='from' && name===params.get('from')))route.set(key,params.get(key));
     url.search=route;url.hash='';
     location.assign(url);
   };
@@ -95,7 +95,7 @@ export function practiceGuide({config,current,params,scene,overhead}) {
   document.body.append(root);
   if(config.hall){
     root.classList.add('entrance');
-    node('b','白模训练场');
+    node('b','训练场');
     button('看联合演示',()=>open(config.hall,{demo:1}),'start');
     button('分项练习',()=>open(config.hall,{lessons:1}));
     return null;
@@ -116,7 +116,7 @@ export function practiceGuide({config,current,params,scene,overhead}) {
   // weapon, inventory or pause shortcuts in the world behind it.
   menu.addEventListener('keydown',e=>e.stopPropagation());
   const head=node('header',null,null,menu);
-  node('strong','白模训练场',null,head);
+  node('strong','训练场',null,head);
   button('继续练习',()=>menu.close(),null,head);
   const auto=button('观看联合演示　›',replay,'start',menu);
   auto.title='演示中可以随时接手';
@@ -128,10 +128,13 @@ export function practiceGuide({config,current,params,scene,overhead}) {
     node('span',s.hint,null,b);
   });
   node('p','选分项会重开练习。训练进度独立，不写入作品存档。',null,menu);
-  button('← 基础区 · 地形、战斗、机关等',()=>open(home),null,menu);
+  // Come from a game's developer options: the way out is back to that game, where it was left.
+  const from=/^[\w-]+$/.test(params.get('from') || '')?params.get('from'):null;
+  if(from)button('← 回到游戏',()=>open(from),null,menu);
+  else button('← 基础区 · 地形、战斗、机关等',()=>open(home),null,menu);
   function directory(){if(!menu.open)menu.showModal();}
   let player;
-  let toggle;
+  let toggle, struck=false, stood;
   const manual=(name,hint,collapsed=false)=>{
     root.classList.remove('showing');
     track.hidden=true;
@@ -180,6 +183,12 @@ export function practiceGuide({config,current,params,scene,overhead}) {
   const impacts=new Set();
   function observe(){
     player?.observe();
+    // Where the words lie over the middle of the screen, the first blow or a few steps put them away. 提示 brings them back.
+    stood??=[...scene.ch.feet];
+    if(!struck && !player && (['swing','heavy'].includes(scene.ch.anim.fight?.pose) || Math.hypot(scene.ch.feet[0]-stood[0],scene.ch.feet[2]-stood[2])>1)){
+      struck=true;
+      if(!words.hidden && root.getBoundingClientRect().top>innerHeight*.2)toggle.click();
+    }
     for(const e of defense.events)if(e.type==='shot')impacts.add(e.by);
     const state=defense.lost?'lost':waves.held?'won':waves.intermission?'pause':waves.waitingForCall()?'ready':'fight';
     if(state===last || player?.active)return;
@@ -198,5 +207,5 @@ export function practiceGuide({config,current,params,scene,overhead}) {
       words.textContent=impacts.size+' 座弩塔击中过敌人，伙伴命中 '+hits+' 次。可重练，或从训练目录换项目。';
     }
   }
-  return {player,observe,get paused(){return menu.open || defense.lost;},restart:()=>practice(lesson.view)};
+  return {player,lesson,observe,get paused(){return menu.open || defense.lost;},restart:()=>practice(lesson.view)};
 }

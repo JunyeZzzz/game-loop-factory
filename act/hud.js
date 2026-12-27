@@ -20,6 +20,7 @@ const fortIcons = {
   ore:'M5 10L11 4h11l5 6-11 18ZM5 10h22M11 4l5 24 6-24',
   coin:'M16 3a13 13 0 1 1-.01 0M16 10l5 6-5 6-5-6Z',
   sell:'M6 10h20M13 6h6M8 10l2 17h12l2-17M14 15v7m4-7v7',
+  scroll:'M7 5h16q4 0 3 5h-4v17H9V9Q9 5 7 5q-4 0-3 5h5M13 12h6m-6 5h6',
   wall:'M4 27V9l4-5 4 5v18M12 27V9l4-5 4 5v18M20 27V9l4-5 4 5v18M2 14h28M2 23h28',
   frost:'M16 3v26M5 9l22 14M5 23L27 9M11 6l5 5 5-5M11 26l5-5 5 5M4 15l6-3-2-6M24 26l-2-6 6-3',
   bolt:'M5 27l21-21m-9 2 10-3-3 10M4 19L13 28M4 7q18 0 21 21M4 7L11 21l14 7',
@@ -52,8 +53,8 @@ export const FIGHT_NAMES = {
 const HELP = [
   [['WASD'], '移动（镜头方向为前）'], [['鼠标'], '转镜头（先点一下画面）'], [['jump'], '跳，贴矮墙翻越，滑坡时再按能跳起'], [['sprint'], '冲刺'],
   [['crouch'], '蹲（按住）；跑快了按是滑行；扒边时松手'], [['Z'], '慢走'],
-  [['attack'], '攻击，连按三连击；按住蓄力松开重击；跑着按会站稳挥刀，空中跳劈。远程武器按一下瞄准，再按发射，打完自动装填；蹲着、空中都能打，空中瞄准时变慢'], [['guard'], '格挡（按住）；刚好挡在出手时弹开'], [['roll'], '翻滚'],
-  [['lock'], '对准：锁定敌人；收起武器对着人按住，出现能对他做的事（滚轮换一项，F 做）'], [['hook'], '钩索：按住瞄准松开射出，点按直接射；深色的面钩不住'],
+  [['attack'], '攻击：点是轻招，最后一下按住再松手是收招，点到第几下收成不同的一招。推着哪边就砍哪边，不推就砍镜头正前。中间翻滚、跳、格挡都不断，跑着、跳起、翻滚后、挡住后点，这一下还会换个样子。弓先瞄准，按住拉弓，松手射出，拉得越满越快越疼，箭会往下掉，远处要抬高；法杖按下就放'], [['guard'], '按住格挡，刚好挡在出手时弹开；拿着盾是举盾，能挡箭；拿着弓是瞄准'], [['roll'], '翻滚'],
+  [['lock'], '锁定敌人；收起武器对着人按住，出现能对他做的事（滚轮换一项，F 做）'], [['hook'], '钩索：按住瞄准松开射出，点按直接射；深色的面钩不住'],
   [['talk'], '说话、开箱、看悬赏、买卖：走近时那东西头上会出现这个键'], [['wheel'], '武器轮盘，按住选方向，滚轮换同类，松开确认。也可点开，点格预览，再点换同类，点中央确认，点空白取消'], [['bag'], '背包'], [['map'], '地图'], [['swap'], '按背包顺序快换武器'],
   [['thunder', 'slow'], '大招（拿到以后）'], [['N'], '静音 / 开声音'], [['H'], '这张按键表'], [['menu'], '菜单'],
 ];
@@ -61,7 +62,7 @@ const DEBUG_KEYS = [['数字键', '传送到锚点'], ['`', '控制台（测试�
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onBuy = null, onOrder = null, onBrowse, preview, onCollect, reduced, onSkip = null, onPick = null, onLeave = null, onTest = null, onWipe = null, onChat = null, onMute = null, onMode = null, bindOrbit = null, whitebox = null, device = () => 'key' } = {}) {
+export function createHud(level, { onView, onSpawn, build, levels = [], current = null, onLevel, onChoose = null, onBuy = null, onOrder = null, onBrowse, preview, onCollect, reduced, onSkip = null, onFrames = null, onPick = null, onLeave = null, onTest = null, onWipe = null, onChat = null, onMute = null, onMode = null, bindOrbit = null, whitebox = null, device = () => 'key' } = {}) {
   const ui = uiOf(level);
   const version = build ? `版本 ${build.commit}${build.dirty ? '+' : ''} · ${build.date}` : '开发版';
   const el = (tag, cls, parent = document.body) => { const e = document.createElement(tag); if (cls) e.className = cls; parent.appendChild(e); return e; };
@@ -75,6 +76,9 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   // the noise meter (sense.js): how far the hero is heard, shown while guards on watch are about
   const meter = el('div', 'noise', status.querySelector('.vitals')); meter.hidden = true; // beside the stamina bar
   meter.innerHTML = `<span>声</span>${ui.noise.steps.map(() => '<i></i>').join('')}`;
+  // the embers on the blade (chains.js TURN), under the bars while such a blade is in the hand
+  const embers = el('div', 'embers', status.querySelector('.vitals')); embers.hidden = true; embers.innerHTML = '<span>火候</span><i></i><i></i><i></i><svg class="paw" viewBox="0 0 16 16" aria-label="伙伴合击" hidden><ellipse cx="3" cy="7" rx="1.6" ry="2.1"/><ellipse cx="6.2" cy="3.8" rx="1.6" ry="2.2"/><ellipse cx="9.8" cy="3.8" rx="1.6" ry="2.2"/><ellipse cx="13" cy="7" rx="1.6" ry="2.1"/><path d="M8 7.6c2.4 0 4.4 2.6 4.4 4.6 0 1.6-1.4 2.2-2.6 1.9-1.2-.3-2.4-.3-3.6 0-1.2.3-2.6-.3-2.6-1.9 0-2 2-4.6 4.4-4.6z"/></svg>';
+  const paw = embers.querySelector('.paw'); let pawAt = null; // the companion comes in with the next hot turn (chains.js TURN.join)
   const meterBars = [...meter.querySelectorAll('i')]; let meterStep = -1;
   // the marks over the guards' heads: one each, kept for the guard's id
   const marks = new Map();
@@ -122,24 +126,33 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   fold(!!ui.places && !coarse && innerWidth > 700);
   head.onclick = (e) => { e.stopPropagation(); fold(list.hidden); };
   const pick = (fn) => (e) => { e.stopPropagation(); fn(); if (coarse || innerWidth <= 700 || !ui.places) fold(false); };
-  const item = (cls, text, fn) => { const b = el('button', cls, list); b.textContent = text; b.onclick = pick(fn); return b; };
+  // What is for testing (the whitebox's looks, going places, a fresh start) is a player's business in no finished game:
+  // there it waits in the developer options (playtest.js), which hang it up when they open. The test field keeps it here.
+  const tucked = !!onTest && !ui.debug && !!(level.waves?.watch?.chapters || level.waves?.watch?.regroup);
+  const tests = tucked ? document.createElement('div') : null; if (tests) tests.className = 'tests';
+  const benches = tests ? el('div', 'benches', tests) : bar;
+  let shelf = list;
+  const item = (cls, text, fn) => { const b = el('button', cls, shelf); b.textContent = text; b.onclick = pick(fn); return b; };
   // one sentence changes the game (chat.js); sound; the key list; the debug numbers; a fresh start
   if (onChat) item('chat', '说一句改游戏', onChat);
   if (onMute) item('mute', '静音 / 开声音', onMute);
-  if (whitebox?.art) item('art', '画风对照', whitebox.art);
+  if (whitebox?.art) item('art', level.waves?.watch?.clock ? '画风和光影' : '画风对照', whitebox.art);
   item('keys', level.field && level.waves?.watch?.regroup?'守夜手册':'按键说明', () => toggleHelp());
+  if(tests && onTest)item('tester','开发者选项',()=>{fold(false);onTest();});
+  shelf = tests || list;
   // the whitebox's debug looks (props.js): names and what each thing is for, the colliders, the models from the asset list
   if (whitebox) {
-    const wb = el('div', 'sec', list); wb.textContent = '白模';
+    const wb = el('div', 'sec', shelf); wb.textContent = '白模';
     item('wb', 'Y 名字、用途和图例', whitebox.tags);
     item('wb', '\\ 碰撞框', whitebox.colliders);
     item('wb', "' 换上素材清单里的模型", whitebox.assets);
   }
-  if(onTest)item('tester','开发者选项',()=>{fold(false);onTest();});
+  if(onTest && !tests)item('tester','开发者选项',()=>{fold(false);onTest();});
+  if (onFrames) item('frames', '帧数 · 显示 / 收起', onFrames);
   item('dbg', '调试信息', () => toggleDebug());
   if (onWipe) {
     // two taps, so it is not done by a slip (a page inside another may not show a confirm box)
-    const w = el('button', 'wipe', list); w.textContent = '清空存档';
+    const w = el('button', 'wipe', shelf); w.textContent = '清空存档';
     let armed = 0;
     w.onclick = (e) => {
       e.stopPropagation();
@@ -148,7 +161,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       setTimeout(() => { w.textContent = '清空存档'; }, 3000);
     };
   }
-  const placesHead = el('div', 'sec', list); placesHead.textContent = '传送（测试用）';
+  const placesHead = el('div', 'sec', shelf); placesHead.textContent = '传送（测试用）';
   item('home', 'R 回起点', () => onSpawn?.());
   ids.forEach((id, i) => item('', `${(i + 1) % 10} ${level.views[id].name}`, () => onView?.(id)));
   for (const lv of levels) {
@@ -166,29 +179,42 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       const touch=d==='touch';
       const lines=[
         [touch?'移动':'WASD','移动时可转动视角。贴矮墙跳能翻越，顶住箱子可以推。'],
-        [touch?'攻击':'J / 左键','近战连击，按住蓄力。远程按一次瞄准，再按发射，自动装填。'],
-        [touch?'防御':'K / E','按住格挡，抓准时机弹开攻击，翻滚躲避。'],
-        level.waves.watch.clock?['昼夜守营','入夜前回到营火附近。离营只能观战。建行军床，走近互动可跳过白天。波间自动倒计时。']:['开战','按自己的节奏开始。每波结束可拾取、修整，再点下一波。'],
+        [touch?'攻击':'左键',(level.turns?'近战连砍，砍到一半按'+(touch?'格挡':'右键')+'变招。':'近战连击，按住蓄力。')+'法杖按下就放。'],
+        [touch?'弓':'弓：右键 + 左键',touch?'按住攻击拉弓，拖动瞄准，松手射出。拉满更快更疼，远处抬高一点。':'右键按住瞄准，左键按住拉弓，松手射出。拉满更快更疼，远处抬高一点。'],
+        [touch?'防御':'右键 / E',(touch?'格挡':'按住格挡')+'，抓准时机弹开攻击。单手武器配上盾能挡箭。翻滚躲避。'],
+        ...(touch?[]:[['Q / 中键','锁定敌人，再按放开。']]),
+        level.waves.watch.clock?['昼夜守营','入夜前回到营火附近。离营只能观战。'+(touch?'点下蹲再点互动就':'按 C 蹲下再按 F ')+'冥想，一秒过一分钟。下一波到时就来。']:['开战','按自己的节奏开始。每波结束可拾取、修整，再点下一波。'],
         [touch?'俯视':'俯视 / 长按 F','点空地布防，点设施升级或搬移。拒马可转向，战时可指定集火。'],
         [touch?'双指拖动':'右键拖动','俯视时左右转方向，上下调俯仰。也可拖「转视角」，点按转 90°。'],
         ...(level.modes?.battle?[
-          ['进攻演练','拖旗移动，点兵种再点金线间空地分队。点士兵换位，点工事集火。演练不计战损与奖励。'],
-          ['军令与截击','交战时按 G 或点军令，选部队或兵种分头行动。旗手阵亡由同队接替领队。守方点截击，派同行伙伴协攻，驻守者原地迎敌。'],
+          ['沙盘演练','走近营火整备时可选。拖旗移动全队，拖兵种或士兵在队里挪位，点「分队」再点空地单独成队。点工事集火。不计战损与奖励。'],
+          ['军令与截击','交战时按 G 或点军令，选部队或兵种，点地可换位置或绕行。旗手阵亡由同队接替领队。守方点截击，派同行伙伴协攻，驻守者原地迎敌。'],
           ['接手与旁观','进攻时按 Tab 或点换人。J 攻击，贴近设施按住破坏。骑兵和旗手用 K 冲锋或鼓舞。主角旁观随时可以接手。']
         ]:[]),
         ...(level.modes?.assist?[['AI 守卫','自动选用随身武器，远射近战，闲时在附近巡逻。回到主角即接手。']]:[]),
         [touch?'互动':'F','靠近搬起，再按放下。持续顶住可推，方石挡路，飞行敌人能越过。'],
         [touch?'倒水 / 泼油':'搬运时按 '+BUTTONS.power.show,'水箱和油箱能铺一条带。地上的油箱遇火会烧，水箱能灭火。'],
         [touch?'元素':BUTTONS.power.show,'先买卷轴，选中后按互动或俯视点地面施放。箱子和石块可免费标记。'],
-        [touch?'武器':'Tab','点选类别，重复点同一格换同类武器，点中央确认。'],
+        [touch?'武器':'1–5 / 滚轮',touch?'攻击键旁边的武器图标。点选类别，重复点同一格换同类武器，点中央确认。':'数字键直接换，滚轮换下一把，Alt + 滚轮拉近拉远。按住 Tab 也能选，还能用药。'],
+        ...(level.turns ? [['左攻右变',(touch?'攻击键':'左键')+'连砍，砍到一半按'+(touch?'格挡':'右键')+'马上变招，第几下按出的招不同。砍中一下刀上多一格火，变招全烧掉，火越多越疼。敌人砍来时变招能顶开他的刀。只有刀能这样打。'],
+          ['打一群','脚下的黄条指着要砍你的人，变红就是刀快到了。变红时按'+(touch?'格挡':'右键')+'顶开，或者翻滚躲过，火都会一下满三格，躲过后马上按'+(touch?'格挡':'右键')+'就是满火变招。火越旺扫得越宽。'],
+          ...(level.joins ? [['伙伴合击','火候旁边的爪印亮着，带着三格火变招，随身伙伴就会扑到敌人背后一起打，用的是它自己的招，伤害是平时的三倍（一圈圈转的环刃是一倍半）。用过一次要等六秒。']] : []),
+          ['架势与硬扛','敌人血条下的细条是架势，变招才能打破，破了马上点攻击处决。普通兵连着被轻招打断三下会发紫光硬扛还手，这时变招、顶刀或翻滚。']] : []),
+        ['近战连招',(level.turns?'其他武器：':'')+(touch?'攻击键':'左键')+'点一下出一招，最多连四下。最后一下按住，听到一声再松手是收招，点到第几下收成不同的一招。'],
+        ['连招不断',(touch?'摇杆':'方向键')+'推哪边就砍哪边，每一下都能换。中间翻滚、跳、格挡或走两步，回来接着数，停一秒才重来。'],
+        ['长矛',(touch?'按住攻击':'按住左键')+'举起，松手朝准星投出，走过去捡回来。敌人贴身时松手是收招。'],
         ...(level.pets?.capture?[
           ['野外收服','打晕再靠近。互动开始，指针进入亮区时再次互动，品质越高需要按准的次数越多。'],
-          ['伙伴休整',level.pets.care?.rescue?'倒地后必须走近收回。可在背包查看方向与距离。醒来后手动放出。':'收回解除驻守，休整时回血。喂食单独治疗，驿站可为全队疗伤。']
+          ['伙伴休整',level.pets.home?'倒地后要走近收回，背包里能看方向与距离。随身的醒来后手动放出，守营的自己归位。':level.pets.care?.rescue?'倒地后必须走近收回。可在背包查看方向与距离。醒来后手动放出。':'收回解除驻守，休整时回血。喂食单独治疗，驿站可为全队疗伤。']
         ]:[]),
         [touch?'背包':'B',level.waves.watch.clock?'管理装备和材料，营建选矿场可锻造装备。':'查看装备、补给和材料。开补给箱时两边都能选。'],
         ...(level.waves.watch.places?[[touch?'地图':'M',level.waves.watch.clock?'点营火引路，野外自由采摘、采矿。':'选短途路线或标记途经点，点营地可以引路回家。']]:[]),
         ['地阵','同一滩水只会被同一座阵触发一次。火融冰后可接雷。两阵重叠时，新泼的水先遇火，化成蒸汽。'],
-        ...(level.pets?[['伙伴','在伙伴面板选派去驻守。点已驻守的伙伴可召回，白天和波间还可换岗。']]:[])
+        ...(level.line?.camp?.cell?[['围墙','俯视点空地选木墙，点两下拉一道，接着点就接着拉。留个口或装营门，自己人能过，敌人得啃。'],
+          ['小产出','星莓圃和选矿场自己慢慢攒，存满就停，走近自动收。派伙伴去干活会快些。']]:[]),
+        ...(level.field?.arms?[['元素箭和法杖','拿着弓或法杖点“元素”，选它带哪种。一张卷轴附 6 支箭；法杖只耗体力。水克火、冰克风、火克冰雷、雷克岩冰。']]:[]),
+        ...(level.quests?.some(q=>q.auto && q.set)?[['套装','背包的“套装”页写着每件要做什么。做到就到手，穿齐两件有加成。']]:[]),
+        ...(level.pets?.home?[['伙伴','随身只带一只，其余住营地。巡逻有名额，夜里会迎击，派去驻守就只守那一片。两种都会自己修设施，打完捡战利品。随身的也会捡。住满了先合并、放归或盖兽栏。']]:level.pets?[['伙伴','在伙伴面板选派去驻守。点已驻守的伙伴可召回，白天和波间还可换岗。']]:[])
       ];
       help.innerHTML='<div class="title">守夜手册<button type="button" class="leave">关闭</button></div>'+
         lines.map(([label,text])=>'<div><b>'+esc(label)+'</b><span>'+esc(text)+'</span></div>').join('');
@@ -231,7 +257,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   function scrollCard(op,i) {
     const key=esc(op.spell), label=esc(op.name), price=op.price+' 金';
     const offer=op.unavailable ? esc(op.unavailable) : '买 1';
-    return '<div class="scroll-card" data-mark="'+key+'">'+
+    return '<div class="scroll-card'+(op.on?' on':'')+'" data-mark="'+key+'">'+
       '<button data-i="'+i+'" data-mark="'+key+'"'+(op.disabled?' disabled':'')+'>'+
         fortIcon(key)+'<b>'+(coarse?'':(i+1)+'　')+label+' ×'+op.n+'</b><span>'+esc(op.text)+'</span></button>'+
       '<div class="order-scrolls"><button data-buy="'+key+'" aria-label="'+offer+' '+label+'卷轴 '+price+'"'+(op.unavailable?' disabled':'')+'>'+
@@ -248,7 +274,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
     if(order) { onOrder?.(order.dataset.order); return; }
     const b = e.target.closest('[data-i]'); if (b) onChoose?.(Number(b.dataset.i));
   });
-  const cross = el('div', 'crosshair'); cross.hidden = true; // the crosshair (the hook, aiming)
+  const cross = el('div', 'crosshair'); cross.innerHTML = '<i></i><i></i><i></i><i></i><u></u>'; cross.hidden = true; // the crosshair (the hook, aiming)
 
   // ---- placing the zones for this screen (again when it turns or is resized)
   const place = (e, b) => {
@@ -292,7 +318,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
   // the whitebox legend (B): what each colour means in play (props.js FN)
   const legend = el('div', 'hud legend'); legend.hidden = true;
   const hud = {
-    ids, bar, fold, ui,
+    ids, bar, benches, tests, fold, ui,
     /** Shows or hides the colour legend: fn = props.js FN ({ key: { color, name } }). */
     setLegend(on, fn = {}) {
       legend.hidden = !on;
@@ -332,7 +358,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         prev=b;
       }
       for(const b of old.values())b.remove();
-      modeBar.dataset.mode = m.id; modeGo.textContent = m.go; modeLine.textContent = m.line;
+      modeGo.dataset.icon = 'view'; modeBar.dataset.mode = m.id; modeGo.textContent = m.go; modeLine.textContent = m.line;
     },
     /** The place pointed at from above (modes.js): { at, h, word, name } under the pointer, or null. */
     pointing(p, project) {
@@ -432,6 +458,9 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         if (hpText.textContent !== hp) hpText.textContent = hp;
         if (stText.textContent !== energy) stText.textContent = energy;
         status.classList.toggle('low', fight.stamina < 20);
+        embers.hidden = fight.embers == null; if (!embers.hidden && embers.dataset.n !== String(fight.embers)) embers.dataset.n = fight.embers;
+        const near = fight.joint == null ? null : Math.floor(fight.joint * 20) / 20;
+        if (near !== pawAt) { pawAt = near; paw.toggleAttribute('hidden', near == null); paw.classList.toggle('ready', near === 1); paw.style.opacity = near === 1 ? '' : .25 + .35 * (near || 0); }
         // Changing armour preserves the fraction of health. Only lost health flashes red.
         const lost = lastHpMax ? lastHp * fight.hpMax / lastHpMax - fight.hp : 0;
         if (lost > 1e-6) { edgeK = Math.max(edgeK, ui.edge.hurt * Math.min(1, lost / 4 + 0.4)); edgeTone = 'hurt'; }
@@ -464,6 +493,10 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         shown=shown.filter(c=>c.id!=='crew' && c.text!==n.banner?.text &&
           !(c.id==='waves-route' && (kind==='tall'||n.banner)) && !(kind==='tall' && c.id==='grow'));
       }
+      // With the camp's quiet screen (main.js neat): what the hand holds shows elsewhere, advice waits for the view from
+      // above, and only what is wrong or running out is said beside the day, the gold and the fire.
+      if (document.body.classList.contains('neat') && !fromAbove)
+        shown = [...shown].sort((a, b) => !!(a.tone && a.id !== 'guard') - !!(b.tone && b.id !== 'guard')).filter(c => ['gold','waves','guard'].includes(c.id) || c.tone && c.id !== 'grow').map(c => c.id === 'guard' ? { ...c, text: '营火 ' + c.text.split(' ').at(-1) } : c);
       if (document.body.dataset.art === 'valley' && !task.hidden) {
         const active = task.querySelector('.goal:not([hidden]) .text')?.textContent;
         if (active) shown = shown.filter(c => c.text !== active);
@@ -525,7 +558,7 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         `<button data-i="${i}" data-mark="${op.mark}" class="material">${fortIcon(op.mark)}<b>${esc(op.name)}</b><span>${esc(op.text)}</span></button>`:'').join('');
       const cargo = loads ? '<div class="supplies">标记搬运物 · 靠近搬起，持续顶住可推</div><div class="find">'+loads+'</div>' : '';
       choiceBox.classList.toggle('service',!!cc?.service);
-      const cHtml = cc?.service ? serviceCard(cc,esc) : cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => op.cargo?'':op.spell?scrollCard(op,i):`<button data-i="${i}" class="${op.short ? 'short' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${cargo}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
+      const cHtml = cc?.service ? serviceCard(cc,esc) : cc ? `<div class="title">${esc(cc.title)}</div>${about}${cc.options.map((op, i) => op.cargo?'':op.spell?scrollCard(op,i):`<button data-i="${i}" class="${op.short ? 'short' : ''}${op.on ? ' on' : ''}" data-mark="${esc(op.mark || '')}">${fortIcon(op.mark)}<b>${coarse ? '' : `${i + 1}　`}${esc(op.name)}</b><span>${esc(op.text)}</span></button>`).join('')}${cargo}${onSkip ? `<button class="skip" data-skip>${coarse ? '' : 'Esc　'}${esc(cc.skip || '先不选')}</button>` : ''}` : '';
       // the way out of a choice: a button, so a phone can leave it too (Esc on a keyboard); a module names it (skip)
       if (placing || cards?.choice?.collection) choiceShown = null;
       else if (cHtml !== choiceShown) {
@@ -543,6 +576,12 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
       cross.hidden = !aim && !missed;
       cross.classList.toggle('missed', missed);
       cross.classList.toggle('ok', !missed && !!aim?.ok);
+      // the bow's pull: the ring closes on the point as it is drawn
+      const pull = !missed && aim?.draw != null; cross.classList.toggle('bow', pull); cross.classList.toggle('full', pull && aim.draw >= 1);
+      cross.classList.toggle('on', pull && !!aim.on); cross.classList.toggle('blocked', pull && !!aim.wall && !aim.on);
+      if (pull) { cross.style.setProperty('--gap', (8 - 5.5 * aim.draw).toFixed(1) + 'px'); cross.style.setProperty('--tone', aim.tone || '#fff6da'); }
+      if (aim?.struck && aim.struck !== struck) { cross.classList.remove('struck'); void cross.offsetWidth; cross.classList.add('struck'); }
+      struck = aim?.struck;
       if (stats.hidden) return;
       const fp = r.fight ? FIGHT_NAMES[r.fight] : null;
       const f = (v, dd = 2) => (Number.isFinite(v) ? v.toFixed(dd) : '—');
@@ -559,6 +598,6 @@ export function createHud(level, { onView, onSpawn, build, levels = [], current 
         <div class="ver">${version}</div>`;
     },
   };
-  let talkShown = ''; let focusShown = '';
+  let talkShown = ''; let focusShown = ''; let struck;
   return hud;
 }

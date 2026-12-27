@@ -95,7 +95,8 @@ export function raiders(){
 
 // Accents merged into the fixed half of the defence so neither the cost
 // nor the active light count depends on the number of individual fittings.
-export function revetment(c,s){
+export function revetment(out,s){
+  const c=craft();
   if(s.hire || s.frost || s.lit)return;
   if(s.ranged){
     const bronze=s.pierced?'#b3603a':'#98502f';
@@ -133,6 +134,7 @@ export function revetment(c,s){
       c.gem(edge,0,.622,.472*side,.284,.396,.056);
     }
   }
+  out.append(c.finish().translate(0,s.deck || 0,0)); // on its deck
 }
 
 export function winch(arm,s){
@@ -240,6 +242,9 @@ function insignia(role){
     c.petal('#693530',0,.098,.798,.426,.826,.624,0,.396);
     c.box(edge,.466,.184,.608,.086,.084,2.664);
     c.gem(bone,.465,.185,1.981,.17,.175,.426);
+  }else if(role==='mortar'){
+    c.gem(iron,0,.42,0,.62,.56,.6);
+    c.gem(fire,0,.86,0,.24,.3,.24);
   }else if(role==='archer' || role==='battery'){
     c.box(iron,0,0,.23,.16,.13,.97);
     c.box(fire,0,.076,.28,.055,.056,.91);
