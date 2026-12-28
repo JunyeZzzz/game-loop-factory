@@ -6,8 +6,8 @@ var entry = new URL(import.meta.url);
 var revision = (entry.protocol === "blob:" ? new URLSearchParams(entry.hash.slice(1)) : entry.searchParams).get("v");
 function published(path, version = revision) {
   if (!version || !path || /^(?:[a-z]+:|\/\/|#)/i.test(path)) return path;
-  const [base2, ...hash3] = path.split("#");
-  return base2 + (base2.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(version) + (hash3.length ? "#" + hash3.join("#") : "");
+  const [base3, ...hash3] = path.split("#");
+  return base3 + (base3.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(version) + (hash3.length ? "#" + hash3.join("#") : "");
 }
 
 // src/act/packs.js
@@ -96,10 +96,10 @@ function vanguard(front, pool2, lanes) {
     const at3 = front.at?.[lane.id];
     if (!at3) continue;
     const left = /* @__PURE__ */ new Map();
-    const troops = pool2.filter((f) => f.lane === lane.id && !f.boss && !f.wake);
-    for (const f of troops) left.set(f.wave, (left.get(f.wave) || 0) + 1);
-    const want = Math.min(front.most, Math.max(2, Math.round(troops.length * front.share)));
-    const queue = troops.filter((f) => !front.behind?.includes(f.type));
+    const troops2 = pool2.filter((f) => f.lane === lane.id && !f.boss && !f.wake);
+    for (const f of troops2) left.set(f.wave, (left.get(f.wave) || 0) + 1);
+    const want = Math.min(front.most, Math.max(2, Math.round(troops2.length * front.share)));
+    const queue = troops2.filter((f) => !front.behind?.includes(f.type));
     const sent = [];
     while (sent.length < want) {
       const f = queue.filter((g) => !sent.includes(g) && left.get(g.wave) > 1).sort((a, b) => left.get(b.wave) - left.get(a.wave))[0];
@@ -134,7 +134,7 @@ function vanguard(front, pool2, lanes) {
 // src/act/mods/catch.js
 var CATCH = { reach: 1.9 };
 var hyp = (x, z) => Math.sqrt(x * x + z * z);
-function createCatch({ level: level2, hero, combat, world: world2, react }) {
+function createCatch({ level: level2, hero: hero2, combat, world: world2, react }) {
   if (!combat || !world2) throw new Error("catching needs the fight and the world");
   const ids2 = new Map(level2.foes.filter((f) => f.catch).map((f) => [f.id, f.catch]));
   const bag = world2.bag;
@@ -168,8 +168,8 @@ function createCatch({ level: level2, hero, combat, world: world2, react }) {
     let d0 = CATCH.reach;
     for (const f of live()) {
       if (f.obscured) continue;
-      const d = hyp(f.ch.feet[0] - hero.feet[0], f.ch.feet[2] - hero.feet[2]);
-      if (d >= CATCH.reach || Math.abs(f.ch.feet[1] - hero.feet[1]) >= 2) continue;
+      const d = hyp(f.ch.feet[0] - hero2.feet[0], f.ch.feet[2] - hero2.feet[2]);
+      if (d >= CATCH.reach || Math.abs(f.ch.feet[1] - hero2.feet[1]) >= 2) continue;
       if (rule2(f) && !combat.clearLine(combat.hero, f)) continue;
       if (f === attempt?.f) return { f, d };
       const timed = f.dazed > 0, urgent = best?.dazed > 0;
@@ -444,12 +444,12 @@ function roadAlong(f, x, z) {
   const t = Math.min(1, Math.max(0, ((x - ax) * vx + (z - az) * vz) / L2));
   return { t, d: Math.hypot(x - (ax + vx * t), z - (az + vz * t)) };
 }
-function ease(h, keep2, nx, nz, cell3, steep, bank) {
-  const d1 = cell3, d2 = cell3 * Math.SQRT2, made2 = h.slice();
-  const spread2 = (v, sign2, fixed, limit) => {
+function ease(h, keep3, nx, nz, cell3, steep, bank) {
+  const d1 = cell3, d2 = cell3 * Math.SQRT2, made3 = h.slice();
+  const spread3 = (v, sign2, fixed, limit) => {
     const pull = (n, m, along2) => {
       const d = limit[n] * along2;
-      if (!(fixed && keep2[n]) && sign2 * (v[n] - v[m]) > d) v[n] = v[m] + sign2 * d;
+      if (!(fixed && keep3[n]) && sign2 * (v[n] - v[m]) > d) v[n] = v[m] + sign2 * d;
     };
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const n = j * nx + i;
@@ -470,16 +470,16 @@ function ease(h, keep2, nx, nz, cell3, steep, bank) {
       }
     }
   };
-  spread2(h, 1, true, steep);
-  const floor = Float32Array.from(h, (v, n) => keep2[n] ? v : -Infinity);
-  spread2(floor, -1, false, bank);
-  for (let n = 0; n < h.length; n++) if (!keep2[n] && floor[n] > h[n]) h[n] = floor[n];
-  const moved = Uint8Array.from(h, (v, n) => Math.abs(v - made2[n]) > 0.15 ? 1 : 0);
+  spread3(h, 1, true, steep);
+  const floor = Float32Array.from(h, (v, n) => keep3[n] ? v : -Infinity);
+  spread3(floor, -1, false, bank);
+  for (let n = 0; n < h.length; n++) if (!keep3[n] && floor[n] > h[n]) h[n] = floor[n];
+  const moved = Uint8Array.from(h, (v, n) => Math.abs(v - made3[n]) > 0.15 ? 1 : 0);
   for (let k = 0; k < 2; k++) {
     const was = h.slice();
     for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) {
       const n = j * nx + i;
-      if (moved[n] && !keep2[n]) h[n] = was[n] * 0.5 + (was[n - 1] + was[n + 1] + was[n - nx] + was[n + nx]) * 0.125;
+      if (moved[n] && !keep3[n]) h[n] = was[n] * 0.5 + (was[n - 1] + was[n + 1] + was[n - nx] + was[n + nx]) * 0.125;
     }
   }
 }
@@ -491,13 +491,13 @@ function makeTerrain(p) {
   const nz = Math.round(sz / cell3) + 1;
   const x0 = at3[0] - sx / 2;
   const z0 = at3[2] - sz / 2;
-  const base2 = p.base ?? -6;
+  const base3 = p.base ?? -6;
   const seed = p.seed ?? 1;
-  const h = new Float32Array(nx * nz).fill(base2);
+  const h = new Float32Array(nx * nz).fill(base3);
   const feats = p.features || [];
   for (const f of feats) if (!["island", "plateau", "flat", "dig", "road"].includes(f.type)) throw new Error(`terrain ${p.id || ""}: unknown feature ${f.type}`);
   const at0 = (x, z) => sample({ x0, z0, cell: cell3, nx, nz, h }, x, z);
-  const path = new Float32Array(h.length), stone = new Float32Array(h.length);
+  const path = new Float32Array(h.length), stone2 = new Float32Array(h.length);
   const calm2 = p.noise?.amp ? new Float64Array(h.length) : null;
   for (const f of feats) {
     const road = f.type === "road", edge4 = f.edge ?? (road ? 3 : 4);
@@ -521,7 +521,7 @@ function makeTerrain(p) {
       const d = inside(f, x, z, seed);
       if (calm2 && f.type === "flat") calm2[n] = Math.max(calm2[n], smooth(-4, 0, d));
       if (f.paint) {
-        const paint2 = f.paint === "path" ? path : stone;
+        const paint2 = f.paint === "path" ? path : stone2;
         paint2[n] = Math.max(paint2[n], smooth(-1.5, 0, d));
       }
       const k = smooth(0, edge4, d);
@@ -535,15 +535,15 @@ function makeTerrain(p) {
   if (calm2) {
     for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       const x = x0 + i * cell3, z = z0 + j * cell3, n = j * nx + i;
-      const land = smooth(base2, base2 + 3, h[n]);
+      const land = smooth(base3, base3 + 3, h[n]);
       h[n] += (fbm(x / p.noise.scale, z / p.noise.scale, seed) - 0.5) * 2 * p.noise.amp * land * (1 - calm2[n]);
     }
   }
   if (p.repose) {
-    const keep2 = new Uint8Array(h.length);
-    for (let n = 0; n < h.length; n++) if (path[n] > 0.5 || stone[n] > 0.5) keep2[n] = 1;
+    const keep3 = new Uint8Array(h.length);
+    for (let n = 0; n < h.length; n++) if (path[n] > 0.5 || stone2[n] > 0.5) keep3[n] = 1;
     for (const f of feats) if (f.type === "flat") for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
-      if (inside(f, x0 + i * cell3, z0 + j * cell3, seed) > 0) keep2[j * nx + i] = 1;
+      if (inside(f, x0 + i * cell3, z0 + j * cell3, seed) > 0) keep3[j * nx + i] = 1;
     }
     const steep = Float32Array.from(h, (v, n) => {
       const x = x0 + n % nx * cell3, z = z0 + Math.floor(n / nx) * cell3;
@@ -551,14 +551,14 @@ function makeTerrain(p) {
     });
     if (p.asMade) {
       const [a, b, r] = p.asMade;
-      for (let n = 0; n < h.length; n++) if (Math.hypot(x0 + n % nx * cell3 - a, z0 + Math.floor(n / nx) * cell3 - b) < r) keep2[n] = 1;
+      for (let n = 0; n < h.length; n++) if (Math.hypot(x0 + n % nx * cell3 - a, z0 + Math.floor(n / nx) * cell3 - b) < r) keep3[n] = 1;
     }
     const bank = steep.map((v, n) => feats.some((f) => f.type === "dig" && inside(f, x0 + n % nx * cell3, z0 + Math.floor(n / nx) * cell3, seed) > -4) ? Math.max(v, 1.19) : v);
-    ease(h, keep2, nx, nz, cell3, steep, bank);
+    ease(h, keep3, nx, nz, cell3, steep, bank);
   }
-  const t = { id: p.id || "terrain", at: at3, cell: cell3, nx, nz, x0, z0, h, base: base2, colors: p.colors || null, ...Number.isFinite(p.snowLine) ? { snowLine: p.snowLine } : {}, paint: { path, stone } };
+  const t = { id: p.id || "terrain", at: at3, cell: cell3, nx, nz, x0, z0, h, base: base3, colors: p.colors || null, ...Number.isFinite(p.snowLine) ? { snowLine: p.snowLine } : {}, paint: { path, stone: stone2 } };
   t.heightAt = (x, z) => sample(t, x, z);
-  t.paintAt = (x, z) => ({ path: sample({ ...t, h: path }, x, z), stone: sample({ ...t, h: stone }, x, z) });
+  t.paintAt = (x, z) => ({ path: sample({ ...t, h: path }, x, z), stone: sample({ ...t, h: stone2 }, x, z) });
   return t;
 }
 function sample(t, x, z) {
@@ -786,12 +786,12 @@ function propParts(p, ground2 = () => 0) {
   const yaw = yawD * DEG;
   const o = p.at || [0, 0, 0];
   const id2 = p.id || `${p.kind}${Math.round(o[0])}_${Math.round(o[2])}`;
-  const base2 = o[1] + (ground2(o[0], o[2]) ?? 0);
+  const base3 = o[1] + (ground2(o[0], o[2]) ?? 0);
   const world2 = ([x, y, z]) => {
     const [rx, rz] = turn(x, z, yaw);
-    return [o[0] + rx, base2 + y, o[2] + rz];
+    return [o[0] + rx, base3 + y, o[2] + rz];
   };
-  const keep2 = { ...p.show ? { show: p.show } : {}, ...p.phase ? { phase: p.phase } : {} };
+  const keep3 = { ...p.show ? { show: p.show } : {}, ...p.phase ? { phase: p.phase } : {} };
   const pieces2 = def.build(size2, p).map((q2) => {
     const piece = q2.shape === "box" ? { kind: "box", id: `${id2}-${q2.name}`, at: world2(q2.at), size: q2.size, yaw: yawD } : { kind: "cyl", id: `${id2}-${q2.name}`, at: world2(q2.at), r: q2.r, h: q2.h };
     return {
@@ -802,13 +802,13 @@ function propParts(p, ground2 = () => 0) {
       ...q2.fn === "nohook" || q2.nohook ? { nohook: true } : {},
       ...q2.fn === "wood" ? { surface: "wood" } : {},
       ...q2.sway ? { sway: true } : {},
-      ...keep2
+      ...keep3
     };
   });
   const sockets = Object.fromEntries(Object.entries(def.sockets?.(size2, p) || {}).map(([k, v]) => [k, world2(v)]));
   const lamp = def.lamp?.(p);
-  const lamps = lamp ? [{ at: world2(lamp.at), r: lamp.r, ...keep2 }] : [];
-  const prop2 = { id: id2, kind: p.kind, name: p.name || def.name, at: [o[0], base2, o[2]], yaw: yawD, size: size2, tags: [...def.tags, ...p.tags || []], sockets, parts: pieces2.map((q2) => q2.id), ...keep2 };
+  const lamps = lamp ? [{ at: world2(lamp.at), r: lamp.r, ...keep3 }] : [];
+  const prop2 = { id: id2, kind: p.kind, name: p.name || def.name, at: [o[0], base3, o[2]], yaw: yawD, size: size2, tags: [...def.tags, ...p.tags || []], sockets, parts: pieces2.map((q2) => q2.id), ...keep3 };
   return { pieces: pieces2, lamps, prop: prop2 };
 }
 function assetFor(manifest, prop2) {
@@ -820,9 +820,9 @@ function fitModel(bounds2, size2, fit = "box") {
   const ext = [0, 1, 2].map((i) => Math.max(1e-6, bounds2.max[i] - bounds2.min[i]));
   const want = [size2[0], size2[1], size2[2]];
   const k = want[1] / ext[1];
-  const scale = fit === "height" ? [k, k, k] : [want[0] / ext[0], want[1] / ext[1], want[2] / ext[2]];
-  const offset = [-(bounds2.min[0] + ext[0] / 2) * scale[0], -bounds2.min[1] * scale[1], -(bounds2.min[2] + ext[2] / 2) * scale[2]];
-  return { scale, offset };
+  const scale3 = fit === "height" ? [k, k, k] : [want[0] / ext[0], want[1] / ext[1], want[2] / ext[2]];
+  const offset = [-(bounds2.min[0] + ext[0] / 2) * scale3[0], -bounds2.min[1] * scale3[1], -(bounds2.min[2] + ext[2] / 2) * scale3[2]];
+  return { scale: scale3, offset };
 }
 function surfaceAt(level2, p, hit) {
   if (level2?.waters?.length) {
@@ -875,14 +875,14 @@ function expandKit(p, ground2) {
   const yawD = p.yaw || 0;
   const yaw = yawD * DEG;
   const id2 = p.id || `${p.kind}${Math.round(p.at?.[0] ?? p.from?.[0] ?? 0)}_${Math.round(p.at?.[2] ?? p.from?.[1] ?? 0)}`;
-  const base2 = p.at ? p.at[1] + (ground2(p.at[0], p.at[2]) ?? 0) : 0;
+  const base3 = p.at ? p.at[1] + (ground2(p.at[0], p.at[2]) ?? 0) : 0;
   const o = p.at || [0, 0, 0];
   const at3 = (x, y, z) => {
     const [rx, rz] = rot(x, z, yaw);
-    return [o[0] + rx, base2 + y, o[2] + rz];
+    return [o[0] + rx, base3 + y, o[2] + rz];
   };
   const box3 = (name2, x, y, z, size2, extra = {}) => out.push({ kind: "box", id: `${id2}-${name2}`, at: at3(x, y, z), size: size2, yaw: yawD, ...extra });
-  const keep2 = { ...p.show ? { show: p.show } : {}, ...p.phase ? { phase: p.phase } : {} };
+  const keep3 = { ...p.show ? { show: p.show } : {}, ...p.phase ? { phase: p.phase } : {} };
   if (p.kind === "house") {
     const [w, d, h] = p.size || [8, 6, 3.6];
     const t = 0.35;
@@ -977,12 +977,12 @@ function expandKit(p, ground2) {
     const [bx, bz] = p.to;
     const L = Math.hypot(bx - ax, bz - az);
     const wy = Math.atan2(bx - ax, bz - az) / DEG;
-    const gate = p.gate ? { c: p.gate.at * L, w: p.gate.w || 4 } : null;
+    const gate2 = p.gate ? { c: p.gate.at * L, w: p.gate.w || 4 } : null;
     const segs = Math.max(1, Math.ceil(L / 4));
     for (let i = 0; i < segs; i++) {
       let s0 = i / segs * L;
       let s1 = (i + 1) / segs * L;
-      const parts = gate && s1 > gate.c - gate.w / 2 && s0 < gate.c + gate.w / 2 ? [[s0, gate.c - gate.w / 2], [gate.c + gate.w / 2, s1]] : [[s0, s1]];
+      const parts = gate2 && s1 > gate2.c - gate2.w / 2 && s0 < gate2.c + gate2.w / 2 ? [[s0, gate2.c - gate2.w / 2], [gate2.c + gate2.w / 2, s1]] : [[s0, s1]];
       for ([s0, s1] of parts) {
         if (s1 - s0 < 0.05) continue;
         const m = (s0 + s1) / 2;
@@ -993,11 +993,11 @@ function expandKit(p, ground2) {
         out.push({ kind: "box", id: `${id2}-${i}${s0 === parts[0][0] ? "" : "b"}`, at: [x, g - 2, z], size: [t, top - g + 2, s1 - s0 + 0.02], yaw: wy, color: color3, fn: "wall" });
       }
     }
-    if (gate) {
-      const x = ax + (bx - ax) * gate.c / L;
-      const z = az + (bz - az) * gate.c / L;
+    if (gate2) {
+      const x = ax + (bx - ax) * gate2.c / L;
+      const z = az + (bz - az) * gate2.c / L;
       const g = ground2(x, z) ?? 0;
-      out.push({ kind: "box", id: `${id2}-arch`, at: [x, g + Math.max(3.4, h - 1.2), z], size: [t + 0.2, 1.2, gate.w + 0.2], yaw: wy, color: color3, fn: "wall" });
+      out.push({ kind: "box", id: `${id2}-arch`, at: [x, g + Math.max(3.4, h - 1.2), z], size: [t + 0.2, 1.2, gate2.w + 0.2], yaw: wy, color: color3, fn: "wall" });
     }
   } else if (p.kind === "pier") {
     const w = p.w || 4;
@@ -1039,8 +1039,8 @@ function expandKit(p, ground2) {
   } else {
     throw new Error(`unknown kit piece ${p.kind}`);
   }
-  for (const q2 of out) Object.assign(q2, keep2);
-  return { pieces: out, lamps: lamps.map((l) => ({ ...l, ...keep2 })), rooms: rooms.map((r) => ({ ...r, ...keep2 })) };
+  for (const q2 of out) Object.assign(q2, keep3);
+  return { pieces: out, lamps: lamps.map((l) => ({ ...l, ...keep3 })), rooms: rooms.map((r) => ({ ...r, ...keep3 })) };
 }
 
 // src/act/rules.js
@@ -1455,7 +1455,7 @@ function pushedBy(m, ch2, M = MECH) {
   const ax = Math.abs(dx) - m.half[0] > Math.abs(dz) - m.half[2] ? [-Math.sign(dx), 0, 0] : [0, 0, -Math.sign(dz)];
   return ch2.wish[0] * ax[0] + ch2.wish[2] * ax[2] > 0.7 ? ax : null;
 }
-function createMechs(phys2, level2, { hero, combat = null, world: world2 = null, tune = {} } = {}) {
+function createMechs(phys2, level2, { hero: hero2, combat = null, world: world2 = null, tune = {} } = {}) {
   const M = { ...MECH, ...tune };
   const list4 = level2.mechs.map((m) => ({ ...m, name: m.name || NAMES[m.kind] }));
   const byId = new Map(list4.map((m) => [m.id, m]));
@@ -1471,8 +1471,8 @@ function createMechs(phys2, level2, { hero, combat = null, world: world2 = null,
   let pending = [];
   const emit = (type, m, more = {}) => events.push({ type, id: m.id, name: m.name, ...more });
   const respawnAt = combat ? null : { at: [...level2.spawn], yaw: level2.spawnYaw };
-  if (!combat) hero.onDrown = () => {
-    hero.teleport(respawnAt.at, respawnAt.yaw);
+  if (!combat) hero2.onDrown = () => {
+    hero2.teleport(respawnAt.at, respawnAt.yaw);
     pending.push({ type: "drown", text: "\u6DF9\u6CA1\u4E86" });
   };
   for (const m of list4) {
@@ -1563,15 +1563,15 @@ function createMechs(phys2, level2, { hero, combat = null, world: world2 = null,
       return;
     }
     m.tip = null;
-    if (m.settled && (!hero.wish || hero.wish[0] * m.settled[0] + hero.wish[2] * m.settled[2] < 0.5)) m.settled = null;
-    const ax = pushedBy(m, hero, M);
+    if (m.settled && (!hero2.wish || hero2.wish[0] * m.settled[0] + hero2.wish[2] * m.settled[2] < 0.5)) m.settled = null;
+    const ax = pushedBy(m, hero2, M);
     if (!ax) {
       m.pushT = 0;
       m.stuck = false;
       return;
     }
-    hero.pushing = m.id;
-    if (!m.settled && !m.stuck) hero.pushAxis = ax;
+    hero2.pushing = m.id;
+    if (!m.settled && !m.stuck) hero2.pushAxis = ax;
     m.pushT += dt;
     if (m.pushT < M.pushDelay || m.settled) return;
     let d = M.pushSpeed * dt;
@@ -1602,8 +1602,8 @@ function createMechs(phys2, level2, { hero, combat = null, world: world2 = null,
   shutWays();
   function stepDoor(m, dt) {
     if (m.key && !m.unlocked && keys3.has(m.key)) {
-      const q2 = nearestOn(m.at, m.half, m.yaw, hero.feet);
-      if (hyp2(q2[0] - hero.feet[0], q2[2] - hero.feet[2]) < hero.T.radius + M.doorReach && Math.abs(hero.feet[1] - m.at[1]) < 1.5) {
+      const q2 = nearestOn(m.at, m.half, m.yaw, hero2.feet);
+      if (hyp2(q2[0] - hero2.feet[0], q2[2] - hero2.feet[2]) < hero2.T.radius + M.doorReach && Math.abs(hero2.feet[1] - m.at[1]) < 1.5) {
         m.unlocked = true;
         emit("unlock", m, { key: m.key });
       }
@@ -1628,7 +1628,7 @@ function createMechs(phys2, level2, { hero, combat = null, world: world2 = null,
     m.isOpen = open;
     phys2.placeBox(m.collider, [m.at[0], m.at[1] - m.drop, m.at[2]], m.half);
   }
-  const near4 = (m, r, up = 1.5) => hyp2(m.at[0] - hero.feet[0], m.at[2] - hero.feet[2]) < r && hero.feet[1] - m.at[1] > -1 && hero.feet[1] - m.at[1] < up;
+  const near4 = (m, r, up = 1.5) => hyp2(m.at[0] - hero2.feet[0], m.at[2] - hero2.feet[2]) < r && hero2.feet[1] - m.at[1] > -1 && hero2.feet[1] - m.at[1] < up;
   const mx2 = {
     M,
     list: list4,
@@ -1642,11 +1642,11 @@ function createMechs(phys2, level2, { hero, combat = null, world: world2 = null,
       events.length = 0;
       events.push(...pending);
       pending = [];
-      hero.pushing = null;
-      hero.pushAxis = null;
+      hero2.pushing = null;
+      hero2.pushAxis = null;
       if (combat?.events.some((e) => e.type === "respawn" && e.to === "hero")) mx2.resetCrates();
       for (const m of list4) {
-        if (m.kind === "key" && !m.done && near4(m, M.keyReach + hero.T.radius, 2)) {
+        if (m.kind === "key" && !m.done && near4(m, M.keyReach + hero2.T.radius, 2)) {
           m.done = true;
           keys3.add(m.id);
           emit("pickup", m);
@@ -1674,10 +1674,10 @@ function createMechs(phys2, level2, { hero, combat = null, world: world2 = null,
       for (const m of list4) {
         if (m.kind !== "plate") continue;
         const inside2 = (p, pad) => Math.abs(p[0] - m.at[0]) < m.half[0] + pad && Math.abs(p[2] - m.at[2]) < m.half[2] + pad;
-        const by = hero.grounded && Math.abs(hero.feet[1] - m.at[1]) < 0.3 && inside2(hero.feet, 0.1) || list4.some((c) => c.kind === "crate" && Math.abs(c.pos[1] - m.at[1]) < 0.3 && inside2(c.pos, 0));
-        if (by !== m.down) {
-          m.down = by;
-          emit(by ? "press" : "release", m);
+        const by2 = hero2.grounded && Math.abs(hero2.feet[1] - m.at[1]) < 0.3 && inside2(hero2.feet, 0.1) || list4.some((c) => c.kind === "crate" && Math.abs(c.pos[1] - m.at[1]) < 0.3 && inside2(c.pos, 0));
+        if (by2 !== m.down) {
+          m.down = by2;
+          emit(by2 ? "press" : "release", m);
         }
       }
       for (const m of list4) if (m.kind === "door") stepDoor(m, dt);
@@ -1809,29 +1809,29 @@ var CONFIG2 = {
       get: (e) => Object.fromEntries((e.now.stock || []).map((x) => [x.item, x.n ?? 1])),
       set: (e, v, ctx, key) => {
         const s = e.write();
-        const stock4 = s.stock ||= [];
-        const row = stock4.find((x) => x.item === key);
-        if (!v) stock4.splice(stock4.indexOf(row), 1);
+        const stock5 = s.stock ||= [];
+        const row = stock5.find((x) => x.item === key);
+        if (!v) stock5.splice(stock5.indexOf(row), 1);
         else if (row) row.n = v;
-        else stock4.push({ item: key, n: v });
+        else stock5.push({ item: key, n: v });
       }
     },
     { k: "buy", name: "\u5356\u4EF7", type: "number", min: 0.2, max: 5, step: 0.1, unit: "\xD7", about: "\u5356\u7ED9\u4E3B\u89D2\u7684\u4EF7 = \u4E1C\u897F\u7684\u4EF7\u683C \xD7 \u5B83" },
     { k: "sell", name: "\u6536\u8D2D\u4EF7", type: "number", min: 0, max: 1, step: 0.05, unit: "\xD7", about: "\u6536\u4E3B\u89D2\u7684\u8D27\u7684\u4EF7 = \u4E1C\u897F\u7684\u4EF7\u683C \xD7 \u5B83" }
   ]
 };
-function createShop({ person, world: world2, keep: keep2 = false }) {
+function createShop({ person, world: world2, keep: keep3 = false }) {
   const s = person.shop;
   const items = world2.items;
   const left = /* @__PURE__ */ new Map();
-  const K = keep2 ? world2.kept().stock ||= {} : null;
+  const K = keep3 ? world2.kept().stock ||= {} : null;
   const shows = (x) => !x.show || test(x.show, { state: world2.state, bag: world2.bag });
   const reset = () => {
     left.clear();
     for (const x of s.stock) if (shows(x)) left.set(x.item, (left.get(x.item) || 0) + (x.n ?? 1));
   };
   reset();
-  const now = keep2 ? world2.period() : null;
+  const now = keep3 ? world2.period() : null;
   if (K && K[person.id]?.period === now) {
     for (const [item, n] of Object.entries(K[person.id].left)) if (left.has(item)) left.set(item, n);
   }
@@ -1999,7 +1999,7 @@ function reactContext(level2 = {}) {
 var hyp3 = (x, z) => Math.sqrt(x * x + z * z);
 var activeActor = (f) => !!f && !f.gone && !f.dormant && f.hp > 0 && f.act?.kind !== "down";
 var activeFoe = (f) => activeActor(f) && (!f.side || f.side === "foe");
-function createReact({ level: level2 = {}, combat = null, mechs = null, world: world2 = null, hero = null, tune = {} } = {}) {
+function createReact({ level: level2 = {}, combat = null, mechs = null, world: world2 = null, hero: hero2 = null, tune = {} } = {}) {
   const N2 = { ...REACT, ...level2.tune?.react || {}, ...tune };
   const rules = [...REACTIONS, ...level2.react || []];
   const bad = checkReactions(level2.react || []);
@@ -2012,9 +2012,9 @@ function createReact({ level: level2 = {}, combat = null, mechs = null, world: w
   const foeProps = /* @__PURE__ */ new WeakMap();
   const propsOf = (f) => {
     const k = f.catch || f.pet ? 1 : 0;
-    let by = foeProps.get(f.def);
-    if (!by) foeProps.set(f.def, by = {});
-    return by[k] ||= propsOfFoe(f);
+    let by2 = foeProps.get(f.def);
+    if (!by2) foeProps.set(f.def, by2 = {});
+    return by2[k] ||= propsOfFoe(f);
   };
   const H3 = () => combat?.hero || null;
   const doers = {
@@ -2123,7 +2123,7 @@ function createReact({ level: level2 = {}, combat = null, mechs = null, world: w
     return best;
   }
   function bomb(o = {}) {
-    const h = hero || H3()?.ch;
+    const h = hero2 || H3()?.ch;
     let at3 = o.at;
     if (!at3 && h) {
       const y = h.yaw ?? 0;
@@ -2352,8 +2352,8 @@ function checkField(cfg, items = [], pieces2 = []) {
     const ids3 = Object.values(cfg.scrolls);
     if (ids3.length !== keys.length || new Set(ids3).size !== keys.length || keys.some((k) => !items.some((it) => it.id === cfg.scrolls[k] && it.kind === "material" && it.value > 0)))
       throw Error("\u6BCF\u79CD\u624B\u52A8\u5143\u7D20\u9700\u914D\u7F6E\u4E0D\u540C\u7684\u53EF\u8D2D\u4E70\u5377\u8F74");
-    const stock4 = pieces2.find((p) => p.kind === "person" && p.id === cfg.vendor)?.shop?.stock;
-    if (cfg.vendor && ids3.some((id2) => !stock4?.some((o) => o.item === id2 && (o.n ?? 1) > 0)))
+    const stock5 = pieces2.find((p) => p.kind === "person" && p.id === cfg.vendor)?.shop?.stock;
+    if (cfg.vendor && ids3.some((id2) => !stock5?.some((o) => o.item === id2 && (o.n ?? 1) > 0)))
       throw Error("\u5377\u8F74\u8865\u7ED9\u5546\u4EBA\u9700\u8981\u51FA\u552E\u914D\u7F6E\u7684\u5168\u90E8\u5377\u8F74");
   }
   const ids2 = /* @__PURE__ */ new Set();
@@ -2367,7 +2367,7 @@ function checkField(cfg, items = [], pieces2 = []) {
   for (const n of [cfg.range, cfg.cooldown]) if (n != null && !(Number.isFinite(n) && n > 0))
     throw Error("\u5143\u7D20\u8DDD\u79BB\u4E0E\u51B7\u5374\u65F6\u95F4\u8981\u5927\u4E8E\u96F6");
 }
-function createField({ phys: phys2, level: level2, hero, combat, react, world: world2 }) {
+function createField({ phys: phys2, level: level2, hero: hero2, combat, react, world: world2 }) {
   const cfg = level2.field, nav = combat?.nav;
   const events = [], cargo = cfg.cargo.map((m) => ({
     ...m,
@@ -2377,13 +2377,13 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
     pushT: 0,
     settle: 0
   }));
-  const scrolls = cfg.scrolls;
-  let shop = scrolls && !cfg.vendor ? createShop({ world: world2, person: {
+  const scrolls2 = cfg.scrolls;
+  let shop = scrolls2 && !cfg.vendor ? createShop({ world: world2, person: {
     id: "field-supplies",
     name: "\u5377\u8F74\u8865\u7ED9",
-    shop: { stock: Object.values(scrolls).map((item) => ({ item, n: 20 })) }
+    shop: { stock: Object.values(scrolls2).map((item) => ({ item, n: 20 })) }
   } }) : null;
-  const count3 = (k) => world2.bag.count(scrolls[k]);
+  const count3 = (k) => world2.bag.count(scrolls2[k]);
   let line2, pets3, tracked = null, held = null, choice2 = null, armed2 = null, pending = null, cooldown = 0, initial2 = true;
   const cancel = () => {
     choice2 = null;
@@ -2393,22 +2393,22 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
   if (level2.waves?.watch?.regroup) world2.on("held", cancel);
   const arms = cfg.arms && combat ? cfg.arms : null, stats = () => world2.state.stats;
   const holds3 = () => !arms ? null : combat.hero.wpn.casts ? "staff" : combat.hero.wpn.combo[0].shot?.bolt ? "bow" : null;
-  const rod = () => keys[stats().rod - 1] || "fire", tip = () => keys[stats().tip - 1] || null;
+  const rod = () => keys[stats().rod - 1] || "fire", tip2 = () => keys[stats().tip - 1] || null;
   let thrown = false;
   const burns = /* @__PURE__ */ new Map(), taught = /* @__PURE__ */ new Set();
   if (arms) {
     combat.matchup = (key, f) => elements[key].beats.includes(elementOf(f)) ? arms.edge ?? 2 : 1;
     combat.infuse = (spec2) => {
       if (spec2.orb) return { ...spec2, elem: rod(), look: rod() };
-      const key = tip();
+      const key = tip2();
       if (!spec2.bolt || !key || combat.hero.plain) return spec2;
       if (!(stats().tipN > 0)) {
-        if (!world2.bag.take(scrolls[key])) {
+        if (!world2.bag.take(scrolls2[key])) {
           stats().tip = 0;
-          tell(elements[key].name + "\u5377\u8F74\u7528\u5B8C\u4E86 \xB7 \u6362\u56DE\u666E\u901A\u7BAD", hero.feet);
+          tell(elements[key].name + "\u5377\u8F74\u7528\u5B8C\u4E86 \xB7 \u6362\u56DE\u666E\u901A\u7BAD", hero2.feet);
           return spec2;
         }
-        world2.emit("used", { item: scrolls[key] });
+        world2.emit("used", { item: scrolls2[key] });
         stats().tipN = arms.per;
       }
       stats().tipN--;
@@ -2500,7 +2500,7 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
     if (cargo.some((o) => o !== m && o.collider && Math.abs(o.pos[0] - at3[0]) < w + o.half[0] && Math.abs(o.pos[2] - at3[2]) < d + o.half[2] && Math.abs(o.pos[1] - at3[1]) < 1.2)) return false;
     return !phys2.overlaps([at3[0], at3[1] + 0.08, at3[2]], [w, h - 0.04, d], 0, m.collider).some((o) => o.tag !== "ground" && o.id !== m.key);
   }
-  function block(m, at3) {
+  function block6(m, at3) {
     nav?.block(m.key, at3, m.half[0], { half: [m.half[0], 1.5, m.half[2]], yaw: 0 });
   }
   function clear(m) {
@@ -2510,7 +2510,7 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
     m.pushT = m.settle = 0;
   }
   function put(m, at3, authored = false) {
-    block(m, at3);
+    block6(m, at3);
     if (!authored && line2?.routeIssue()) {
       nav?.unblock(m.key);
       return false;
@@ -2531,22 +2531,22 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
   }
   function nearest() {
     let best = null, reach = 2.1;
-    for (const m of cargo) if (m.collider && Math.abs(m.pos[1] - hero.feet[1]) < 1.45) {
-      const d = dist2(hero.feet, m.pos);
+    for (const m of cargo) if (m.collider && Math.abs(m.pos[1] - hero2.feet[1]) < 1.45) {
+      const d = dist2(hero2.feet, m.pos);
       if (d >= reach) continue;
-      const v = [m.pos[0] - hero.feet[0], 0, m.pos[2] - hero.feet[2]];
-      if (d > 0.01 && phys2.ray([hero.feet[0], hero.feet[1] + 0.74, hero.feet[2]], v.map((n) => n / d), d, m.collider)) continue;
+      const v = [m.pos[0] - hero2.feet[0], 0, m.pos[2] - hero2.feet[2]];
+      if (d > 0.01 && phys2.ray([hero2.feet[0], hero2.feet[1] + 0.74, hero2.feet[2]], v.map((n) => n / d), d, m.collider)) continue;
       best = m;
       reach = d;
     }
     return best;
   }
   function push(m, dt) {
-    const ax = !held && !armed2 && pushedBy(m, hero);
+    const ax = !held && !armed2 && pushedBy(m, hero2);
     if (!ax) {
       m.pushT = 0;
       if (m.settle > 0 && (m.settle -= dt) <= 0) {
-        block(m, m.pos);
+        block6(m, m.pos);
         if (line2?.routeIssue()) {
           clear(m);
           restore(m);
@@ -2555,13 +2555,13 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
       }
       return;
     }
-    hero.pushing = m.id;
+    hero2.pushing = m.id;
     if ((m.pushT += dt) < MECH.pushDelay) return;
     const d = MECH.pushSpeed * dt * (m.stone ? 0.78 : 1.35);
     const at3 = ground2([m.pos[0] + ax[0] * d, m.pos[1], m.pos[2] + ax[2] * d]);
     if (!available3(m, at3, m.pos)) return;
     if (!(m.settle > 0)) nav?.unblock(m.key);
-    hero.pushAxis = ax;
+    hero2.pushAxis = ax;
     m.pos = at3;
     m.settle = 0.18;
     phys2.placeBox(m.collider, at3, m.half);
@@ -2580,9 +2580,9 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
     bind: (f, p) => events.push({ type: "frozen", by: p.id, to: f.id, at: [...f.ch.feet] })
   });
   function landing() {
-    const at3 = ground2(ahead(hero.feet, hero.yaw, 1.55));
-    const ok2 = hero.grounded && available3(held, at3, hero.feet);
-    return { at: at3 || hero.feet, ok: ok2, r: held.half[0] * 1.25, word: ok2 ? "\u653E\u4E0B" + held.name : "\u79FB\u5230\u5E73\u5766\u7A7A\u5730" };
+    const at3 = ground2(ahead(hero2.feet, hero2.yaw, 1.55));
+    const ok2 = hero2.grounded && available3(held, at3, hero2.feet);
+    return { at: at3 || hero2.feet, ok: ok2, r: held.half[0] * 1.25, word: ok2 ? "\u653E\u4E0B" + held.name : "\u79FB\u5230\u5E73\u5766\u7A7A\u5730" };
   }
   function track(m) {
     tracked = m === tracked ? null : m;
@@ -2590,7 +2590,7 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
   function supplies() {
     const found = /* @__PURE__ */ new Map();
     for (const m of cargo) if (m.collider) {
-      const d = dist2(hero.feet, m.pos), mark = m.fill || "stone";
+      const d = dist2(hero2.feet, m.pos), mark = m.fill || "stone";
       if (d > 45 || (found.get(mark)?.d ?? Infinity) <= d) continue;
       found.set(mark, { cargo: m.id, mark, d, name: m.name, text: tracked === m ? "\u53D6\u6D88\u6807\u8BB0" : Math.ceil(d) + " \u7C73" });
     }
@@ -2600,25 +2600,25 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
     if (!held) {
       const m = nearest();
       if (!m) return;
-      if (!hero.grounded || combat?.hero.act) return tell("\u7AD9\u7A33\u518D\u642C", m.pos);
+      if (!hero2.grounded || combat?.hero.act) return tell("\u7AD9\u7A33\u518D\u642C", m.pos);
       clear(m);
       tracked = null;
       held = m;
-      hero.carrySpeed = m.stone ? 2.35 : 3.85;
+      hero2.carrySpeed = m.stone ? 2.35 : 3.85;
       tell(m.name + " \xB7 \u8F6C\u8EAB\u9009\u843D\u70B9\uFF0C\u7EFF\u8272\u53EF\u653E", m.pos);
     } else {
       const drop = landing();
-      if (!drop.ok) return tell(drop.word, hero.feet);
+      if (!drop.ok) return tell(drop.word, hero2.feet);
       if (!put(held, drop.at)) return tell("\u4F1A\u5835\u6B7B\u9053\u8DEF\uFF0C\u6362\u4E2A\u4F4D\u7F6E", drop.at);
       tell("\u653E\u4E0B" + held.name, drop.at);
-      hero.carrySpeed = null;
+      hero2.carrySpeed = null;
       held = null;
     }
   }
   function aim(at3) {
     if (!armed2 || !at3 || !at3.every(Number.isFinite)) return null;
     const p = ground2(at3);
-    const ok2 = !!p && dist2(hero.feet, p) <= (cfg.range ?? 16) && Math.abs(hero.feet[1] - p[1]) < 6 && phys2.waterAt(p) == null;
+    const ok2 = !!p && dist2(hero2.feet, p) <= (cfg.range ?? 16) && Math.abs(hero2.feet[1] - p[1]) < 6 && phys2.waterAt(p) == null;
     return {
       at: p || at3,
       ok: ok2,
@@ -2629,11 +2629,11 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
     };
   }
   function facing2(yaw) {
-    let at3 = ahead(hero.feet, yaw, 4), best = Infinity;
+    let at3 = ahead(hero2.feet, yaw, 4), best = Infinity;
     for (const p of [...surfaces.pools, ...cargo.filter((m) => m.collider && m.fill).map((m) => ({ at: m.pos }))]) {
-      const d = dist2(hero.feet, p.at);
+      const d = dist2(hero2.feet, p.at);
       if (d > 9 || d < 0.05) continue;
-      const off = dist2(ahead(hero.feet, yaw, d), p.at);
+      const off = dist2(ahead(hero2.feet, yaw, d), p.at);
       if (off < 1.65 && off + d * 0.09 < best) {
         at3 = p.at;
         best = off + d * 0.09;
@@ -2647,7 +2647,7 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
     surfaces.apply(key, at3, r);
   }
   function deliverScroll(item, impact) {
-    const key = keys.find((k) => scrolls?.[k] === item), at3 = ground2(impact);
+    const key = keys.find((k) => scrolls2?.[k] === item), at3 = ground2(impact);
     if (!key || !at3 || phys2.waterAt(at3) != null || !world2.bag.take(item)) return false;
     world2.emit("used", { item });
     deliveries.push({ key, at: at3 });
@@ -2655,18 +2655,18 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
   }
   function cast2(at3) {
     const t = aim(at3);
-    if (!t?.ok) return tell(t?.word || "\u8BF7\u9009\u62E9\u843D\u70B9", hero.feet);
+    if (!t?.ok) return tell(t?.word || "\u8BF7\u9009\u62E9\u843D\u70B9", hero2.feet);
     const key = armed2;
     armed2 = null;
-    if (!scrolls?.[key] || !world2.bag.take(scrolls[key])) return tell("\u5377\u8F74\u4E0D\u8DB3\uFF0C\u8BF7\u5148\u8D2D\u4E70", hero.feet);
-    world2.emit("used", { item: scrolls[key] });
+    if (!scrolls2?.[key] || !world2.bag.take(scrolls2[key])) return tell("\u5377\u8F74\u4E0D\u8DB3\uFF0C\u8BF7\u5148\u8D2D\u4E70", hero2.feet);
+    world2.emit("used", { item: scrolls2[key] });
     cooldown = cfg.cooldown ?? 3;
     applyScroll(key, t.at, t.r);
   }
   function palette(top, notice = "") {
     const wallet = world2.state.wallet.gold;
-    const cards = scrolls ? keys.map((k) => {
-      const id2 = scrolls[k], n = count3(k), reason = shop?.whyNotBuy(id2);
+    const cards = scrolls2 ? keys.map((k) => {
+      const id2 = scrolls2[k], n = count3(k), reason = shop?.whyNotBuy(id2);
       return {
         ...elements[k],
         mark: k,
@@ -2701,12 +2701,12 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
           ...cards.map((c) => ({
             ...c,
             tip: c.mark,
-            on: tip() === c.mark,
-            disabled: !c.n && !(tip() === c.mark && stats().tipN > 0),
+            on: tip2() === c.mark,
+            disabled: !c.n && !(tip2() === c.mark && stats().tipN > 0),
             name: elements[c.mark].arrow,
             text: "\u514B" + elements[c.mark].beats.join("\u3001") + " \xB7 " + hints[c.mark]
           })),
-          { mark: "bolt", plain: true, name: "\u666E\u901A\u7BAD", on: !tip(), text: "\u4E0D\u8017\u5377\u8F74" },
+          { mark: "bolt", plain: true, name: "\u666E\u901A\u7BAD", on: !tip2(), text: "\u4E0D\u8017\u5377\u8F74" },
           { mark: "scroll", flip: true, name: "\u6539\u4E22\u5230\u5730\u4E0A", text: "\u671D\u76EE\u6807\u811A\u4E0B\u65BD\u653E" }
         ],
         skip: "\u8FD4\u56DE"
@@ -2715,16 +2715,16 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
     return {
       elemental: true,
       top,
-      title: scrolls ? "\u5143\u7D20\u5377\u8F74\u3000" + wallet + " \u91D1" : "\u6CBF\u9014\u7269\u8D44",
-      about: notice || (cooldown > 0 ? "\u6B63\u5728\u6062\u590D\uFF0C\u4ECD\u53EF\u8D2D\u4E70\u5377\u8F74" : scrolls ? (top ? "\u9009\u5377\u8F74\u540E\u70B9\u5730\u9762 \xB7 " + (cfg.range ?? 16) + " \u7C73\u5185" : "\u9009\u5377\u8F74\u540E\u671D\u5411\u76EE\u6807\uFF0C\u6309\u4E92\u52A8\u65BD\u653E") + " \xB7 \u6BCF\u6B21 1 \u5F20" : ""),
+      title: scrolls2 ? "\u5143\u7D20\u5377\u8F74\u3000" + wallet + " \u91D1" : "\u6CBF\u9014\u7269\u8D44",
+      about: notice || (cooldown > 0 ? "\u6B63\u5728\u6062\u590D\uFF0C\u4ECD\u53EF\u8D2D\u4E70\u5377\u8F74" : scrolls2 ? (top ? "\u9009\u5377\u8F74\u540E\u70B9\u5730\u9762 \xB7 " + (cfg.range ?? 16) + " \u7C73\u5185" : "\u9009\u5377\u8F74\u540E\u671D\u5411\u76EE\u6807\uFF0C\u6309\u4E92\u52A8\u65BD\u653E") + " \xB7 \u6BCF\u6B21 1 \u5F20" : ""),
       options: [...cards, ...hand3 === "bow" ? [{ mark: "bolt", flip: true, name: "\u6539\u9644\u5728\u7BAD\u4E0A", text: "\u4E00\u5F20\u5377\u8F74 " + arms.per + " \u652F" }] : [], ...supplies()],
       skip: "\u8FD4\u56DE"
     };
   }
   function buy(key, n = 1) {
     if (!shop || !keys.includes(key)) return false;
-    const error = shop.buy(scrolls[key], n);
-    if (choice2) choice2 = palette(choice2.top, error || "\u5DF2\u8D2D\u5165" + world2.bag.def(scrolls[key]).name + " \xD7" + n + " \xB7 \u80CC\u5305 " + count3(key) + " \u5F20");
+    const error = shop.buy(scrolls2[key], n);
+    if (choice2) choice2 = palette(choice2.top, error || "\u5DF2\u8D2D\u5165" + world2.bag.def(scrolls2[key]).name + " \xD7" + n + " \xB7 \u80CC\u5305 " + count3(key) + " \u5F20");
     return !error;
   }
   return {
@@ -2780,19 +2780,19 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
     },
     /** What the weapon in the hand carries now, for the button: { name, n? }, or null. */
     get load() {
-      const h = holds3(), k = h === "staff" ? rod() : h === "bow" ? tip() : null;
+      const h = holds3(), k = h === "staff" ? rod() : h === "bow" ? tip2() : null;
       return k && { key: k, color: elements[k].color, name: h === "staff" ? elements[k].name : elements[k].arrow, ...h === "bow" ? { n: (stats().tipN || 0) + count3(k) * arms.per } : {} };
     },
     reach() {
       if (combat?.hero.hp <= 0) return Infinity;
       const m = nearest();
-      return m ? dist2(hero.feet, m.pos) : Infinity;
+      return m ? dist2(hero2.feet, m.pos) : Infinity;
     },
     act() {
       return held ? "\u653E\u4E0B" : armed2 ? elements[armed2].name : "\u642C" + (nearest()?.name || "\u8D77");
     },
     spot() {
-      if (held || armed2) return { at: hero.feet, h: 2.45 };
+      if (held || armed2) return { at: hero2.feet, h: 2.45 };
       const m = nearest();
       return m && { at: m.pos, h: 1.5, name: m.name };
     },
@@ -2818,18 +2818,18 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
       }
       if (op.rod) {
         stats().rod = keys.indexOf(op.rod) + 1;
-        tell("\u6CD5\u6756\u6362\u6210" + op.name, hero.feet);
+        tell("\u6CD5\u6756\u6362\u6210" + op.name, hero2.feet);
         choice2 = null;
         return;
       }
       if (op.plain) {
         stats().tip = 0;
-        tell("\u6362\u56DE\u666E\u901A\u7BAD", hero.feet);
+        tell("\u6362\u56DE\u666E\u901A\u7BAD", hero2.feet);
         choice2 = null;
         return;
       }
       if (op.tip) {
-        const same3 = tip() === op.tip;
+        const same3 = tip2() === op.tip;
         if (!count3(op.tip) && !(same3 && stats().tipN > 0)) {
           choice2 = palette(choice2.top, "\u8FD8\u6CA1\u6709" + elements[op.tip].name + "\u5377\u8F74\uFF0C\u8BF7\u5148\u8D2D\u4E70");
           return;
@@ -2838,7 +2838,7 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
           stats().tip = keys.indexOf(op.tip) + 1;
           stats().tipN = 0;
         }
-        tell("\u5F13\u4E0A\u9644\u4E86" + op.name, hero.feet);
+        tell("\u5F13\u4E0A\u9644\u4E86" + op.name, hero2.feet);
         choice2 = null;
         return;
       }
@@ -2869,29 +2869,29 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
       if (combat?.events.some((e) => e.type === "respawn" && e.to === "hero")) {
         if (held) restore(held);
         held = armed2 = pending = null;
-        hero.carrySpeed = null;
+        hero2.carrySpeed = null;
       }
       cooldown = Math.max(0, cooldown - dt);
       if (pending?.pour && held?.fill) {
         const t = landing();
         if (t.ok) {
-          const side4 = hero.yaw + Math.PI / 2;
+          const side4 = hero2.yaw + Math.PI / 2;
           for (const d of [0, -2.2, 2.2]) {
             const at3 = ground2(ahead(t.at, side4, d));
             if (at3 && Math.abs(at3[1] - t.at[1]) < 0.65 && phys2.waterAt(at3) == null && (!d || !phys2.ray([t.at[0], t.at[1] + 0.42, t.at[2]], [Math.sin(side4) * Math.sign(d), 0, Math.cos(side4) * Math.sign(d)], Math.abs(d))))
               surfaces.apply(held.fill, at3, 1.65);
           }
           held = null;
-          hero.carrySpeed = null;
-        } else tell(t.word, hero.feet);
+          hero2.carrySpeed = null;
+        } else tell(t.word, hero2.feet);
       } else if (pending?.at && armed2) cast2(pending.at);
       else if (it.talkPressed) {
-        if (armed2) cast2(facing2(it.camYaw ?? hero.yaw)?.at);
+        if (armed2) cast2(facing2(it.camYaw ?? hero2.yaw)?.at);
         else liftOrDrop();
       }
       pending = null;
       for (const m of cargo) if (m.collider) push(m, dt);
-      if (tracked && (!tracked.collider || dist2(tracked.pos, hero.feet) < 1.55)) tracked = null;
+      if (tracked && (!tracked.collider || dist2(tracked.pos, hero2.feet) < 1.55)) tracked = null;
       for (const e of pets3?.events || []) if (e.contact) surfaces.apply(e.contact, e.at, 0.25, true);
       if (arms) {
         strikes();
@@ -2902,9 +2902,9 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
     shapes() {
       const out = [];
       for (const m of cargo) if (m.collider || m === held) {
-        const at3 = m === held ? ahead(hero.feet, hero.yaw, 0.64) : m.pos;
+        const at3 = m === held ? ahead(hero2.feet, hero2.yaw, 0.64) : m.pos;
         if (m === held) at3[1] += 0.67;
-        out.push({ id: m.key, type: "cargo", at: at3, half: m.half, fill: m.fill, yaw: m === held ? hero.yaw : 0 });
+        out.push({ id: m.key, type: "cargo", at: at3, half: m.half, fill: m.fill, yaw: m === held ? hero2.yaw : 0 });
       }
       surfaces.pools.forEach((p, i) => out.push({
         root: p.root,
@@ -2936,14 +2936,14 @@ function createField({ phys: phys2, level: level2, hero, combat, react, world: w
       burns.clear();
       initial2 = true;
       tracked = held = armed2 = pending = choice2 = null;
-      hero.carrySpeed = null;
+      hero2.carrySpeed = null;
       cooldown = 0;
     }
   };
 }
 
 // src/act/camp-ranks.js
-function createUpkeep({ guard: guard2, world: world2, put, free: free2, level: level2, ruins = null, restore = () => "", rehearse = () => false }) {
+function createUpkeep({ guard: guard2, world: world2, put, free: free2, level: level2, ruins: ruins2 = null, restore = () => "", rehearse = () => false }) {
   const cfg = guard2.upkeep;
   if (!cfg) return null;
   const { stats, wallet } = world2.state, bag = world2.bag, { item, tiers } = cfg;
@@ -2953,14 +2953,14 @@ function createUpkeep({ guard: guard2, world: world2, put, free: free2, level: l
     throw new Error("\u5B88\u70B9\u52A0\u56FA\u9700\u8981\u6750\u6599\u3001\u7B49\u7EA7\u3001\u8D39\u7528\u3001\u8010\u4E45\u4E0E\u4FEE\u590D\u91CF");
   let tier = Math.min(tiers.length, Math.max(0, Math.floor(stats.campTier || 0)));
   for (const t of tiers.slice(0, tier)) guard2.hp = guard2.hpMax += t.hp;
-  const drills = level2.harder?.drills?.filter((t) => t.name && level2.cycle >= t.at);
-  const intel = drills?.at(-1);
+  const drills2 = level2.harder?.drills?.filter((t) => t.name && level2.cycle >= t.at);
+  const intel = drills2?.at(-1);
   const report2 = intel ? intel.name + " \xB7 " + intel.hint : level2.waves?.watch?.chapters?.[level2.cycle]?.brief;
   const broken = () => !!cfg.rebuild && !!stats.ruined;
   if (broken()) guard2.hp = 0;
   let feedback = "";
   function again2() {
-    const q2 = ruins?.quote();
+    const q2 = ruins2?.quote();
     if (!q2 || !q2.all && !q2.hurt) return [];
     return [{
       id: "restore",
@@ -2970,7 +2970,7 @@ function createUpkeep({ guard: guard2, world: world2, put, free: free2, level: l
       cost: 0,
       price: q2.cost ? q2.cost + " \u91D1" : "\u4E0D\u82B1\u94B1",
       text: (q2.all ? q2.n < q2.all ? "\u94B1\u591F\u91CD\u5EFA " + q2.n + "/" + q2.all + " \u5904\uFF08\u5168\u90E8\u8981 " + q2.total + " \u91D1\uFF09\uFF0C\u5148\u7ACB\u5F29\u5854" : "\u91CD\u5EFA " + q2.all + " \u5904\u5E9F\u589F\uFF0C\u7B49\u7EA7\u90FD\u8FD8\u5728" : "") + (q2.hurt ? (q2.all ? "\uFF1B" : "") + "\u4FEE\u597D " + q2.hurt + " \u5904\u635F\u4F24" : ""),
-      blocked: q2.n || q2.hurt ? null : "\u5DEE " + Math.max(1, Math.min(...q2.rows.map((r) => ruins.cost(r))) - wallet.gold) + " \u91D1",
+      blocked: q2.n || q2.hurt ? null : "\u5DEE " + Math.max(1, Math.min(...q2.rows.map((r) => ruins2.cost(r))) - wallet.gold) + " \u91D1",
       apply: restore
     }];
   }
@@ -3149,7 +3149,7 @@ function crowded(d, p, t, gap4) {
   return overlaps(localXZ(p.at, t.at, t.yaw), b, a) && overlaps(localXZ(t.at, p.at, p.yaw), a, b);
 }
 var footOf = (def) => def.foot ?? def.blocks ?? PLACE.foot;
-function createPlacer({ map = null, hub = null, phys: phys2 = null, purse, spots = [], free: free2 = false, routes = () => [], keep: keep2 = [], cell: cell3 = 0, tune = {} }) {
+function createPlacer({ map = null, hub = null, phys: phys2 = null, purse, spots = [], free: free2 = false, routes = () => [], keep: keep3 = [], cell: cell3 = 0, tune = {} }) {
   const P = { ...PLACE, ...tune };
   const things = /* @__PURE__ */ new Map();
   let n = 0;
@@ -3184,7 +3184,7 @@ function createPlacer({ map = null, hub = null, phys: phys2 = null, purse, spots
     return { at: [x, node ? node.y : at3[1], z], spot: null, name: "\u7A7A\u5730", ...e ? { yaw: e.yaw } : {} };
   }
   const wallAt = (place3) => [...things.values()].find((t) => t.def.edge && !t.def.gate && hyp4(t.at[0] - place3.at[0], t.at[2] - place3.at[2]) < 0.3);
-  function block(key, def, place3) {
+  function block6(key, def, place3) {
     if (!hub || def.way !== "around") return;
     const [w, d] = def.span || [];
     const box3 = w ? { half: [w / 2, def.cover || P.tall, d / 2], yaw: place3.yaw || 0 } : null;
@@ -3214,7 +3214,7 @@ function createPlacer({ map = null, hub = null, phys: phys2 = null, purse, spots
       const node = map?.nodeAt(at3);
       const overOld = preview && moving?.def.way === "around" && (moving.def.span ? edgeDistance(at3, moving.at, moving.def.span, moving.yaw) < 0.45 : hyp4(at3[0] - moving.at[0], at3[2] - moving.at[2]) < footOf(moving.def) + 0.45);
       if (!place3.spot && !overOld && !(def.gate && wallAt(place3)) && map && (!node || Math.abs(node.y - at3[1]) > 0.5 || hyp4(node.x - at3[0], node.z - at3[2]) > 0.5)) why.push("\u8FD9\u91CC\u7AD9\u4E0D\u4F4F\u4E1C\u897F\uFF08\u4E0D\u5E73\u3001\u662F\u6C34\u3001\u6216\u592A\u9760\u5899\uFF09");
-      for (const k of keep2) if ((def.span ? edgeDistance(k.at, at3, def.span, place3.yaw) : hyp4(k.at[0] - at3[0], k.at[2] - at3[2]) - foot) < (k.r || 0) + P.gap) {
+      for (const k of keep3) if ((def.span ? edgeDistance(k.at, at3, def.span, place3.yaw) : hyp4(k.at[0] - at3[0], k.at[2] - at3[2]) - foot) < (k.r || 0) + P.gap) {
         why.push(`\u79BB${k.name}\u592A\u8FD1`);
         break;
       }
@@ -3234,7 +3234,7 @@ function createPlacer({ map = null, hub = null, phys: phys2 = null, purse, spots
     }
     if (route && !preview && !why.length && def.way === "around" && hub) {
       const key = `place:try`;
-      block(key, def, place3);
+      block6(key, def, place3);
       try {
         const issue = routeIssue();
         if (issue) why.push(issue);
@@ -3256,7 +3256,7 @@ function createPlacer({ map = null, hub = null, phys: phys2 = null, purse, spots
     if (!q2.ok) return q2;
     if (hub && def.way === "around") {
       const keys3 = q2.places.map((p, i) => `place:row${i}`);
-      q2.places.forEach((p, i) => block(keys3[i], def, p));
+      q2.places.forEach((p, i) => block6(keys3[i], def, p));
       const issue = routeIssue();
       for (const k of keys3) hub.unblock(k);
       if (issue) return { ...q2, ok: false, why: ["\u56F4\u6B7B\u4E86\u81EA\u5DF1\u4E5F\u51FA\u4E0D\u53BB \xB7 \u7559\u4E2A\u53E3\uFF0C\u6216\u5148\u88C5\u4E00\u5EA7\u8425\u95E8"] };
@@ -3292,7 +3292,7 @@ function createPlacer({ map = null, hub = null, phys: phys2 = null, purse, spots
       }
       return c;
     } finally {
-      block(t.id, t.def, t);
+      block6(t.id, t.def, t);
     }
   }
   function put(def, place3, { restoring = false, checked = false } = {}) {
@@ -3300,10 +3300,10 @@ function createPlacer({ map = null, hub = null, phys: phys2 = null, purse, spots
     if (!c.ok) return c;
     const t0 = def.gate && wallAt(place3);
     if (t0) {
-      const { paid, base: base2 } = t0;
+      const { paid, base: base3 } = t0;
       swap(t0);
       drop(t0.id);
-      if (!restoring) purse.earn(paid, base2.id);
+      if (!restoring) purse.earn(paid, base3.id);
     }
     if (!restoring) purse.spend(def.cost, def.id, "build");
     const id2 = place3.spot ? `${place3.spot}-${def.id}` : `put-${def.id}-${++n}`;
@@ -3311,7 +3311,7 @@ function createPlacer({ map = null, hub = null, phys: phys2 = null, purse, spots
     while (things.has(unique)) unique = id2 + "-" + ++n;
     const t = { id: unique, def, base: def, ...def.span ? { yaw: place3.yaw || 0 } : {}, lv: 0, at: [...place3.at], hp: def.hp, hpMax: def.hp, paid: def.cost, spot: place3.spot };
     things.set(t.id, t);
-    block(t.id, def, t);
+    block6(t.id, def, t);
     return { ok: true, why: [], thing: t };
   }
   let swap = () => {
@@ -3449,9 +3449,9 @@ function createRuins({ cfg, placer, builds, purse, wake, state, hurt = () => [],
   const cost2 = (r) => Math.max(1, Math.ceil(r.paid * R.share * (state?.stats?.truce ? R.fallen : 1)));
   const near4 = (r, at3, foot) => Math.hypot(r.at[0] - at3[0], r.at[2] - at3[2]) < foot;
   const add5 = (row) => {
-    const base2 = builds.get(row.kind);
-    if (!base2) return null;
-    const id2 = "ruin:" + ++n, r = { ...row, id: id2, ruin: true, base: base2, def: row.def || base2, name: row.name || (row.def || base2).name, yaw: row.yaw || 0 };
+    const base3 = builds.get(row.kind);
+    if (!base3) return null;
+    const id2 = "ruin:" + ++n, r = { ...row, id: id2, ruin: true, base: base3, def: row.def || base3, name: row.name || (row.def || base3).name, yaw: row.yaw || 0 };
     r.parts = rubble(r.def, n + Math.round(Math.abs(r.at[0] * 7 + r.at[2] * 13)));
     list4.set(id2, r);
     return r;
@@ -3529,10 +3529,10 @@ function createRuins({ cfg, placer, builds, purse, wake, state, hurt = () => [],
     },
     rows: () => [...list4.values()].map((r) => ({ ruin: true, spot: r.spot, at: [...r.at], kind: r.base.id, lv: r.lv, way: r.way, paid: r.paid, ...r.base.span ? { yaw: r.yaw } : {} })),
     load(row) {
-      const base2 = builds.get(row.kind);
-      if (!base2 || !Array.isArray(row.at) || row.at.length !== 3 || !row.at.every(Number.isFinite)) return null;
-      const lv = Math.max(0, Math.min(base2.upgrades?.length || 0, Math.floor(row.lv) || 0));
-      return add5({ kind: row.kind, spot: row.spot || null, at: [...row.at], yaw: Number.isFinite(row.yaw) ? row.yaw : 0, lv, way: row.way, paid: Math.max(0, Number.isFinite(row.paid) ? row.paid : base2.cost || 0) });
+      const base3 = builds.get(row.kind);
+      if (!base3 || !Array.isArray(row.at) || row.at.length !== 3 || !row.at.every(Number.isFinite)) return null;
+      const lv = Math.max(0, Math.min(base3.upgrades?.length || 0, Math.floor(row.lv) || 0));
+      return add5({ kind: row.kind, spot: row.spot || null, at: [...row.at], yaw: Number.isFinite(row.yaw) ? row.yaw : 0, lv, way: row.way, paid: Math.max(0, Number.isFinite(row.paid) ? row.paid : base3.cost || 0) });
     },
     shapes: () => [...list4.values()].map((r) => ({ id: r.id, type: "parts", at: r.at, yaw: r.yaw, parts: r.parts, hp: 1, hpMax: 1 }))
   };
@@ -3657,8 +3657,8 @@ function createOrders({ cfg, groups, members, combat, guard: guard2, put, level:
       members.get(f).breach = null;
     }
     const sapper = free2.find((f) => f.squadRole === "breach");
-    const shield = free2.find((f) => f.squadRole === "shield" && f.shieldT <= 0);
-    const lead = sapper || shield || free2.find((f) => f.squadRole === "captain");
+    const shield2 = free2.find((f) => f.squadRole === "shield" && f.shieldT <= 0);
+    const lead = sapper || shield2 || free2.find((f) => f.squadRole === "captain");
     if (!lead || free2.length < 2) return;
     const at3 = lead.ch.feet, home2 = distance(at3, guard2.at);
     let target, score = Infinity;
@@ -3685,7 +3685,7 @@ function createOrders({ cfg, groups, members, combat, guard: guard2, put, level:
       if (!["breach", "shield", "archer", "battery", "captain"].includes(f.squadRole)) continue;
       if (distance(f.ch.feet, at3) > rule2.cover * 1.7) continue;
       members.get(f).breach = target;
-      if (f === shield && sapper && distance(at3, f.ch.feet) < rule2.cover) f.screening = true;
+      if (f === shield2 && sapper && distance(at3, f.ch.feet) < rule2.cover) f.screening = true;
     }
   }
   function step3() {
@@ -3875,8 +3875,8 @@ function createSiege({ cfg, walkers, level: level2, combat, guard: guard2, put, 
     const list4 = aims(f);
     if (list4) {
       const all = [guard2, ...put().filter((b) => b.hp > 0 && b.collider), ...ours()];
-      const by = list4.map((id2) => all.filter((b) => rankIn([id2], b, guard2) === 0).map((b) => [b, dist3(p, b.ch?.feet || b.at)]).filter(([b, d]) => d > M.near && d <= M.range + (b === guard2 ? 3 : 0)).sort((a2, b) => a2[1] - b[1])[0]?.[0]).filter(Boolean);
-      t = by[u.shots % 3 === 0 && by.length > 1 ? 1 : 0] || guard2;
+      const by2 = list4.map((id2) => all.filter((b) => rankIn([id2], b, guard2) === 0).map((b) => [b, dist3(p, b.ch?.feet || b.at)]).filter(([b, d]) => d > M.near && d <= M.range + (b === guard2 ? 3 : 0)).sort((a2, b) => a2[1] - b[1])[0]?.[0]).filter(Boolean);
+      t = by2[u.shots % 3 === 0 && by2.length > 1 ? 1 : 0] || guard2;
     } else if (u.shots % 3 === 0) for (const b of put()) {
       const d = dist3(p, b.at);
       if (b.hp > 0 && b.collider && !b.def.recipes && d < best && d > M.near) {
@@ -3904,9 +3904,9 @@ function createSiege({ cfg, walkers, level: level2, combat, guard: guard2, put, 
     });
     events.push({ type: "mortar", by: f.id, to: t === guard2 ? "guard" : t.id, at: [...p] });
   }
-  function smash(at3, r, dmg2, f, hearth = dmg2) {
+  function smash(at3, r, dmg2, f, hearth2 = dmg2) {
     for (const b of [...put()]) if (b.hp > 0 && b.collider && gap(at3, b) < r) hurt(b, dmg2 * (f.dmgMul || 1), f);
-    if (guard2.hp > 0 && dist3(at3, guard2.at) < r + (guard2.r || 2) * 0.6) hurt(guard2, hearth * (f.dmgMul || 1), f);
+    if (guard2.hp > 0 && dist3(at3, guard2.at) < r + (guard2.r || 2) * 0.6) hurt(guard2, hearth2 * (f.dmgMul || 1), f);
   }
   combat.onQuake = (at3, r, dmg2, f) => smash(at3, r, dmg2, f);
   combat.worksNear = (p, r) => put().some((b) => b.hp > 0 && b.collider && gap(p, b) < r - 0.4) || dist3(p, guard2.at) < r + 0.6;
@@ -4021,7 +4021,7 @@ function createSiege({ cfg, walkers, level: level2, combat, guard: guard2, put, 
     }
     f.li = index;
   }
-  function march(f, go, speed) {
+  function march2(f, go, speed) {
     const unit = members.get(f);
     if (!unit || !unit.index || !activeFoe(unit.front)) return;
     if (orders?.get(unit.front)) return;
@@ -4113,7 +4113,7 @@ function createSiege({ cfg, walkers, level: level2, combat, guard: guard2, put, 
     if (a.left <= 0 || a.t > c.range / v + 0.24 || a.t > 0.09 && advance2 < dt * v * 0.18) return stop();
     return { move: [x, z], drive: { vel: [x * v, z * v], yaw: a.yaw } };
   }
-  function shoot(f, t, actor, u, gun) {
+  function shoot(f, t, actor, u, gun2) {
     const p = f.ch.feet, y = p[1] + f.ch.T.height * 0.85;
     const def = t.def || t;
     const point3 = actor ? null : [t.at[0], t.at[1] + (def.solid || 1) * 0.55, t.at[2]];
@@ -4123,35 +4123,35 @@ function createSiege({ cfg, walkers, level: level2, combat, guard: guard2, put, 
       origin,
       point: point3,
       target: actor ? t : null,
-      spec: { bolt: true, dmg: gun.hit || 2, poise: 1, knock: 2, speed: gun.speed || 18, grav: 19 },
+      spec: { bolt: true, dmg: gun2.hit || 2, poise: 1, knock: 2, speed: gun2.speed || 18, grav: 19 },
       accepts: (v) => v.side === "hero" || v.side === "ally"
     });
-    arrow.onSolid = (shape2) => {
-      const hit = shape2?.id === "guard" ? guard2 : put().find((b) => b.collider && b.id === shape2?.id);
+    arrow.onSolid = (shape3) => {
+      const hit = shape3?.id === "guard" ? guard2 : put().find((b) => b.collider && b.id === shape3?.id);
       if (hit) {
-        pending.push({ f, t: hit, id: arrow.id, at: arrow.pos, damage: gun.damage });
+        pending.push({ f, t: hit, id: arrow.id, at: arrow.pos, damage: gun2.damage });
         u.blocked = 0;
       } else if (u.target === t) {
         u.blocked = (u.blocked || 0) + 1;
         if (u.blocked >= 2 && !f.pilot) {
           const target2 = actor ? guard2 : t;
-          u.reposition = { target: target2, range: Math.max(2.5, dist3(origin, target2.at) - gun.range * 0.27) };
+          u.reposition = { target: target2, range: Math.max(2.5, dist3(origin, target2.at) - gun2.range * 0.27) };
           u.relocate = 0;
         } else u.relocate = combat.time + Math.min(2.6, 1 + 0.55 * u.blocked);
       }
     };
     events.push({ type: "salvo", by: f.id, to: t === guard2 ? "guard" : t.id, projectile: arrow.id, at: origin });
   }
-  function drawShot(f, u, t, gun, dt) {
+  function drawShot(f, u, t, gun2, dt) {
     if (combat.time < u.cool) return;
-    const draw = gun.draw || 0.64;
+    const draw = gun2.draw || 0.64;
     f.siegeDraw += dt / draw;
     if (f.siegeDraw < 1) return;
-    shoot(f, t, !!t.ch, u, gun);
+    shoot(f, t, !!t.ch, u, gun2);
     f.lastSalvo = combat.time;
     f.siegeDraw = 0;
     const joined2 = cfg.tactics?.assault && !f.pilot && u.breach === t && u.group.some((g) => g !== f && activeFoe(g) && members.get(g)?.breach === t && !g.pilot && dist3(g.ch.feet, f.ch.feet) < cfg.tactics.assault.cover);
-    u.cool = combat.time + (gun.interval - draw) / (joined2 ? cfg.tactics.assault.burst : 1);
+    u.cool = combat.time + (gun2.interval - draw) / (joined2 ? cfg.tactics.assault.burst : 1);
   }
   function reachable(f, t) {
     const p = f.ch.feet, ray = [p[0], p[1] + 0.7, p[2]];
@@ -4161,20 +4161,20 @@ function createSiege({ cfg, walkers, level: level2, combat, guard: guard2, put, 
     return !wall2 || wall2.tag === "fort" && wall2.id === (t === guard2 ? "guard" : t.id);
   }
   const gunOf = (f) => f.squadRole === "battery" ? cfg.battery : f.squadRole === "archer" ? cfg : null;
-  function target(f, yaw, gun) {
+  function target(f, yaw, gun2) {
     const p = f.ch.feet;
     let best = Infinity, found = null;
     for (const t of [combat.hero, ...combat.allies, ...put(), guard2]) {
       const actor = !!t.ch;
       if (actor ? !activeActor(t) : t !== guard2 && !t.collider) continue;
       const q2 = actor ? t.ch.feet : t.at, d = dist3(p, q2);
-      const limit = gun ? gun.range : actor ? (f.def.attacks?.[0]?.reach || 2) + t.ch.T.radius : 0;
-      if (gun || actor) {
+      const limit = gun2 ? gun2.range : actor ? (f.def.attacks?.[0]?.reach || 2) + t.ch.T.radius : 0;
+      if (gun2 || actor) {
         if (d > limit) continue;
       } else if ((t === guard2 ? d > (guard2.r || 2.5) + 0.5 : gap(p, t) > f.ch.T.radius + 0.78) || Math.abs(p[1] - q2[1]) > 1.65 || !reachable(f, t)) continue;
       const cos3 = Math.cos(facing(p, q2) - yaw);
-      if (cos3 < (gun && d > 3 ? 0.91 : 0.43)) continue;
-      const score = (1 - cos3) * (gun ? 26 : 3) + d / (limit || 3);
+      if (cos3 < (gun2 && d > 3 ? 0.91 : 0.43)) continue;
+      const score = (1 - cos3) * (gun2 ? 26 : 3) + d / (limit || 3);
       if (score < best) {
         found = t;
         best = score;
@@ -4203,15 +4203,15 @@ function createSiege({ cfg, walkers, level: level2, combat, guard: guard2, put, 
       f.siegeDraw = 0;
       return it.attack ? { ...walk, slash: yaw } : walk;
     }
-    const gun = gunOf(f);
-    if (!f.siegeDraw && (!it.attack || gun && combat.time < u.cool)) return walk;
-    const t = target(f, yaw, gun);
-    if (gun) {
-      const p = f.ch.feet, x = p[0] + Math.sin(yaw) * gun.range, z = p[2] + Math.cos(yaw) * gun.range;
+    const gun2 = gunOf(f);
+    if (!f.siegeDraw && (!it.attack || gun2 && combat.time < u.cool)) return walk;
+    const t = target(f, yaw, gun2);
+    if (gun2) {
+      const p = f.ch.feet, x = p[0] + Math.sin(yaw) * gun2.range, z = p[2] + Math.cos(yaw) * gun2.range;
       const mark = t || { at: [x, level2.groundAt(x, z) ?? p[1], z], id: null };
       u.target = mark;
       u.directed = true;
-      drawShot(f, u, mark, gun, dt);
+      drawShot(f, u, mark, gun2, dt);
       return { move: [0, 0], face: facing(p, mark.ch?.feet || mark.at) };
     }
     if (t && !t.ch) return { move: [0, 0], face: facing(f.ch.feet, t.at), gnaw: t };
@@ -4262,9 +4262,9 @@ function createSiege({ cfg, walkers, level: level2, combat, guard: guard2, put, 
     const rush = (!order || f.charge || !order.via && (order.target === guard2 || objective)) && charge(f, u, dt, null, objective);
     if (rush) return rush;
     const p = f.ch.feet, camp = dist3(p, guard2.at);
-    const heavy2 = f.squadRole === "battery", gun = gunOf(f);
-    if (heroDist < 2.7 && activeActor(combat.hero) && !gun) return;
-    const blocker = gun ? crewContact(f, heroDist) : meleeBlocker(f);
+    const heavy2 = f.squadRole === "battery", gun2 = gunOf(f);
+    if (heroDist < 2.7 && activeActor(combat.hero) && !gun2) return;
+    const blocker = gun2 ? crewContact(f, heroDist) : meleeBlocker(f);
     if (blocker) {
       f.siegeDraw = 0;
       return blocker === combat.hero ? void 0 : { engage: blocker };
@@ -4281,11 +4281,11 @@ function createSiege({ cfg, walkers, level: level2, combat, guard: guard2, put, 
     const post = order?.post;
     if (post && dist3(p, post) > 1.35) return moveTo2(post);
     const wait = () => ({ move: [0, 0], face: facing(p, guard2.at) });
-    if (post && !gun) return wait();
+    if (post && !gun2) return wait();
     let t = order?.target, best = Infinity;
     const joint2 = !order && u.breach?.hp > 0 && (u.breach === guard2 || u.breach.collider) ? u.breach : null;
-    if (joint2 && gun && dist3(p, joint2.at) <= gun.range) t = joint2;
-    if (joint2 && !gun && !f.def.boss) {
+    if (joint2 && gun2 && dist3(p, joint2.at) <= gun2.range) t = joint2;
+    if (joint2 && !gun2 && !f.def.boss) {
       const d = dist3(p, joint2.at), axis = facing(p, joint2.at);
       if (d > 3.8 && d < 14 && heroDist > 3.8 && (f.screening || f.squadRole === "breach")) {
         const flank = f.screening ? -0.55 : 0.8;
@@ -4302,7 +4302,7 @@ function createSiege({ cfg, walkers, level: level2, combat, guard: guard2, put, 
           );
       }
     }
-    if (t && !gun) {
+    if (t && !gun2) {
       const close = t === guard2 ? camp < (guard2.r || 2.5) + 0.5 : gap(p, t) < f.ch.T.radius + 0.78;
       if (close && Math.abs(p[1] - t.at[1]) < 1.65 && reachable(f, t))
         return { move: [0, 0], face: facing(p, t.at), gnaw: t };
@@ -4312,30 +4312,30 @@ function createSiege({ cfg, walkers, level: level2, combat, guard: guard2, put, 
     if (!t) for (const b of put()) {
       if (!b.collider || b.manned === false && gap(p, b) > 2) continue;
       const d = gap(p, b);
-      if (gun && b.def.recipes && d > 6) continue;
-      if (gun && !heavy2 && b.def.edge && d > 3) continue;
-      if (d > (gun ? gun.range + 1 : f.squadRole === "breach" ? 8 : 5.5)) continue;
-      if (!gun && (f.def.flies || f.squadRole === "flank" || f.def.boss) && d > 1) continue;
-      const ranging = heavy2 && gun.concentrate && b.def.shoots && dist3(p, b.at) <= gun.range && u.group.some((g) => g !== f && g.squadRole === "battery" && activeFoe(g) && members.get(g)?.target === b && dist3(p, g.ch.feet) < 12);
-      const cost2 = d - (b === joint2 ? 3 : 0) - (ranging ? gun.concentrate : 0) - (b.def.span && !gun ? 2 : 0) - (b.def.gate && !gun ? 4 : 0) - (gun && b.def.shoots ? 3 : 0) - (u.target === b ? 1.5 : 0) + want(f, b) * LEAN;
+      if (gun2 && b.def.recipes && d > 6) continue;
+      if (gun2 && !heavy2 && b.def.edge && d > 3) continue;
+      if (d > (gun2 ? gun2.range + 1 : f.squadRole === "breach" ? 8 : 5.5)) continue;
+      if (!gun2 && (f.def.flies || f.squadRole === "flank" || f.def.boss) && d > 1) continue;
+      const ranging = heavy2 && gun2.concentrate && b.def.shoots && dist3(p, b.at) <= gun2.range && u.group.some((g) => g !== f && g.squadRole === "battery" && activeFoe(g) && members.get(g)?.target === b && dist3(p, g.ch.feet) < 12);
+      const cost2 = d - (b === joint2 ? 3 : 0) - (ranging ? gun2.concentrate : 0) - (b.def.span && !gun2 ? 2 : 0) - (b.def.gate && !gun2 ? 4 : 0) - (gun2 && b.def.shoots ? 3 : 0) - (u.target === b ? 1.5 : 0) + want(f, b) * LEAN;
       if (cost2 < best) {
         best = cost2;
         t = b;
       }
     }
-    if (gun) {
-      const hero = combat.hero;
-      const close = combat.allies?.find((a) => activeActor(a) && dist3(p, a.ch.feet) < (heavy2 ? 6 : gun.range * 0.72) && combat.clearLine(f, a));
+    if (gun2) {
+      const hero2 = combat.hero;
+      const close = combat.allies?.find((a) => activeActor(a) && dist3(p, a.ch.feet) < (heavy2 ? 6 : gun2.range * 0.72) && combat.clearLine(f, a));
       if (!order?.target && (!joint2 || t !== joint2 || heroDist < 4)) {
-        const first2 = !!aims(f) && (!t || want(f, hero) < want(f, t));
-        const fireFirst = !!aims(f) && camp < gun.range && want(f, guard2) < Math.min(want(f, hero), t ? want(f, t) : 99);
+        const first2 = !!aims(f) && (!t || want(f, hero2) < want(f, t));
+        const fireFirst = !!aims(f) && camp < gun2.range && want(f, guard2) < Math.min(want(f, hero2), t ? want(f, t) : 99);
         if (fireFirst && heroDist >= 5) t = guard2;
-        else if (activeActor(hero) && (heroDist < 5 || (!t || first2) && heroDist < gun.range && (!heavy2 || camp > gun.range) && combat.clearLine(f, hero))) t = hero;
+        else if (activeActor(hero2) && (heroDist < 5 || (!t || first2) && heroDist < gun2.range && (!heavy2 || camp > gun2.range) && combat.clearLine(f, hero2))) t = hero2;
         else if (close && (!t || first2 || dist3(p, close.ch.feet) < 4)) t = close;
-        else if (!t && camp < gun.range) t = guard2;
+        else if (!t && camp < gun2.range) t = guard2;
       }
       const at3 = t?.ch?.feet || t?.at;
-      if (t && dist3(p, at3) <= gun.range) {
+      if (t && dist3(p, at3) <= gun2.range) {
         const yaw = facing(p, at3);
         if (u.target !== t) {
           if (!u.directed && !heavy2) f.siegeDraw = 0;
@@ -4347,8 +4347,8 @@ function createSiege({ cfg, walkers, level: level2, combat, guard: guard2, put, 
           const side4 = u.blocked % 2 ? 3 : -3;
           return go([Math.sin(yaw) * 4 + Math.cos(yaw) * side4, Math.cos(yaw) * 4 - Math.sin(yaw) * side4], { speedCap: speed });
         }
-        drawShot(f, u, t, gun, dt);
-        if (!post && t === hero && heroDist < (heavy2 ? 4 : cfg.tactics?.gather ? 6.5 : 4) && f.siegeDraw === 0)
+        drawShot(f, u, t, gun2, dt);
+        if (!post && t === hero2 && heroDist < (heavy2 ? 4 : cfg.tactics?.gather ? 6.5 : 4) && f.siegeDraw === 0)
           return go([-Math.sin(yaw) * 3, -Math.cos(yaw) * 3], { face: yaw, speedCap: speed * 0.68 });
         return { move: [0, 0], face: yaw };
       }
@@ -4379,7 +4379,7 @@ function createSiege({ cfg, walkers, level: level2, combat, guard: guard2, put, 
       if (dist3(p, u.wing) < 1.2 || camp < 4.8) u.turn = 0;
       if (combat.time < u.turn) return go([u.wing[0] - p[0], u.wing[2] - p[2]], { speedCap: speed });
     }
-    if (heroDist > 5) return march(f, go, speed);
+    if (heroDist > 5) return march2(f, go, speed);
   }
   function step3() {
     orders?.step();
@@ -4403,14 +4403,14 @@ function createSiege({ cfg, walkers, level: level2, combat, guard: guard2, put, 
     info(f) {
       const u = members.get(f);
       if (!u) return null;
-      const pinned = !!crewContact(f), gun = pinned ? null : gunOf(f);
+      const pinned = !!crewContact(f), gun2 = pinned ? null : gunOf(f);
       return {
-        gun,
+        gun: gun2,
         pinned,
         canRally: u.captain === f && f.squadRole === "captain" && !!cfg.rally,
         canCharge: f.squadRole === "rider" && !!cfg.charge,
         cool: Math.max(0, Math.max(u.call, u.cool) - combat.time),
-        target: gun && f.pilot && target(f, f.pilot.yaw, gun)
+        target: gun2 && f.pilot && target(f, f.pilot.yaw, gun2)
       };
     }
   };
@@ -4470,7 +4470,7 @@ function effect(d, prev) {
   return d.about || "";
 }
 var radius = (d) => d.spikes ? 0 : d.nurse?.r || d.shoots?.r || d.slows?.r || d.fire?.r || d.range || 0;
-function inspectPost({ site, actions, builds, units, placer, gold: gold9, bag, stock: stock4, lanes, guard: guard2, stop, incoming, posts: posts2, supplyPlace, tooFar, arrange }) {
+function inspectPost({ site, actions, builds, units, placer, gold: gold9, bag, stock: stock5, lanes, guard: guard2, stop, incoming, posts: posts2, supplyPlace, tooFar, arrange }) {
   const t = site.thing, at3 = t?.at || site.place.at;
   const rows2 = [];
   const plan = {
@@ -4541,7 +4541,7 @@ function inspectPost({ site, actions, builds, units, placer, gold: gold9, bag, s
     plan.current = row(t.def);
     const ways = placer.waysOf(t);
     plan.fork = ways.length > 1;
-    if (stock4 && ways.length) plan.material = { name: bag.def(stock4.item).name, count: bag.count(stock4.item) };
+    if (stock5 && ways.length) plan.material = { name: bag.def(stock5.item).name, count: bag.count(stock5.item) };
     for (const [i, o] of actions.entries()) {
       if (o.do === "remove") {
         plan.remove = { i, back: o.back };
@@ -4549,7 +4549,7 @@ function inspectPost({ site, actions, builds, units, placer, gold: gold9, bag, s
       }
       const r = rows2[o.way] ??= row(withChange(t.def, ways[o.way]), t.def);
       if (o.row?.length > 1) r.effect += " \xB7 \u6574\u9053 " + o.row.length + " \u6BB5";
-      const p = o.material ? price(i, 0, stock4.item, stock4.n) : price(i, o.cost);
+      const p = o.material ? price(i, 0, stock5.item, stock5.n) : price(i, o.cost);
       if (o.material && p.reason) plan.material.reason = p.reason;
       r.pay.push(p);
     }
@@ -4576,13 +4576,13 @@ function shotVelocity(origin, point3, speed, gravity = 0, motion = null) {
   }
   return [x / time, y / time + gravity * time / 2, z / time];
 }
-function swivelOrigin(base2, socket, target, speed, grav) {
+function swivelOrigin(base3, socket, target, speed, grav) {
   const [side4, y, length] = socket;
   const c = target.ch, [x, h, z] = c.feet;
   const end = [x, h + (c.T.hover || 0) + c.T.height * 0.6, z];
-  const reach = Math.min(length, Math.max(0, Math.hypot(x - base2[0], z - base2[2]) - 0.25));
-  let angle3 = Math.atan2(x - base2[0], z - base2[2]);
-  const pivot = [base2[0], base2[1] + y, base2[2]];
+  const reach = Math.min(length, Math.max(0, Math.hypot(x - base3[0], z - base3[2]) - 0.25));
+  let angle3 = Math.atan2(x - base3[0], z - base3[2]);
+  const pivot = [base3[0], base3[1] + y, base3[2]];
   const offset = () => [
     pivot[0] + reach * Math.sin(angle3) + side4 * Math.cos(angle3),
     pivot[1],
@@ -4594,8 +4594,8 @@ function swivelOrigin(base2, socket, target, speed, grav) {
   }
   return { origin: offset(), pivot };
 }
-function contact(pos, delta, base2, radius2, height) {
-  const x = pos[0] - base2[0], y = pos[1] - base2[1], z = pos[2] - base2[2];
+function contact(pos, delta, base3, radius2, height) {
+  const x = pos[0] - base3[0], y = pos[1] - base3[1], z = pos[2] - base3[2];
   const [dx, dy, dz] = delta;
   const a = dx * dx + dz * dz, b = x * dx + z * dz, c = x * x + z * z - radius2 * radius2;
   let lo = 0, hi = 1;
@@ -4690,14 +4690,16 @@ function checkCamp(line2, items) {
   if (!p) return [];
   const bad = [], ids2 = new Set((line2.builds || []).map((b) => b.id)), known = new Set(items.map((d) => d.id));
   const positive2 = (n) => Number.isSafeInteger(n) && n > 0;
-  const goods = (a) => Array.isArray(a) && a.every((row) => Array.isArray(row) && known.has(row[0]) && positive2(row[1])) && new Set(a.map((row) => row[0])).size === a.length;
-  if (!positive2(p.shifts) || !positive2(p.radius) || !line2.free) bad.push("\u8425\u5EFA\u9700\u8981\u5DE5\u73ED\u3001\u8303\u56F4\u548C\u81EA\u7531\u6446\u653E");
-  if (!Array.isArray(p.builds) || !p.builds.length) return [...bad, "\u6CA1\u6709\u5DE5\u573A\u56FE\u7EB8"];
+  const goods2 = (a) => Array.isArray(a) && a.every((row) => Array.isArray(row) && known.has(row[0]) && positive2(row[1])) && new Set(a.map((row) => row[0])).size === a.length;
+  const bare2 = !p.shifts && !p.builds?.length && !p.market?.length;
+  if (!bare2 && !positive2(p.shifts) || !positive2(p.radius) || !line2.free) bad.push("\u8425\u5EFA\u9700\u8981\u5DE5\u73ED\u3001\u8303\u56F4\u548C\u81EA\u7531\u6446\u653E");
+  if (!bare2 && (!Array.isArray(p.builds) || !p.builds.length)) return [...bad, "\u6CA1\u6709\u5DE5\u573A\u56FE\u7EB8"];
   const ratio = (n) => n > 0 && n <= 1 && Number.isFinite(n);
   if (p.cell != null && !(p.cell >= 2 && p.cell <= 6 && (p.frame == null || positive2(p.frame)))) bad.push("\u8425\u5730\u683C\u5B50\u8981 2 \u5230 6 \u7C73");
   if (p.repair && (!known.has(p.repair.item) || !ratio(p.repair.fraction) || p.repair.cooldown != null && !positive2(p.repair.cooldown))) bad.push("\u62A2\u4FEE\u9700\u8981\u6750\u6599\u3001\u4FEE\u590D\u6BD4\u4F8B\u548C\u6709\u6548\u95F4\u9694");
   if (p.mend && !["hero", "war", "pet"].every((k) => ratio(p.mend[k]))) bad.push("\u52A8\u624B\u4FEE\u8981\u5199\u5E73\u65F6\u3001\u6218\u65F6\u548C\u4F19\u4F34\u6BCF\u79D2\u4FEE\u591A\u5C11");
   if (p.mend && !(p.mend.reach > 0)) bad.push("\u52A8\u624B\u4FEE\u8981\u5199\u591F\u5F97\u7740\u591A\u8FDC");
+  if (bare2) return bad;
   for (const b of p.builds) {
     const r = b.support;
     if (r && (!["hero", "ally", "fort", "shot"].includes(r.to) || !positive2(r.radius) || !Array.isArray(r.items) || !r.items.length || r.items.some((id2) => !known.has(id2)) || r.to === "hero" && r.items.some((id2) => !items.some((d) => d.id === id2 && d.kind === "consumable" && d.use?.some((e) => e.heal > 0))) || r.to !== "shot" && (!ratio(r.threshold) || r.to !== "hero" && !ratio(r.fraction)))) bad.push(b.name + " \u7684\u652F\u63F4\u5BF9\u8C61\u3001\u7528\u6599\u6216\u8303\u56F4\u6709\u8BEF");
@@ -4705,9 +4707,9 @@ function checkCamp(line2, items) {
     ids2.add(b.id);
     const g = b.grows;
     if (g && (!known.has(g.item) || !positive2(g.every) || !positive2(g.cap))) bad.push(b.name + " \u7684\u51FA\u4EA7\u8981\u5199\u7269\u54C1\u3001\u95F4\u9694\u548C\u5B58\u91CF");
-    if (!Array.isArray(b.recipes) || !b.recipes.length && !g && !b.beds || b.recipes.some((r3) => !goods(r3?.need) || !goods([r3.make]) || !Number.isSafeInteger(r3.fee) || r3.fee < 0)) bad.push(b.name + " \u7684\u539F\u6599\u3001\u4EA7\u54C1\u6216\u8D39\u7528\u6709\u8BEF");
+    if (!Array.isArray(b.recipes) || !b.recipes.length && !g && !b.beds || b.recipes.some((r3) => !goods2(r3?.need) || !goods2([r3.make]) || !Number.isSafeInteger(r3.fee) || r3.fee < 0)) bad.push(b.name + " \u7684\u539F\u6599\u3001\u4EA7\u54C1\u6216\u8D39\u7528\u6709\u8BEF");
   }
-  if (!Array.isArray(p.market) || !p.market.length || p.market.some((day) => !Array.isArray(day) || !day.length || day.some((o) => !o?.name || !goods(o.need) || !o.need.length || !positive2(o.gold))))
+  if (!Array.isArray(p.market) || !p.market.length || p.market.some((day) => !Array.isArray(day) || !day.length || day.some((o) => !o?.name || !goods2(o.need) || !o.need.length || !positive2(o.gold))))
     bad.push("\u5546\u961F\u8BA2\u5355\u8981\u5199\u7269\u54C1\u3001\u6570\u91CF\u548C\u62A5\u916C");
   return bad;
 }
@@ -4725,7 +4727,7 @@ function createIndustry({ plan, world: world2, placed: placed2, resting, cleared
   };
   const pace = (hand3, g) => hand3 ? 1 + 0.4 * hand3.pace * (g.element && hand3.element === g.element ? 2 : 1) : 1;
   const reach = (p, t) => t.def?.span ? edgeDistance(p, t.at, t.def.span, t.yaw) : Math.hypot(p[0] - t.at[0], p[2] - t.at[2]);
-  function grow2(dt, hero, events) {
+  function grow2(dt, hero2, events) {
     for (const t of placed2()) {
       const g = t.def?.grows;
       if (!g) continue;
@@ -4738,12 +4740,12 @@ function createIndustry({ plan, world: world2, placed: placed2, resting, cleared
         }
         if (s.n >= g.cap) s.t = 0;
       }
-      if (!s.n || !activeActor(hero) || reach(hero.ch.feet, t) > 1.4 || !bag.give(g.item, s.n, { by: t.base.id })) continue;
+      if (!s.n || !activeActor(hero2) || reach(hero2.ch.feet, t) > 1.4 || !bag.give(g.item, s.n, { by: t.base.id })) continue;
       events.push({ type: "harvest", id: t.id, item: g.item, n: s.n, at: [...t.at], text: t.def.name + "\u3000" + bag.def(g.item).name + " +" + s.n });
       s.n = 0;
     }
   }
-  const orders = plan.market[day % plan.market.length];
+  const orders = plan.market[day % plan.market.length] || [];
   const site = (id2) => placed2().find((t) => t.base.id === id2);
   const def = (id2) => plan.builds.find((d) => d.id === id2);
   const limit = () => plan.shifts + cleared() + (ledger2.traded >= 2 ? 1 : 0);
@@ -4795,11 +4797,11 @@ function createIndustry({ plan, world: world2, placed: placed2, resting, cleared
     });
     return true;
   }
-  function support(round4, combat, forts, events, field3) {
-    if (!assigned.size || resting() || !round4) return;
-    if (round4 !== wave) {
+  function support(round5, combat, forts, events, field3) {
+    if (!assigned.size || resting() || !round5) return;
+    if (round5 !== wave) {
       spent.clear();
-      wave = round4;
+      wave = round5;
     }
     for (const [id2, { t, item }] of assigned) {
       if (spent.has(id2) || !bag.count(item) || t.hp <= 0 || !forts.includes(t)) continue;
@@ -4825,7 +4827,7 @@ function createIndustry({ plan, world: world2, placed: placed2, resting, cleared
       }
       if (spent.has(id2)) {
         const e = events.at(-1);
-        deliveries.set(id2, { item, round: round4, amount: e.amount, count: (deliveries.get(id2)?.count || 0) + 1 });
+        deliveries.set(id2, { item, round: round5, amount: e.amount, count: (deliveries.get(id2)?.count || 0) + 1 });
       }
     }
   }
@@ -4876,9 +4878,9 @@ function createIndustry({ plan, world: world2, placed: placed2, resting, cleared
     canRepair(t) {
       return !!plan.repair && !!t.base && t.hp > 0 && t.hp < t.hpMax && ready2(t) && bag.count(plan.repair.item) > 0;
     },
-    repair(hero, t, events) {
+    repair(hero2, t, events) {
       const r = plan.repair;
-      return activeActor(hero) && !resting() && this.canRepair(t) && placed2().includes(t) && restore(hero, t, r.item, r.fraction, "fort", events);
+      return activeActor(hero2) && !resting() && this.canRepair(t) && placed2().includes(t) && restore(hero2, t, r.item, r.fraction, "fort", events);
     },
     get sites() {
       return plan.builds.map((b) => {
@@ -4920,7 +4922,7 @@ function createIndustry({ plan, world: world2, placed: placed2, resting, cleared
 }
 
 // src/act/still.js
-function createStill(combat, hero) {
+function createStill(combat, hero2) {
   let on2 = false;
   let hp = 0;
   return {
@@ -4936,7 +4938,7 @@ function createStill(combat, hero) {
     },
     /** Whether the hero could keep still now: on his feet, hands free. */
     free() {
-      return combat.hero.hp > 0 && !combat.hero.act && !combat.hero.guard && hero.mode === "ground" && Math.hypot(hero.vel[0], hero.vel[2]) < 0.5;
+      return combat.hero.hp > 0 && !combat.hero.act && !combat.hero.guard && hero2.mode === "ground" && Math.hypot(hero2.vel[0], hero2.vel[2]) < 0.5;
     },
     /** Ends it when something took him off it; whether it is still on. */
     holds() {
@@ -5056,10 +5058,10 @@ function checkLine(line2, posts2 = [], items = []) {
   if ((line2.builds || []).length && !posts2.length && !line2.free) bad.push("\u6709\u80FD\u6446\u7684\u4E1C\u897F\uFF0C\u4F46\u6CA1\u6709\u5E03\u9632\u4F4D\uFF08kind: post\uFF09\uFF0C\u4E5F\u6CA1\u5199\u968F\u5904\u80FD\u6446\uFF08free\uFF09");
   return bad;
 }
-function createLine({ level: level2, hero, combat, world: world2, react = null, tune = {} }) {
+function createLine({ level: level2, hero: hero2, combat, world: world2, react = null, tune = {} }) {
   if (!combat) throw new Error("holding the line needs the fight");
   const own2 = !react;
-  react ||= createReact({ level: level2, combat, world: world2, hero });
+  react ||= createReact({ level: level2, combat, world: world2, hero: hero2 });
   const L = level2.line;
   const N2 = { ...LINE, ...Object.fromEntries(Object.keys(LINE).filter((k) => L[k] != null).map((k) => [k, L[k]])), ...tune };
   const gy = (x, z) => level2.groundAt?.(x, z) ?? 0;
@@ -5080,9 +5082,9 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
   const gold0 = world2 ? world2.state.wallet.gold : 0;
   let lost = null, routed = false;
   let picking = null;
-  let clock = 0;
+  let clock2 = 0;
   const C2 = combat;
-  const body2 = { radius: hero.T.radius, height: hero.T.height, stepUp: hero.T.stepUp ?? 0.35, maxSlope: hero.T.maxSlope ?? 46 };
+  const body2 = { radius: hero2.T.radius, height: hero2.T.height, stepUp: hero2.T.stepUp ?? 0.35, maxSlope: hero2.T.maxSlope ?? 46 };
   const purse = {
     gold: () => world2?.state.wallet.gold ?? 0,
     spend: (g, on2, use) => {
@@ -5199,7 +5201,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
     return go(to, { speedCap: speedOf(f) * (lead ? 0.84 : 1) });
   }
   const speedOf = (f) => f.def.speed * (siege?.boost(f) || 1) * (f.slowT > 0 ? f.slowBy ?? 1 : 1);
-  const ruins = L.ruins && createRuins({
+  const ruins2 = L.ruins && createRuins({
     cfg: L.ruins,
     placer,
     builds,
@@ -5221,11 +5223,11 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
     way: t.way,
     paid: t.paid,
     ...t.def.span ? { yaw: t.yaw } : {}
-  })), ...ruins?.rows() || []];
+  })), ...ruins2?.rows() || []];
   const frontage = (t) => ({ to: t === guard2 ? "guard" : t.id, r: t === guard2 ? guard2.r || N2.guardR : t.def.blocks || 0.6 });
   const hurtThing = (t, dmg2, attacker) => {
     if (C2.testing?.fort) return;
-    const by = attacker.def.name || attacker.type;
+    const by2 = attacker.def.name || attacker.type;
     if (dmg2 > 0 && !attacker.obscured && seen(attacker))
       events.push({
         type: "breach",
@@ -5234,20 +5236,20 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
         at: t.at,
         from: [...attacker.ch.feet]
       });
-    if (dmg2 > 0 && campaign) t.attacked = clock;
+    if (dmg2 > 0 && campaign) t.attacked = clock2;
     t.hp = Math.max(0, t.hp - dmg2);
     t.hitT = 0.2;
     if (t === guard2) {
-      if (t.hp <= 0 && !lost) lose(by);
+      if (t.hp <= 0 && !lost) lose(by2);
       return;
     }
     if (t.hp <= 0) {
-      if (t.base) industry?.broken(t);
-      events.push({ type: "broken", id: t.id, text: t.def.name + "\u88AB" + by + "\u6BC1\u4E86" });
+      if (t.base) industry2?.broken(t);
+      events.push({ type: "broken", id: t.id, text: t.def.name + "\u88AB" + by2 + "\u6BC1\u4E86" });
       deactivate(t);
       if (t.base) {
         placer.drop(t.id);
-        ruins?.fell(t);
+        ruins2?.fell(t);
       } else {
         t.manned = false;
         const post = posts2.find((p) => p.id === t.def.post);
@@ -5286,8 +5288,8 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
       b.shotT = 0;
     }
   }
-  function lose(by) {
-    lost = { why: "lost", by, say: L.lose || N2.lose, gold: purse.gold() };
+  function lose(by2) {
+    lost = { why: "lost", by: by2, say: L.lose || N2.lose, gold: purse.gold() };
     if (world2 && !calendar) world2.state.wallet.gold = gold0;
     events.push({ type: "lost", text: lost.say });
   }
@@ -5362,7 +5364,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
     if (!t) return false;
     const v = t.ch.vel || [0, 0, 0], p = t.ch.feet, x = p[0] + v[0] * S.flight * 0.85, z = p[2] + v[2] * S.flight * 0.85;
     b.aim = Math.atan2(x - b.at[0], z - b.at[2]);
-    b.released = clock;
+    b.released = clock2;
     b.shotT = 0.15;
     C2.lob({
       from: { id: b.id, side: "world", dmgMul: 1 },
@@ -5376,18 +5378,18 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
   }
   const ROUSE = { rate: 1.6, secs: 9, every: 32 };
   let rousedUntil = -1, drumAt = -1;
-  const canBeat = (t) => !!t?.def?.drum && fighting() && clock >= drumAt;
+  const canBeat = (t) => !!t?.def?.drum && fighting() && clock2 >= drumAt;
   function beat2(t) {
-    rousedUntil = clock + ROUSE.secs;
-    drumAt = clock + ROUSE.every;
-    t.released = clock;
+    rousedUntil = clock2 + ROUSE.secs;
+    drumAt = clock2 + ROUSE.every;
+    t.released = clock2;
     const f = C2.foes.filter(visibleThreat).filter((f2) => f2.lane).sort((a, b) => rankOf(b) - rankOf(a) || hyp5(a.ch.feet[0] - guard2.at[0], a.ch.feet[2] - guard2.at[2]) - hyp5(b.ch.feet[0] - guard2.at[0], b.ch.feet[2] - guard2.at[2]))[0];
     if (f) marked = intercept = f;
     events.push({ type: "drum", id: t.id, at: t.at, text: "\u64C2\u9F13 \xB7 \u5F29\u5854\u52A0\u901F " + ROUSE.secs + " \u79D2" + (f ? "\uFF0C\u4F19\u4F34\u51FA\u51FB" + f.name : "") });
   }
   const swingOf = (t) => {
     if (t.released == null) return 0;
-    const k = clock - t.released;
+    const k = clock2 - t.released;
     return k < 0.16 ? k / 0.16 : Math.max(0, 1 - (k - 0.3) / (t.def.shoots.every * 0.55));
   };
   const rankOf = (f) => f.squadRole === "mortar" ? 3 : f.def.boss ? 2 : f.squadRole === "battery" ? 1 : 0;
@@ -5395,13 +5397,13 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
     b.hitT = Math.max(0, b.hitT - dt);
     b.shotT = Math.max(0, (b.shotT || 0) - dt);
     const D = b.def;
-    if (D.nurse && fighting() && clock >= (b.nextHeal || 0)) {
+    if (D.nurse && fighting() && clock2 >= (b.nextHeal || 0)) {
       const kit2 = D.nurse;
       const actor = [C2.hero, ...C2.allies].filter((a) => activeActor(a) && a.hp < a.hpMax && near4(b.at, a, kit2.r)).sort((a, c) => a.hp / a.hpMax - c.hp / c.hpMax)[0];
-      b.nextHeal = clock + (actor ? kit2.every : 0.4);
+      b.nextHeal = clock2 + (actor ? kit2.every : 0.4);
       if (actor) {
         actor.hp = Math.min(actor.hpMax, actor.hp + Math.ceil(kit2.portion * actor.hpMax));
-        b.released = clock;
+        b.released = clock2;
         events.push({ type: "aid", at: b.at, id: b.id, to: actor.id });
       }
     }
@@ -5409,17 +5411,17 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
       if (!activeFoe(f) || react.has(f, "flies")) continue;
       const touching = D.spikes && D.span ? edgeDistance(f.ch.feet, b.at, D.span, b.yaw) < 0.32 : near4(b.at, f, D.slows.r);
       if (!touching) continue;
-      if (D.spikes && clock >= (b.pulses?.get(f) || 0)) {
-        (b.pulses ??= /* @__PURE__ */ new Map()).set(f, clock + D.spikes.every);
+      if (D.spikes && clock2 >= (b.pulses?.get(f) || 0)) {
+        (b.pulses ??= /* @__PURE__ */ new Map()).set(f, clock2 + D.spikes.every);
         C2.strike(f.id, { dmg: D.spikes.damage, knock: 0, poise: 1 }, b.at, b.id);
-        b.released = clock;
+        b.released = clock2;
       }
       f.slowT = D.slows.secs ?? 1;
       f.slowBy = Math.min(f.slowBy ?? 1, D.slows.by);
-      f.touchedAt = clock;
+      f.touchedAt = clock2;
     }
     if (D.shoots) {
-      b.cool -= dt * (clock < rousedUntil ? ROUSE.rate : 1);
+      b.cool -= dt * (clock2 < rousedUntil ? ROUSE.rate : 1);
       if (b.cool <= 0) {
         let t, best = Infinity;
         if (D.shoots.lob) {
@@ -5458,7 +5460,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
                 pierce: !!shot.pierce
               };
               const dmg2 = shotDmg(shot, f);
-              f.touchedAt = clock;
+              f.touchedAt = clock2;
               if (f.arrowWard || dmg2 <= 0) {
                 const text = f.arrowWard || f.armorNotice ? "" : f.name + "\u6321\u4E0B\u653B\u51FB \xB7 \u6539\u7528\u7A7F\u7532\u6216\u8FD1\u6218";
                 impacts.push({ type: "bounced", ...contact2, ward: f.arrowWard, text });
@@ -5475,24 +5477,24 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
           reservations.set(t, (reservations.get(t) || 0) + shotDmg(shot, t));
           b.aim = Math.atan2(ar.vel[0], ar.vel[2]);
           b.shotT = 0.15;
-          b.released = clock;
+          b.released = clock2;
         }
       }
     }
   }
   let looking;
   const fighting = () => !waves3?.clock?.peaceful && waves3?.hour === "night" && !waves3.intermission && !finished2();
-  const canPatch = (t) => C2.hero.hp > 0 && industry.canRepair(t);
-  const mend = camp?.mend, still3 = mend && createStill(C2, hero);
+  const canPatch = (t) => C2.hero.hp > 0 && industry2.canRepair(t);
+  const mend = camp?.mend, still3 = mend && createStill(C2, hero2);
   let patching = null;
   const hurtHere = (t) => !!t && !t.unit && t.hp > 0 && t.hp < t.hpMax;
   const canMend = (t) => !!mend && hurtHere(t);
-  function mendBy(t, seconds, rate, by) {
+  function mendBy(t, seconds, rate, by2) {
     t.hp = Math.min(t.hpMax, t.hp + t.hpMax * rate * seconds);
-    t.mendAt = clock;
-    if (clock >= (t.knockAt || 0)) {
-      t.knockAt = clock + 0.62;
-      impacts.push({ type: "mend", id: t.id || "guard", by, at: [...t.at] });
+    t.mendAt = clock2;
+    if (clock2 >= (t.knockAt || 0)) {
+      t.knockAt = clock2 + 0.62;
+      impacts.push({ type: "mend", id: t.id || "guard", by: by2, at: [...t.at] });
     }
     if (t.hp >= t.hpMax - 1e-6) {
       t.hp = t.hpMax;
@@ -5503,7 +5505,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
   function handsOn(t) {
     patching = t;
     still3.begin();
-    hero.yaw = Math.atan2(t.at[0] - hero.feet[0], t.at[2] - hero.feet[2]);
+    hero2.yaw = Math.atan2(t.at[0] - hero2.feet[0], t.at[2] - hero2.feet[2]);
   }
   function stepMend(dt) {
     if (!patching) return;
@@ -5512,13 +5514,13 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
       return;
     }
     if (hurtHere(patching) && distanceTo(patching) <= mend.reach && !mendBy(patching, dt, fighting() ? mend.war : mend.hero, C2.hero.id)) {
-      hero.anim.pose = "work";
+      hero2.anim.pose = "work";
       return;
     }
     const last2 = patching;
     if (last2.hp >= last2.hpMax) events.push({ type: "mended", id: last2.id, at: last2.at, by: C2.hero.id });
     let next2 = null, near5 = mend.reach;
-    for (const t of placer.things.values()) if (hurtHere(t) && Math.abs(t.at[1] - hero.feet[1]) < 2) {
+    for (const t of placer.things.values()) if (hurtHere(t) && Math.abs(t.at[1] - hero2.feet[1]) < 2) {
       const d = distanceTo(t);
       if (d <= near5) {
         near5 = d;
@@ -5532,10 +5534,10 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
   }
   const prefer = (p, d) => {
     if (looking == null) return d;
-    const yaw = Math.atan2(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]);
+    const yaw = Math.atan2(p.at[0] - hero2.feet[0], p.at[2] - hero2.feet[2]);
     return d + 0.8 * (1 - Math.cos(yaw - looking));
   };
-  const recent2 = (t) => t.attacked != null && clock - t.attacked < 2.4;
+  const recent2 = (t) => t.attacked != null && clock2 - t.attacked < 2.4;
   function pressure() {
     if (!campaign || !fighting()) return null;
     let t = recent2(guard2) ? guard2 : null;
@@ -5545,7 +5547,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
     }
     return t ? { text: (t === guard2 ? guard2.name : t.def.name) + "\u53D7\u88AD", at: t.at, why: "breach" } : null;
   }
-  const distanceTo = (p) => p.def?.span ? edgeDistance(hero.feet, p.at, p.def.span, p.yaw) : Math.max(0, hyp5(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]) - (p.def ? footOf(p.def) : 0));
+  const distanceTo = (p) => p.def?.span ? edgeDistance(hero2.feet, p.at, p.def.span, p.yaw) : Math.max(0, hyp5(p.at[0] - hero2.feet[0], p.at[2] - hero2.feet[2]) - (p.def ? footOf(p.def) : 0));
   function availablePost(p) {
     if (!camp) return true;
     const place3 = { at: p.at, spot: p.id, yaw: 0 };
@@ -5562,7 +5564,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
   }
   function rest(bed) {
     const H3 = C2.hero;
-    if (C2.alarm || C2.foes.some((f) => f.aware && f.hp > 0 && !f.gone && !f.dormant && !(f.dazed > 0) && hyp5(f.ch.feet[0] - hero.feet[0], f.ch.feet[2] - hero.feet[2]) < 20))
+    if (C2.alarm || C2.foes.some((f) => f.aware && f.hp > 0 && !f.gone && !f.dormant && !(f.dazed > 0) && hyp5(f.ch.feet[0] - hero2.feet[0], f.ch.feet[2] - hero2.feet[2]) < 20))
       return events.push({ type: "poor", text: "\u9644\u8FD1\u6709\u654C\u4EBA\uFF0C\u7761\u4E0D\u7740" });
     H3.hp = H3.hpMax;
     H3.stamina = H3.staminaMax;
@@ -5578,8 +5580,8 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
       const battle = fighting();
       let score = Infinity;
       for (const t of placer.things.values()) {
-        if (battle ? !canMend(t) && !canPatch(t) && !canBeat(t) : canMend(t) ? false : t.def.edge ? true : t.base?.recipes ? !industry.open : !arranging()) continue;
-        if (Math.abs(t.at[1] - hero.feet[1]) > 2) continue;
+        if (battle ? !canMend(t) && !canPatch(t) && !canBeat(t) : canMend(t) ? false : t.def.edge ? true : t.base?.recipes ? !industry2.open : !arranging()) continue;
+        if (Math.abs(t.at[1] - hero2.feet[1]) > 2) continue;
         const d = distanceTo(t);
         if (d > 1.35) continue;
         const rank = prefer(t, d);
@@ -5588,8 +5590,8 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
           best = t;
         }
       }
-      if (ruins && !battle && arranging()) for (const r of ruins.list()) {
-        if (Math.abs(r.at[1] - hero.feet[1]) > 2) continue;
+      if (ruins2 && !battle && arranging()) for (const r of ruins2.list()) {
+        if (Math.abs(r.at[1] - hero2.feet[1]) > 2) continue;
         const d = distanceTo(r);
         if (d > 1.1) continue;
         const rank = prefer(r, d) + 0.1;
@@ -5604,7 +5606,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
     const empty = canFill();
     for (const p of posts2) {
       if (camp ? !empty || placer.onSpot(p.id) : !empty && !placer.onSpot(p.id)) continue;
-      const d = hyp5(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]);
+      const d = hyp5(p.at[0] - hero2.feet[0], p.at[2] - hero2.feet[2]);
       if (d < d0 && availablePost(p)) {
         d0 = d;
         best = p;
@@ -5614,10 +5616,10 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
   };
   const wallet = () => purse.gold();
   const placeOf3 = (p) => ({ at: [...p.at], yaw: bearing3(p.at), spot: p.id, name: p.name || "\u5E03\u9632\u4F4D" });
-  const stock4 = L.upgradeMaterial;
-  for (const item of [stock4?.item, ...choices.map((b) => b.contract)].filter(Boolean))
+  const stock5 = L.upgradeMaterial;
+  for (const item of [stock5?.item, ...choices.map((b) => b.contract)].filter(Boolean))
     if (!world2?.bag.has(item)) throw new Error("\u9632\u5FA1\u8BBE\u65BD\u6CA1\u6709\u5BF9\u5E94\u7684\u7269\u54C1 " + item);
-  if (stock4 && (!stock4.item || !Number.isSafeInteger(stock4.n) || stock4.n < 1)) throw new Error("\u5347\u7EA7\u6750\u6599\u8981\u6709\u7269\u54C1\u548C\u6B63\u6574\u6570\u6570\u91CF");
+  if (stock5 && (!stock5.item || !Number.isSafeInteger(stock5.n) || stock5.n < 1)) throw new Error("\u5347\u7EA7\u6750\u6599\u8981\u6709\u7269\u54C1\u548C\u6B63\u6574\u6570\u6570\u91CF");
   function menu(t) {
     if (t.def.edge) {
       const run3 = placer.linked(t).filter((o) => o.lv === t.lv), [up] = placer.waysOf(t);
@@ -5633,11 +5635,11 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
         { do: "remove", name: "\u62C6\u6389\u8FD9\u4E00\u6BB5", back: Math.floor(t.paid * placer.refund) }
       ];
     }
-    return placer.menu(t.id).flatMap((o) => !stock4 || o.do !== "upgrade" ? [o] : [o, {
+    return placer.menu(t.id).flatMap((o) => !stock5 || o.do !== "upgrade" ? [o] : [o, {
       ...o,
       material: true,
       cost: 0,
-      name: o.name + "\u3000\u7528" + world2.bag.def(stock4.item).name + " " + world2.bag.count(stock4.item) + "/" + stock4.n
+      name: o.name + "\u3000\u7528" + world2.bag.def(stock5.item).name + " " + world2.bag.count(stock5.item) + "/" + stock5.n
     }]);
   }
   const open = (place3) => {
@@ -5681,9 +5683,9 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
     deactivate(t);
     t.collider = solid2(t.id, t.at, t.def, t.yaw);
     if (t.def.cover) {
-      const shape2 = { id: t.id, at: t.at, radius: t.def.blocks || t.def.foot, height: t.def.cover, span: t.def.span, yaw: t.yaw };
-      cover.set(t, shape2);
-      C2.projectileTargets.add(shape2);
+      const shape3 = { id: t.id, at: t.at, radius: t.def.blocks || t.def.foot, height: t.def.cover, span: t.def.span, yaw: t.yaw };
+      cover.set(t, shape3);
+      C2.projectileTargets.add(shape3);
     }
     t.fire = t.def.fire ? react.source({ id: t.id, on: "fire", at: t.at, r: t.def.fire.r, far: t.def.fire.lure || t.def.fire.r * 3, dps: t.def.fire.dps, by: t.id }) : null;
   };
@@ -5721,7 +5723,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
     const t = Object.assign(r.thing, { cool: 0, hitT: 0, aim: 0, shotT: 0 });
     lightUp(t);
     if (placer.cell && b.solid) stepAside(t);
-    ruins?.over(t);
+    ruins2?.over(t);
     events.push({ type: "put", id: t.id, text: `\u6446\u597D\u4E86${b.name}` });
     return t;
   }
@@ -5765,7 +5767,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
       Object.assign(t, { cool: 0, hitT: 0, aim: 0, shotT: 0 });
       lightUp(t);
       stepAside(t);
-      ruins?.over(t);
+      ruins2?.over(t);
     }
     (moving.done ||= []).push({ from: moving.from, ids: q2.things.map((t) => t.id) });
     moving.from = [...place3.end];
@@ -5789,13 +5791,16 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
   if (L.keepPosts && Array.isArray(world2.kept().forts)) for (const row of world2.kept().forts) {
     if (!row || typeof row !== "object") continue;
     if (row.ruin) {
-      ruins?.load(row);
+      ruins2?.load(row);
       continue;
     }
     const p = posts2.find((p2) => p2.id === row.spot), b = builds.get(row.kind);
     const place3 = p ? placeOf3(p) : !row.spot && L.free && Array.isArray(row.at) && row.at.length === 3 && row.at.every(Number.isFinite) ? placer.cell ? { at: [...row.at], spot: null, name: "\u7A7A\u5730" } : placer.whereFor(row.at, 0) : null;
     if (!place3 || !b) continue;
-    if (level2.homes?.plots.some((h) => Math.abs(place3.at[0] - h.at[0]) < 4.1 && Math.abs(place3.at[2] - h.at[1]) < 3)) {
+    if (level2.homes?.plots.some((h) => {
+      const x = place3.at[0] - h.at[0], z = place3.at[2] - h.at[1], c = Math.cos(h.yaw || 0), k = Math.sin(h.yaw || 0);
+      return Math.abs(x * c - z * k) < 4.1 && Math.abs(x * k + z * c) < 3;
+    })) {
       purse.earn(Number.isFinite(row.paid) ? Math.max(0, row.paid) : b.cost || 0, b.id);
       continue;
     }
@@ -5829,13 +5834,13 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
   const buildable = (b) => !arranging() || finished2() ? "\u6218\u524D\u6216\u6CE2\u95F4\u624D\u80FD\u5EFA\u9020" : put().some((t) => t.base.id === b.id) ? "\u5DF2\u7ECF\u5EFA\u8FC7\u4E86" : b.cost > wallet() ? "\u91D1\u5E01\u4E0D\u8DB3" : null;
   const tooFar = (b, place3) => (b.recipes || b.bed || b.edge) && (!place3?.at || hyp5(place3.at[0] - guard2.at[0], place3.at[2] - guard2.at[2]) > camp.radius) ? "\u8BF7\u5EFA\u5728\u8425\u706B\u5468\u56F4 " + camp.radius + " \u7C73\u5185" : null;
   let requested = null;
-  const industry = camp ? createIndustry({
+  const industry2 = camp ? createIndustry({
     plan: camp,
     world: world2,
     placed: put,
     canBuild: arranging,
     buildable,
-    now: () => clock,
+    now: () => clock2,
     worker: (id2) => sources.find((m) => m.worker)?.worker(id2) || null,
     resting: () => !lost && !!(arranging() || waves3?.held && waves3.canExplore()),
     cleared: () => waves3?.intermission || waves3?.held ? waves3.readout().wave : 0,
@@ -5869,7 +5874,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
     if (t.unit) events.push({ type: "station", id: t.unit.id, text: t.unit.name + "\u9A7B\u5B88" + place3.name });
     else {
       lightUp(t);
-      ruins?.over(t);
+      ruins2?.over(t);
     }
     moving = null;
   }
@@ -5889,7 +5894,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
       placer,
       gold: wallet(),
       bag: world2.bag,
-      stock: stock4,
+      stock: stock5,
       lanes: lanesShown,
       guard: guard2,
       stop: (guard2.r || N2.guardR) + 0.5,
@@ -5902,28 +5907,28 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
   }
   function raise(r) {
     if (!arranging()) return events.push({ type: "cannot", text: "\u654C\u4EBA\u8FD8\u5728\uFF0C\u6253\u9000\u4E86\u518D\u91CD\u5EFA" });
-    const t = ruins.raise(r);
+    const t = ruins2.raise(r);
     if (typeof t === "string") return events.push({ type: t.includes("\u91D1") ? "poor" : "cannot", text: t });
     events.push({ type: "put", id: t.id, text: t.def.name + "\u91CD\u65B0\u7ACB\u8D77\u6765\u4E86" });
   }
   function restore() {
-    const r = ruins.restore();
+    const r = ruins2.restore();
     const text = r.why || [r.n ? "\u91CD\u5EFA " + r.n + " \u5904 \xB7 " + r.spent + " \u91D1" : "", r.mended ? "\u4FEE\u597D " + r.mended + " \u5904" : "", r.left ? "\u8FD8\u6709 " + r.left + " \u5904" + (r.stuck || "\u91D1\u5E01\u4E0D\u591F") : ""].filter(Boolean).join("\uFF0C") || "\u6CA1\u6709\u8981\u4FEE\u7684";
     events.push({ type: r.n || r.mended ? "put" : "poor", text });
     return text;
   }
   let recorded = false;
   return {
-    ruins,
+    ruins: ruins2,
     restore,
-    industry,
+    industry: industry2,
     pressure,
     upkeep: createUpkeep({
       guard: guard2,
       world: world2,
       put,
       level: level2,
-      ruins,
+      ruins: ruins2,
       restore,
       free: () => !lost && !!(waves3?.waitingForCall() || waves3?.intermission || waves3?.aftermath),
       rehearse: () => !!(level2.modes?.battle && siege && waves3?.waitingForCall())
@@ -5934,7 +5939,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
       return guard2.hp;
     },
     garrison: () => [...placer.things.values()].filter((t) => t.unit).map((t) => [t.unit.id, t.spot || [...t.at]]),
-    summary: () => industry?.summary() || [],
+    summary: () => industry2?.summary() || [],
     look(yaw) {
       looking = yaw;
     },
@@ -5961,8 +5966,8 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
       return best && { t: best, at: best.at, name: best.def?.name || guard2.name, r: best.def?.span ? Math.max(...best.def.span) / 2 : best === guard2 ? guard2.r || N2.guardR : footOf(best.def) };
     },
     /** A companion at it, for so many seconds of the camp's time. Whether that finished it. */
-    mendBy(t, seconds, by) {
-      return !!mend && hurtHere(t) && mendBy(t, seconds, mend.pet, by);
+    mendBy(t, seconds, by2) {
+      return !!mend && hurtHere(t) && mendBy(t, seconds, mend.pet, by2);
     },
     get mending() {
       return patching;
@@ -6113,14 +6118,14 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
         else if (canBeat(target)) beat2(target);
         else if (canMend(target) && patching !== target) handsOn(target);
         else if (target?.base && fighting()) {
-          industry.repair(C2.hero, target, events);
+          industry2.repair(C2.hero, target, events);
         } else if (target?.def?.bed) rest(target);
         else if (target?.base?.recipes) requested = target.base.id;
         else if (target?.def) picking = { thing: target };
         else if (target) open(placeOf3(target));
       }
       stepMend(dt);
-      clock += dt;
+      clock2 += dt;
       guard2.hitT = Math.max(0, guard2.hitT - dt);
       for (const f of C2.foes) {
         if (!f.def.worth || f.paid || f.burst || f.dormant || f.gone || f.hp > 0 || !world2) continue;
@@ -6158,9 +6163,9 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
       }
       for (const b of put()) if (!b.def.edge) stepBuild(b, dt);
       else b.hitT = Math.max(0, b.hitT - dt);
-      industry?.grow?.(dt * (waves3?.pace ?? 1), C2.hero, events);
-      if (industry?.hasOrders && fighting())
-        industry.support(waves3.readout().wave, C2, works(), events, field3);
+      industry2?.grow?.(dt * (waves3?.pace ?? 1), C2.hero, events);
+      if (industry2?.hasOrders && fighting())
+        industry2.support(waves3.readout().wave, C2, works(), events, field3);
       if (own2) react.step(dt);
     },
     /** The posts and the things put anywhere, to be pointed at from above (modes.js): each says what pointing does. */
@@ -6179,7 +6184,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
           ...L.free ? { pickRadius: t ? Math.max(0.68, footOf(t.def)) : 0.98 } : {}
         };
       });
-      if (ruins && arranging() && !moving) for (const r of ruins.list()) out.push({ id: r.id, at: r.at, name: r.name + "\u7684\u5E9F\u589F", word: "\u91CD\u5EFA " + ruins.cost(r) + " \u91D1", ...markOf2(r), pickRadius: Math.max(0.68, footOf(r.def)) });
+      if (ruins2 && arranging() && !moving) for (const r of ruins2.list()) out.push({ id: r.id, at: r.at, name: r.name + "\u7684\u5E9F\u589F", word: "\u91CD\u5EFA " + ruins2.cost(r) + " \u91D1", ...markOf2(r), pickRadius: Math.max(0.68, footOf(r.def)) });
       for (const t of placer.things.values()) if (!t.spot) out.push({ id: t.id, at: t.at, name: t.def.name, word: t.def.name, ...markOf2(t), pickRadius: Math.max(0.68, footOf(t.def)) });
       if (moving?.t.def.edge) return [];
       return moving ? out.filter((p) => posts2.some((s) => s.id === p.id) && !placer.onSpot(p.id)) : out;
@@ -6187,7 +6192,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
     /** Pointed at from above: what F at it does (what to put, or what to do with the thing there). */
     point(id2) {
       if (finished2() || picking) return;
-      const r = ruins?.get(id2);
+      const r = ruins2?.get(id2);
       if (r) {
         picking = { ruin: r };
         return;
@@ -6257,7 +6262,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
       if (!picking) return null;
       if (picking.menu) return picking.menu;
       if (picking.ruin) {
-        const r = picking.ruin, q2 = ruins.quote(), price = ruins.cost(r);
+        const r = picking.ruin, q2 = ruins2.quote(), price = ruins2.cost(r);
         return { title: r.name + "\u7684\u5E9F\u589F\uFF08\u6709 " + wallet() + " \u91D1\uFF09", about: "\u7B49\u7EA7\u8FD8\u5728 \xB7 \u91CD\u5EFA\u53EA\u8981\u539F\u4EF7\u7684\u4E00\u5C0F\u90E8\u5206" + (world2.state.stats.truce ? "\uFF0C\u6218\u8D25\u540E\u518D\u51CF\u534A" : ""), options: [
           { name: "\u91CD\u5EFA\u3000" + price + " \u91D1", text: price > wallet() ? "\u8FD8\u5DEE " + (price - wallet()) + " \u91D1" : "\u7ACB\u523B\u7AD9\u8D77\u6765", short: price > wallet() },
           { name: "\u4E00\u952E\u590D\u539F\u3000" + q2.cost + " \u91D1", text: "\u91CD\u5EFA " + q2.n + "/" + q2.all + " \u5904" + (q2.hurt ? "\uFF0C\u987A\u624B\u4FEE\u597D " + q2.hurt + " \u5904" : ""), short: !q2.n && !q2.hurt },
@@ -6280,7 +6285,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
           options: actions.map((o) => ({
             ...improve ? {
               mark: o.material ? "ore" : o.do === "upgrade" ? "coin" : "sell",
-              short: o.material ? world2.bag.count(stock4.item) < stock4.n : o.cost > wallet()
+              short: o.material ? world2.bag.count(stock5.item) < stock5.n : o.cost > wallet()
             } : {},
             name: o.material ? o.name : o.cost ? `${o.name}\u3000${o.cost} \u91D1` : `${o.name}\u3000\u9000 ${o.back} \u91D1`,
             text: o.do === "upgrade" ? `${o.fork && !improve ? "\u9009\u4E86\u5C31\u5B9A\u4E86\uFF0C\u53E6\u4E00\u6761\u8DEF\u4E0D\u80FD\u518D\u8D70\u3002" : ""}${o.about}` : ""
@@ -6311,7 +6316,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
         picking = null;
         if (i === 0) raise(pk.ruin);
         else if (i === 1) restore();
-        else if (i === 2) ruins.clear(pk.ruin.id);
+        else if (i === 2) ruins2.clear(pk.ruin.id);
         return;
       }
       if (campaign && !pk.direct) {
@@ -6348,7 +6353,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
           return;
         }
         if (o.do === "upgrade") {
-          const r = placer.upgrade(t.id, o.way || 0, o.material ? { material: () => world2.bag.take(stock4.item, stock4.n) } : void 0);
+          const r = placer.upgrade(t.id, o.way || 0, o.material ? { material: () => world2.bag.take(stock5.item, stock5.n) } : void 0);
           if (!r.ok) {
             events.push({ type: "poor", text: r.why[0] });
             return;
@@ -6385,10 +6390,10 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
     },
     /** A run of wall from one corner to another at once: how many stood, or why not. */
     wallRow(from, to, buildId) {
-      const def = builds.get(buildId), r = rowFrom(placer.corner(from), placer.corner(to), def), keep2 = moving;
+      const def = builds.get(buildId), r = rowFrom(placer.corner(from), placer.corner(to), def), keep3 = moving;
       moving = { t: { def }, row: true, from: placer.corner(from) };
       const why = layRow({ end: r.end, row: r.places });
-      moving = keep2;
+      moving = keep3;
       return why || r.places.length;
     },
     /** Make a thing better, take it away (the tests, the headless player). */
@@ -6416,7 +6421,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
     },
     act() {
       const p = nearPost();
-      if (p?.ruin) return "\u91CD\u5EFA" + p.name + " \xB7 " + ruins.cost(p) + " \u91D1";
+      if (p?.ruin) return "\u91CD\u5EFA" + p.name + " \xB7 " + ruins2.cost(p) + " \u91D1";
       if (canBeat(p)) return "\u64C2\u9F13 \xB7 \u51FA\u51FB";
       if (canMend(p) && patching !== p) return "\u4FEE" + p.def.name;
       if (p?.base && fighting()) return canPatch(p) ? "\u62A2\u4FEE" + p.def.name + " \xB7 " + world2.bag.def(camp.repair.item).name + "\xD71" : "\u6B63\u5728\u4FEE" + p.def.name;
@@ -6500,7 +6505,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
         hit: t.hitT > 0,
         aim: t.aim,
         lit: !!t.def.fire,
-        recent: recent2(t) || t.mendAt != null && clock - t.mendAt < 0.6,
+        recent: recent2(t) || t.mendAt != null && clock2 - t.mendAt < 0.6,
         ranged: !!t.def.shoots && !t.def.shoots.lob,
         ...t.def.arm ? { arm: t.def.arm, swing: swingOf(t) } : {},
         hire: !!t.def.contract,
@@ -6509,7 +6514,7 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
           load: 1 - Math.max(0, Math.min(1, t.cool / t.def.shoots.every))
         } : {},
         reach: t.def.spikes ? 0 : t.def.nurse?.r || t.def.slows?.r || t.def.fire?.r || (!campaign && t === picking?.thing ? t.def.shoots?.r : 0),
-        glow: t.released == null ? 0 : Math.max(0, 1 - (clock - t.released) / 0.46),
+        glow: t.released == null ? 0 : Math.max(0, 1 - (clock2 - t.released) / 0.46),
         ...t.def.deck ? { deck: t.def.deck } : {},
         ...camp && t === picking?.thing ? { picked: true } : {},
         ...camp && fighting() && (t.def.slows || t.def.fire) && !t.def.spikes && C2.foes.some((f) => activeFoe(f) && near4(t.at, f, t.def.slows?.r || t.def.fire.r)) ? { busy: true } : {},
@@ -6518,9 +6523,9 @@ function createLine({ level: level2, hero, combat, world: world2, react = null, 
         pierced: !!t.def.shoots?.pierce,
         rank: t.lv
       });
-      if (ruins) out.push(...ruins.shapes());
+      if (ruins2) out.push(...ruins2.shapes());
       for (const t of put()) {
-        const g = t.def.grows, held = g && industry?.held(t.base.id)?.n;
+        const g = t.def.grows, held = g && industry2?.held(t.base.id)?.n;
         if (held) for (let i = 0; i < Math.min(held, 3); i++) {
           const a = (t.yaw || 0) + (i - 1) * 0.62, r = footOf(t.def) + 0.2;
           out.push({ id: t.id + ":ware" + i, type: "parts", at: [t.at[0] + Math.sin(a) * r, t.at[1], t.at[2] + Math.cos(a) * r], yaw: a, parts: t.base.grows?.ware || WARE, hp: 1, hpMax: 1 });
@@ -7024,15 +7029,15 @@ function createBehave(kit2) {
         return kit2.actIntent(f);
       }
       if (def.shot && !def.attacks) {
-        const keep2 = def.keep;
+        const keep3 = def.keep;
         if (f.cool <= 0 && dist7 < def.notice && kit2.canSee(f, T35)) {
           f.act = { kind: "shoot", spec: kit2.slow(def.shot), t: 0, yaw: yawH, fired: false, target: T35 };
           f.cool = def.cooldown[0] + f.rand() * (def.cooldown[1] - def.cooldown[0]) + def.shot.windup;
           emit("draw", { by: f.id });
           return kit2.actIntent(f);
         }
-        if (dist7 < keep2 * 0.6) return go(away, { face: yawH });
-        if (dist7 > keep2 * 1.4) return chase();
+        if (dist7 < keep3 * 0.6) return go(away, { face: yawH });
+        if (dist7 > keep3 * 1.4) return chase();
         return go(side4, { face: yawH, speedCap: def.speed * 0.5 });
       }
       if (!def.attacks) return { move: [0, 0], face: yawH };
@@ -7525,9 +7530,9 @@ function createWays({ combat, ground: ground2 }) {
   return {
     live,
     /** foes(): whom it may hit, now. hit(f, { share, knock, poise, from }): what a hit does. */
-    start(by, to, foes, skill3, hit) {
+    start(by2, to, foes, skill3, hit) {
       const D = { ...WAYS2[skill3.way], ...skill3.wayOf || {} };
-      const w = { id: `way:${by.id}:${skill3.way}`, n: ++n, way: skill3.way, by, to, foes, skill: skill3, hit, D, r: (skill3.way === "lob" || skill3.way === "slam") && skill3.splash || D.r || 1, color: skill3.color || "#7ceaff", yaw: yawTo2(feet(by), feet(to)), t: 0, life: 4, done: /* @__PURE__ */ new Set() };
+      const w = { id: `way:${by2.id}:${skill3.way}`, n: ++n, way: skill3.way, by: by2, to, foes, skill: skill3, hit, D, r: (skill3.way === "lob" || skill3.way === "slam") && skill3.splash || D.r || 1, color: skill3.color || "#7ceaff", yaw: yawTo2(feet(by2), feet(to)), t: 0, life: 4, done: /* @__PURE__ */ new Set() };
       for (let i = live.length - 1; i >= 0; i--) if (live[i].id === w.id) live.splice(i, 1);
       START[w.way](w);
       live.push(w);
@@ -7837,9 +7842,9 @@ function cleanCrew(raw2, kinds2 = null) {
   const ids2 = /* @__PURE__ */ new Set();
   for (const p of list(raw2?.roster)) {
     if (!id(p?.id) || !known(p.type) || ids2.has(p.id)) continue;
-    const moves2 = kinds2?.[p.type]?.skills;
-    const learned = [...new Set(list(p.learned).filter((k) => id(k) && (!moves2 || moves2.some((s) => s.id === k))))];
-    const skill3 = id(p.skill) && (learned.includes(p.skill) || !moves2 || moves2[0].id === p.skill) ? p.skill : moves2?.[0]?.id;
+    const moves3 = kinds2?.[p.type]?.skills;
+    const learned = [...new Set(list(p.learned).filter((k) => id(k) && (!moves3 || moves3.some((s) => s.id === k))))];
+    const skill3 = id(p.skill) && (learned.includes(p.skill) || !moves3 || moves3[0].id === p.skill) ? p.skill : moves3?.[0]?.id;
     seen.add(p.type);
     ids2.add(p.id);
     roster.push({
@@ -7909,10 +7914,10 @@ function checkPets(spec2) {
     const who = spec2.foeKinds?.[key];
     if (!id(key) || !who?.name || !words(d?.home) || !words(d?.element)) bad.push(`${key} \u8981\u6709\u5BF9\u5E94\u7684\u751F\u7269\u3001\u6816\u606F\u5730\u548C\u5C5E\u6027`);
     if (!count2(d?.hp) || !d.hp || !positive(d?.speed) || !list(d?.skills).length) bad.push(`${key} \u8981\u6709\u6B63\u6574\u6570\u51FA\u6218\u8840\u91CF\u3001\u901F\u5EA6\u548C\u62DB\u5F0F`);
-    const moves2 = /* @__PURE__ */ new Set();
+    const moves3 = /* @__PURE__ */ new Set();
     for (const [i, s] of list(d?.skills).entries()) {
-      if (!id(s?.id) || moves2.has(s.id) || !words(s?.name) || ![s?.dmg, s?.r, s?.every].every(positive)) bad.push(`${key} \u7684\u62DB\u5F0F\u8981\u6709\u552F\u4E00\u7F16\u53F7\u3001\u540D\u5B57\u3001\u4F24\u5BB3\u3001\u5C04\u7A0B\u548C\u51FA\u62DB\u95F4\u9694`);
-      moves2.add(s?.id);
+      if (!id(s?.id) || moves3.has(s.id) || !words(s?.name) || ![s?.dmg, s?.r, s?.every].every(positive)) bad.push(`${key} \u7684\u62DB\u5F0F\u8981\u6709\u552F\u4E00\u7F16\u53F7\u3001\u540D\u5B57\u3001\u4F24\u5BB3\u3001\u5C04\u7A0B\u548C\u51FA\u62DB\u95F4\u9694`);
+      moves3.add(s?.id);
       if (!count2(s?.cost ?? 0) || (i === 0 ? !!s?.cost : !s?.cost)) bad.push(`${key} \u7B2C\u4E00\u62DB\u5165\u961F\u5C31\u4F1A\uFF0C\u540E\u9762\u7684\u62DB\u5F0F\u5199\u5B66\u4E60\u8D39\u7528`);
       if (s?.splash != null && !positive(s.splash)) bad.push(`${key} \u7684\u8303\u56F4\u5FC5\u987B\u5927\u4E8E\u96F6`);
       if (s?.beats != null && !words(s.beats)) bad.push(`${key} \u8981\u5199\u514B\u5236\u7684\u5C5E\u6027\u540D`);
@@ -7936,10 +7941,10 @@ function checkPets(spec2) {
   }
   return bad;
 }
-function petLevel(record2, cfg, nights2 = 0) {
+function petLevel(record2, cfg, nights3 = 0) {
   const g = cfg.growth;
   if (!g) return { lv: 1 + record2.training + Math.floor(record2.xp / cfg.xpStep), into: record2.xp % cfg.xpStep, step: cfg.xpStep, top: Infinity, full: false };
-  const top = Math.min(g.most, g.base + nights2);
+  const top = Math.min(g.most, g.base + nights3);
   let lv = 1, into = record2.xp + record2.training * g.lesson, step3 = g.first;
   while (lv < top && into >= step3) {
     into -= step3;
@@ -7955,7 +7960,7 @@ function petStats(d, record2, cfg, now = {}) {
   const traits = list(record2.traits).map((k) => cfg.traits?.[k]).filter(Boolean);
   const of = (...keys3) => traits.reduce((n, t) => keys3.reduce((m, k) => m * (t[k] ?? 1), n), 1);
   const star = 1 + (record2.star || 0) * (cfg.home?.star ?? 0);
-  const grown = (by) => (1 + (lv - 1) * by) * star;
+  const grown = (by2) => (1 + (lv - 1) * by2) * star;
   const fed = (n) => g ? 1 + Math.min(g.feeds, n || 0) * g.feed : 1;
   const when = [...now.night == null ? [] : [now.night ? "night" : "day"], ...now.duty === "carry" || now.duty === "patrol" ? [now.duty] : []];
   return {
@@ -8533,11 +8538,11 @@ function createCharacter(phys2, { pos = [0, 0, 0], yaw = 0, tune = {}, dormant =
     } else if ((intent.crouch || ch2.powerSlide) && wasGrounded) setCrouch(true);
     else if (ch2.crouch) setCrouch(false);
     const D = derived(T35);
-    let base2 = ch2.crouch ? T35.crouchSpeed : intent.sprint ? T35.sprint : T35.run;
-    if (intent.walk) base2 = Math.min(base2, T35.walk);
-    if (face != null && !intent.faceFree) base2 = Math.min(base2, T35.strafe);
-    if (intent.speedCap != null) base2 = Math.min(base2, intent.speedCap);
-    let target = dir ? base2 * Math.min(1, mag) : 0;
+    let base3 = ch2.crouch ? T35.crouchSpeed : intent.sprint ? T35.sprint : T35.run;
+    if (intent.walk) base3 = Math.min(base3, T35.walk);
+    if (face != null && !intent.faceFree) base3 = Math.min(base3, T35.strafe);
+    if (intent.speedCap != null) base3 = Math.min(base3, intent.speedCap);
+    let target = dir ? base3 * Math.min(1, mag) : 0;
     if (ch2.depth > T35.wadeDepth) target *= T35.wade;
     if (ch2.land > 0) target *= ch2.landHard ? 0.2 : 0.7;
     const hill = ch2.groundHit?.normal;
@@ -8619,9 +8624,9 @@ function createCharacter(phys2, { pos = [0, 0, 0], yaw = 0, tune = {}, dormant =
         along2 = Math.min(tgt, along2 + a * dt);
       } else along2 = Math.max(tgt, along2 - D.decel * dt);
       const sl = hyp8(side4[0], side4[1]);
-      const keep2 = sl > 0 ? Math.max(0, sl - T35.grip * dt) / sl : 0;
-      ch2.vel[0] = f[0] * along2 + side4[0] * keep2;
-      ch2.vel[2] = f[2] * along2 + side4[1] * keep2;
+      const keep3 = sl > 0 ? Math.max(0, sl - T35.grip * dt) / sl : 0;
+      ch2.vel[0] = f[0] * along2 + side4[0] * keep3;
+      ch2.vel[2] = f[2] * along2 + side4[1] * keep3;
     } else if (dir) {
       const cap = Math.max(hyp8(vx, vz), target);
       ch2.vel[0] += (want[0] - vx) * Math.min(1, T35.airAccel * dt / Math.max(1, cap));
@@ -8728,10 +8733,10 @@ function createCharacter(phys2, { pos = [0, 0, 0], yaw = 0, tune = {}, dormant =
         ch2.ground = feetOn.hit;
       } else {
         ch2.grounded = false;
-        const rim = supportAround(T35.radius - 0.02);
-        if (rim) {
-          ch2.vel[0] += rim.dir[0] * -T35.slipAccel * dt;
-          ch2.vel[2] += rim.dir[2] * -T35.slipAccel * dt;
+        const rim3 = supportAround(T35.radius - 0.02);
+        if (rim3) {
+          ch2.vel[0] += rim3.dir[0] * -T35.slipAccel * dt;
+          ch2.vel[2] += rim3.dir[2] * -T35.slipAccel * dt;
         }
       }
     }
@@ -9095,9 +9100,9 @@ var RUNGS = 4;
 var nextOf = (n) => n >= RUNGS ? 1 : n + 1;
 var NEEDS = Object.fromEntries(CHAIN_IDS.map((id2) => [CHAINS[id2].at, id2]));
 function armed(w) {
-  const moves2 = {};
-  for (const [id2, m] of Object.entries(w.moves)) moves2[id2] = { id: id2, step: /^[ah]\d$/.test(id2) ? id2[1] - 1 : 0, ...NEEDS[id2] ? { chain: NEEDS[id2] } : {}, .../^h/.test(id2) || id2 === "open" ? { heavyBlow: true } : {}, ...m };
-  return { ...w, moves: moves2, combo: Array.from({ length: RUNGS }, (_, i) => moves2["a" + (i + 1)]), heavy: moves2.h1, dash: moves2.run, air: moves2.air };
+  const moves3 = {};
+  for (const [id2, m] of Object.entries(w.moves)) moves3[id2] = { id: id2, step: /^[ah]\d$/.test(id2) ? id2[1] - 1 : 0, ...NEEDS[id2] ? { chain: NEEDS[id2] } : {}, .../^h/.test(id2) || id2 === "open" ? { heavyBlow: true } : {}, ...m };
+  return { ...w, moves: moves3, combo: Array.from({ length: RUNGS }, (_, i) => moves3["a" + (i + 1)]), heavy: moves3.h1, dash: moves3.run, air: moves3.air };
 }
 var moveOf = (w, id2, known) => {
   const m = id2 && w?.moves?.[id2];
@@ -9116,13 +9121,13 @@ var nameOf = (w, id2) => (w?.moves?.[CHAINS[id2].at] || w?.arts?.[id2])?.name ||
 var WAS = { pause: "sweep" };
 var ids = (xs) => [...new Set((Array.isArray(xs) ? xs : []).map((x) => Object.hasOwn(WAS, x) ? WAS[x] : x).filter((x) => Object.hasOwn(CHAINS, x)))];
 var chainRules = (g) => g?.chains ? { start: 1, each: 1, ...g.chains, ids: g.chains.ids ? ids(g.chains.ids) : CHAIN_IDS } : null;
-var chainPoints = (rules, lv, lit) => !rules.ids.length ? 0 : Math.max(0, rules.start + Math.floor((lv - 1) / rules.each) - ids(lit).filter((id2) => rules.ids.includes(id2)).length);
+var chainPoints = (rules, lv, lit2) => !rules.ids.length ? 0 : Math.max(0, rules.start + Math.floor((lv - 1) / rules.each) - ids(lit2).filter((id2) => rules.ids.includes(id2)).length);
 function lightChain(rules, lv, stats, id2) {
   if (!rules?.ids.includes(id2)) return "\u6CA1\u6709\u8FD9\u4E00\u62DB";
-  const lit = ids(stats.chains);
-  if (lit.includes(id2)) return "\u5DF2\u7ECF\u4F1A\u4E86";
-  if (chainPoints(rules, lv, lit) < 1) return "\u6CA1\u6709\u62DB\u5F0F\u70B9 \xB7 \u5347\u4E00\u7EA7\u5F97\u4E00\u70B9";
-  stats.chains = [...lit, id2];
+  const lit2 = ids(stats.chains);
+  if (lit2.includes(id2)) return "\u5DF2\u7ECF\u4F1A\u4E86";
+  if (chainPoints(rules, lv, lit2) < 1) return "\u6CA1\u6709\u62DB\u5F0F\u70B9 \xB7 \u5347\u4E00\u7EA7\u5F97\u4E00\u70B9";
+  stats.chains = [...lit2, id2];
   return "";
 }
 var litChains = (stats) => ids(stats?.chains);
@@ -9462,15 +9467,15 @@ function generate(tris, { radius: radius2, height, stepUp, maxSlope }) {
     walkableClimb: Math.round(stepUp / ch2),
     walkableSlopeAngle: maxSlope
   };
-  const made2 = generateTileCache(tris.positions, tris.indices, cfg);
-  if (!made2.success) throw new Error(`\u5BFB\u8DEF\uFF1A\u5BFC\u822A\u7F51\u683C\u6CA1\u5EFA\u6210\uFF08${made2.error || "?"}\uFF09`);
-  return made2;
+  const made3 = generateTileCache(tris.positions, tris.indices, cfg);
+  if (!made3.success) throw new Error(`\u5BFB\u8DEF\uFF1A\u5BFC\u822A\u7F51\u683C\u6CA1\u5EFA\u6210\uFF08${made3.error || "?"}\uFF09`);
+  return made3;
 }
 function createNav(tris, level2, size2, blocks = /* @__PURE__ */ new Map(), data = null) {
   const { radius: radius2, height } = size2;
   const process = data && createDefaultTileCacheMeshProcess();
-  const made2 = data ? importTileCache(data, process) : generate(tris, size2);
-  const { navMesh, tileCache } = made2;
+  const made3 = data ? importTileCache(data, process) : generate(tris, size2);
+  const { navMesh, tileCache } = made3;
   const query = new NavMeshQuery(navMesh);
   const half = v3(NAV.near);
   const settle = () => {
@@ -9545,8 +9550,8 @@ function createNav(tris, level2, size2, blocks = /* @__PURE__ */ new Map(), data
       tileCache.destroy();
       navMesh.destroy();
       if (process) {
-        Raw.destroy(made2.allocator);
-        Raw.destroy(made2.compressor);
+        Raw.destroy(made3.allocator);
+        Raw.destroy(made3.compressor);
         Raw.destroy(process.raw);
       }
     },
@@ -10280,10 +10285,10 @@ var CONFIG3 = {
 function foeKind(type, level2 = {}) {
   const k = level2.foeKinds?.[type];
   if (!k) return FOES[type] || null;
-  const base2 = FOES[k.base] || null;
-  if (!base2) return null;
+  const base3 = FOES[k.base] || null;
+  if (!base3) return null;
   const { base: _b, look: _l, ...over } = k;
-  return { ...base2, ...over };
+  return { ...base3, ...over };
 }
 var hyp9 = (x, z) => Math.hypot(x, z);
 var yawTo = (from, to) => Math.atan2(to[0] - from[0], to[2] - from[2]);
@@ -10328,7 +10333,7 @@ var cameRound = (from, u, rel, wide, back3 = false) => {
   const at3 = ((rel - wide) / DEG - from) % 360;
   return (at3 + 360) % 360 <= 360 * Math.min(1, u * 1.12) || (at3 + 360) % 360 > 360 - 2 * wide / DEG;
 };
-function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
+function createCombat(phys2, level2, { hero: hero2, tune = {}, seed = 7 } = {}) {
   const C2 = { ...COMBAT, ...tune };
   const S = senseOf(level2);
   const fighters = [];
@@ -10408,7 +10413,7 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
     fighters.push(f);
     return f;
   }
-  const H3 = makeFighter({ id: "hero", side: "hero", type: "hero", ch: hero, def: { name: "\u4E3B\u89D2", hp: C2.hp }, home: [...hero.feet], homeYaw: hero.yaw, n: 0 });
+  const H3 = makeFighter({ id: "hero", side: "hero", type: "hero", ch: hero2, def: { name: "\u4E3B\u89D2", hp: C2.hp }, home: [...hero2.feet], homeYaw: hero2.yaw, n: 0 });
   (level2.foes || []).forEach((s, i) => {
     const kind = foeKind(s.type, level2);
     if (!kind) throw new Error(`unknown foe type ${s.type}`);
@@ -10449,13 +10454,13 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
   });
   const foes = fighters.filter((f) => f.side === "foe");
   const hd = level2.harder || {};
-  const round4 = Math.min(level2.cycle || 0, hd.cap ?? Infinity);
-  if (round4) {
+  const round5 = Math.min(level2.cycle || 0, hd.cap ?? Infinity);
+  if (round5) {
     for (const f of foes) {
       if (hd.watchOnly && !f.wave) continue;
-      f.hpMax = f.hp = Math.round(f.def.hp * (1 + (hd.hp ?? 0.5) * round4));
-      f.dmgMul = 1 + (hd.dmg ?? 0.25) * round4;
-      f.seeMul = 1 + (hd.notice ?? 0.1) * round4;
+      f.hpMax = f.hp = Math.round(f.def.hp * (1 + (hd.hp ?? 0.5) * round5));
+      f.dmgMul = 1 + (hd.dmg ?? 0.25) * round5;
+      f.seeMul = 1 + (hd.notice ?? 0.1) * round5;
     }
   }
   const sleep = (f) => {
@@ -10580,9 +10585,9 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
     }
     return out.sort((a, b) => a.dist - b.dist);
   };
-  function hearAt(at3, r, { steady: steady2 = 0, go = false, hero: hero2 = false } = {}) {
+  function hearAt(at3, r, { steady: steady2 = 0, go = false, hero: hero3 = false } = {}) {
     r *= rainy ? S.rain : 1;
-    if (hero2) cb2.heroLoud = Math.max(cb2.heroLoud, r);
+    if (hero3) cb2.heroLoud = Math.max(cb2.heroLoud, r);
     if (!(r > 0)) return 0;
     let n = 0;
     for (const g of foes) {
@@ -10593,8 +10598,8 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
       if (d >= r * ear) continue;
       const s = strength(d, r, ear, !openTo(g, [at3[0], at3[1] + 0.6, at3[2]]), S);
       if (s <= 0) continue;
-      const base2 = C2.suspect + 0.05 + (steady2 ? 0.3 : 0.45) * s;
-      g.sus = Math.min(0.99, Math.max(g.sus, go ? S.checkAt + 0.05 : 0, base2) + steady2 * S.rise * s);
+      const base3 = C2.suspect + 0.05 + (steady2 ? 0.3 : 0.45) * s;
+      g.sus = Math.min(0.99, Math.max(g.sus, go ? S.checkAt + 0.05 : 0, base3) + steady2 * S.rise * s);
       g.heard = [...at3];
       n++;
       if (!g.suspected) {
@@ -10649,7 +10654,7 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
       g.cool = Math.max(g.cool, 0.6 + g.rand());
     }
   }
-  function provoke(f, by) {
+  function provoke(f, by2) {
     if (f.asleep || f.def.critter || !f.def.notice || f.dormant) return;
     if (f.lane) {
       if (f.watch) {
@@ -10658,18 +10663,18 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
       }
       return;
     }
-    by = fighters.find((g) => g.id === by.id) || by;
+    by2 = fighters.find((g) => g.id === by2.id) || by2;
     const fresh2 = !f.aware;
     f.aware = true;
     f.sus = 1;
     f.unseen = 0;
     f.tired = 0;
     f.struckT = time;
-    f.heard = [...by.ch?.feet || H3.ch.feet];
-    if (by.side === "ally") {
-      f.prey = by;
+    f.heard = [...by2.ch?.feet || H3.ch.feet];
+    if (by2.side === "ally") {
+      f.prey = by2;
       f.preyT = time;
-    } else if (by === H3) f.prey = null;
+    } else if (by2 === H3) f.prey = null;
     if (!fresh2) return;
     f.cool = Math.max(f.cool, 0.3 + f.rand() * 0.4);
     if (!f.site) return;
@@ -10693,7 +10698,7 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
     f.prey = null;
     return H3;
   }
-  function raiseAlarm(by) {
+  function raiseAlarm(by2) {
     if (cb2.alarm) return;
     cb2.alarm = true;
     calmT = 0;
@@ -10701,7 +10706,7 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
       g.aware = true;
       g.sus = 1;
     }
-    emit("alarm", { by: by.id });
+    emit("alarm", { by: by2.id });
   }
   const alive = (f) => !f.gone && f.act?.kind !== "down";
   const eye = (f) => [f.ch.feet[0], f.ch.feet[1] + (f.ch.crouch ? f.ch.T.crouchHeight : f.ch.T.height) * 0.85, f.ch.feet[2]];
@@ -11284,8 +11289,8 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
     H3.viewYaw = facing2 ?? input2.camYaw ?? ch2.yaw;
     const wantYaw = lockYaw ?? (leaning ? yawTo(ch2.feet, leaning.ch.feet) : facing2 != null ? facing2 + (H3.wpn.moves && cameraMelee2 ? string2.off : 0) : null) ?? (mag > 0.1 ? Math.atan2(mv[0], mv[1]) : ch2.yaw);
     if (cameraMelee2 && a?.kind === "swing" && !a.spec.shot && !a.spec.air && swingPhase(a).phase === "windup") {
-      const by = angleTo3(a.yaw, a.onto && alive(a.onto) ? yawTo(ch2.feet, a.onto.ch.feet) : wantYaw), step3 = Math.max(dt * C2.strikeTurn, Math.abs(by) * dt / Math.max(dt, a.spec.windup - a.t - dt));
-      a.yaw += clamp(by, -step3, step3);
+      const by2 = angleTo3(a.yaw, a.onto && alive(a.onto) ? yawTo(ch2.feet, a.onto.ch.feet) : wantYaw), step3 = Math.max(dt * C2.strikeTurn, Math.abs(by2) * dt / Math.max(dt, a.spec.windup - a.t - dt));
+      a.yaw += clamp(by2, -step3, step3);
     }
     const draw = () => {
       if (!H3.armed) {
@@ -11592,7 +11597,7 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
       emit("sheathe", { by: H3.id });
     }
     const gunUp = sighting();
-    const base2 = {
+    const base3 = {
       move: mv,
       jump: input2.jump,
       jumpPressed: (hop || !!input2.jumpPressed) && (!H3.act || H3.act.kind === "aim") && !H3.guard,
@@ -11602,7 +11607,7 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
       sprint: !!input2.sprint,
       walk: !!input2.walk
     };
-    if (H3.freeze > 0) return { ...base2, move: [0, 0], jumpPressed: false, drive: { vel: [0, 0] } };
+    if (H3.freeze > 0) return { ...base3, move: [0, 0], jumpPressed: false, drive: { vel: [0, 0] } };
     const ai = actIntent(H3);
     if (cameraMelee2 && ai?.drive && H3.act?.kind === "swing" && !W3.planted && !H3.act.spec.air && !H3.act.spec.shot && !H3.act.spec.chain && mag > 0.1) {
       const { yaw, vel } = ai.drive;
@@ -11615,15 +11620,15 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
       H3.act.strafe = true;
     }
     const loosed = H3.act?.kind === "swing" && H3.act.aimAt && (W3.aim || W3.cast);
-    if (loosed) return { ...base2, speedCap: loosed.speed, sprint: false, face: H3.act.yaw, jumpPressed: false };
-    if (ai) return { ...base2, ...ai, jumpPressed: false };
-    if (H3.act?.kind === "charge") return { ...base2, speedCap: C2.chargeSpeed, face: lockYaw ?? (H3.act.up ? H3.act.yaw : facing2 != null ? wantYaw : H3.act.yaw), jumpPressed: false };
-    if (H3.act?.kind === "hurl") return { ...base2, speedCap: C2.chargeSpeed, face: H3.act.yaw, jumpPressed: false };
-    if (H3.act?.kind === "aim") return { ...base2, speedCap: W3.aim.speed, sprint: false, face: H3.act.yaw };
-    if (H3.guard) return { ...base2, speedCap: H3.shield?.speed || C2.guardSpeed, face: lockYaw ?? viewYaw ?? H3.guardYaw, sprint: false };
-    if (lockYaw != null && !input2.sprint) return { ...base2, face: lockYaw };
-    if (viewYaw != null) return { ...base2, face: viewYaw, faceFree: true };
-    return base2;
+    if (loosed) return { ...base3, speedCap: loosed.speed, sprint: false, face: H3.act.yaw, jumpPressed: false };
+    if (ai) return { ...base3, ...ai, jumpPressed: false };
+    if (H3.act?.kind === "charge") return { ...base3, speedCap: C2.chargeSpeed, face: lockYaw ?? (H3.act.up ? H3.act.yaw : facing2 != null ? wantYaw : H3.act.yaw), jumpPressed: false };
+    if (H3.act?.kind === "hurl") return { ...base3, speedCap: C2.chargeSpeed, face: H3.act.yaw, jumpPressed: false };
+    if (H3.act?.kind === "aim") return { ...base3, speedCap: W3.aim.speed, sprint: false, face: H3.act.yaw };
+    if (H3.guard) return { ...base3, speedCap: H3.shield?.speed || C2.guardSpeed, face: lockYaw ?? viewYaw ?? H3.guardYaw, sprint: false };
+    if (lockYaw != null && !input2.sprint) return { ...base3, face: lockYaw };
+    if (viewYaw != null) return { ...base3, face: viewYaw, faceFree: true };
+    return base3;
   }
   function safeAhead(f, dir) {
     const p = f.ch.feet;
@@ -12160,11 +12165,11 @@ function createCombat(phys2, level2, { hero, tune = {}, seed = 7 } = {}) {
     }
     cb2.marks = cb2.marks.filter((m) => m.t > 0);
   }
-  cb2.strike = (id2, blow2, from, by = "world") => {
+  cb2.strike = (id2, blow2, from, by2 = "world") => {
     const t = id2 === "hero" ? H3 : fighters.find((f) => f.id === id2);
     if (!t || !alive(t) || t.dormant) return "none";
     if (t.side === "foe") t.asleep = false;
-    return land({ id: by, side: "world", dmgMul: 1 }, t, { knock: 0, poise: 0, ...blow2 }, from, { arrow: true });
+    return land({ id: by2, side: "world", dmgMul: 1 }, t, { knock: 0, poise: 0, ...blow2 }, from, { arrow: true });
   };
   cb2.thunder = (r = C2.thunderR, blow2 = C2.thunder, at3 = H3.ch.feet, conducts = null) => {
     const hits = [];
@@ -12608,8 +12613,8 @@ function describeChanges(m) {
   const feel2 = Object.entries(WEAPONS[m?.fight?.weapon]?.feel?.move || {});
   return [...Object.entries(m?.fight || {}).flatMap(([k, op]) => k === "weapon" ? [[k, op], ...feel2] : [[k, op]]), ...Object.entries(m?.move || {})].map(([k, op]) => say2(k, op));
 }
-function createModifiers({ hero, combat = null }) {
-  const baseMove = { ...hero.T };
+function createModifiers({ hero: hero2, combat = null }) {
+  const baseMove = { ...hero2.T };
   const H3 = combat?.hero || null;
   const baseFight = H3 ? { ...WAYS3, dmgMul: 1, staminaMax: H3.staminaMax, hpMax: H3.hpMax } : null;
   const list4 = [];
@@ -12621,21 +12626,21 @@ function createModifiers({ hero, combat = null }) {
       if (fight) for (const [k, op] of Object.entries(m.fight || {})) fight[k] = k === "weapon" || k === "shield" ? op : change(fight[k], op);
     }
     const weapon = fight?.weapon ?? combat?.bare ?? "blade";
-    const shield = fight?.shield ?? null;
+    const shield2 = fight?.shield ?? null;
     if (fight) {
       delete fight.weapon;
       delete fight.shield;
       for (const [k, op] of Object.entries(WEAPONS[weapon]?.feel?.move || {})) move[k] = change(move[k], op);
     }
-    return { move, fight, weapon, shield };
+    return { move, fight, weapon, shield: shield2 };
   }
   function apply4() {
-    const { move, fight, weapon, shield } = values(list4);
-    Object.assign(hero.T, move);
+    const { move, fight, weapon, shield: shield2 } = values(list4);
+    Object.assign(hero2.T, move);
     if (H3) {
       const was = H3.hpMax;
       combat.setWeapon(weapon);
-      combat.setShield?.(shield);
+      combat.setShield?.(shield2);
       Object.assign(H3, fight);
       H3.stamina = Math.min(H3.stamina, H3.staminaMax);
       if (H3.hpMax !== was && H3.hp > 0) H3.hp = Math.min(H3.hpMax, H3.hp * H3.hpMax / was);
@@ -12778,7 +12783,7 @@ function levelOf(xp2, steps2 = []) {
   while (lv - 1 < steps2.length && xp2 >= steps2[lv - 1]) lv++;
   return { lv, need: steps2[lv - 1] ?? null };
 }
-function createGrow({ level: level2, hero, combat, world: world2, tune = {} }) {
+function createGrow({ level: level2, hero: hero2, combat, world: world2, tune = {} }) {
   const g = level2.grow || {};
   const N2 = { ...GROW, ...tune };
   const H3 = combat?.hero;
@@ -12793,7 +12798,7 @@ function createGrow({ level: level2, hero, combat, world: world2, tune = {} }) {
   let mods2 = [];
   let xp2 = 0;
   let lv = 1;
-  let clock = 0;
+  let clock2 = 0;
   let open = false;
   let chain = 0;
   let lastKill = -99;
@@ -12801,10 +12806,10 @@ function createGrow({ level: level2, hero, combat, world: world2, tune = {} }) {
   const touched = /* @__PURE__ */ new Map();
   const paid = /* @__PURE__ */ new Set();
   const gold9 = () => world2?.state.wallet.gold ?? 0;
-  const earn = (n, by) => {
+  const earn = (n, by2) => {
     if (!world2 || !n) return;
     world2.state.wallet.gold += n;
-    world2.emit("earned", { gold: n, by });
+    world2.emit("earned", { gold: n, by: by2 });
   };
   const spend = (n, on2) => {
     world2.state.wallet.gold -= n;
@@ -12814,8 +12819,8 @@ function createGrow({ level: level2, hero, combat, world: world2, tune = {} }) {
   const line2 = () => mods2.find((m) => m.id === "line");
   const finished2 = () => !!(level2.plays?.includes("td") && (scored || line2()?.lost));
   for (const n of boughtNodes(g, world2?.state.stats)) if (n.hero) M?.add({ id: `grow-tree-${n.id}`, name: n.name, from: "tree", ...n.hero.fight ? { fight: n.hero.fight } : {}, ...n.hero.move ? { move: n.hero.move } : {} });
-  const rules = chainRules(g), lit = () => litChains(world2?.state.stats);
-  if (rules && combat) for (const id2 of lit()) combat.chains.add(id2);
+  const rules = chainRules(g), lit2 = () => litChains(world2?.state.stats);
+  if (rules && combat) for (const id2 of lit2()) combat.chains.add(id2);
   let scored = !!(level2.waves?.flag && world2?.state.flags[level2.waves.flag]);
   const camp = () => line2()?.upkeep;
   const accessible = () => camp() ? camp().available() : !finished2();
@@ -12834,36 +12839,36 @@ function createGrow({ level: level2, hero, combat, world: world2, tune = {} }) {
         if (l.fight || l.move) M?.add({ id: `grow-learn-${l.name}`, name: l.name, from: "grow", ...l.fight ? { fight: l.fight } : {}, ...l.move ? { move: l.move } : {} });
         if (!restoring && l.give) world2?.bag.give(l.give, 1, { from: "grow" });
       }
-      if (!restoring) events.push({ type: "level-up", lv, learnt: learnt.map((l) => l.name), text: `\u5347\u5230 ${lv} \u7EA7${learnt.length ? `\uFF0C\u5B66\u4F1A\u4E86${learnt.map((l) => l.name).join("\u3001")}` : ""}${rules && lit().length < rules.ids.length && (lv - 1) % rules.each === 0 ? " \xB7 \u5F97\u4E00\u70B9\u62DB\u5F0F\u70B9\uFF0C\u80CC\u5305\u300C\u8FDE\u62DB\u300D\u91CC\u70B9\u4EAE" : ""}` });
+      if (!restoring) events.push({ type: "level-up", lv, learnt: learnt.map((l) => l.name), text: `\u5347\u5230 ${lv} \u7EA7${learnt.length ? `\uFF0C\u5B66\u4F1A\u4E86${learnt.map((l) => l.name).join("\u3001")}` : ""}${rules && lit2().length < rules.ids.length && (lv - 1) % rules.each === 0 ? " \xB7 \u5F97\u4E00\u70B9\u62DB\u5F0F\u70B9\uFF0C\u80CC\u5305\u300C\u8FDE\u62DB\u300D\u91CC\u70B9\u4EAE" : ""}` });
     }
   }
   if (g.hero?.persistent) gain(Math.max(0, world2.state.stats.heroXp || 0), true);
   function step3(dt, intent = {}) {
     events.length = 0;
-    clock += dt;
+    clock2 += dt;
     if (finished2() && !camp()?.available()) {
       open = false;
       return;
     }
     if (g.hero?.persistent) {
-      for (const e of combat?.events || []) if (e.type === "hit" && e.by === "hero") contributed.set(e.to, clock);
+      for (const e of combat?.events || []) if (e.type === "hit" && e.by === "hero") contributed.set(e.to, clock2);
     }
-    for (const e of combat?.events || []) if (e.type === "hit" && e.by !== "hero" && !combat.foes.some((f) => f.id === e.by)) touched.set(e.to, clock);
+    for (const e of combat?.events || []) if (e.type === "hit" && e.by !== "hero" && !combat.foes.some((f) => f.id === e.by)) touched.set(e.to, clock2);
     for (const f of combat?.foes || []) {
       if (f.hp > 0 || f.dormant || paid.has(f.id) || !f.downBy) continue;
       paid.add(f.id);
       if (f.touchedAt != null) touched.set(f.id, Math.max(touched.get(f.id) ?? -99, f.touchedAt));
       const byHero = f.downBy === "hero";
       const worth = f.def.xp ?? f.def.worth ?? 1;
-      if (!g.hero?.persistent || byHero || clock - (contributed.get(f.id) ?? -99) <= 8)
+      if (!g.hero?.persistent || byHero || clock2 - (contributed.get(f.id) ?? -99) <= 8)
         gain(byHero ? worth : worth * (g.hero?.share ?? N2.share));
-      if (combo && byHero && clock - (touched.get(f.id) ?? -99) <= combo.secs) {
+      if (combo && byHero && clock2 - (touched.get(f.id) ?? -99) <= combo.secs) {
         earn(combo.gold, "combo");
         events.push({ type: "combo", to: f.id, gold: combo.gold, text: `\u914D\u5408\u8865\u5200 +${combo.gold} \u91D1` });
       }
       if (streak) {
-        chain = clock - lastKill <= streak.gap ? chain + 1 : 1;
-        lastKill = clock;
+        chain = clock2 - lastKill <= streak.gap ? chain + 1 : 1;
+        lastKill = clock2;
         if (chain >= streak.every && chain % streak.every === 0) {
           earn(streak.gold, "streak");
           events.push({ type: "streak", n: chain, gold: streak.gold, text: `${chain} \u8FDE\u6740 +${streak.gold} \u91D1` });
@@ -12882,7 +12887,7 @@ function createGrow({ level: level2, hero, combat, world: world2, tune = {} }) {
       open = true;
     }
   }
-  const near4 = () => spot && hyp10(spot[0] - hero.feet[0], spot[2] - hero.feet[2]) < R;
+  const near4 = () => spot && hyp10(spot[0] - hero2.feet[0], spot[2] - hero2.feet[2]) < R;
   function offers() {
     if (finished2()) return [];
     const out = (g.boons || []).filter((b) => !(b.max && (bought.get(b.id) || 0) >= b.max)).map((b) => ({ do: "boon", id: b.id, name: b.name, cost: b.cost, text: b.about || "" }));
@@ -12927,7 +12932,7 @@ function createGrow({ level: level2, hero, combat, world: world2, tune = {} }) {
       return r || null;
     },
     reach() {
-      return open ? 0 : accessible() && near4() ? hyp10(spot[0] - hero.feet[0], spot[2] - hero.feet[2]) : Infinity;
+      return open ? 0 : accessible() && near4() ? hyp10(spot[0] - hero2.feet[0], spot[2] - hero2.feet[2]) : Infinity;
     },
     act() {
       return camp()?.ruined ? "\u91CD\u5EFA\u8425\u706B" : camp() ? "\u6574\u5907\u8425\u706B" : "\u5F3A\u5316";
@@ -12978,7 +12983,7 @@ function createGrow({ level: level2, hero, combat, world: world2, tune = {} }) {
     chains() {
       if (!rules) return null;
       const now = combat.hero.wpn, turns2 = turning(level2, now);
-      return { all: !rules.ids.length, points: chainPoints(rules, lv, lit()), weapon: now?.name, turns: turns2, list: CHAIN_IDS.filter((id2) => rules.ids.includes(id2) || combat.chains.has(id2)).map((id2) => ({ id: id2, ...CHAINS[id2], how: howOf(id2, turns2), own: nameOf(now, id2), lit: combat.chains.has(id2) })), ladder: ladderOf(now, combat.chains), openers: openersOf(now, combat.chains) };
+      return { all: !rules.ids.length, points: chainPoints(rules, lv, lit2()), weapon: now?.name, turns: turns2, list: CHAIN_IDS.filter((id2) => rules.ids.includes(id2) || combat.chains.has(id2)).map((id2) => ({ id: id2, ...CHAINS[id2], how: howOf(id2, turns2), own: nameOf(now, id2), lit: combat.chains.has(id2) })), ladder: ladderOf(now, combat.chains), openers: openersOf(now, combat.chains) };
     },
     light(id2) {
       const why = lightChain(rules, lv, world2.state.stats, id2);
@@ -13065,7 +13070,7 @@ function forgedRow(plan, raw2) {
 }
 function createForge({ plan, world: world2, kept, known = () => false, shop = () => ({}), rand = Math.random }) {
   const { bag, equip, state } = world2;
-  let round4 = null, offer = null;
+  let round5 = null, offer = null;
   const row = (id2) => kept[id2] = forgedRow(plan, kept[id2]);
   const top = () => Math.min(plan.grades.length - 1, shop().top ?? Infinity);
   const cost2 = (c) => state.wallet.gold < c.gold ? "\u8FD8\u5DEE " + (c.gold - state.wallet.gold) + " \u91D1" : bag.count(plan.item) < c.n ? bag.def(plan.item).name + "\u4E0D\u591F" : null;
@@ -13087,14 +13092,14 @@ function createForge({ plan, world: world2, kept, known = () => false, shop = ()
   const pool2 = (id2) => Object.keys(plan.words).filter((k) => !row(id2).w.includes(k) && (!plan.words[k].from || known(plan.words[k].from)));
   function begin(kind, id2, c, more) {
     pay(c, id2);
-    round4 = { kind, id: id2, need: c.need || 1, hits: 0, zone: c.zone * (shop().bellows || 1), secs: c.secs, at: light2(), spare: shop().anvil ? 1 : 0, blows: 0, ...more };
+    round5 = { kind, id: id2, need: c.need || 1, hits: 0, zone: c.zone * (shop().bellows || 1), secs: c.secs, at: light2(), spare: shop().anvil ? 1 : 0, blows: 0, ...more };
     return null;
   }
   return {
     plan,
     bag,
     get round() {
-      return round4;
+      return round5;
     },
     get offer() {
       return offer;
@@ -13119,20 +13124,20 @@ function createForge({ plan, world: world2, kept, known = () => false, shop = ()
     /** The words there are, and the workshop each still waits for. */
     lore: () => Object.entries(plan.words).map(([id2, w]) => ({ id: id2, ...w, known: !w.from || known(w.from) })),
     start(id2, slot = null) {
-      if (round4 || offer || !this.weapons().some((w) => w.id === id2)) return "\u5148\u6253\u5B8C\u8FD9\u4E00\u4EF6";
+      if (round5 || offer || !this.weapons().some((w) => w.id === id2)) return "\u5148\u6253\u5B8C\u8FD9\u4E00\u4EF6";
       const c = slot == null ? this.next(id2) : this.rework(id2, slot);
       return !c ? "\u5DF2\u7ECF\u5230\u9876\u4E86" : c.why || begin(slot == null ? "grade" : "word", id2, c, { slot });
     },
     /** A blow with the pointer at x. { hit, done?, up?, fell?, fizzled?, saved? } */
     strike(x) {
-      if (!round4) return null;
-      const r = round4, hit = judge(x, r.at, r.zone), kept2 = row(r.id), out = { hit, id: r.id, fine: hit === "true" && Math.abs(x - r.at) < r.zone * 0.17 };
+      if (!round5) return null;
+      const r = round5, hit = judge(x, r.at, r.zone), kept2 = row(r.id), out = { hit, id: r.id, fine: hit === "true" && Math.abs(x - r.at) < r.zone * 0.17 };
       r.blows++;
       if (r.kind === "word") {
         const all = pool2(r.id), n = hit === "true" ? 3 : hit === "edge" ? 2 : 1;
         offer = { id: r.id, slot: r.slot, words: [] };
         while (offer.words.length < n && all.length) offer.words.push(...all.splice(Math.floor(rand() * all.length), 1));
-        round4 = null;
+        round5 = null;
         return { ...out, done: true };
       }
       if (hit === "true") {
@@ -13141,7 +13146,7 @@ function createForge({ plan, world: world2, kept, known = () => false, shop = ()
           return out;
         }
         kept2.t++;
-        round4 = null;
+        round5 = null;
         refresh(r.id);
         return { ...out, done: true, up: true, t: kept2.t };
       }
@@ -13154,7 +13159,7 @@ function createForge({ plan, world: world2, kept, known = () => false, shop = ()
         r.hits--;
         return out;
       }
-      round4 = null;
+      round5 = null;
       if (kept2.t < plan.safe) return { ...out, done: true, fizzled: true };
       kept2.t--;
       refresh(r.id);
@@ -13173,7 +13178,7 @@ function createForge({ plan, world: world2, kept, known = () => false, shop = ()
     },
     /** Walking off in the middle: what was paid is gone, the weapon as it was. */
     leave() {
-      round4 = null;
+      round5 = null;
       offer = null;
     }
   };
@@ -13247,13 +13252,13 @@ function createBrew({ plan, world: world2, book, day }) {
       }
       const pool2 = plan.soups.filter((s) => s !== was);
       let at3 = lot("soup", day, b.n) * pool2.reduce((n, s) => n + s.odds, 0);
-      const soup = pool2.find((s) => (at3 -= s.odds) < 0) || pool2.at(-1);
+      const soup2 = pool2.find((s) => (at3 -= s.odds) < 0) || pool2.at(-1);
       b.n++;
-      b.soup = soup.id;
-      b.owed = !!soup.owes;
+      b.soup = soup2.id;
+      b.owed = !!soup2.owes;
       apply4();
-      if (soup.heals) world2.heal?.(9999);
-      return { soup, was };
+      if (soup2.heals) world2.heal?.(9999);
+      return { soup: soup2, was };
     }
   };
 }
@@ -13321,16 +13326,16 @@ function createWager({ plan, world: world2, book, day, fire: fire2, fell = () =>
 var HOMES = { reach: 2.3, walk: 1.7, wait: 2.5 };
 function checkHomes(spec2) {
   const h = spec2.homes, items = spec2.items || [], bad = [];
-  const goods = (c) => items.some((i) => i.id === c?.item) && c.n > 0;
+  const goods2 = (c) => items.some((i) => i.id === c?.item) && c.n > 0;
   if (!h.plots?.length || h.plots.some((p) => !(spec2.pieces || []).some((q2) => q2.id === p.id && q2.kind === "box"))) bad.push("\u6BCF\u5757\u5B85\u57FA\u5730\u8981\u6709\u81EA\u5DF1\u7684\u5360\u5730");
-  if (!goods(h.cost) || !(h.cost.gold >= 0)) bad.push("\u4FEE\u623F\u5B50\u8981\u5199\u82B1\u8D39");
+  if (!goods2(h.cost) || !(h.cost.gold >= 0)) bad.push("\u4FEE\u623F\u5B50\u8981\u5199\u82B1\u8D39");
   for (const p of h.people || []) {
-    if (!p.id || !p.name || !goods(p.wants) || p.road?.length !== 2 || p.spot?.length !== 2) bad.push("\u4F4F\u5BA2 " + p.id + " \u4E0D\u5B8C\u6574");
+    if (!p.id || !p.name || !goods2(p.wants) || p.road?.length !== 2 || p.spot?.length !== 2) bad.push("\u4F4F\u5BA2 " + p.id + " \u4E0D\u5B8C\u6574");
     if (p.trade === "forge") bad.push(...checkForge(h.forge, items, spec2.line?.camp?.builds || []));
   }
   return [...bad, ...checkTrades(h)];
 }
-function createHomes({ phys: phys2, level: level2, hero, world: world2, combat = null, tune = {} }) {
+function createHomes({ phys: phys2, level: level2, hero: hero2, world: world2, combat = null, tune = {} }) {
   const T35 = { ...HOMES, ...tune }, H3 = level2.homes, events = [], { bag, state } = world2;
   const saved2 = world2.kept(), book = saved2.homes = saved2.homes && typeof saved2.homes === "object" ? saved2.homes : {};
   for (const k of ["built", "who", "grown", "forge", "brew", "wager"]) if (!book[k] || typeof book[k] !== "object") book[k] = {};
@@ -13347,9 +13352,9 @@ function createHomes({ phys: phys2, level: level2, hero, world: world2, combat =
   let waves3 = null, line2 = null, open = null, wanted = null, wait = 0;
   const tell = (text, type = "command") => events.push({ type, text });
   const chores = (q2) => q2.chores || CHORES;
-  const HANDS2 = 1.9;
+  const HANDS3 = 1.9;
   const pathTo = (from, to) => {
-    const r = combat?.nav?.for(hero.T).path(from, to);
+    const r = combat?.nav?.for(hero2.T).path(from, to);
     return r?.points?.length ? r.points : [[...to]];
   };
   function stroll(m, at3, reach, dt) {
@@ -13380,7 +13385,7 @@ function createHomes({ phys: phys2, level: level2, hero, world: world2, combat =
       m.job = job;
       m.jobT = 0;
     }
-    if (!stroll(m, job.at, job.r + HANDS2, dt)) return true;
+    if (!stroll(m, job.at, job.r + HANDS3, dt)) return true;
     m.jobT = 0;
     m.yaw = Math.atan2(job.at[0] - m.at[0], job.at[2] - m.at[2]);
     if (line2.mendBy(job.t, dt * (waves3?.pace ?? 1), "home:" + m.q.id)) m.job = null;
@@ -13389,6 +13394,9 @@ function createHomes({ phys: phys2, level: level2, hero, world: world2, combat =
   const homeOf = (id2) => plots.find((p) => p.id === book.who[id2]);
   const lodger = (p) => H3.people.find((q2) => book.who[q2.id] === p.id);
   const empty = () => plots.find((p) => book.built[p.id] && !lodger(p));
+  const heart = level2.line?.guard?.at || [level2.spawn[0], level2.spawn[2]];
+  const side4 = (p) => dirWord([heart[0], 0, heart[1]], [p[0], 0, p[1]]);
+  const row = side4([0, 1].map((k) => plots.reduce((n, p) => n + p.at[k], 0) / Math.max(1, plots.length)));
   const coming = () => H3.people.find((q2) => !homeOf(q2.id));
   const people = [];
   const settle = (q2, at3) => {
@@ -13404,7 +13412,7 @@ function createHomes({ phys: phys2, level: level2, hero, world: world2, combat =
     world: world2,
     kept: book.forge,
     known: (id2) => !!line2?.placements().some((t) => t.base.id === id2),
-    shop: () => ({ top: smith.top, ...Object.assign({}, ...grown(smith).map(({ bellows, anvil, top }) => ({ ...bellows ? { bellows } : {}, ...anvil ? { anvil } : {}, ...top ? { top } : {} }))) })
+    shop: () => ({ top: smith.top, ...Object.assign({}, ...grown(smith).map(({ bellows: bellows2, anvil: anvil2, top }) => ({ ...bellows2 ? { bellows: bellows2 } : {}, ...anvil2 ? { anvil: anvil2 } : {}, ...top ? { top } : {} }))) })
   }) : null;
   const day = state.stats.calendar ?? state.stats.cycle ?? 0, does = (t) => H3.people.find((q2) => q2.trade === t);
   const brew = does("brew") ? createBrew({ plan: H3.brew, world: world2, book: book.brew, day }) : null;
@@ -13413,14 +13421,14 @@ function createHomes({ phys: phys2, level: level2, hero, world: world2, combat =
     return g ? Math.max(0, g.hp / g.hpMax) : null;
   };
   const wager = does("wager") ? createWager({ plan: H3.wager, world: world2, book: book.wager, day, fire: fire2, fell: () => !!state.stats.falls }) : null;
-  const flat5 = (at3) => Math.hypot(at3[0] - hero.feet[0], at3[2] - hero.feet[2]);
+  const flat5 = (at3) => Math.hypot(at3[0] - hero2.feet[0], at3[2] - hero2.feet[2]);
   const toPlot = (p) => {
-    const [w, , d] = p.box?.size || [3, 2, 3], c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0), dx = hero.feet[0] - p.at[0], dz = hero.feet[2] - p.at[2];
+    const [w, , d] = p.box?.size || [3, 2, 3], c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0), dx = hero2.feet[0] - p.at[0], dz = hero2.feet[2] - p.at[2];
     return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - w / 2), Math.max(0, Math.abs(dx * s + dz * c) - d / 2));
   };
   function near4() {
     let best = null, d0 = T35.reach;
-    if (Math.abs(hero.feet[1] - plots[0].at[1]) > 6) return null;
+    if (Math.abs(hero2.feet[1] - plots[0].at[1]) > 6) return null;
     for (const m of people) if (!m.inside && !m.coming) {
       const d = flat5(m.at) - 0.3;
       if (d < d0) {
@@ -13519,7 +13527,7 @@ function createHomes({ phys: phys2, level: level2, hero, world: world2, combat =
     /** One line for the camp's page (estate.js): how the houses stand, or null. */
     get news() {
       const q2 = coming();
-      return !q2 ? null : empty() ? "\u897F\u8FB9\u5C71\u810A\u7684\u623F\u5B50\u7A7A\u7740 \xB7 " + q2.name + "\u770B\u89C1\u4F60\u5E26\u7740" + wants(q2) + "\u5C31\u642C\u6765" : "\u897F\u8FB9\u5C71\u810A\u6709\u51E0\u95F4\u65E7\u5C4B\uFF0C\u4FEE\u597D\u4E00\u95F4\uFF0C" + q2.name + "\u4F1A\u6765\u4F4F \xB7 " + price(H3.cost);
+      return !q2 ? null : empty() ? row + "\u7684\u623F\u5B50\u7A7A\u7740 \xB7 " + q2.name + "\u770B\u89C1\u4F60\u5E26\u7740" + wants(q2) + "\u5C31\u642C\u6765" : row + "\u6709\u51E0\u95F4\u65E7\u5C4B\uFF0C\u4FEE\u597D\u4E00\u95F4\uFF0C" + q2.name + "\u4F1A\u6765\u4F4F \xB7 " + price(H3.cost);
     },
     join(mods2) {
       waves3 = mods2.find((m) => m.id === "waves");
@@ -13548,8 +13556,8 @@ function createHomes({ phys: phys2, level: level2, hero, world: world2, combat =
           settle(q2, [q2.road[0], ground2(...q2.road), q2.road[1]]);
           people.at(-1).coming = true;
           const m = people.at(-1);
-          m.way = [m.door[0] - Math.sign(m.door[0] - m.at[0]) * 1.5, 0, (m.door[2] + m.at[2]) / 2];
-          tell(q2.name + "\u6CBF\u897F\u8FB9\u7684\u8DEF\u6765\u4E86");
+          m.way = out(m.p, [0, 3.2]);
+          tell(q2.name + "\u4ECE" + side4(q2.road) + "\u6765\u4E86");
         }
       } else wait = 0;
       for (const m of people) {
@@ -13566,7 +13574,7 @@ function createHomes({ phys: phys2, level: level2, hero, world: world2, combat =
             m.at = [...m.door];
           }
           if (m.way) {
-            if (walk(m, m.way, dt)) m.way = null;
+            if (stroll(m, m.way, 0.3, dt)) m.way = null;
             else continue;
           }
           const doing = m.coming ? "work" : firstOf(chores(m.q), (id2) => id2 === "serve" ? m.near || m.job == null && toPlot(m.p) < T35.reach : id2 === "mend" ? mendWorks(m, dt) : id2 === "work");
@@ -13577,7 +13585,7 @@ function createHomes({ phys: phys2, level: level2, hero, world: world2, combat =
           if (doing === "serve" && away && flat5(m.at) < 2.4 && flat5(m.spot) > T35.reach) {
             m.speed = 0;
             m.road = null;
-            m.yaw = Math.atan2(hero.feet[0] - m.at[0], hero.feet[2] - m.at[2]);
+            m.yaw = Math.atan2(hero2.feet[0] - m.at[0], hero2.feet[2] - m.at[2]);
             continue;
           }
           if (away && !m.coming ? stroll(m, m.spot, 0.3, dt) : walk(m, m.spot, dt)) {
@@ -13585,7 +13593,7 @@ function createHomes({ phys: phys2, level: level2, hero, world: world2, combat =
               m.coming = false;
               tell(m.q.name + "\u4F4F\u4E0B\u4E86 \xB7 " + m.q.say);
             }
-            const want = m.near ? Math.atan2(hero.feet[0] - m.at[0], hero.feet[2] - m.at[2]) : (m.p.yaw || 0) + Math.PI;
+            const want = m.near ? Math.atan2(hero2.feet[0] - m.at[0], hero2.feet[2] - m.at[2]) : (m.p.yaw || 0) + Math.PI;
             m.yaw += Math.atan2(Math.sin(want - m.yaw), Math.cos(want - m.yaw)) * Math.min(1, dt * 7);
           }
         }
@@ -13700,8 +13708,8 @@ var wholeOutfit = (id2) => tidyOutfit(Object.fromEntries(SLOTS.map(([k]) => [k, 
 var outfitKey = (o) => SLOTS.map(([k]) => o[k]).join(".");
 var outfitOfGear = (d) => [d?.outfit, d?.set?.id].find((id2) => IDS.has(id2)) || null;
 function attireOf(picked2, coat = null) {
-  const base2 = outfitOfGear(coat) || "own";
-  return tidyOutfit(Object.fromEntries(SLOTS.map(([k]) => [k, picked2?.[k] || base2])));
+  const base3 = outfitOfGear(coat) || "own";
+  return tidyOutfit(Object.fromEntries(SLOTS.map(([k]) => [k, picked2?.[k] || base3])));
 }
 function pickAttire(picked2, slot, id2 = null) {
   const out = { ...cleanAttire(picked2) || {} };
@@ -13726,10 +13734,10 @@ function checkRack(list4) {
     ...Array.isArray(s?.at) && s.at.length === 2 && s.at.every(Number.isFinite) ? [] : [`\u7B2C ${i + 1} \u4E2A\u8863\u67B6\u6CA1\u5199\u653E\u5728\u54EA`]
   ]);
 }
-function createRack({ level: level2, hero }) {
+function createRack({ level: level2, hero: hero2 }) {
   const events = [], stands = level2.rack.map((s) => ({ ...s, y: level2.groundAt?.(s.at[0], s.at[1]) ?? 0 }));
   let choice2 = tidyOutfit(null);
-  const far = (s) => Math.hypot(s.at[0] - hero.feet[0], s.at[1] - hero.feet[2]);
+  const far = (s) => Math.hypot(s.at[0] - hero2.feet[0], s.at[1] - hero2.feet[2]);
   const near4 = () => {
     const s = stands.reduce((a, b) => far(b) < far(a) ? b : a);
     return far(s) < RACK.reach ? s : null;
@@ -13781,14 +13789,14 @@ var distance2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 var still = () => ({ move: [0, 0] });
 function createGuardPilot(cb2, mods2, guard2, world2, level2 = null) {
   const line2 = mods2.find((m) => m.id === "line"), field3 = mods2.find((m) => m.id === "field");
-  const hero = cb2.hero, ch2 = hero.ch;
+  const hero2 = cb2.hero, ch2 = hero2.ch;
   const anchor = [guard2.at[0], 0, guard2.at[1]];
   let post, foe, route, waypoint, until, patrolIndex, switchAt, strafeAt, strafe;
   const weapon = (id2) => WEAPONS[world2.items.get(id2)?.fight?.weapon || "blade"];
   const ranged = (w) => !!(w?.aim || w?.cast);
   let preferred;
   function arm(far) {
-    if (!world2 || ranged(hero.wpn) === far || cb2.time < switchAt || hero.act && hero.act.kind !== "aim") return;
+    if (!world2 || ranged(hero2.wpn) === far || cb2.time < switchAt || hero2.act && hero2.act.kind !== "aim") return;
     switchAt = cb2.time + 0.45;
     const choices = world2.bag.slots.filter(({ item, n }) => n > 0 && world2.items.get(item)?.slot === "weapon" && ranged(weapon(item)) === far);
     const pick = choices.find((c) => c.item === preferred) || choices[0];
@@ -13804,10 +13812,10 @@ function createGuardPilot(cb2, mods2, guard2, world2, level2 = null) {
     strafe = 1;
     preferred = world2?.equip.slots.weapon;
     cb2.lock = null;
-    hero.buf.attack = 0;
-    hero.holdT = 0;
-    if (hero.act?.kind === "aim") hero.act = null;
-    hero.wasAiming = false;
+    hero2.buf.attack = 0;
+    hero2.holdT = 0;
+    if (hero2.act?.kind === "aim") hero2.act = null;
+    hero2.wasAiming = false;
   }
   function toward(goal) {
     const p = ch2.feet, nav = cb2.nav;
@@ -13839,7 +13847,7 @@ function createGuardPilot(cb2, mods2, guard2, world2, level2 = null) {
     return waypoint ? { move: toward(waypoint), walk: true } : still();
   }
   function step3() {
-    if (hero.hp <= 0 || hero.act?.kind === "down") {
+    if (hero2.hp <= 0 || hero2.act?.kind === "down") {
       post = foe = route = waypoint = null;
       return still();
     }
@@ -13863,7 +13871,7 @@ function createGuardPilot(cb2, mods2, guard2, world2, level2 = null) {
     for (const f of cb2.foes) {
       if (!f.aware || f.lane || f.dormant || f.gone || f.asleep || f.obscured || f.unseen > 0 || f.pet || f.catch || f.def.critter || f.def.rooted || f.act?.kind === "down" || f.hp <= 0) continue;
       const d2 = distance2(p, f.ch.feet), score = d2 - (f === foe ? 1 : 0);
-      if (d2 > 8 || distance2(post, f.ch.feet) > 10 || score >= best || !cb2.clearLine(hero, f)) continue;
+      if (d2 > 8 || distance2(post, f.ch.feet) > 10 || score >= best || !cb2.clearLine(hero2, f)) continue;
       target = f;
       best = score;
     }
@@ -13880,9 +13888,9 @@ function createGuardPilot(cb2, mods2, guard2, world2, level2 = null) {
     const high = at3[1] - p[1] > 1.5;
     if (high || d > 6.2) arm(true);
     else if (d < 3.9) arm(false);
-    const gun = hero.wpn.aim || hero.wpn.cast, a = hero.act;
-    const reach = gun ? Math.min(hero.wpn.draw ? 26 : gun.lock || 23, gun.range * 0.93) : hero.wpn.reach * 0.91 + foe.ch.T.radius;
-    const ready2 = d <= reach && cb2.clearLine(hero, foe);
+    const gun2 = hero2.wpn.aim || hero2.wpn.cast, a = hero2.act;
+    const reach = gun2 ? Math.min(hero2.wpn.draw ? 26 : gun2.lock || 23, gun2.range * 0.93) : hero2.wpn.reach * 0.91 + foe.ch.T.radius;
+    const ready2 = d <= reach && cb2.clearLine(hero2, foe);
     const it = { move: [0, 0], camYaw: yaw, centerYaw: yaw, view: "shoulder", plain: true };
     const sortie = home2 && !ready2 && ["battery", "archer", "mortar"].includes(foe.squadRole) && !line2.threats.some((f) => f !== foe && !f.obscured && distance2(anchor, f.ch.feet) < 19);
     const center2 = home2 ? anchor : post, limit = sortie ? 34 : home2 ? 19 : 10;
@@ -13890,14 +13898,14 @@ function createGuardPilot(cb2, mods2, guard2, world2, level2 = null) {
       const k = Math.min(1, limit / Math.max(0.01, distance2(center2, at3)));
       const goal = [center2[0] + k * (at3[0] - center2[0]), at3[1], center2[2] + k * (at3[2] - center2[2])];
       if (distance2(p, goal) > 0.55) it.move = toward(goal);
-      else if (gun) {
+      else if (gun2) {
         const side4 = Math.floor(cb2.time / 2.6) % 2 ? 1 : -1;
         it.move = toward([p[0] + 3 * Math.cos(yaw) * side4 - Math.sin(yaw), p[1], p[2] - 3 * Math.sin(yaw) * side4 - Math.cos(yaw)]);
       }
     }
-    if (gun) {
+    if (gun2) {
       const from = [p[0], p[1] + ch2.T.height * 0.6, p[2]];
-      const chest = [at3[0], at3[1] + (foe.ch.T.hover || 0) + foe.ch.T.height * 0.55, at3[2]], shot = hero.wpn.combo[0].shot;
+      const chest = [at3[0], at3[1] + (foe.ch.T.hover || 0) + foe.ch.T.height * 0.55, at3[2]], shot = hero2.wpn.combo[0].shot;
       if (shot.free) from[1] = p[1] + ch2.T.height * 0.8;
       it.aim = { from, dir: shot.free ? shotVelocity(from, chest, shot.speed, shot.grav, foe.ch.vel) : chest.map((v, i) => v - from[i]) };
       if (ready2 && d > 4) {
@@ -13912,12 +13920,12 @@ function createGuardPilot(cb2, mods2, guard2, world2, level2 = null) {
         else it.move = toward(post);
       }
     }
-    if (hero.wpn.aim) {
+    if (hero2.wpn.aim) {
       it.guard = ready2 || a?.kind === "aim" && d <= reach;
-      it.attack = ready2 && a?.kind === "aim" && a.t >= cb2.C.aimRaise && hero.reloadT <= 0 && !((a.draw || 0) >= (hero.wpn.draw || 0.01));
+      it.attack = ready2 && a?.kind === "aim" && a.t >= cb2.C.aimRaise && hero2.reloadT <= 0 && !((a.draw || 0) >= (hero2.wpn.draw || 0.01));
       it.attackPressed = it.attack && !a.draw;
-    } else if (ready2 && hero.freeze <= 0 && hero.reloadT <= 0 && (!a || a.kind === "parried")) {
-      const turn3 = turning(level2, hero.wpn) && hero.turnT > 0 && hero.string.n && (a || hero.string.n >= 3 && hero.embers > 0);
+    } else if (ready2 && hero2.freeze <= 0 && hero2.reloadT <= 0 && (!a || a.kind === "parried")) {
+      const turn3 = turning(level2, hero2.wpn) && hero2.turnT > 0 && hero2.string.n && (a || hero2.string.n >= 3 && hero2.embers > 0);
       if (turn3) it.guard = it.guardPressed = true;
       else if (!a) it.attack = it.attackPressed = true;
     }
@@ -14297,20 +14305,20 @@ function titleCard({ why, place: place3, say: say2, night, cycle, nightName = nu
 // src/act/battle.js
 function battleSpec(spec2, index = 0) {
   if (spec2.waves?.watch?.clock) {
-    const { clock, ...watch } = spec2.waves.watch;
+    const { clock: clock2, ...watch } = spec2.waves.watch;
     spec2 = { ...spec2, waves: { ...spec2.waves, watch } };
     if (spec2.wilds) spec2 = { ...spec2, wilds: null, pieces: spec2.pieces.filter((p) => p.site == null) };
   }
   const squad = spec2.line?.squad, profile2 = squad?.challenges?.[index - 1];
   if (!profile2) return spec2;
   const waves3 = spec2.waves;
-  const scale = (table) => table.map((w) => ({ ...w, budget: Math.ceil(w.budget * profile2.factor) }));
-  const chapters = waves3.watch.chapters.map((c) => ({ ...c, table: scale(c.table || waves3.table) }));
+  const scale3 = (table) => table.map((w) => ({ ...w, budget: Math.ceil(w.budget * profile2.factor) }));
+  const chapters = waves3.watch.chapters.map((c) => ({ ...c, table: scale3(c.table || waves3.table) }));
   const columns = Object.fromEntries(Object.entries(squad.columns).map(([lane, rows2], i) => [lane, rows2.map((_, j) => profile2.columns[(i + j) % profile2.columns.length])]));
   return {
     ...spec2,
     line: { ...spec2.line, squad: { ...squad, columns } },
-    waves: { ...waves3, table: scale(waves3.table), watch: { ...waves3.watch, chapters } }
+    waves: { ...waves3, table: scale3(waves3.table), watch: { ...waves3.watch, chapters } }
   };
 }
 var formations = {
@@ -14433,12 +14441,12 @@ function createBattle({ cb: cb2, level: level2, line: line2, waves: waves3, mods
     const d = Math.hypot(x - cx, z - cz);
     return d >= fieldArea.near - margin && d <= fieldArea.far + margin && !roomAt(level2.rooms, [x, level2.groundAt(x, z), z]) && orders.targets().every((t) => Math.hypot(x - t.at[0], z - t.at[2]) >= fieldArea.clear);
   }
-  function connected(f, p, flag2) {
+  function connected(f, p, flag3) {
     if (!cb2.nav || !orders) return true;
     const goal = orders.guard.at;
     const nav = cb2.nav.for(f.ch.T, { overBodies: f.ch.overBodies });
-    if (flag2) {
-      const [x, z] = flag2;
+    if (flag3) {
+      const [x, z] = flag3;
       if (!nav.straight([x, level2.groundAt(x, z), z], p)) return false;
     }
     const path = nav.path(p, goal);
@@ -14488,13 +14496,13 @@ function createBattle({ cb: cb2, level: level2, line: line2, waves: waves3, mods
     const copy = [...plan.teams], i = copy.indexOf(team);
     let moving = { ...team };
     if (split) {
-      const part3 = split === true ? [plan.selected] : split;
-      if (!Array.isArray(part3) || !part3.length || part3.length >= team.soldiers.length || !part3.every((f) => team.soldiers.includes(f))) return false;
-      moving = company([...part3]);
-      copy[i] = company(team.soldiers.filter((f) => !part3.includes(f)));
+      const part8 = split === true ? [plan.selected] : split;
+      if (!Array.isArray(part8) || !part8.length || part8.length >= team.soldiers.length || !part8.every((f) => team.soldiers.includes(f))) return false;
+      moving = company([...part8]);
+      copy[i] = company(team.soldiers.filter((f) => !part8.includes(f)));
       carryPlan(team, copy[i]);
-      copy[i].slots = team.slots.map((f) => part3.includes(f) ? null : f);
-      copy[i].places = new Map([...team.places].filter(([f]) => !part3.includes(f)));
+      copy[i].slots = team.slots.map((f) => part8.includes(f) ? null : f);
+      copy[i].places = new Map([...team.places].filter(([f]) => !part8.includes(f)));
       copy[i].kind = team.kind;
       copy.push(moving);
     } else copy[i] = moving;
@@ -14507,8 +14515,8 @@ function createBattle({ cb: cb2, level: level2, line: line2, waves: waves3, mods
       if (!copy) return false;
       if (split) {
         plan.teams = copy;
-        const part3 = copy.at(-1).soldiers;
-        if (!part3.includes(plan.selected)) plan.selected = part3[0];
+        const part8 = copy.at(-1).soldiers;
+        if (!part8.includes(plan.selected)) plan.selected = part8[0];
       } else team.anchor = point3;
       return true;
     });
@@ -14532,14 +14540,14 @@ function createBattle({ cb: cb2, level: level2, line: line2, waves: waves3, mods
       return true;
     });
   }
-  function reform(team, { form, heading, swap, lane }) {
+  function reform(team, { form, heading: heading2, swap, lane }) {
     if (!plan?.teams.includes(team)) return false;
     return edit(() => {
       if (lane && level2.line.lanes.includes(lane) && lane.path.length > 1) {
         team.lane = lane;
         team.anchor = null;
       } else if (form && Object.hasOwn(formations, form)) team.form(form);
-      else if (Number.isFinite(heading)) team.heading = heading;
+      else if (Number.isFinite(heading2)) team.heading = heading2;
       else if (swap && team.slots[swap[0]] && swap[1] in team.slots && swap[0] !== swap[1]) team.swap(...swap);
       else return false;
       return true;
@@ -15104,7 +15112,7 @@ function createEquip({ state, bag, items, modifiers, emit = () => {
 }, forged = () => null }) {
   const slots = state.equip;
   const modOf = (slot, d) => ({ id: `gear:${slot}`, name: d.name, from: "gear", move: d.move, fight: slot === "weapon" ? { weapon: "blade", ...d.fight } : d.fight });
-  const sets = /* @__PURE__ */ new Set();
+  const sets2 = /* @__PURE__ */ new Set();
   const wholeSets = (outfit) => {
     const worn = /* @__PURE__ */ new Map();
     for (const sl of SLOTS2) {
@@ -15115,13 +15123,13 @@ function createEquip({ state, bag, items, modifiers, emit = () => {
   };
   const checkSets = () => {
     const worn = wholeSets(slots);
-    for (const id2 of [...sets]) if (!worn.has(id2)) {
-      sets.delete(id2);
+    for (const id2 of [...sets2]) if (!worn.has(id2)) {
+      sets2.delete(id2);
       modifiers?.remove(`set:${id2}`);
       emit("setOff", { set: id2 });
     }
-    for (const [id2, mod] of worn) if (!sets.has(id2)) {
-      sets.add(id2);
+    for (const [id2, mod] of worn) if (!sets2.has(id2)) {
+      sets2.add(id2);
       modifiers?.add(mod);
       emit("setOn", { set: id2, name: mod.name });
     }
@@ -15147,13 +15155,13 @@ function createEquip({ state, bag, items, modifiers, emit = () => {
   const relicOn = /* @__PURE__ */ new Set();
   const syncRelics = () => {
     const held = new Set(state.bag.filter((x) => x.n > 0 && items.get(x.item)?.kind === "relic").map((x) => x.item));
-    const sets2 = /* @__PURE__ */ new Map();
+    const sets3 = /* @__PURE__ */ new Map();
     for (const id2 of held) {
       const st = items.get(id2).set;
-      if (st) sets2.set(st.id, { st, n: (sets2.get(st.id)?.n || 0) + 1 });
+      if (st) sets3.set(st.id, { st, n: (sets3.get(st.id)?.n || 0) + 1 });
     }
     const want = new Map([...held].map((id2) => [`relic:${id2}`, items.get(id2)]));
-    for (const [sid, { st, n }] of sets2) if (n >= st.n) want.set(`relicset:${sid}`, { id: sid, name: st.name, move: st.move, fight: st.fight, isSet: true });
+    for (const [sid, { st, n }] of sets3) if (n >= st.n) want.set(`relicset:${sid}`, { id: sid, name: st.name, move: st.move, fight: st.fight, isSet: true });
     for (const k of [...relicOn]) if (!want.has(k)) {
       relicOn.delete(k);
       modifiers?.remove(k);
@@ -15175,17 +15183,17 @@ function createEquip({ state, bag, items, modifiers, emit = () => {
     /** The relic modifiers on now (relic:<id>, relicset:<set>). */
     relics: () => [...relicOn],
     /** The sets worn whole now (their ids). */
-    sets: () => [...sets],
+    sets: () => [...sets2],
     // Match wear(): replace just this slot, then remove broken sets and add new ones.
     // Unchanged gear, relics and cards retain their position in the modifier list.
     preview(d) {
       if (d?.kind !== "gear" || !modifiers?.preview) return null;
       const next2 = wholeSets({ ...slots, [d.slot]: d.id });
       const change2 = modOf(d.slot, d), worked2 = d.slot === "weapon" && forged(d);
-      const active = modifiers.list.filter((m) => m.id !== change2.id && !(d.slot === "weapon" && m.id === "forge:weapon") && !(m.id.startsWith("set:") && sets.has(m.id.slice(4)) && !next2.has(m.id.slice(4))));
+      const active = modifiers.list.filter((m) => m.id !== change2.id && !(d.slot === "weapon" && m.id === "forge:weapon") && !(m.id.startsWith("set:") && sets2.has(m.id.slice(4)) && !next2.has(m.id.slice(4))));
       active.push(change2);
       if (worked2) active.push(worked2);
-      for (const [id2, mod] of next2) if (!sets.has(id2)) active.push(mod);
+      for (const [id2, mod] of next2) if (!sets2.has(id2)) active.push(mod);
       return modifiers.preview(active);
     },
     /** Puts on gear from the bag; what was in its slot goes back into the bag. false if it is not gear or not in the bag. */
@@ -15544,7 +15552,7 @@ function createQuests({ list: list4 = [], world: world2 }) {
     const have = m.count !== void 0 ? q2.counts?.[m.count] || 0 : world2.bag.count(m.has);
     return `${Math.min(have, need)}/${need}`;
   }
-  const NAMES6 = { offered: "\u53EF\u63A5", active: "\u8FDB\u884C\u4E2D", ready: "\u53EF\u4EA4", done: "\u5B8C\u6210" };
+  const NAMES7 = { offered: "\u53EF\u63A5", active: "\u8FDB\u884C\u4E2D", ready: "\u53EF\u4EA4", done: "\u5B8C\u6210" };
   return {
     defs,
     step: step3,
@@ -15559,7 +15567,7 @@ function createQuests({ list: list4 = [], world: world2 }) {
     /** For the HUD: one line per taken bounty, while it is not done. */
     lines: () => Object.entries(st()).filter(([id2, q2]) => defs.has(id2) && !defs.get(id2).auto && (q2.state === "active" || q2.state === "ready")).map(([id2, q2]) => `\u60AC\u8D4F\uFF1A<b>${defs.get(id2).name}</b> ${progress2(id2)}${q2.state === "ready" ? " \xB7 \u53EF\u4EA4" : ""}`),
     /** For the tests: every bounty with its state and progress. */
-    readout: () => [...defs.values()].map((d) => ({ id: d.id, name: d.name, state: of(d.id).state, stateName: NAMES6[of(d.id).state], progress: progress2(d.id), open: open(d.id) }))
+    readout: () => [...defs.values()].map((d) => ({ id: d.id, name: d.name, state: of(d.id).state, stateName: NAMES7[of(d.id).state], progress: progress2(d.id), open: open(d.id) }))
   };
 }
 
@@ -15595,12 +15603,12 @@ var CONFIG7 = {
     { k: "carry", name: "\u5269\u7684\u94B1\u5E26\u8D70", type: "number", min: 0, max: 1, step: 0.1, unit: "", about: "\u4E0A\u4E00\u8D9F\u6253\u5B8C\u5269\u7684\u94B1\uFF0C\u5E26\u8FDB\u4E0B\u4E00\u8D9F\u7684\u6BD4\u4F8B\uFF080.5 \u662F\u4E00\u534A\uFF09\uFF0C\u52A0\u5728\u5F00\u5C40\u7684\u94B1\u4E0A" }
   ]
 };
-function newCycle(meta, spec2, keep2 = []) {
+function newCycle(meta, spec2, keep3 = []) {
   const m = startMeta(spec2);
   const max = spec2.harder?.keep ?? 3;
   const held = new Set((meta.bag || []).filter((x) => x.n > 0).map((x) => x.item));
   const relic = new Set((spec2.items || []).filter((it) => it.kind === "relic").map((it) => it.id));
-  for (const id2 of [...new Set(keep2)].filter((id3) => held.has(id3) && relic.has(id3)).slice(0, max)) m.bag.push({ item: id2, n: 1 });
+  for (const id2 of [...new Set(keep3)].filter((id3) => held.has(id3) && relic.has(id3)).slice(0, max)) m.bag.push({ item: id2, n: 1 });
   m.stats.cycle = (meta.stats?.cycle || 0) + 1;
   m.stats.best = Math.max(meta.stats?.best || 0, m.stats.cycle);
   if (spec2.grow?.hero?.persistent && meta.stats?.heroXp > 0) m.stats.heroXp = meta.stats.heroXp;
@@ -15619,8 +15627,8 @@ function newCycle(meta, spec2, keep2 = []) {
 function nextRun(meta, spec2, { to = null, rest = false } = {}) {
   const m = newCycle(meta, to || spec2, []);
   const cleanup = !to && spec2.line?.keepSupplies && spec2.waves?.watch?.regroup;
-  const spoils2 = cleanup ? (meta.world?.[spec2.name]?.ground || []).filter((p) => p.spoil) : [];
-  const purse = spoils2.reduce((sum, p) => sum + (p.gold ?? 0), meta.wallet?.gold || 0);
+  const spoils3 = cleanup ? (meta.world?.[spec2.name]?.ground || []).filter((p) => p.spoil) : [];
+  const purse = spoils3.reduce((sum, p) => sum + (p.gold ?? 0), meta.wallet?.gold || 0);
   const carried = Math.floor(purse * (spec2.harder?.carry ?? HARDER.carry));
   m.wallet.gold += carried;
   if (rest) m.stats.prepare = 1;
@@ -15640,8 +15648,8 @@ function nextRun(meta, spec2, { to = null, rest = false } = {}) {
       if (p.kind !== "chest" || p.restock !== "never" || !p.id || !Object.hasOwn(opened, p.id)) continue;
       const place3 = m.world[spec2.name] ??= {};
       (place3.chests ??= {})[p.id] = opened[p.id];
-      const stock4 = meta.world[spec2.name].contents?.[p.id];
-      if (stock4?.length) (place3.contents ??= {})[p.id] = structuredClone(stock4);
+      const stock5 = meta.world[spec2.name].contents?.[p.id];
+      if (stock5?.length) (place3.contents ??= {})[p.id] = structuredClone(stock5);
     }
   }
   if (cleanup) {
@@ -15650,7 +15658,7 @@ function nextRun(meta, spec2, { to = null, rest = false } = {}) {
     if (spec2.line.camp && before.industry?.traded)
       place3.industry = { traded: before.industry.traded };
     const bag = createBag({ state: m, items: itemTable(spec2.items || []) });
-    for (const p of spoils2) {
+    for (const p of spoils3) {
       if (p.gold == null && !bag.give(p.item, p.n || 1, { quiet: true }))
         (place3.ground ??= []).push({ ...p, id: "carry-" + m.stats.cycle + "-" + place3.ground.length });
     }
@@ -15663,7 +15671,7 @@ function nextRun(meta, spec2, { to = null, rest = false } = {}) {
   }
   return { meta: m, carried };
 }
-function createWorld({ meta = emptyMeta(), start = null, items = [], loot = [], quests: bounties = [], seed = 1, hero = null, combat: fight = null, place: place3 = "level", phase = "day", forge = null } = {}) {
+function createWorld({ meta = emptyMeta(), start = null, items = [], loot = [], quests: bounties = [], seed = 1, hero: hero2 = null, combat: fight = null, place: place3 = "level", phase = "day", forge = null } = {}) {
   const state = { ...emptyMeta(), ...structuredClone(meta), counts: {} };
   if (meta.crew) state.crew = cleanCrew(meta.crew);
   const table = itemTable(items);
@@ -15757,7 +15765,7 @@ function createWorld({ meta = emptyMeta(), start = null, items = [], loot = [], 
     }
   };
   restoreGear();
-  const modifiers = hero ? createModifiers({ hero, combat: fight }) : null;
+  const modifiers = hero2 ? createModifiers({ hero: hero2, combat: fight }) : null;
   const equip = createEquip({
     state,
     bag,
@@ -15871,14 +15879,14 @@ function campMorning(meta, spec2, { lost, peaceful, forts, garrison = [] }) {
 }
 
 // src/act/watch-clock.js
-function createWatchClock({ config: c, world: world2, hero, focus, dusk }) {
+function createWatchClock({ config: c, world: world2, hero: hero2, focus, dusk }) {
   if (!c) return null;
   if (![c.day, c.night, c.radius, c.rest].every((v) => Number.isFinite(v) && v > 0) || !(dusk >= 0 && dusk < c.day)) throw Error("\u663C\u591C\u9700\u8981\u767D\u5929\u3001\u9ED1\u591C\u3001\u56DE\u8425\u534A\u5F84\u3001\u6CE2\u95F4\u4F11\u606F\u65F6\u95F4\u548C\u9EC4\u660F\u65F6\u523B");
   const stats = world2.state.stats;
   let time = Math.max(0, Math.min(stats.sun || 0, c.day + c.night));
   let raid = false, absent = false, ready2 = false;
   const safe = () => !!(stats.truce || stats.ruined);
-  const metres = () => Math.hypot(hero.feet[0] - focus[0], hero.feet[2] - focus[1]);
+  const metres = () => Math.hypot(hero2.feet[0] - focus[0], hero2.feet[2] - focus[1]);
   const daylight = () => time < c.day;
   const hour = () => time >= c.day ? "night" : time >= dusk ? "dusk" : "day";
   const text = () => {
@@ -16042,7 +16050,7 @@ var threats = {
 var CAMP_RADIUS = 22;
 var WAVES = { r: 12, gap: 4, prep: 0, early: 1, notice: 12, lull: SPAWN.lull, hurt: SPAWN.hurt, easy: SPAWN.easy };
 var hyp11 = (x, z) => Math.sqrt(x * x + z * z);
-function createWaves({ level: level2, hero, combat, world: world2 }) {
+function createWaves({ level: level2, hero: hero2, combat, world: world2 }) {
   if (!combat) throw new Error("holding a place needs the fight");
   const w = level2.waves;
   const chapters = w.watch?.chapters, chapter = chapters?.[level2.cycle];
@@ -16054,11 +16062,11 @@ function createWaves({ level: level2, hero, combat, world: world2 }) {
   function supplyHint() {
     if (!supplies.length || !things) return null;
     const { opened } = things.readout();
-    const metres = (c) => hyp11(c.at[0] - hero.feet[0], c.at[2] - hero.feet[2]);
+    const metres = (c) => hyp11(c.at[0] - hero2.feet[0], c.at[2] - hero2.feet[2]);
     const cache = supplies.filter((c) => !opened.includes(c.id)).sort((a, b) => metres(a) - metres(b))[0];
     if (!cache) return null;
     const gold9 = cache.drops.reduce((v, d) => v + (d.gold || 0), 0);
-    return { id: "waves-supply", text: (cache.name || "\u8865\u7ED9") + " " + gold9 + " \u91D1 \xB7 " + dirWord(hero.feet, cache.at) + " " + Math.round(metres(cache)) + " \u7C73" };
+    return { id: "waves-supply", text: (cache.name || "\u8865\u7ED9") + " " + gold9 + " \u91D1 \xB7 " + dirWord(hero2.feet, cache.at) + " " + Math.round(metres(cache)) + " \u7C73" };
   }
   const ns = [...new Set(level2.foes.filter((f) => f.wave).map((f) => f.wave))].sort((a, b) => a - b);
   if (!ns.length) throw new Error("waves: no foe has a wave");
@@ -16066,10 +16074,10 @@ function createWaves({ level: level2, hero, combat, world: world2 }) {
   let daylight = 0;
   const odd = checkSkies(w.watch?.skies);
   if (odd.length) throw Error(odd.join("\uFF1B"));
-  const clock = createWatchClock({ config: w.watch?.clock, world: world2, hero, focus: focus || w.at, dusk: w.watch?.dusk });
+  const clock2 = createWatchClock({ config: w.watch?.clock, world: world2, hero: hero2, focus: focus || w.at, dusk: w.watch?.dusk });
   let wiped = false;
   let hurry = 1, pace = 1;
-  const hour = () => !w.watch ? null : clock ? clock.hour() : done ? "dawn" : i >= 0 ? "night" : daylight >= w.watch.dusk ? "dusk" : "day";
+  const hour = () => !w.watch ? null : clock2 ? clock2.hour() : done ? "dawn" : i >= 0 ? "night" : daylight >= w.watch.dusk ? "dusk" : "day";
   const events = [];
   let i = -1;
   let gap4 = 0;
@@ -16157,8 +16165,8 @@ function createWaves({ level: level2, hero, combat, world: world2 }) {
     if (b) events.push({ type: "boss-come", id: b.id, name: b.def.name || b.type, text: `\u9996\u9886\u6765\u4E86\uFF1A${b.def.name || b.type}\uFF0C\u4ECE${fromOf(b) || dirWord(where, b.home)}\u6765` });
   };
   const beaten = () => i >= 0 && ns.slice(0, i + 1).every(down);
-  const due = () => (i + 1) * clock.every - clock.into;
-  const lullNow = () => clock?.every ? beaten() : true;
+  const due = () => (i + 1) * clock2.every - clock2.into;
+  const lullNow = () => clock2?.every ? beaten() : true;
   const canCall = () => {
     if (done || away) return null;
     if (w.manual && i < 0) return { secs: 0, gold: 0, manual: true };
@@ -16173,7 +16181,7 @@ function createWaves({ level: level2, hero, combat, world: world2 }) {
   };
   return {
     events,
-    clock,
+    clock: clock2,
     /** The next step counts for this many on the clock. */
     hasten(n) {
       hurry = n;
@@ -16189,12 +16197,12 @@ function createWaves({ level: level2, hero, combat, world: world2 }) {
     },
     /** Nobody is coming just now: by day, on a night of truce, and once the last of them is beaten. */
     get quiet() {
-      return !done && (clock ? !clock.raid || wiped : i < 0);
+      return !done && (clock2 ? !clock2.raid || wiped : i < 0);
     },
     get spectating() {
-      return !!clock?.spectating;
+      return !!clock2?.spectating;
     },
-    canCall: () => clock ? null : canCall(),
+    canCall: () => clock2 ? null : canCall(),
     // Only the announced wave, including reinforcements actually called.
     muster: () => !done && (i < 0 || next2) && canCall() ? inWave(ns[i + 1]) : [],
     join(mods2) {
@@ -16228,19 +16236,19 @@ function createWaves({ level: level2, hero, combat, world: world2 }) {
       return !!w.manual && i < 0 && !done && !away;
     },
     get intermission() {
-      if (clock?.spectating) return false;
+      if (clock2?.spectating) return false;
       return !!w.watch?.regroup && !done && i >= 0 && !!next2 && lullNow();
     },
     extra() {
-      if (clock) return null;
+      if (clock2) return null;
       if (this.intermission) return { name: "\u4E0B\u4E00\u6CE2", icon: "advance", press: () => this.call() };
       return this.waitingForCall() ? { name: "\u5F00\u6218", press: () => this.requestCall() } : null;
     },
     // The mode bar, companions and beacon all ask the same question. A
     // scripted call() is already a decision, as is '原地开战' below.
     requestCall() {
-      if (clock) return null;
-      const metres = focus && hyp11(hero.feet[0] - focus[0], hero.feet[2] - focus[1]);
+      if (clock2) return null;
+      const metres = focus && hyp11(hero2.feet[0] - focus[0], hero2.feet[2] - focus[1]);
       if (!focus || !this.waitingForCall() || metres < CAMP_RADIUS) return this.call();
       departure = {
         title: "\u79BB\u8425\u5730\u8FD8\u6709 " + Math.round(metres) + " \u7C73",
@@ -16267,7 +16275,7 @@ function createWaves({ level: level2, hero, combat, world: world2 }) {
       departure = null;
     },
     call() {
-      if (clock) return null;
+      if (clock2) return null;
       const c = canCall();
       if (!c) return null;
       departure = null;
@@ -16290,23 +16298,23 @@ function createWaves({ level: level2, hero, combat, world: world2 }) {
       pace = hurry;
       hurry = 1;
       if (done) return;
-      if (clock) {
-        clock.tick(dt * pace, events);
-        if (!clock.raid) {
-          if (!next2 && !clock.peaceful) tell(0);
+      if (clock2) {
+        clock2.tick(dt * pace, events);
+        if (!clock2.raid) {
+          if (!next2 && !clock2.peaceful) tell(0);
           return;
         }
         if (i < 0) {
-          if (clock.spectating) {
+          if (clock2.spectating) {
             combat.lock = null;
             combat.hero.gone = true;
             combat.hero.act = null;
-            hero.collider.setEnabled(false);
+            hero2.collider.setEnabled(false);
           }
           start(0);
           return;
         }
-        if (!clock.ready && clock.every) {
+        if (!clock2.ready && clock2.every) {
           if (i === ns.length - 1) {
             if (!wiped && beaten()) {
               wiped = true;
@@ -16318,7 +16326,7 @@ function createWaves({ level: level2, hero, combat, world: world2 }) {
           if (due() <= 1e-7) start(i + 1);
           return;
         }
-        if (!clock.ready) {
+        if (!clock2.ready) {
           if (wiped || !down(ns[i])) return;
           if (i === ns.length - 1) {
             wiped = true;
@@ -16327,7 +16335,7 @@ function createWaves({ level: level2, hero, combat, world: world2 }) {
           }
           if (!next2) tell(i + 1);
           gap4 += dt;
-          if (gap4 + 1e-7 >= clock.gap) {
+          if (gap4 + 1e-7 >= clock2.gap) {
             gap4 = 0;
             start(i + 1);
           }
@@ -16343,7 +16351,7 @@ function createWaves({ level: level2, hero, combat, world: world2 }) {
           }
           return;
         }
-        if (ready2 == null && hyp11(w.at[0] - hero.feet[0], w.at[1] - hero.feet[2]) < (w.r || WAVES.r)) {
+        if (ready2 == null && hyp11(w.at[0] - hero2.feet[0], w.at[1] - hero2.feet[2]) < (w.r || WAVES.r)) {
           ready2 = w.prep || 0;
           if (ready2 > 0) {
             events.push({ type: "waves-ready", of, text: `${Math.round(ready2)} \u79D2\u540E\u654C\u4EBA\u5206 ${of} \u6CE2\u6765\uFF1A\u5148\u51C6\u5907` });
@@ -16356,8 +16364,8 @@ function createWaves({ level: level2, hero, combat, world: world2 }) {
         }
         return;
       }
-      if (!clock && !down(ns[i])) return;
-      if (clock || i === ns.length - 1) {
+      if (!clock2 && !down(ns[i])) return;
+      if (clock2 || i === ns.length - 1) {
         done = true;
         if (world2) {
           if (w.flag) world2.state.flags[w.flag] = true;
@@ -16382,21 +16390,22 @@ function createWaves({ level: level2, hero, combat, world: world2 }) {
       return { ...w.watch ? { hour: hour() } : {}, wave: i + 1, of, held: done, next: next2 || null, boss: b ? { id: b.id, name: b.def.name || b.type, hp: b.hp, hpMax: b.hpMax } : null };
     },
     text() {
-      if (clock) return clock.text();
+      if (clock2) return clock2.text();
       return done ? "" : this.waitingForCall() ? "\u5E03\u9632\u597D\u518D\u70B9\u5F00\u6218" : i < 0 ? ready2 != null ? `${Math.ceil(ready2)} \u79D2\u540E\u6765\u7B2C\u4E00\u6CE2\uFF1A${next2}` : `\u5B88${name2}\uFF1A\u8D70\u8FC7\u53BB\u5C31\u5F00\u59CB` : next2 ? `\u4E0B\u4E00\u6CE2\uFF1A${next2}` : `\u7B2C ${i + 1}/${of} \u6CE2`;
     },
     // on the player's status line: the countdown, then which wave (the walk-up hint stays a prompt, not a chip)
     // and what comes next, from where, while there is time to get ready
     chips() {
-      if (clock) {
-        const distance6 = Math.ceil(clock.metres());
-        const row = { id: "waves", text: "\u7B2C " + clock.day + " \u5929 \xB7 " + clock.text(), tone: clock.spectating ? "warn" : void 0 };
-        const late = clock.daylight() && hour() === "dusk", far = distance6 > clock.radius;
-        const mend = clock.ruined && level2.line?.guard?.upkeep, need = mend?.rebuild?.n;
+      if (clock2) {
+        const distance6 = Math.ceil(clock2.metres());
+        const row = { id: "waves", text: "\u7B2C " + clock2.day + " \u5929 \xB7 " + clock2.text(), tone: clock2.spectating ? "warn" : void 0 };
+        const late = clock2.daylight() && hour() === "dusk", far = distance6 > clock2.radius;
+        const mend = clock2.ruined && level2.line?.guard?.upkeep, need = mend?.rebuild?.n;
+        const goods2 = (m) => m?.item ? world2.bag.def(m.item).name : "\u6750\u6599";
         const held = need ? Math.min(need, world2.bag.count(mend.item)) : 0;
-        const hint = clock.ruined ? !need ? "\u8425\u706B\u5DF2\u6BC1 \xB7 \u5E26\u7425\u73C0\u6676\u56DE\u8425\u91CD\u5EFA" : "\u8425\u706B\u5DF2\u6BC1 \xB7 \u7425\u73C0\u6676 " + held + "/" + need + (held < need ? " \xB7 \u77FF\u8109\u5728\u8425\u5730\u5916\u56F4" : " \xB7 \u56DE\u8425\u706B\u91CD\u5EFA") : clock.peaceful ? "\u4ECA\u591C\u5B89\u5168 \xB7 \u53EF\u5916\u51FA\u91C7\u96C6" : clock.spectating ? wiped ? "\u6765\u654C\u5DF2\u9000 \xB7 \u7B49\u5F85\u5929\u4EAE" : "\u8425\u5730\u5B88\u519B \xB7 \u7B2C " + (i + 1) + "/" + of + " \u6CE2" : clock.daylight() ? late ? far ? "\u65E5\u843D\u5C06\u81F3 \xB7 \u8425\u706B " + distance6 + " \u7C73\uFF0C\u5FEB\u56DE\u8425" : "\u65E5\u843D\u5C06\u81F3 \xB7 \u7559\u5728\u8425\u5730" : far ? "\u8425\u706B " + distance6 + " \u7C73 \xB7 \u5165\u591C\u524D\u56DE\u5230 " + clock.radius + " \u7C73\u5185" : clock.day > 1 && chapter?.brief ? "\u4ECA\u665A \xB7 " + chapter.brief : "\u4FEF\u89C6\u70B9\u7A7A\u5730\u5E03\u9632 \xB7 \u8E72\u4E0B\u53EF\u51A5\u60F3\u5FEB\u8FDB" : wiped ? "\u6765\u654C\u5DF2\u9000 \xB7 \u62FE\u53D6\u6218\u5229\u54C1" : clock.every ? "\u7B2C " + (i + 1) + "/" + of + " \u6CE2" + (planName(i) ? " \xB7 " + planName(i) : "") + (i < of - 1 ? " \xB7 \u4E0B\u4E00\u6CE2 " + Math.max(1, Math.ceil(due())) + " \u79D2" : " \xB7 \u5B88\u5230\u5929\u4EAE") : next2 ? "\u4E0B\u4E00\u6CE2 " + Math.ceil(clock.gap - gap4) + " \u79D2 \xB7 \u6574\u5907" : "\u5B88\u8425 \xB7 \u7B2C " + (i + 1) + "/" + of + " \u6CE2";
+        const hint = clock2.ruined ? !need ? "\u8425\u706B\u5DF2\u6BC1 \xB7 \u5E26" + goods2(mend) + "\u56DE\u8425\u91CD\u5EFA" : "\u8425\u706B\u5DF2\u6BC1 \xB7 " + goods2(mend) + " " + held + "/" + need + (held < need ? " \xB7 \u77FF\u8109\u5728\u8425\u5730\u5916\u56F4" : " \xB7 \u56DE\u8425\u706B\u91CD\u5EFA") : clock2.peaceful ? "\u4ECA\u591C\u5B89\u5168 \xB7 \u53EF\u5916\u51FA\u91C7\u96C6" : clock2.spectating ? wiped ? "\u6765\u654C\u5DF2\u9000 \xB7 \u7B49\u5F85\u5929\u4EAE" : "\u8425\u5730\u5B88\u519B \xB7 \u7B2C " + (i + 1) + "/" + of + " \u6CE2" : clock2.daylight() ? late ? far ? "\u65E5\u843D\u5C06\u81F3 \xB7 \u8425\u706B " + distance6 + " \u7C73\uFF0C\u5FEB\u56DE\u8425" : "\u65E5\u843D\u5C06\u81F3 \xB7 \u7559\u5728\u8425\u5730" : far ? "\u8425\u706B " + distance6 + " \u7C73 \xB7 \u5165\u591C\u524D\u56DE\u5230 " + clock2.radius + " \u7C73\u5185" : clock2.day > 1 && chapter?.brief ? "\u4ECA\u665A \xB7 " + chapter.brief : "\u4FEF\u89C6\u70B9\u7A7A\u5730\u5E03\u9632 \xB7 \u8E72\u4E0B\u53EF\u51A5\u60F3\u5FEB\u8FDB" : wiped ? "\u6765\u654C\u5DF2\u9000 \xB7 \u62FE\u53D6\u6218\u5229\u54C1" : clock2.every ? "\u7B2C " + (i + 1) + "/" + of + " \u6CE2" + (planName(i) ? " \xB7 " + planName(i) : "") + (i < of - 1 ? " \xB7 \u4E0B\u4E00\u6CE2 " + Math.max(1, Math.ceil(due())) + " \u79D2" : " \xB7 \u5B88\u5230\u5929\u4EAE") : next2 ? "\u4E0B\u4E00\u6CE2 " + Math.ceil(clock2.gap - gap4) + " \u79D2 \xB7 \u6574\u5907" : "\u5B88\u8425 \xB7 \u7B2C " + (i + 1) + "/" + of + " \u6CE2";
         const b2 = bossUp();
-        const urgent = clock.ruined || late && !clock.peaceful || clock.every && !clock.daylight() && !clock.peaceful && !wiped && i < of - 1;
+        const urgent = clock2.ruined || late && !clock2.peaceful || clock2.every && !clock2.daylight() && !clock2.peaceful && !wiped && i < of - 1;
         return [row, { id: "waves-next", text: hint, ...urgent ? { tone: "warn" } : {} }, ...b2 ? [{ id: "waves-boss", boss: { name: b2.name, hp: b2.hp, max: b2.hpMax }, text: b2.name }] : []];
       }
       if (away) return [{ id: "waves", text: "\u9547\u4E0A\u6574\u5907 \xB7 \u8FD4\u7A0B\u5DF2\u4ED8" }];
@@ -16718,7 +16727,7 @@ var SITUATION = {
   series: (s) => s.grow?.next || s.harder && (!s.progression || s.progression.includes("harder"))
 };
 function experiencesOf(play, spec2) {
-  return play.experiences.filter((e) => !spec2 || (!e.when || SITUATION[e.when](spec2, e)) && !e.parts.some((part3) => spec2.parts?.[part3] === false));
+  return play.experiences.filter((e) => !spec2 || (!e.when || SITUATION[e.when](spec2, e)) && !e.parts.some((part8) => spec2.parts?.[part8] === false));
 }
 var allExperiences = () => Object.values(PLAYS).flatMap((p) => p.experiences);
 var selectedExperiences = (s) => playsOf(s).flatMap((p) => experiencesOf(p, s));
@@ -16814,8 +16823,8 @@ function createPlays(level2, mods2, modes2) {
         }
         if (ph && ph !== s.phase) {
           s.phase = ph;
-          const keep2 = ph === "fight" && level2.waves?.watch?.regroup && modes2?.now;
-          const want = keep2 ? modes2.now.id : ph === "prep" && level2.modes?.start || p.modes.phases[ph];
+          const keep3 = ph === "fight" && level2.waves?.watch?.regroup && modes2?.now;
+          const want = keep3 ? modes2.now.id : ph === "prep" && level2.modes?.start || p.modes.phases[ph];
           if (want && modes2?.list.some((x) => x.id === want)) this.wantMode = want;
           const mode = want && modes2?.list.some((x) => x.id === want) ? want : "body";
           const say2 = mods2.map((m2) => m2.phaseHint?.(ph, mode)).find(Boolean) || PHASE_SAY[ph]?.[mode];
@@ -17006,14 +17015,14 @@ function buildLevel(spec2, { meta = null, phase = null, terrains = null } = {}) 
   out.terrains = terrains || (spec2.pieces || []).filter((p) => p.kind === "terrain").map(makeTerrain);
   const land = (spec2.pieces || []).find((p) => p.kind === "terrain" && p.repose);
   if (land) {
-    const [x, , z] = land.at || [0, 0, 0], [w, d] = land.size, rim = land.rim ?? 5;
-    out.bounds = [x - w / 2 + rim, x + w / 2 - rim, z - d / 2 + rim, z + d / 2 - rim];
+    const [x, , z] = land.at || [0, 0, 0], [w, d] = land.size, rim3 = land.rim ?? 5;
+    out.bounds = [x - w / 2 + rim3, x + w / 2 - rim3, z - d / 2 + rim3, z + d / 2 - rim3];
   }
   out.groundAt = (x, z) => groundAt(out, x, z);
   out.phase = phase || spec2.phase || "day";
   const chapter = out.waves?.watch?.chapters?.[out.cycle];
-  const opening2 = out.cycle === 0 && out.waves?.watch?.clock?.opening;
-  const table = opening2?.table ?? chapter?.table;
+  const opening3 = out.cycle === 0 && out.waves?.watch?.clock?.opening;
+  const table = opening3?.table ?? chapter?.table;
   if (table?.length) out.waves = { ...out.waves, table };
   if (out.waves?.phase && out.waves.phase !== out.phase) out.waves = null;
   out.lamps = [];
@@ -17057,7 +17066,7 @@ function buildLevel(spec2, { meta = null, phase = null, terrains = null } = {}) 
     if (bad.length) throw new Error(`\u6CE2\u6B21\u8868\uFF1A${bad.join("\uFF1B")}`);
     const more = 1 + (out.harder?.more || 0) * Math.min(out.cycle, out.harder?.cap ?? Infinity);
     const pool2 = fillTable(out.waves.table, spawners, kindOf5, out.seed, { more, draws: out.waves.draws });
-    const columns = opening2?.columns ?? out.line?.squad?.columns;
+    const columns = opening3?.columns ?? out.line?.squad?.columns;
     if (columns) {
       for (const [lane, orders] of Object.entries(columns)) {
         if (!out.line.lanes.some((l) => l.id === lane) || !Array.isArray(orders))
@@ -17084,8 +17093,8 @@ function buildLevel(spec2, { meta = null, phase = null, terrains = null } = {}) 
         f.type = id2;
       }
     }
-    if (opening2?.drill) {
-      const { hp = 0, brace, dmgMul = 1 } = opening2.drill;
+    if (opening3?.drill) {
+      const { hp = 0, brace, dmgMul = 1 } = opening3.drill;
       if (!Number.isFinite(hp) || !Number.isFinite(dmgMul) || dmgMul <= 0 || brace != null && !(Number.isFinite(brace) && brace > 0))
         throw new Error("\u9996\u591C\u65B0\u5175\u9700\u8981\u6709\u6548\u7684\u751F\u547D\u8C03\u6574\u3001\u4F24\u5BB3\u500D\u7387\u548C\u76FE\u724C\u8010\u4E45");
       for (const f of pool2) if (!f.boss && kindOf5(f.type)?.rank) {
@@ -17124,16 +17133,16 @@ function buildLevel(spec2, { meta = null, phase = null, terrains = null } = {}) 
   if (spec2.spawnGround) out.spawn = [out.spawn[0], out.spawn[1] + (out.groundAt(out.spawn[0], out.spawn[2]) ?? 0), out.spawn[2]];
   let n = 0;
   let nohook = false;
-  let marks2 = {};
+  let marks3 = {};
   let ghost = false;
   const solid2 = (s) => {
-    (ghost ? out.ghosts : out.solids).push({ tag: "solid", yaw: 0, ...s, ...marks2, id: s.id || `p${n++}`, ...nohook ? { nohook: true } : {} });
+    (ghost ? out.ghosts : out.solids).push({ tag: "solid", yaw: 0, ...s, ...marks3, id: s.id || `p${n++}`, ...nohook ? { nohook: true } : {} });
   };
   for (const p0 of flat5) {
     const p = onGround(p0);
     nohook = !!p.nohook;
     ghost = p.collide === false && (p.kind === "box" || p.kind === "cyl");
-    marks2 = Object.fromEntries(["fn", "surface", "prop", "sway"].filter((k) => p[k] != null).map((k) => [k, p[k]]));
+    marks3 = Object.fromEntries(["fn", "surface", "prop", "sway"].filter((k) => p[k] != null).map((k) => [k, p[k]]));
     const yaw = (p.yaw || 0) * DEG;
     const at3 = p.at || [0, 0, 0];
     if (p.kind === "box") {
@@ -17373,16 +17382,16 @@ var CONFIG8 = {
         spec2.pieces = spec2.pieces.filter((p) => !gone.has(p.id));
         return void 0;
       }
-      const by = now[0] || spec2.pieces.find((p) => plain(p) && (p.phase || null) === e.phase);
-      if (!by) return { why: `${e.name}\u6CA1\u6709\u654C\u4EBA\uFF0C\u4E0D\u77E5\u9053\u653E\u5728\u54EA` };
+      const by2 = now[0] || spec2.pieces.find((p) => plain(p) && (p.phase || null) === e.phase);
+      if (!by2) return { why: `${e.name}\u6CA1\u6709\u654C\u4EBA\uFF0C\u4E0D\u77E5\u9053\u653E\u5728\u54EA` };
       const want = v - now.length;
-      const spots = spotsNear(spec2, e.phase || spec2.phase || "day", by.at, want, [2.5, 9]);
+      const spots = spotsNear(spec2, e.phase || spec2.phase || "day", by2.at, want, [2.5, 9]);
       if (spots.length < want) return { why: `${e.name}\u90A3\u91CC\u653E\u4E0D\u4E0B ${want} \u4E2A${ctx.nameOf("foe", type)}` };
       for (const s of spots) {
         let i = 1;
         while (spec2.pieces.some((p) => p.id === `add-${type}-${i}`)) i++;
         const id2 = `add-${type}-${i}`;
-        spec2.pieces.push({ ...by, id: id2, type, at: [s[0], by.at[1], s[2]] });
+        spec2.pieces.push({ ...by2, id: id2, type, at: [s[0], by2.at[1], s[2]] });
         ctx.added.foes.push({ lv: e.lv, id: id2 });
       }
       return void 0;
@@ -17710,10 +17719,10 @@ var PART8 = {
 function gearBag({ items }) {
   const gear = items.filter((i) => i.kind === "gear");
   const used = new Set(gear.map((i) => i.fight?.weapon).filter(Boolean));
-  const base2 = Object.entries(WEAPONS).filter(([id2]) => !used.has(id2)).map(([id2, w]) => ({ id: `base-${id2}`, name: `${w.name}\uFF08\u5E95\u5EA7\u6709\uFF0C\u8FD9\u5C40\u6CA1\u7528\uFF09`, kind: "gear", slot: "weapon", value: 0, fight: { weapon: id2 } }));
-  const all = [...gear, ...base2];
+  const base3 = Object.entries(WEAPONS).filter(([id2]) => !used.has(id2)).map(([id2, w]) => ({ id: `base-${id2}`, name: `${w.name}\uFF08\u5E95\u5EA7\u6709\uFF0C\u8FD9\u5C40\u6CA1\u7528\uFF09`, kind: "gear", slot: "weapon", value: 0, fight: { weapon: id2 } }));
+  const all = [...gear, ...base3];
   const hand3 = all.find((i) => i.slot === "weapon")?.id;
-  return { items: base2, bag: all.map((i) => i.id).filter((id2) => id2 !== hand3), equip: { weapon: hand3 } };
+  return { items: base3, bag: all.map((i) => i.id).filter((id2) => id2 !== hand3), equip: { weapon: hand3 } };
 }
 var SOCKETS = {
   biped: { hand: "hand_r", fist: "hand_l", back: "spine_03", chest: "spine_03", hip: "pelvis" }
@@ -17794,10 +17803,10 @@ function looksOf(own2 = null, looks4 = LOOKS) {
 function lookOf(item, looks4 = LOOKS) {
   if (!item || item.kind !== "gear") return null;
   const own2 = typeof item.look === "string" ? { base: item.look } : item.look || {};
-  const base2 = own2.base || (item.slot === "weapon" ? item.fight?.weapon || "blade" : BY_SLOT[item.slot]);
-  const L = looks4[base2];
+  const base3 = own2.base || (item.slot === "weapon" ? item.fight?.weapon || "blade" : BY_SLOT[item.slot]);
+  const L = looks4[base3];
   if (!L) return null;
-  return { id: base2, ...L, ...own2.tint ? { tint: own2.tint, ...base2 === "vest" ? { trim: "copper" } : {} } : {}, parts: own2.color ? L.parts.map((p, i) => i === 0 ? { ...p, color: own2.color } : p) : L.parts };
+  return { id: base3, ...L, ...own2.tint ? { tint: own2.tint, ...base3 === "vest" ? { trim: "copper" } : {} } : {}, parts: own2.color ? L.parts.map((p, i) => i === 0 ? { ...p, color: own2.color } : p) : L.parts };
 }
 var BARE = "fists";
 var weaponLook = (id2, looks4 = LOOKS) => id2 === BARE ? null : { id: looks4[id2] ? id2 : "blade", ...looks4[id2] || looks4.blade };
@@ -17811,7 +17820,7 @@ function wornLooks(equip, items, weaponId, looks4 = LOOKS) {
   }
   return out;
 }
-function checkLooks(items = [], weapons = {}, looks4 = LOOKS, sockets = SOCKETS.biped) {
+function checkLooks(items = [], weapons2 = {}, looks4 = LOOKS, sockets = SOCKETS.biped) {
   const bad = [];
   for (const [id2, L] of Object.entries(looks4)) {
     if (!sockets[L.socket]) bad.push(`${id2}\uFF1A\u6CA1\u6709 ${L.socket} \u8FD9\u4E2A\u6302\u70B9`);
@@ -17819,7 +17828,7 @@ function checkLooks(items = [], weapons = {}, looks4 = LOOKS, sockets = SOCKETS.
     if (!L.parts?.length) bad.push(`${id2}\uFF1A\u4E00\u5757\u4E5F\u6CA1\u6709`);
     for (const p of L.parts || []) if (p.size?.length !== 3 || p.at?.length !== 3 || p.size.some((v) => !(v > 0))) bad.push(`${id2}\uFF1A\u6709\u4E00\u5757\u7684\u5927\u5C0F\u6216\u4F4D\u7F6E\u4E0D\u5BF9`);
   }
-  for (const [w, d] of Object.entries(weapons)) if (w !== "blade" && !d?.bare && !looks4[w]) bad.push(`\u6B66\u5668 ${w} \u6CA1\u6709\u6837\u5B50`);
+  for (const [w, d] of Object.entries(weapons2)) if (w !== "blade" && !d?.bare && !looks4[w]) bad.push(`\u6B66\u5668 ${w} \u6CA1\u6709\u6837\u5B50`);
   for (const [id2, L] of Object.entries(looks4)) if (["hand", "fist"].includes(L.socket) && L.sheath && !["back", "hip"].includes(L.sheath)) bad.push(`${id2}\uFF1A\u62FF\u5728\u624B\u91CC\u7684\u6536\u8D77\u6765\u53EA\u80FD\u6302\u80CC\u4E0A\u6216\u8170\u4E0A`);
   for (const it of items) if (it.kind === "gear" && !lookOf(it, looks4)) bad.push(`${it.id}\uFF08${it.name}\uFF09\u7A7F\u4E0A\u770B\u4E0D\u89C1\uFF1A\u6CA1\u6709\u6837\u5B50`);
   return bad;
@@ -17858,7 +17867,7 @@ var artSet = (drawing2) => Object.hasOwn(ART_SETS, drawing2) ? ART_SETS[drawing2
 // src/act/finery.js
 function craft() {
   const positions = [], colors2 = [];
-  function part3(geometry, color3, x, y, z, w, h, d, angle3 = 0, tilt = 0) {
+  function part8(geometry, color3, x, y, z, w, h, d, angle3 = 0, tilt = 0) {
     geometry.scale(w, h, d).rotateX(tilt).rotateZ(angle3).translate(x, y, z);
     const rgb2 = new T.Color(color3), p = geometry.attributes.position;
     for (let i = 0; i < (geometry.index?.count ?? p.count); i++) {
@@ -17868,16 +17877,16 @@ function craft() {
     }
   }
   return {
-    part: part3,
+    part: part8,
     // Fold an accessory from dressPart into a static display.
     append(g) {
       const { position, color: color3 } = g.attributes;
       positions.push(...position.array);
       colors2.push(...color3.array);
     },
-    box: (...args) => part3(new T.BoxGeometry(), ...args),
-    gem: (...args) => part3(new T.OctahedronGeometry(0.5), ...args),
-    petal: (...args) => part3(new T.SphereGeometry(0.5, 8, 5), ...args),
+    box: (...args) => part8(new T.BoxGeometry(), ...args),
+    gem: (...args) => part8(new T.OctahedronGeometry(0.5), ...args),
+    petal: (...args) => part8(new T.SphereGeometry(0.5, 8, 5), ...args),
     finish() {
       const g = new T.BufferGeometry();
       g.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
@@ -17888,7 +17897,7 @@ function craft() {
   };
 }
 function ornament(drawing2, kind) {
-  const { dark: dark2, metal, gem: stone, light: light2, cloth: cloth3, crest } = artSet(drawing2);
+  const { dark: dark3, metal, gem: stone2, light: light2, cloth: cloth3, crest } = artSet(drawing2);
   const { box: box3, gem, petal, finish: finish2 } = craft();
   const roll = kind === "roll", fly = kind === "fly";
   const jewel = crest === "crown" ? box3 : gem;
@@ -17896,60 +17905,60 @@ function ornament(drawing2, kind) {
     for (let i = 0; i < 3; i++) {
       const x = 0.63 + i * 0.11;
       if (crest === "spurs") {
-        box3(dark2, x, 0.11 + i * 0.065, 0.35, 0.128, 0.373 - i * 0.06, 0.11, -0.81);
-        gem(i === 1 ? stone : metal, x, 0.164 + i * 0.059, 0.416, 0.105, 0.274, 0.07, -0.81);
+        box3(dark3, x, 0.11 + i * 0.065, 0.35, 0.128, 0.373 - i * 0.06, 0.11, -0.81);
+        gem(i === 1 ? stone2 : metal, x, 0.164 + i * 0.059, 0.416, 0.105, 0.274, 0.07, -0.81);
       } else if (crest === "plumes") {
         petal([cloth3, metal, light2][i], x, 0.037 + i * 0.045, 0.32, 0.42 - i * 0.064, 0.21, 0.18, -0.55);
       } else if (crest === "bolts") {
-        box3(dark2, x, 0.07, 0.35, 0.099, 0.31, 0.095, -0.48);
+        box3(dark3, x, 0.07, 0.35, 0.099, 0.31, 0.095, -0.48);
         box3(i === 1 ? light2 : metal, x, 0.09, 0.371, 0.055, 0.22, 0.08, -0.48);
       } else {
         box3(i === 0 ? cloth3 : metal, x, 0.085 + i * 0.072, 0.29, 0.135, 0.15, 0.21);
       }
     }
-    jewel(stone, 0.85, 0.031, 0.41, 0.205, 0.23, 0.08);
+    jewel(stone2, 0.85, 0.031, 0.41, 0.205, 0.23, 0.08);
     return finish2();
   }
   for (const s of [-1, 1]) {
     const x = s * 0.71;
     const a = 0.26 * s;
-    box3(dark2, x * 0.7, 0.68, 0.49, 0.88, 0.21, 0.44, a);
+    box3(dark3, x * 0.7, 0.68, 0.49, 0.88, 0.21, 0.44, a);
     box3(metal, x * 0.7, 0.72, 0.73, 0.81, 0.09, 0.07, a);
     if (crest === "spurs") {
       box3(cloth3, s * 0.89, 0.72, 0.46, 0.46, 0.33, 0.34, s * 0.28);
-      box3(dark2, s * 0.62, 0.82, 0.78, 0.74, 0.49, 0.21, s * 0.22);
-      box3(stone, s * 0.62, 0.82, 0.91, 0.61, 0.31, 0.09, s * 0.22);
+      box3(dark3, s * 0.62, 0.82, 0.78, 0.74, 0.49, 0.21, s * 0.22);
+      box3(stone2, s * 0.62, 0.82, 0.91, 0.61, 0.31, 0.09, s * 0.22);
       for (let i = 0; i < 3; i++) gem(metal, s * (0.71 + i * 0.21), 1.14, 0.37, 0.23, 0.55 - i * 0.09, 0.27, -s * 0.57);
     } else if (crest === "plumes") {
       for (let i = 0; i < 3; i++) {
         const t = i * 0.4 + 0.3;
         petal([cloth3, metal, light2][i], s * (0.72 + t * 0.21), 0.8 - i * 0.095, 0.16, 0.43, 1.32 - i * 0.13, 0.35, -t * s, -0.5);
       }
-      petal(stone, x, 0.65, 0.66, 0.24, 0.33, 0.16);
+      petal(stone2, x, 0.65, 0.66, 0.24, 0.33, 0.16);
     } else if (crest === "bolts") {
-      box3(dark2, x, 0.77, 0.21, 0.44, 0.59, 0.82, s * 0.16);
+      box3(dark3, x, 0.77, 0.21, 0.44, 0.59, 0.82, s * 0.16);
       box3(cloth3, x, 0.77, 0.27, 0.37, 0.4, 0.84, s * 0.16);
-      box3(dark2, s * 0.89, 0.92, 0.09, 0.28, 1.03, 0.32, -s * 0.54);
+      box3(dark3, s * 0.89, 0.92, 0.09, 0.28, 1.03, 0.32, -s * 0.54);
       box3(metal, s * 0.87, 0.98, 0.1, 0.15, 0.98, 0.33, -s * 0.54);
       for (let i = 0; i < 3; i++) box3(light2, x, 0.65 + 0.12 * i, 0.705, 0.21, 0.052, 0.052, -s * 0.17);
     } else if (crest === "antler") {
       box3(cloth3, x, 0.82, 0.26, 0.32, 0.65, 0.45);
       for (let i = 0; i < 3; i++) box3(i === 2 ? light2 : metal, s * (0.69 + 0.13 * i), 0.95 + 0.2 * i, 0.19, 0.19, 0.29, 0.21);
       box3(metal, s * 1.03, 1.1, 0.19, 0.46, 0.13, 0.18);
-      gem(stone, s * 1.23, 1.24, 0.18, 0.17, 0.31, 0.16);
+      gem(stone2, s * 1.23, 1.24, 0.18, 0.17, 0.31, 0.16);
     } else {
       for (let i = 0; i < 4; i++) {
-        box3(dark2, s * (0.63 + 0.135 * i), 0.77 + 0.152 * i, 0.16, 0.39, 0.47, 0.47);
+        box3(dark3, s * (0.63 + 0.135 * i), 0.77 + 0.152 * i, 0.16, 0.39, 0.47, 0.47);
         box3(i === 3 ? light2 : metal, s * (0.63 + 0.135 * i), 0.81 + 0.152 * i, 0.41, 0.26, 0.28, 0.12);
       }
       box3(cloth3, s * 0.74, 0.62, 0.56, 0.35, 0.23, 0.28);
-      box3(stone, s * 0.74, 0.62, 0.71, 0.14, 0.11, 0.06);
+      box3(stone2, s * 0.74, 0.62, 0.71, 0.14, 0.11, 0.06);
     }
     if (kind === "scuttle") {
-      const scale = crest === "plumes" ? petal : crest === "bolts" ? gem : box3;
+      const scale3 = crest === "plumes" ? petal : crest === "bolts" ? gem : box3;
       for (let i = 0; i < 3; i++) {
-        scale(i === 1 ? metal : cloth3, s * 0.84, 0.12 - i * 0.096, -0.65 - i * 0.39, 0.49, 0.65, 0.68, -0.31 * s, -0.46);
-        jewel(i === 1 ? light2 : stone, s * 1.06, 0.14 - i * 0.096, -0.66 - i * 0.39, 0.15, 0.29, 0.36);
+        scale3(i === 1 ? metal : cloth3, s * 0.84, 0.12 - i * 0.096, -0.65 - i * 0.39, 0.49, 0.65, 0.68, -0.31 * s, -0.46);
+        jewel(i === 1 ? light2 : stone2, s * 1.06, 0.14 - i * 0.096, -0.66 - i * 0.39, 0.15, 0.29, 0.36);
       }
     }
     if (roll) {
@@ -17960,24 +17969,24 @@ function ornament(drawing2, kind) {
     }
     if (fly) {
       box3(metal, s * 0.905, 0.46, 0.57, 0.056, 0.41, 0.06);
-      jewel(stone, s * 0.905, 0.23, 0.57, 0.22, 0.32, 0.21);
+      jewel(stone2, s * 0.905, 0.23, 0.57, 0.22, 0.32, 0.21);
     }
   }
-  jewel(dark2, 0, 0.68, 0.81, 0.56, 0.63, 0.19);
+  jewel(dark3, 0, 0.68, 0.81, 0.56, 0.63, 0.19);
   jewel(metal, 0, 0.68, 0.91, 0.4, 0.48, 0.13);
-  jewel(stone, 0, 0.69, 1, 0.26, 0.31, 0.095);
+  jewel(stone2, 0, 0.69, 1, 0.26, 0.31, 0.095);
   return finish2();
 }
 function dressPart(drawing2, look2) {
-  const set = artSet(drawing2), id2 = look2?.id, base2 = LOOKS[id2];
-  if (!set || !base2 || JSON.stringify(look2.parts) !== JSON.stringify(base2.parts) || look2.socket !== base2.socket || look2.sheath !== base2.sheath || look2.grip2 !== base2.grip2) return null;
+  const set = artSet(drawing2), id2 = look2?.id, base3 = LOOKS[id2];
+  if (!set || !base3 || JSON.stringify(look2.parts) !== JSON.stringify(base3.parts) || look2.socket !== base3.socket || look2.sheath !== base3.sheath || look2.grip2 !== base3.grip2) return null;
   if (id2 === "blade" && (drawing2 === "pixel" || drawing2 === "retro")) return null;
-  const { box: box3, gem, petal, part: part3, finish: finish2 } = craft();
-  const { dark: dark2, metal, light: light2, gem: stone, cloth: cloth3 } = set;
+  const { box: box3, gem, petal, part: part8, finish: finish2 } = craft();
+  const { dark: dark3, metal, light: light2, gem: stone2, cloth: cloth3 } = set;
   const mark = drawing2 === "retro" ? box3 : drawing2 === "cel" ? petal : gem;
   if (look2.trim === "copper" && id2 === "vest") {
     const [leather2, copper] = look2.tint || ["#793642", "#d76b32"];
-    const band = (color3, y, top, bottom, h, d) => part3(
+    const band = (color3, y, top, bottom, h, d) => part8(
       new T.CylinderGeometry(top, bottom, 1, 10),
       color3,
       0,
@@ -17987,7 +17996,7 @@ function dressPart(drawing2, look2) {
       h,
       d
     );
-    band(dark2, 0, 0.237, 0.2, 0.439, 0.75);
+    band(dark3, 0, 0.237, 0.2, 0.439, 0.75);
     for (let i = 0; i < 3; i++) {
       const w = 0.242 - 0.011 * i, y = 0.106 - i * 0.101;
       band(i === 0 ? leather2 : copper, y, w, w + 8e-3, 0.113, 0.745);
@@ -17995,7 +18004,7 @@ function dressPart(drawing2, look2) {
     }
     band(leather2, -0.166, 0.23, 0.224, 0.074, 0.77);
     for (const s of [-1, 1]) {
-      petal(dark2, s * 0.213, 0.121, 0, 0.157, 0.15, 0.286);
+      petal(dark3, s * 0.213, 0.121, 0, 0.157, 0.15, 0.286);
       petal(copper, s * 0.215, 0.152, 0, 0.167, 0.123, 0.302);
       petal(metal, s * 0.216, 0.14, 0, 0.172, 0.05, 0.313);
       for (const t of [-1, 1]) {
@@ -18005,16 +18014,16 @@ function dressPart(drawing2, look2) {
       }
     }
     gem(metal, 0, -0.012, 0.191, 0.152, 0.189, 0.073);
-    gem(stone, 0, -0.012, 0.221, 0.091, 0.115, 0.051);
+    gem(stone2, 0, -0.012, 0.221, 0.091, 0.115, 0.051);
     box3(metal, 0, -0.166, 0.179, 0.121, 0.071, 0.038);
-    box3(dark2, 0, -0.166, 0.204, 0.084, 0.046, 0.017);
+    box3(dark3, 0, -0.166, 0.204, 0.084, 0.046, 0.017);
     return finish2();
   }
   if (look2.trim === "copper" && id2 === "cutlass") {
     const profile2 = [[0.108, 0, 0.051], [0.42, -0.016, 0.05], [0.677, -0.017, 0.064], [0.817, 4e-3, 0.064], [0.94, 0.04, 0]];
     for (let i = 1; i < profile2.length; i++) {
       const [a, b, w] = profile2[i - 1], [y, z, r] = profile2[i];
-      for (const [color3, l, h] of [[dark2, -1, -0.5], ["#df7138", -0.5, 0.54], [light2, 0.54, 1], [metal, -0.1, 0.06]]) {
+      for (const [color3, l, h] of [[dark3, -1, -0.5], ["#df7138", -0.5, 0.54], [light2, 0.54, 1], [metal, -0.1, 0.06]]) {
         const x = l === -0.1 ? 0.023 : 0.019;
         const g = new T.BufferGeometry();
         const pts = [];
@@ -18023,53 +18032,53 @@ function dressPart(drawing2, look2) {
         for (const [u, v] of edge4) pts.push(-x, u, v);
         g.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
         g.setIndex([0, 1, 2, 0, 2, 3, 4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 2, 6, 7, 2, 7, 3]);
-        part3(g, color3, 0, 0, 0, 1, 1, 1);
+        part8(g, color3, 0, 0, 0, 1, 1, 1);
       }
     }
-    box3(dark2, 0, -4e-3, 0, 0.048, 0.212, 0.046);
+    box3(dark3, 0, -4e-3, 0, 0.048, 0.212, 0.046);
     for (let i = 0; i < 4; i++) box3(metal, 0, -0.092 + i * 0.052, 0, 0.052, 0.018, 0.052);
     box3(metal, 0, 0.103, 0, 0.063, 0.043, 0.299);
     box3(metal, 0, 0.021, -0.114, 0.042, 0.207, 0.031, 0, -0.41);
     gem(metal, 0, 0.107, 0, 0.134, 0.159, 0.146);
-    gem(stone, 0, 0.107, 0, 0.156, 0.102, 0.105);
+    gem(stone2, 0, 0.107, 0, 0.156, 0.102, 0.105);
     for (const s of [-1, 1]) gem(cloth3, 0, 0.126, s * 0.144, 0.07, 0.117, 0.06);
     return finish2();
   }
   if (id2 === "crossbow") {
-    box3(dark2, 0, 0.06, -0.13, 0.084, 0.084, 0.61);
+    box3(dark3, 0, 0.06, -0.13, 0.084, 0.084, 0.61);
     box3(cloth3, 0, -0.023, 0.023, 0.062, 0.18, 0.065, 0, 0.19);
     box3(metal, 0, 0.098, -0.166, 0.089, 0.029, 0.53);
     for (const s of [-1, 1]) {
-      part3(new T.BoxGeometry().rotateY(s * 0.32), dark2, s * 0.156, 0.084, -0.3, 0.352, 0.062, 0.131);
+      part8(new T.BoxGeometry().rotateY(s * 0.32), dark3, s * 0.156, 0.084, -0.3, 0.352, 0.062, 0.131);
       box3(metal, s * 0.312, 0.084, -0.25, 0.039, 0.067, 0.07);
-      part3(new T.BoxGeometry().rotateY(s * 0.65), light2, s * 0.151, 0.104, -0.134, 0.396, 0.014, 0.022);
+      part8(new T.BoxGeometry().rotateY(s * 0.65), light2, s * 0.151, 0.104, -0.134, 0.396, 0.014, 0.022);
       box3(metal, s * 0.033, 0.133, -0.028, 0.018, 0.068, 0.044);
     }
     box3(cloth3, 0, 0.119, -0.19, 0.022, 0.024, 0.58);
-    mark(stone, 0, 0.121, -0.47, 0.065, 0.059, 0.142);
+    mark(stone2, 0, 0.121, -0.47, 0.065, 0.059, 0.142);
     for (let i = 0; i < 3; i++) box3(metal, 0, 0.059, 0.066 + i * 0.036, 0.091, 0.089, 0.014);
   } else if (id2 === "bow") {
     box3(cloth3, 0, 0, 0, 0.062, 0.074, 0.25);
     for (const s of [-1, 1]) {
       box3(metal, 0, -2e-3, s * 0.145, 0.07, 0.086, 0.04);
-      box3(dark2, 0, -0.028, s * 0.29, 0.05, 0.062, 0.3, 0, s * 0.18);
+      box3(dark3, 0, -0.028, s * 0.29, 0.05, 0.062, 0.3, 0, s * 0.18);
       box3(light2, 0, -0.012, s * 0.29, 0.018, 0.05, 0.28, 0, s * 0.18);
-      box3(dark2, 0, -0.122, s * 0.53, 0.042, 0.05, 0.27, 0, s * 0.56);
+      box3(dark3, 0, -0.122, s * 0.53, 0.042, 0.05, 0.27, 0, s * 0.56);
       box3(metal, 0, -0.17, s * 0.62, 0.05, 0.05, 0.07, 0, s * 0.3);
-      gem(stone, 0, -0.075, s * 0.425, 0.085, 0.1, 0.075);
+      gem(stone2, 0, -0.075, s * 0.425, 0.085, 0.1, 0.075);
     }
-    mark(stone, 0, 0.055, 0, 0.075, 0.07, 0.11);
+    mark(stone2, 0, 0.055, 0, 0.075, 0.07, 0.11);
   } else if (id2 === "shield") {
     const n = 9;
-    part3(new T.CylinderGeometry(0.5, 0.5, 1, n).rotateZ(Math.PI / 2), dark2, -0.055, -0.04, 0, 0.05, 0.74, 0.74);
-    part3(new T.CylinderGeometry(0.5, 0.5, 1, n).rotateZ(Math.PI / 2), metal, -0.068, -0.04, 0, 0.042, 0.69, 0.69);
-    part3(new T.CylinderGeometry(0.5, 0.5, 1, n).rotateZ(Math.PI / 2), cloth3, -0.08, -0.04, 0, 0.042, 0.58, 0.58);
+    part8(new T.CylinderGeometry(0.5, 0.5, 1, n).rotateZ(Math.PI / 2), dark3, -0.055, -0.04, 0, 0.05, 0.74, 0.74);
+    part8(new T.CylinderGeometry(0.5, 0.5, 1, n).rotateZ(Math.PI / 2), metal, -0.068, -0.04, 0, 0.042, 0.69, 0.69);
+    part8(new T.CylinderGeometry(0.5, 0.5, 1, n).rotateZ(Math.PI / 2), cloth3, -0.08, -0.04, 0, 0.042, 0.58, 0.58);
     box3(light2, -0.1, -0.04, 0, 0.022, 0.56, 0.07);
     box3(light2, -0.1, -0.04, 0, 0.022, 0.07, 0.56);
     gem(metal, -0.115, -0.04, 0, 0.12, 0.25, 0.25);
-    mark(stone, -0.15, -0.04, 0, 0.12, 0.13, 0.13);
+    mark(stone2, -0.15, -0.04, 0, 0.12, 0.13, 0.13);
   } else if (id2 === "staff") {
-    box3(dark2, 0, 0.2, 0, 0.052, 1.46, 0.052);
+    box3(dark3, 0, 0.2, 0, 0.052, 1.46, 0.052);
     for (let i = 0; i < 4; i++) box3(metal, 0, -0.42 + i * 0.3, 0, 0.066, 0.03, 0.066);
     box3(cloth3, 0, 0.02, 0, 0.064, 0.2, 0.064);
     gem(metal, 0, -0.55, 0, 0.09, 0.13, 0.09);
@@ -18079,43 +18088,43 @@ function dressPart(drawing2, look2) {
       gem(cloth3, s * 0.115, 1.2, 0, 0.07, 0.15, 0.06);
     }
     gem(light2, 0, 1.08, 0, 0.15, 0.26, 0.15);
-    gem(stone, 0, 1.08, 0, 0.18, 0.17, 0.18);
+    gem(stone2, 0, 1.08, 0, 0.18, 0.17, 0.18);
   } else if (id2 === "pistol") {
-    box3(dark2, 0, 0.051, -0.12, 0.063, 0.064, 0.308);
+    box3(dark3, 0, 0.051, -0.12, 0.063, 0.064, 0.308);
     box3(metal, 0, 0.076, -0.126, 0.064, 0.025, 0.3);
     box3(cloth3, 0, -0.02, 0.02, 0.05, 0.15, 0.064, 0, 0.2);
     for (let i = 0; i < 3; i++) box3(metal, 0, 0.053, -0.25 + i * 0.095, 0.076, 0.081, 0.021);
-    mark(stone, 0, 0.084, 0.018, 0.091, 0.068, 0.055);
+    mark(stone2, 0, 0.084, 0.018, 0.091, 0.068, 0.055);
     box3(light2, 0, 0.113, -0.23, 0.02, 0.04, 0.018);
   } else if (id2 === "charm") {
-    box3(dark2, 0, 0.075, 0, 0.019, 0.12, 0.022);
+    box3(dark3, 0, 0.075, 0, 0.019, 0.12, 0.022);
     mark(metal, 0, 0, 0, 0.15, 0.18, 0.13);
-    mark(stone, 0, 0.01, 0.048, 0.131, 0.12, 0.09);
+    mark(stone2, 0, 0.01, 0.048, 0.131, 0.12, 0.09);
     for (const s of [-1, 1]) box3(cloth3, s * 0.027, -0.105, 0, 0.029, 0.123, 0.04, s * 0.19);
   } else if (id2 === "vest") {
-    box3(dark2, 0, 0, 0, 0.44, 0.44, 0.29);
+    box3(dark3, 0, 0, 0, 0.44, 0.44, 0.29);
     for (const s of [-1, 1]) {
       box3(cloth3, s * 0.126, 0, 0, 0.215, 0.411, 0.313);
       box3(metal, s * 0.126, 0.064, 0, 0.047, 0.35, 0.326, s * -0.55);
     }
     box3(metal, 0, -0.152, 0, 0.482, 0.059, 0.33);
-    mark(stone, 0, -0.06, 0.18, 0.103, 0.127, 0.053);
+    mark(stone2, 0, -0.06, 0.18, 0.103, 0.127, 0.053);
   } else {
     const spear = id2 === "spear", curve = id2 === "cutlass", cut5 = drawing2 === "ink";
     const guard2 = spear ? 1.92 : 0.105, start = spear ? -0.45 : -0.11, end = spear ? 2.2 : curve ? 0.94 : 1.02;
     const body2 = end - guard2, z = curve ? 0.04 : 0;
-    box3(dark2, 0, (start + guard2) / 2, 0, 0.048, guard2 - start, 0.048);
+    box3(dark3, 0, (start + guard2) / 2, 0, 0.048, guard2 - start, 0.048);
     for (let i = 0; i < (spear ? 10 : 4); i++) box3(i % 2 ? cloth3 : metal, 0, start + 0.022 + i * (spear ? 0.23 : 0.052), 0, 0.052, 0.023, 0.052);
     const width2 = spear ? 0.121 : cut5 ? 0.143 : 0.107;
-    box3(dark2, 0, guard2 + body2 * 0.43, z * 0.55, 0.048, body2 * 0.86, width2);
+    box3(dark3, 0, guard2 + body2 * 0.43, z * 0.55, 0.048, body2 * 0.86, width2);
     box3(light2, 0, guard2 + body2 * 0.46, z * 0.6 + 8e-3, 0.052, body2 * 0.82, width2 * 0.67);
-    box3(stone, 0, guard2 + body2 * 0.35, z * 0.6, 0.055, body2 * 0.63, 0.017);
+    box3(stone2, 0, guard2 + body2 * 0.35, z * 0.6, 0.055, body2 * 0.63, 0.017);
     mark(light2, 0, end - body2 * 0.135, z, 0.061, body2 * 0.27, width2 * 0.86);
     for (const s of [-1, 1]) {
       box3(metal, 0, guard2, s * 0.073, 0.072, 0.047, 0.174, 0, s * (cut5 ? 0.12 : 0.44));
       mark(cloth3, 0, guard2 + 0.035, s * 0.158, 0.082, 0.094, 0.091);
     }
-    mark(stone, 0, guard2, 0, 0.109, 0.17, 0.146);
+    mark(stone2, 0, guard2, 0, 0.109, 0.17, 0.146);
     if (curve) box3(metal, 0, 0.014, -0.116, 0.048, 0.2, 0.042, 0, -0.26);
     if (spear) for (let i = 0; i < 3; i++) box3(cloth3, 0, 1.78 - i * 0.033, 0.082 + i * 0.059, 0.049, 0.26, 0.069, 0, -0.35);
   }
@@ -18144,11 +18153,11 @@ function actorWardrobe(actors2) {
         const piece = joint2.children[0];
         const w = piece?.geometry.parameters?.width;
         if (!w) continue;
-        const tip = new T.Group();
-        joint2.add(tip);
-        tip.scale.set(side4 * w, w, w);
-        tip.position.x = piece.position.x - side4 * w * 0.5;
-        attached.push({ pet: !!f.pet || f.side === "ally", mount: tip, kind: "wing" });
+        const tip2 = new T.Group();
+        joint2.add(tip2);
+        tip2.scale.set(side4 * w, w, w);
+        tip2.position.x = piece.position.x - side4 * w * 0.5;
+        attached.push({ pet: !!f.pet || f.side === "ally", mount: tip2, kind: "wing" });
       }
       rig.lift.add(mount2);
     } else if (m.quad) {
@@ -18158,12 +18167,12 @@ function actorWardrobe(actors2) {
       mount2.position.z = body2.size.length * 0.135;
     } else if (rig.B && rig.rest?.Head && !m.soldier && !rig.uniform) {
       kind = "biped";
-      const bone2 = rig.B("Head");
-      const rest = bone2.matrixWorld.clone().invert().multiply(new T.Matrix4().setPosition(rig.rest.Head));
+      const bone4 = rig.B("Head");
+      const rest = bone4.matrixWorld.clone().invert().multiply(new T.Matrix4().setPosition(rig.rest.Head));
       rest.decompose(mount2.position, mount2.quaternion, mount2.scale);
       mount2.scale.multiplyScalar(0.171);
       mount2.position.y += 0.058;
-      bone2.add(mount2);
+      bone4.add(mount2);
     } else return;
     attached.push({ pet: !!f.pet || f.side === "ally", mount: mount2, kind });
   }
@@ -18645,8 +18654,8 @@ var keep = (key, make) => {
   if (!library.has(key)) library.set(key, make());
   return library.get(key);
 };
-var side = (bone2) => bone2.endsWith("_l") ? 1 : -1;
-var limb = (bone2) => bone2.replace(/_[lr]$/, "");
+var side = (bone4) => bone4.endsWith("_l") ? 1 : -1;
+var limb = (bone4) => bone4.replace(/_[lr]$/, "");
 function sewn(key, ...jobs2) {
   return keep(key, () => {
     const k = tools();
@@ -18668,9 +18677,9 @@ function plainOf({ geometry: g, matrixWorld }) {
   out.computeVertexNormals();
   return out;
 }
-function bareHead(part3) {
-  return keep("bare:" + part3.geometry.uuid, () => {
-    const g = plainOf(part3);
+function bareHead(part8) {
+  return keep("bare:" + part8.geometry.uuid, () => {
+    const g = plainOf(part8);
     const p = g.attributes.position, c = g.attributes.color, up = [...Array(p.count).keys()], at3 = /* @__PURE__ */ new Map();
     const root2 = (i) => {
       while (up[i] !== i) i = up[i] = up[up[i]];
@@ -18707,9 +18716,9 @@ function joined(key, a, b) {
     return g;
   });
 }
-function cutOf2(choice2, bone2, part3, stand = false) {
-  const { head, body: body2, legs } = choice2, s = side(bone2), name2 = limb(bone2);
-  if (bone2 === "Head") {
+function cutOf2(choice2, bone4, part8, stand = false) {
+  const { head, body: body2, legs } = choice2, s = side(bone4), name2 = limb(bone4);
+  if (bone4 === "Head") {
     if (head === "own" && !stand) return null;
     const hat = head === "own" ? null : sewn("head:" + head, [HEAD[head], DYE[head]]);
     const face = stand ? sewn("block", [(k) => {
@@ -18717,18 +18726,18 @@ function cutOf2(choice2, bone2, part3, stand = false) {
       k.box("#b57f45", 0, -0.045, -0.01, 0.2, 0.03, 0.2);
       k.box("#b57f45", 0, 0.09, 0.163, 0.02, 0.2, 0.012);
       k.box("#b57f45", 0, 0.12, 0.163, 0.2, 0.02, 0.012);
-    }]) : bareHead(part3);
-    return hat ? joined(`Head:${head}:${stand}:${stand ? "" : part3.geometry.uuid}`, face, hat) : face;
+    }]) : bareHead(part8);
+    return hat ? joined(`Head:${head}:${stand}:${stand ? "" : part8.geometry.uuid}`, face, hat) : face;
   }
   if (name2 === "hand" && stand) return sewn("peg" + s, [(k) => k.box("#d9a66a", s * 0.05, 0, 0, 0.13, 0.1, 0.1)]);
   const over = BODY[body2]?.[name2], leg = LEGS[legs]?.[name2];
   if (/^(thigh|calf|foot|ball)$/.test(name2)) {
-    const own2 = leg ? sewn(`legs:${legs}:${bone2}`, [leg, DYE[legs], s]) : null;
+    const own2 = leg ? sewn(`legs:${legs}:${bone4}`, [leg, DYE[legs], s]) : null;
     if (!over) return own2;
-    const skirt = sewn(`skirt:${body2}:${bone2}`, [over, DYE[body2], s]);
-    return joined(`${body2}+${legs}:${bone2}:${own2 ? "" : part3.geometry.uuid}`, own2 || keep("own:" + part3.geometry.uuid, () => plainOf(part3)), skirt);
+    const skirt = sewn(`skirt:${body2}:${bone4}`, [over, DYE[body2], s]);
+    return joined(`${body2}+${legs}:${bone4}:${own2 ? "" : part8.geometry.uuid}`, own2 || keep("own:" + part8.geometry.uuid, () => plainOf(part8)), skirt);
   }
-  return over ? sewn(`body:${body2}:${bone2}`, [over, DYE[body2], s]) : null;
+  return over ? sewn(`body:${body2}:${bone4}`, [over, DYE[body2], s]) : null;
 }
 var CAPE = { y: 0.06, z: -0.17, step: 0.27, n: 4 };
 function capeOf(body2) {
@@ -18753,9 +18762,9 @@ function capeOf(body2) {
 function coatOf(body2, rest) {
   if (!BODY[body2]) return [];
   const out = [];
-  for (const [bone2, p] of Object.entries(rest)) {
-    const name2 = limb(bone2), over = BODY[body2][name2], s = side(bone2);
-    if (over && !/^(lowerarm|hand|calf|foot|ball)$/.test(name2)) out.push({ geometry: sewn(`${name2 === "thigh" ? "skirt" : "body"}:${body2}:${bone2}`, [over, DYE[body2], s]), at: [p.x, p.y, p.z] });
+  for (const [bone4, p] of Object.entries(rest)) {
+    const name2 = limb(bone4), over = BODY[body2][name2], s = side(bone4);
+    if (over && !/^(lowerarm|hand|calf|foot|ball)$/.test(name2)) out.push({ geometry: sewn(`${name2 === "thigh" ? "skirt" : "body"}:${body2}:${bone4}`, [over, DYE[body2], s]), at: [p.x, p.y, p.z] });
   }
   const back3 = rest.spine_03;
   (capeOf(body2) || []).forEach((geometry, i) => out.push({ geometry, at: [back3.x, back3.y + CAPE.y - i * CAPE.step, back3.z + CAPE.z] }));
@@ -19139,9 +19148,9 @@ function raySphere(o, d, c, r) {
   const miss = len(sub(oc, [d[0] * t, d[1] * t, d[2] * t]));
   return miss <= r ? t : null;
 }
-function createHook({ phys: phys2, level: level2, hero, combat = null, mechs = null, world: world2 = null, tune = {}, given = false }) {
+function createHook({ phys: phys2, level: level2, hero: hero2, combat = null, mechs = null, world: world2 = null, tune = {}, given = false }) {
   const H3 = { ...HOOK, ...tune };
-  const airMax = () => H3.airMax + (hero.T.hookAir || 0);
+  const airMax = () => H3.airMax + (hero2.T.hookAir || 0);
   const rings = level2.spots.filter((s) => s.kind === "ring").map((s) => ({ id: s.id, at: s.at }));
   const events = [];
   let aim = null;
@@ -19151,9 +19160,9 @@ function createHook({ phys: phys2, level: level2, hero, combat = null, mechs = n
   let air2 = 0;
   let aiming = false;
   const has = () => given || !!mechs?.keys.has(H3.item);
-  const chest = () => [hero.feet[0], hero.feet[1] + H3.chest, hero.feet[2]];
-  const free2 = () => ["ground", "air", "swim"].includes(hero.mode) && (!combat || !combat.hero.act && combat.hero.hp > 0);
-  const footed = () => ["ground", "swim", "hang", "climb", "mantle"].includes(hero.mode);
+  const chest = () => [hero2.feet[0], hero2.feet[1] + H3.chest, hero2.feet[2]];
+  const free2 = () => ["ground", "air", "swim"].includes(hero2.mode) && (!combat || !combat.hero.act && combat.hero.hp > 0);
+  const footed = () => ["ground", "swim", "hang", "climb", "mantle"].includes(hero2.mode);
   function find2(intent) {
     const c = chest();
     let from;
@@ -19163,9 +19172,9 @@ function createHook({ phys: phys2, level: level2, hero, combat = null, mechs = n
       dir = norm(intent.aim.dir);
     } else {
       from = c;
-      dir = intent.aimAt ? norm(sub(intent.aimAt, c)) : [Math.sin(hero.yaw), 0, Math.cos(hero.yaw)];
+      dir = intent.aimAt ? norm(sub(intent.aimAt, c)) : [Math.sin(hero2.yaw), 0, Math.cos(hero2.yaw)];
     }
-    let hit = phys2.ray(from, dir, H3.view, hero.collider);
+    let hit = phys2.ray(from, dir, H3.view, hero2.collider);
     let ring2 = null;
     let best = hit ? hit.dist : H3.view;
     for (const r of rings) {
@@ -19190,13 +19199,13 @@ function createHook({ phys: phys2, level: level2, hero, combat = null, mechs = n
     let dist7 = len(d);
     if (dot(d, dir) < 0 && intent.aim) return { ok: false, why: "behind", point: point3 };
     if (dist7 < 1.2) return { ok: false, why: "near", point: point3 };
-    const block = phys2.ray(c, norm(d), dist7 - 0.05, hero.collider);
-    if (block && (ring2 || block.dist < dist7 - 0.2)) {
-      hit = block;
+    const block6 = phys2.ray(c, norm(d), dist7 - 0.05, hero2.collider);
+    if (block6 && (ring2 || block6.dist < dist7 - 0.2)) {
+      hit = block6;
       ring2 = null;
-      point3 = block.point;
+      point3 = block6.point;
       d = sub(point3, c);
-      dist7 = block.dist;
+      dist7 = block6.dist;
     }
     if (dist7 > H3.reach) return { ok: false, why: "far", point: point3, dist: dist7 };
     if (!ring2 && hit.nohook) return { ok: false, why: "nohook", point: point3, dist: dist7 };
@@ -19209,12 +19218,12 @@ function createHook({ phys: phys2, level: level2, hero, combat = null, mechs = n
     const nl = Math.hypot(n[0], n[2]) || 1;
     const nf = [n[0] / nl, 0, n[2] / nl];
     const probe = [point3[0] - nf[0] * 0.3, point3[1] + H3.lip + 0.3, point3[2] - nf[2] * 0.3];
-    const top = phys2.ray(probe, [0, -1, 0], H3.lip + 0.4, hero.collider);
-    if (top && top.dist > 0.05 && top.normal[1] > 0.75 && !phys2.bodyBlocked([probe[0], top.point[1] + 0.02, probe[2]], hero.T.radius, hero.T.crouchHeight, hero.collider)) {
+    const top = phys2.ray(probe, [0, -1, 0], H3.lip + 0.4, hero2.collider);
+    if (top && top.dist > 0.05 && top.normal[1] > 0.75 && !phys2.bodyBlocked([probe[0], top.point[1] + 0.02, probe[2]], hero2.T.radius, hero2.T.crouchHeight, hero2.collider)) {
       const y = top.point[1];
       return { ok: true, kind: "ledge", id: id2, point: point3, dist: dist7, to: [point3[0] + nf[0] * H3.stand, y + 0.35, point3[2] + nf[2] * H3.stand], exit: [-nf[0] * H3.hop[0], H3.hop[1], -nf[2] * H3.hop[0]], face: nf };
     }
-    return { ok: true, kind: "wall", id: id2, point: point3, dist: dist7, to: [point3[0] + nf[0] * (hero.T.radius + 0.12), point3[1] - H3.hands, point3[2] + nf[2] * (hero.T.radius + 0.12)], exit: "wall", face: nf };
+    return { ok: true, kind: "wall", id: id2, point: point3, dist: dist7, to: [point3[0] + nf[0] * (hero2.T.radius + 0.12), point3[1] - H3.hands, point3[2] + nf[2] * (hero2.T.radius + 0.12)], exit: "wall", face: nf };
   }
   function fire2(t) {
     if (!footed()) air2 += 1;
@@ -19222,10 +19231,10 @@ function createHook({ phys: phys2, level: level2, hero, combat = null, mechs = n
     events.push({ type: "hook", id: t.id, kind: t.kind, at: [...t.point] });
   }
   function startPull(t) {
-    const fl = Math.hypot(t.to[0] - hero.feet[0], t.to[2] - hero.feet[2]);
-    if (t.face) hero.yaw = Math.atan2(-t.face[0], -t.face[2]);
-    else if (fl > 0.2) hero.yaw = Math.atan2(t.to[0] - hero.feet[0], t.to[2] - hero.feet[2]);
-    hero.pullTo(t.to, { speed: H3.speed, accel: H3.accel, exit: t.exit });
+    const fl = Math.hypot(t.to[0] - hero2.feet[0], t.to[2] - hero2.feet[2]);
+    if (t.face) hero2.yaw = Math.atan2(-t.face[0], -t.face[2]);
+    else if (fl > 0.2) hero2.yaw = Math.atan2(t.to[0] - hero2.feet[0], t.to[2] - hero2.feet[2]);
+    hero2.pullTo(t.to, { speed: H3.speed, accel: H3.accel, exit: t.exit });
     pulling = t;
   }
   return {
@@ -19240,7 +19249,7 @@ function createHook({ phys: phys2, level: level2, hero, combat = null, mechs = n
       const release = intent.hookReleased || intent.hookPressed && !intent.hookHeld;
       if (shot) {
         shot.t += dt;
-        if (!free2() && hero.mode !== "pull") shot = null;
+        if (!free2() && hero2.mode !== "pull") shot = null;
         else if (shot.t >= H3.shoot) {
           const p = shot.plan;
           shot = null;
@@ -19249,13 +19258,13 @@ function createHook({ phys: phys2, level: level2, hero, combat = null, mechs = n
             events.push({ type: "hooked", id: p.id, kind: "foe", end: got ? "yanked" : "stopped", arrived: got });
           } else startPull(p);
         }
-      } else if (pulling && hero.mode !== "pull") {
-        const end = hero.pullEnd || "stopped";
+      } else if (pulling && hero2.mode !== "pull") {
+        const end = hero2.pullEnd || "stopped";
         events.push({ type: "hooked", id: pulling.id, kind: pulling.kind, end, arrived: end === "arrived" || end === "ledge" });
         if (pulling.kind === "ring") left = { id: pulling.id, t: H3.again };
         pulling = null;
       } else if (release && pulling) {
-        hero.letGo();
+        hero2.letGo();
         events.push({ type: "hooked", id: pulling.id, kind: pulling.kind, end: "released", arrived: false });
         if (pulling.kind === "ring") left = { id: pulling.id, t: H3.again };
         pulling = null;
@@ -19340,8 +19349,8 @@ var MOD7 = {
 };
 
 // src/act/services.js
-function createServices({ people, hero, world: world2, level: level2, combat }) {
-  let waves3, pets3, industry, active, ticket, note = "";
+function createServices({ people, hero: hero2, world: world2, level: level2, combat }) {
+  let waves3, pets3, industry2, active, ticket, note = "";
   const pending = [];
   for (const p of people) if (p.ride) {
     const { to, cost: cost2, post } = p.ride;
@@ -19353,7 +19362,7 @@ function createServices({ people, hero, world: world2, level: level2, combat }) 
     if (!Array.isArray(to) || to.length !== 3 || !to.every(Number.isFinite) || !Number.isSafeInteger(cost2) || cost2 < 0) throw new Error(p.name + "\u7684\u76EE\u7684\u5730\u6216\u5F80\u8FD4\u8F66\u8D39\u6709\u8BEF");
   }
   function travel(at3, text, focus) {
-    hero.teleport([...at3], focus ? Math.atan2(focus[0] - at3[0], focus[1] - at3[2]) : 0);
+    hero2.teleport([...at3], focus ? Math.atan2(focus[0] - at3[0], focus[1] - at3[2]) : 0);
     waves3?.visit(!!ticket);
     pending.push({ type: "ride", text });
   }
@@ -19366,7 +19375,7 @@ function createServices({ people, hero, world: world2, level: level2, combat }) 
   const canLeave = () => !waves3 || waves3.canExplore();
   const options = (p) => {
     const out = [];
-    const earned = industry?.stock.traded || 0;
+    const earned = industry2?.stock.traded || 0;
     const fare = p.ride && Math.max(0, p.ride.cost - earned * (p.ride.post?.rebate || 0));
     if (p.ride && !ticket) {
       const r = p.ride;
@@ -19378,7 +19387,7 @@ function createServices({ people, hero, world: world2, level: level2, combat }) 
           if (world2.state.wallet.gold < fare) return "\u8FD8\u5DEE " + (fare - world2.state.wallet.gold) + " \u91D1";
           world2.state.wallet.gold -= fare;
           if (fare) world2.emit("spent", { gold: fare, on: p.id, use: "travel" });
-          ticket = { at: [...hero.feet], focus: r.returnFocus };
+          ticket = { at: [...hero2.feet], focus: r.returnFocus };
           travel(r.to, r.name + " \xB7 \u70B9\u300C\u56DE\u8425\u300D\u53EF\u968F\u65F6\u8FD4\u56DE");
         }
       });
@@ -19439,7 +19448,7 @@ function createServices({ people, hero, world: world2, level: level2, combat }) 
   };
   return {
     join(mods2) {
-      industry = mods2.find((m) => m.id === "line")?.industry;
+      industry2 = mods2.find((m) => m.id === "line")?.industry;
       waves3 = mods2.find((m) => m.id === "waves");
       pets3 = mods2.find((m) => m.id === "pets");
     },
@@ -19464,7 +19473,7 @@ function createServices({ people, hero, world: world2, level: level2, combat }) 
           title: active.name,
           kicker: "\u6574\u5907\u4E0E\u65C5\u884C",
           balance: world2.state.wallet.gold + " \u91D1\u3000" + world2.bag.def(t.item).name + " \xD7" + world2.bag.count(t.item),
-          about: note || (industry && active.ride.post.rebate ? industry.stock.traded * active.ride.post.rebate >= active.ride.cost ? "\u5546\u961F\u5E38\u5BA2 \xB7 \u5F80\u8FD4\u514D\u8F66\u8D39" : "\u8425\u5EFA\u91CC\u4EA4\u8D27\uFF0C\u6BCF\u5355\u6C38\u4E45\u51CF " + active.ride.post.rebate + " \u91D1\u8F66\u8D39" : ""),
+          about: note || (industry2 && active.ride.post.rebate ? industry2.stock.traded * active.ride.post.rebate >= active.ride.cost ? "\u5546\u961F\u5E38\u5BA2 \xB7 \u5F80\u8FD4\u514D\u8F66\u8D39" : "\u8425\u5EFA\u91CC\u4EA4\u8D27\uFF0C\u6BCF\u5355\u6C38\u4E45\u51CF " + active.ride.post.rebate + " \u91D1\u8F66\u8D39" : ""),
           options: options(active).map(({ run: run3, ...o }) => o),
           skip: "\u79BB\u5F00"
         };
@@ -19555,7 +19564,7 @@ var PEOPLE = {
   // what a person says to 打招呼 with no greet of its own
 };
 var hyp12 = (x, z) => Math.sqrt(x * x + z * z);
-function createPeople({ phys: phys2, level: level2, hero, combat = null, mechs = null, world: world2 = null, tune = {} }) {
+function createPeople({ phys: phys2, level: level2, hero: hero2, combat = null, mechs = null, world: world2 = null, tune = {} }) {
   const P = { ...PEOPLE, ...tune };
   const people = level2.spots.filter((s) => s.kind === "person").map((s) => ({ ...s, at: [...s.at], start: [...s.at], home: s.yaw, face: s.yaw, talked: false, seen: false, remarked: false, ri: 0, rt: 0, doing: "stand", speed: 0 }));
   const groundY = (p, x, z) => p.ground ? level2.groundAt?.(x, z) ?? p.start[1] : p.start[1];
@@ -19576,7 +19585,7 @@ function createPeople({ phys: phys2, level: level2, hero, combat = null, mechs =
     p.col = phys2.addBox({ tag: "person", id: p.id, nohook: true }, p.at, [P.body[0] / 2, P.body[1] / 2, P.body[2] / 2], p.yaw);
   }
   const half = [P.body[0] / 2, P.body[1] / 2, P.body[2] / 2];
-  function round4(p, dt, busy) {
+  function round5(p, dt, busy) {
     const r = p.routine;
     p.speed = 0;
     p.carry = false;
@@ -19609,13 +19618,13 @@ function createPeople({ phys: phys2, level: level2, hero, combat = null, mechs =
       p.ri = (p.ri + 1) % r.length;
     }
   }
-  const services = createServices({ people, hero, world: world2, level: level2, combat });
+  const services = createServices({ people, hero: hero2, world: world2, level: level2, combat });
   const shops = new Map(people.filter((p) => p.shop).map((p) => [p.id, createShop({ person: p, world: world2, keep: !!level2.keep })]));
   for (const s of signs) phys2.addBox({ tag: "sign", id: s.id, nohook: true }, s.at, [s.size[0] / 2, s.size[1] / 2, s.size[2] / 2], s.yaw);
   const events = [];
   let open = null;
   const byId = new Map([...people, ...signs].map((x) => [x.id, x]));
-  const mid = () => [hero.feet[0], hero.feet[1] + hero.T.height / 2, hero.feet[2]];
+  const mid = () => [hero2.feet[0], hero2.feet[1] + hero2.T.height / 2, hero2.feet[2]];
   const dist7 = (x) => {
     const m = mid();
     return Math.abs(m[1] - (x.at[1] + 0.9)) > 1.6 ? Infinity : hyp12(x.at[0] - m[0], x.at[2] - m[2]);
@@ -19623,11 +19632,11 @@ function createPeople({ phys: phys2, level: level2, hero, combat = null, mechs =
   function visible(p) {
     if (!services.available(p)) return false;
     if (!phys2.ray) return true;
-    const eye = [hero.feet[0], hero.feet[1] + hero.T.height * 0.8, hero.feet[2]];
+    const eye = [hero2.feet[0], hero2.feet[1] + hero2.T.height * 0.8, hero2.feet[2]];
     const delta = [p.at[0] - eye[0], p.at[1] + 1.4 - eye[1], p.at[2] - eye[2]];
     const length = Math.hypot(...delta);
     if (length < 0.01) return true;
-    const hit = phys2.ray(eye, delta.map((v) => v / length), length, hero.collider);
+    const hit = phys2.ray(eye, delta.map((v) => v / length), length, hero2.collider);
     return !hit || hit.tag === "person" && hit.id === p.id;
   }
   const nearest = (list4, reach, ok2 = visible) => {
@@ -19643,10 +19652,10 @@ function createPeople({ phys: phys2, level: level2, hero, combat = null, mechs =
     return best;
   };
   const faces = (x) => {
-    const dx = x.at[0] - hero.feet[0];
-    const dz = x.at[2] - hero.feet[2];
+    const dx = x.at[0] - hero2.feet[0];
+    const dz = x.at[2] - hero2.feet[2];
     const l = hyp12(dx, dz) || 1;
-    return (Math.sin(hero.yaw) * dx + Math.cos(hero.yaw) * dz) / l >= P.readFace;
+    return (Math.sin(hero2.yaw) * dx + Math.cos(hero2.yaw) * dz) / l >= P.readFace;
   };
   function done() {
     const out = [];
@@ -19684,7 +19693,7 @@ function createPeople({ phys: phys2, level: level2, hero, combat = null, mechs =
     else if (p.quests?.length) events.push({ type: "quests", id: p.id, name: p.name, quests: [...p.quests] });
   }
   let focus = null;
-  if (combat) combat.lockBlock = (yaw) => !!focus || unarmed() && !!pickFocus(yaw ?? hero.yaw);
+  if (combat) combat.lockBlock = (yaw) => !!focus || unarmed() && !!pickFocus(yaw ?? hero2.yaw);
   function optionsOf2(p) {
     if (dist7(p) > P.optReach) return p.routine && !(p.held > 0) ? [{ id: "call", name: "\u53EB\u4F4F" }] : [];
     const out = [];
@@ -19704,8 +19713,8 @@ function createPeople({ phys: phys2, level: level2, hero, combat = null, mechs =
     let best = null;
     let bs = -Infinity;
     for (const p of people) {
-      const dx = p.at[0] - hero.feet[0];
-      const dz = p.at[2] - hero.feet[2];
+      const dx = p.at[0] - hero2.feet[0];
+      const dz = p.at[2] - hero2.feet[2];
       const d = hyp12(dx, dz);
       if (d > P.focus || dist7(p) === Infinity || !visible(p)) continue;
       const c = d < 0.01 ? 1 : (Math.sin(yaw) * dx + Math.cos(yaw) * dz) / d;
@@ -19796,7 +19805,7 @@ function createPeople({ phys: phys2, level: level2, hero, combat = null, mechs =
       return p ? dist7(p) : Infinity;
     },
     /** 对准 now picks a person, not a foe (combat asks: the weapon away and someone in front). */
-    focusing: (yaw) => !!focus || unarmed() && !!pickFocus(yaw ?? hero.yaw),
+    focusing: (yaw) => !!focus || unarmed() && !!pickFocus(yaw ?? hero2.yaw),
     spot() {
       const p = open?.kind === "person" ? byId.get(open.id) : focus ? byId.get(focus.id) : nearest(people, P.reach);
       return p ? { at: p.at, h: 2.68 * (p.scale || 1), name: p.name } : null;
@@ -19830,12 +19839,12 @@ function createPeople({ phys: phys2, level: level2, hero, combat = null, mechs =
       }
       if (intent.lock && unarmed()) {
         if (!focus) {
-          const p = pickFocus(intent.camYaw ?? hero.yaw);
+          const p = pickFocus(intent.camYaw ?? hero2.yaw);
           if (p) {
             focus = { id: p.id, pick: 0 };
             events.push({ type: "focus", id: p.id });
           }
-        } else if (hyp12(byId.get(focus.id).at[0] - hero.feet[0], byId.get(focus.id).at[2] - hero.feet[2]) > P.focus + 1 || !visible(byId.get(focus.id))) focus = null;
+        } else if (hyp12(byId.get(focus.id).at[0] - hero2.feet[0], byId.get(focus.id).at[2] - hero2.feet[2]) > P.focus + 1 || !visible(byId.get(focus.id))) focus = null;
       } else focus = null;
       if (focus && open?.kind !== "person") {
         const p = byId.get(focus.id);
@@ -19889,8 +19898,8 @@ function createPeople({ phys: phys2, level: level2, hero, combat = null, mechs =
         const addressed = open?.id === p.id || p.held > 0;
         const clear = (addressed || d <= P.heed + 0.45) && visible(p);
         const looking = notices(p, dt, clear ? d : Infinity, P.heed, clear && addressed);
-        if (p.routine?.length) round4(p, dt, looking);
-        const want = !looking ? p.home : d < 0.08 ? p.face : Math.atan2(hero.feet[0] - p.at[0], hero.feet[2] - p.at[2]);
+        if (p.routine?.length) round5(p, dt, looking);
+        const want = !looking ? p.home : d < 0.08 ? p.face : Math.atan2(hero2.feet[0] - p.at[0], hero2.feet[2] - p.at[2]);
         p.face = turnToward(p.face, want, P.turn * dt);
       }
     },
@@ -19956,9 +19965,9 @@ var CARDS = [
   { id: "stout", name: "\u4F53\u9B44", text: "\u4F53\u529B\u591A\u516D\u5341", fight: { staminaMax: "+60" } }
 ];
 var CARD_RULES = { reach: 2.4, offer: 3, size: [1.2, 1, 1.2] };
-function createCards({ phys: phys2, level: level2, hero, combat = null, world: world2 = null, tune = {} }) {
+function createCards({ phys: phys2, level: level2, hero: hero2, combat = null, world: world2 = null, tune = {} }) {
   const R = { ...CARD_RULES, ...tune };
-  const modifiers = world2?.modifiers || createModifiers({ hero, combat });
+  const modifiers = world2?.modifiers || createModifiers({ hero: hero2, combat });
   const held = () => modifiers.list.filter((m) => m.from === "card");
   const pool2 = new Map([...CARDS, ...level2.cards || []].map((c) => [c.id, c]));
   const altars = level2.spots.filter((s) => s.kind === "altar").map((s, n) => ({ ...s, used: 0, n }));
@@ -19974,7 +19983,7 @@ function createCards({ phys: phys2, level: level2, hero, combat = null, world: w
   for (const a of altars) a.was = stateOf2(a);
   let open = null;
   const events = [];
-  const dist7 = (a) => Math.abs(hero.feet[1] - a.at[1]) > 1.6 ? Infinity : Math.hypot(hero.feet[0] - a.at[0], hero.feet[2] - a.at[2]);
+  const dist7 = (a) => Math.abs(hero2.feet[1] - a.at[1]) > 1.6 ? Infinity : Math.hypot(hero2.feet[0] - a.at[0], hero2.feet[2] - a.at[2]);
   const near4 = () => altars.find((a) => dist7(a) <= R.reach) || null;
   function offerOf(a) {
     const ids2 = (a.pool || [...pool2.keys()]).filter((id2) => !modifiers.has(id2));
@@ -20121,9 +20130,9 @@ function outingBounds(areas, home2) {
   const x0 = Math.min(...x), x1 = Math.max(...x), z0 = Math.min(...z), z1 = Math.max(...z);
   return [(x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0, 20) * 1.5 + 4];
 }
-function createOutings({ level: level2, hero, combat, world: world2, events, waiting: waiting2, home: home2 }) {
+function createOutings({ level: level2, hero: hero2, combat, world: world2, events, waiting: waiting2, home: home2 }) {
   const at3 = ([x, z]) => [x, level2.groundAt(x, z), z];
-  const distance6 = (p) => Math.hypot(p[0] - hero.feet[0], p[2] - hero.feet[2]);
+  const distance6 = (p) => Math.hypot(p[0] - hero2.feet[0], p[2] - hero2.feet[2]);
   const saved2 = world2.kept().outings ||= {};
   const announce = (text) => events.push({ type: "discovery", text });
   const areas = outingsToday(level2).map((a) => {
@@ -20178,15 +20187,15 @@ function createOutings({ level: level2, hero, combat, world: world2, events, wai
     const prize = sign2("prize", a.kind + "-prize", hide2);
     return { a, state, steps: steps2, hide: hide2, markers, prize, den, sentry, stash, cores, ready: ready2, focus, action, completeStep };
   });
-  let landed = hero.grounded, launch = null, high = -Infinity, receipt = null, active = false;
+  let landed = hero2.grounded, launch = null, high = -Infinity, receipt = null, active = false;
   const open = (r) => active && !r.state.taken;
   const visible = (r) => open(r) && r.ready();
   function step3() {
     active = waiting2();
-    if (landed && !hero.grounded && hero.vel[1] > 0) launch = [...hero.feet];
-    if (!hero.grounded) high = Math.max(high, hero.feet[1]);
-    const jump = !landed && hero.grounded && high - hero.feet[1] > 0.34;
-    landed = hero.grounded;
+    if (landed && !hero2.grounded && hero2.vel[1] > 0) launch = [...hero2.feet];
+    if (!hero2.grounded) high = Math.max(high, hero2.feet[1]);
+    const jump = !landed && hero2.grounded && high - hero2.feet[1] > 0.34;
+    landed = hero2.grounded;
     if (landed) high = -Infinity;
     for (const r of areas) {
       const { state, steps: steps2, cores, sentry, a } = r;
@@ -20194,7 +20203,7 @@ function createOutings({ level: level2, hero, combat, world: world2, events, wai
       if (!open(r) || r.ready()) continue;
       if (state.step < steps2.length) {
         const p = steps2[state.step];
-        if (Math.abs(hero.feet[1] - p[1]) > 1.1) continue;
+        if (Math.abs(hero2.feet[1] - p[1]) > 1.1) continue;
         const fromFlower = launch && Math.hypot(p[0] - launch[0], p[2] - launch[2]) < 1.75;
         if (a.trigger === "jump" && jump && (fromFlower || distance6(p) < 1.75)) r.completeStep();
         if (a.trigger === "reach" && distance6(p) < 2.65) r.completeStep();
@@ -20286,7 +20295,7 @@ var checkDrop = (d, items, where) => {
   if (d.n !== void 0 && !(Number.isInteger(d.n) && d.n > 0)) return [`${where}: n must be a whole number above 0`];
   return [];
 };
-function createThings({ phys: phys2, level: level2, hero, combat = null, world: world2, tune = {} }) {
+function createThings({ phys: phys2, level: level2, hero: hero2, combat = null, world: world2, tune = {} }) {
   if (!world2) throw new Error("things need the world (its bag and wallet)");
   const T35 = { ...THINGS, ...tune };
   const spots = (k) => level2.spots.filter((s) => s.kind === k).map((s) => ({ ...s }));
@@ -20300,9 +20309,9 @@ function createThings({ phys: phys2, level: level2, hero, combat = null, world: 
     kind: "beacon",
     at: [b.at[0], level2.groundAt(...b.at), b.at[1]]
   }));
-  const lit = (b) => b.home || !!world2.state.flags[b.id];
+  const lit2 = (b) => b.home || !!world2.state.flags[b.id];
   let journey = null, waves3, pets3;
-  const resting = (b) => !!waves3 && lit(b) && !waves3.canExplore();
+  const resting = (b) => !!waves3 && lit2(b) && !waves3.canExplore();
   const env = envOf({ world: world2, combat });
   const foes = combat ? new Set(combat.foes.map((f) => f.id)) : void 0;
   const items = new Set(world2.items.keys());
@@ -20359,7 +20368,7 @@ function createThings({ phys: phys2, level: level2, hero, combat = null, world: 
   };
   const travel = (to) => {
     const [x, z] = to.land;
-    hero.teleport([x, level2.groundAt(x, z) + 0.08, z], Math.atan2(x - to.at[0], z - to.at[2]));
+    hero2.teleport([x, level2.groundAt(x, z) + 0.08, z], Math.atan2(x - to.at[0], z - to.at[2]));
     pets3?.travelWithHero?.();
     journey = null;
     events.push({ type: "ride", text: to.home ? "\u5DF2\u56DE\u8425 \xB7 \u53EF\u4EE5\u5E03\u9632\u6216\u5F00\u6218" : "\u62B5\u8FBE" + to.name + " \xB7 \u9A7F\u706B\u5DF2\u63A5\u901A", beacon: to.id });
@@ -20368,23 +20377,23 @@ function createThings({ phys: phys2, level: level2, hero, combat = null, world: 
   const camp = fires.find((b) => b.home) || { home: true, land: [sx, sz], at: level2.spawn };
   const trips = combat && level2.waves?.watch?.outings?.length ? createOutings({
     level: level2,
-    hero,
+    hero: hero2,
     combat,
     world: world2,
     events,
     waiting: () => waves3?.canExplore(),
     home: () => travel(camp)
   }) : null;
-  const mid = () => [hero.feet[0], hero.feet[1] + hero.T.height / 2, hero.feet[2]];
+  const mid = () => [hero2.feet[0], hero2.feet[1] + hero2.T.height / 2, hero2.feet[2]];
   const dist7 = (x, up = 0.5) => {
     const m = mid();
     return Math.abs(m[1] - (x.at[1] + up)) > 1.6 ? Infinity : hyp13(x.at[0] - m[0], x.at[2] - m[2]);
   };
   const canGather = (p) => {
-    if (p.taken || dist7(p) > T35.reach || Math.abs(hero.feet[1] - p.at[1]) > 1.25) return false;
+    if (p.taken || dist7(p) > T35.reach || Math.abs(hero2.feet[1] - p.at[1]) > 1.25) return false;
     const from = mid(), ray = p.at.map((v, i) => v - from[i] + (i === 1 ? 0.55 : 0));
     const len2 = Math.hypot(...ray);
-    return len2 < 0.15 || !phys2.ray(from, ray.map((v) => v / len2), len2 - 0.1, hero.collider);
+    return len2 < 0.15 || !phys2.ray(from, ray.map((v) => v / len2), len2 - 0.1, hero2.collider);
   };
   const claimed = (c) => c.opened && !c.stock?.length;
   const cleared = (c) => claimed(c) && !c.stored?.length;
@@ -20403,11 +20412,11 @@ function createThings({ phys: phys2, level: level2, hero, combat = null, world: 
     return best;
   };
   const inGate = (g) => {
-    const dx = hero.feet[0] - g.at[0];
-    const dz = hero.feet[2] - g.at[2];
+    const dx = hero2.feet[0] - g.at[0];
+    const dz = hero2.feet[2] - g.at[2];
     const x = Math.cos(g.yaw) * dx - Math.sin(g.yaw) * dz;
     const z = Math.sin(g.yaw) * dx + Math.cos(g.yaw) * dz;
-    return Math.abs(x) <= G.w / 2 && z >= -G.deep / 2 && z <= -G.deep / 2 + G.zone && Math.abs(hero.feet[1] - g.at[1]) < 1;
+    return Math.abs(x) <= G.w / 2 && z >= -G.deep / 2 && z <= -G.deep / 2 + G.zone && Math.abs(hero2.feet[1] - g.at[1]) < 1;
   };
   let full2 = null;
   let thrown = 0;
@@ -20417,7 +20426,7 @@ function createThings({ phys: phys2, level: level2, hero, combat = null, world: 
     const k = K ? K.thrown++ : thrown++;
     const a = k % 6 * (Math.PI / 3);
     const r = k ? 0.35 : 0;
-    const p = { kind: "pickup", id: `thrown-${k}`, item: e.item, n: e.n || 1, at: [hero.feet[0] + Math.sin(a) * r, hero.feet[1], hero.feet[2] + Math.cos(a) * r], taken: false, placed: false, away: true };
+    const p = { kind: "pickup", id: `thrown-${k}`, item: e.item, n: e.n || 1, at: [hero2.feet[0] + Math.sin(a) * r, hero2.feet[1], hero2.feet[2] + Math.cos(a) * r], taken: false, placed: false, away: true };
     pickups.push(p);
     lie(p);
     events.push({ type: "thrown", id: `thrown-${k}`, item: e.item, n: e.n || 1, text: `${bag.def(e.item).name}\u6254\u5728\u811A\u8FB9\u4E86` });
@@ -20444,20 +20453,20 @@ function createThings({ phys: phys2, level: level2, hero, combat = null, world: 
       hit: ({ heavy: heavy2 }) => chip2(p, heavy2 ? 2 : 1)
     }))];
   }
-  function take(p, by = "") {
+  function take(p, by2 = "") {
     if (p.hits) return chip2(p);
     if (p.gold !== void 0) {
       apply([{ earn: p.gold }], env);
       p.taken = true;
       gone(p);
-      events.push({ type: "earned", n: p.gold, id: p.id, text: by ? `${by}\u6361\u56DE ${p.gold} \u91D1` : `\u6361\u5230 ${p.gold} \u91D1` });
+      events.push({ type: "earned", n: p.gold, id: p.id, text: by2 ? `${by2}\u6361\u56DE ${p.gold} \u91D1` : `\u6361\u5230 ${p.gold} \u91D1` });
       return;
     }
     if (bag.give(p.item, p.n || 1, { id: p.id })) {
       p.taken = true;
       gone(p);
       if (p.wield && !world2.equip.slots.weapon) world2.equip.put(p.item);
-      events.push({ type: "picked", id: p.id, item: p.item, n: p.n || 1, text: `${p.gather ? p.gather + "\u83B7\u5F97" : by ? by + "\u6361\u56DE" : "\u6361\u5230"}${bag.def(p.item).name}${(p.n || 1) > 1 ? ` \xD7${p.n}` : ""}` });
+      events.push({ type: "picked", id: p.id, item: p.item, n: p.n || 1, text: `${p.gather ? p.gather + "\u83B7\u5F97" : by2 ? by2 + "\u6361\u56DE" : "\u6361\u5230"}${bag.def(p.item).name}${(p.n || 1) > 1 ? ` \xD7${p.n}` : ""}` });
     } else if (p.gather || full2 !== p.id) {
       full2 = p.id;
       events.push({ type: "full", id: p.id, item: p.item, text: p.gather ? "\u80CC\u5305\u5DF2\u6EE1\uFF0C\u817E\u51FA\u7A7A\u4F4D\u540E\u518D\u6765" : "\u80CC\u5305\u6EE1\u4E86\uFF0C\u6361\u4E0D\u8D77\u6765" });
@@ -20554,7 +20563,7 @@ function createThings({ phys: phys2, level: level2, hero, combat = null, world: 
     const n = nearest();
     return {
       ...trips ? { outings: trips.status() } : {},
-      ...fires.length ? { lit: fires.filter(lit).map((b) => b.id) } : {},
+      ...fires.length ? { lit: fires.filter(lit2).map((b) => b.id) } : {},
       near: n ? { id: n.id, kind: n.kind, name: n.hits ? n.name || "\u91D1\u8109" : n.gather ? bag.def(n.item).name : n.kind === "chest" ? "\u7BB1\u5B50" : n.name } : null,
       pickups: pickups.filter((p) => !p.taken).map((p) => p.id),
       flung: [...inFlight.values(), ...pickups.filter((p) => p.wield && !p.taken).map((p) => p.item)],
@@ -20572,8 +20581,8 @@ function createThings({ phys: phys2, level: level2, hero, combat = null, world: 
     /** Gathered already today? */
     spent: (id2) => !!pickups.find((p) => p.id === id2)?.taken,
     /** A companion at one of the spoils: into the bag it goes. False: no room. */
-    bring(p, by) {
-      if (!p.taken) take(p, by);
+    bring(p, by2) {
+      if (!p.taken) take(p, by2);
       return p.taken;
     },
     get spoils() {
@@ -20597,7 +20606,7 @@ function createThings({ phys: phys2, level: level2, hero, combat = null, world: 
         if (trips?.choice()) return trips.choice();
         if (!journey) return null;
         const from = journey;
-        const others = fires.filter((b) => b !== from && lit(b));
+        const others = fires.filter((b) => b !== from && lit2(b));
         const danger = !waves3?.canExplore();
         const about = danger ? "\u5B88\u591C\u4E2D\u4E0D\u80FD\u501F\u706B\u8FDC\u884C\u3002" : others.length ? "\u5E26\u8DDF\u968F\u4E2D\u7684\u4F19\u4F34\u540C\u884C\u3002\u9A7B\u5B88\u548C\u539F\u5730\u7B49\u5019\u7684\u4F19\u4F34\u4F1A\u7559\u5728\u539F\u5904\u3002" : fires.length > 1 ? "\u5148\u5230" + fires.filter((b) => b !== from).map((b) => b.name).join("\u6216") + "\u70B9\u4EAE\u9A7F\u706B\uFF0C\u4EE5\u540E\u5C31\u80FD\u4ECE\u8FD9\u91CC\u5F80\u8FD4\u3002" : "\u9644\u8FD1\u8FD8\u6CA1\u6709\u5176\u4ED6\u9A7F\u706B\u3002";
         return {
@@ -20613,7 +20622,7 @@ function createThings({ phys: phys2, level: level2, hero, combat = null, world: 
       },
       choose(i) {
         if (trips?.choose(i)) return;
-        const to = fires.filter((b) => b !== journey && lit(b))[i];
+        const to = fires.filter((b) => b !== journey && lit2(b))[i];
         if (!journey || !to || !waves3?.canExplore() || dist7(journey) > T35.reach) return;
         travel(to);
       }
@@ -20632,7 +20641,7 @@ function createThings({ phys: phys2, level: level2, hero, combat = null, world: 
       const n = nearest();
       if (n?.hits) return n.gather;
       if (n?.gather) return n.gather + bag.def(n.item).name + (n.n > 1 ? " \xD7" + n.n : "");
-      return n ? n.kind === "stash" ? "\u9886\u53D6" + world2.bag.def(n.area.item).name : n.kind === "beacon" ? lit(n) ? "\u501F\u706B\u8FDC\u884C" : "\u70B9\u4EAE\u9A7F\u706B" : n.kind === "board" ? "\u60AC\u8D4F" : n.lock && !n.opened ? "\u64AC\u9501" : n.inventory && cleared(n) ? "\u5B58\u653E\u7269\u54C1" : (n.inventory || n.collectOnOpen) && n.name ? "\u6253\u5F00" + n.name : "\u5F00\u7BB1" : null;
+      return n ? n.kind === "stash" ? "\u9886\u53D6" + world2.bag.def(n.area.item).name : n.kind === "beacon" ? lit2(n) ? "\u501F\u706B\u8FDC\u884C" : "\u70B9\u4EAE\u9A7F\u706B" : n.kind === "board" ? "\u60AC\u8D4F" : n.lock && !n.opened ? "\u64AC\u9501" : n.inventory && cleared(n) ? "\u5B58\u653E\u7269\u54C1" : (n.inventory || n.collectOnOpen) && n.name ? "\u6253\u5F00" + n.name : "\u5F00\u7BB1" : null;
     },
     step(dt, intent = {}) {
       events.splice(0, handed2);
@@ -20672,7 +20681,7 @@ function createThings({ phys: phys2, level: level2, hero, combat = null, world: 
         if (n?.gather) take(n);
         else if (n?.kind === "stash") trips.take(n);
         else if (n?.kind === "beacon") {
-          if (!lit(n)) {
+          if (!lit2(n)) {
             world2.state.flags[n.id] = true;
             events.push({ type: "lit", id: n.id, text: n.name + "\u5DF2\u70B9\u4EAE" + (camp.name && waves3?.canExplore() ? " \xB7 \u53EF\u5F80\u8FD4" + camp.name : "") });
           } else journey = n;
@@ -20730,7 +20739,7 @@ function createThings({ phys: phys2, level: level2, hero, combat = null, world: 
         ...pickups.filter((p) => !p.wield && (!p.taken || p.gather && p.form)).map((p) => ({ id: p.id, ...p.taken ? { spent: true } : {}, type: "pickup", at: p.at, form: p.form, gold: p.gold !== void 0 && !p.hits, ...p.hits ? { left: p.left, hits: p.hits } : {}, kind: p.item && bag.has(p.item) ? bag.def(p.item).kind : null })),
         ...chests.map((c) => ({ id: c.id, type: "chest", at: c.at, yaw: c.yaw, size: T35.chest, opened: cleared(c) })),
         ...trips?.shapes() || [],
-        ...fires.map((b) => ({ id: b.id, type: "beacon", at: b.at, lit: lit(b), resting: resting(b) })),
+        ...fires.map((b) => ({ id: b.id, type: "beacon", at: b.at, lit: lit2(b), resting: resting(b) })),
         ...boards.map((b) => ({ id: b.id, type: "board", at: b.at, yaw: b.yaw, size: T35.board })),
         ...gates.map((g) => ({ id: g.id, type: "gate", at: g.at, yaw: g.yaw, gate: G, open: st[g.id] === "open" }))
       ];
@@ -20777,7 +20786,7 @@ var RAID = {
 };
 var hyp14 = (x, z) => Math.sqrt(x * x + z * z);
 var fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-function createRaid({ level: level2, hero, combat = null, world: world2 }) {
+function createRaid({ level: level2, hero: hero2, combat = null, world: world2 }) {
   const N2 = { ...RAID, ...level2.night || {} };
   const night = level2.phase === "night";
   const boats = level2.spots.filter((s) => s.kind === "boat");
@@ -20828,8 +20837,8 @@ function createRaid({ level: level2, hero, combat = null, world: world2 }) {
     let best = null;
     let d0 = Infinity;
     for (const b of boats) {
-      const d = hyp14(b.at[0] - hero.feet[0], b.at[2] - hero.feet[2]);
-      if (d < N2.reach && d < d0 && Math.abs(b.at[1] - hero.feet[1]) < 3) {
+      const d = hyp14(b.at[0] - hero2.feet[0], b.at[2] - hero2.feet[2]);
+      if (d < N2.reach && d < d0 && Math.abs(b.at[1] - hero2.feet[1]) < 3) {
         d0 = d;
         best = b;
       }
@@ -20866,7 +20875,7 @@ function createRaid({ level: level2, hero, combat = null, world: world2 }) {
     },
     reach() {
       const b = near4();
-      return b ? hyp14(b.at[0] - hero.feet[0], b.at[2] - hero.feet[2]) : Infinity;
+      return b ? hyp14(b.at[0] - hero2.feet[0], b.at[2] - hero2.feet[2]) : Infinity;
     },
     act() {
       return night ? N2.back : N2.go;
@@ -20885,15 +20894,15 @@ function createRaid({ level: level2, hero, combat = null, world: world2 }) {
       return boats.map((b) => ({ id: b.id, type: b.shape === "bell" ? "bell" : "boat", at: b.at, yaw: b.yaw }));
     },
     readout() {
-      return { night, left: night ? left() : null, alarm: !!combat?.alarm, wanted: st.wanted || 0, light: combat?.lightAt ? combat.lightAt(hero.feet) : 1, watch: combat?.watchOut?.() };
+      return { night, left: night ? left() : null, alarm: !!combat?.alarm, wanted: st.wanted || 0, light: combat?.lightAt ? combat.lightAt(hero2.feet) : 1, watch: combat?.watchOut?.() };
     },
     text() {
       if (!night) return st.wanted ? `\u901A\u7F09\uFF1A${"\u2605".repeat(st.wanted)}` : "";
-      const clock = `${N2.hud}\uFF1A\u79BB\u5929\u4EAE ${fmt(left())}`;
-      if (!sneaky) return clock;
+      const clock2 = `${N2.hud}\uFF1A\u79BB\u5929\u4EAE ${fmt(left())}`;
+      if (!sneaky) return clock2;
       const w = combat?.watchOut?.() || { sus: 0 };
-      const l = combat?.lightAt ? combat.lightAt(hero.feet) : 1;
-      return `${clock}\u3000${l > 0.6 ? "\u5728\u4EAE\u5904" : "\u5728\u6697\u5904"}${hero.crouch ? "\xB7\u8E72\u7740" : ""}\u3000${combat?.alarm ? "\u8B66\u62A5\uFF01" : w.seen ? "\u88AB\u770B\u89C1\u4E86" : w.sus > 0.35 ? "\u6709\u4EBA\u8D77\u7591" : "\u6CA1\u4EBA\u53D1\u73B0"}`;
+      const l = combat?.lightAt ? combat.lightAt(hero2.feet) : 1;
+      return `${clock2}\u3000${l > 0.6 ? "\u5728\u4EAE\u5904" : "\u5728\u6697\u5904"}${hero2.crouch ? "\xB7\u8E72\u7740" : ""}\u3000${combat?.alarm ? "\u8B66\u62A5\uFF01" : w.seen ? "\u88AB\u770B\u89C1\u4E86" : w.sus > 0.35 ? "\u6709\u4EBA\u8D77\u7591" : "\u6CA1\u4EBA\u53D1\u73B0"}`;
     }
   };
 }
@@ -20934,7 +20943,7 @@ var MOD11 = {
 // src/act/mods/town.js
 var TOWN = { reach: 2.4, post: [0.3, 1.6, 0.3] };
 var hyp15 = (x, z) => Math.sqrt(x * x + z * z);
-function createTown({ phys: phys2, level: level2, hero, combat = null, world: world2 }) {
+function createTown({ phys: phys2, level: level2, hero: hero2, combat = null, world: world2 }) {
   const plots = level2.spots.filter((s) => s.kind === "invest");
   for (const p of plots) {
     if (!(p.cost > 0) || !p.flag || !p.name) throw new Error(`invest ${p.id}: needs name, cost and flag`);
@@ -20947,8 +20956,8 @@ function createTown({ phys: phys2, level: level2, hero, combat = null, world: wo
     let best = null;
     let d0 = TOWN.reach;
     for (const p of plots) {
-      const d = hyp15(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]);
-      if (d < d0 && Math.abs(p.at[1] - hero.feet[1]) < 3) {
+      const d = hyp15(p.at[0] - hero2.feet[0], p.at[2] - hero2.feet[2]);
+      if (d < d0 && Math.abs(p.at[1] - hero2.feet[1]) < 3) {
         d0 = d;
         best = p;
       }
@@ -20997,7 +21006,7 @@ function createTown({ phys: phys2, level: level2, hero, combat = null, world: wo
     point: api.point,
     reach() {
       const p = near4();
-      return p ? hyp15(p.at[0] - hero.feet[0], p.at[2] - hero.feet[2]) : Infinity;
+      return p ? hyp15(p.at[0] - hero2.feet[0], p.at[2] - hero2.feet[2]) : Infinity;
     },
     act() {
       const p = near4();
@@ -21037,7 +21046,7 @@ var MOD12 = {
 // src/act/mods/tricks.js
 var TRICKS = { reach: 2.4, fuse: 2.5, hear: 28, hurt: 3.2, hurtDmg: 3, drink: 4, cask: [0.9, 1.1, 0.9] };
 var hyp16 = (x, z) => Math.sqrt(x * x + z * z);
-function createTricks({ phys: phys2, level: level2, hero, combat = null, mechs = null, world: world2, react = null, tune = {} }) {
+function createTricks({ phys: phys2, level: level2, hero: hero2, combat = null, mechs = null, world: world2, react = null, tune = {} }) {
   const T35 = { ...TRICKS, ...tune };
   if (!react) throw new Error("the tricks need the reactions (react.js): made by createMods");
   const walls = (mechs?.list || []).filter((m) => m.kind === "breakable" && m.bomb);
@@ -21054,8 +21063,8 @@ function createTricks({ phys: phys2, level: level2, hero, combat = null, mechs =
   const timers = [];
   const nameOf3 = (id2) => bag.def(id2).name;
   const distWall = (w) => {
-    const dx = Math.max(0, Math.abs(hero.feet[0] - w.at[0]) - w.half[0]);
-    const dz = Math.max(0, Math.abs(hero.feet[2] - w.at[2]) - w.half[2]);
+    const dx = Math.max(0, Math.abs(hero2.feet[0] - w.at[0]) - w.half[0]);
+    const dz = Math.max(0, Math.abs(hero2.feet[2] - w.at[2]) - w.half[2]);
     return hyp16(dx, dz);
   };
   const near4 = () => {
@@ -21064,15 +21073,15 @@ function createTricks({ phys: phys2, level: level2, hero, combat = null, mechs =
     for (const w of walls) {
       if (w.broken || w.keg) continue;
       const d = distWall(w);
-      if (d < d0 && Math.abs(hero.feet[1] - (w.at[1] - (w.half?.[1] || 0))) < 3) {
+      if (d < d0 && Math.abs(hero2.feet[1] - (w.at[1] - (w.half?.[1] || 0))) < 3) {
         d0 = d;
         best = { w, d };
       }
     }
     for (const c of casks) {
       if (c.spiked) continue;
-      const d = hyp16(c.at[0] - hero.feet[0], c.at[2] - hero.feet[2]);
-      if (d < d0 && Math.abs(hero.feet[1] - c.at[1]) < 2) {
+      const d = hyp16(c.at[0] - hero2.feet[0], c.at[2] - hero2.feet[2]);
+      if (d < d0 && Math.abs(hero2.feet[1] - c.at[1]) < 2) {
         d0 = d;
         best = { c, d };
       }
@@ -21417,7 +21426,7 @@ var LIFE = {
   rise: 1.2
   // m/s
 };
-function createLife({ level: level2, hero, combat = null, tune = {} }) {
+function createLife({ level: level2, hero: hero2, combat = null, tune = {} }) {
   const L = { ...LIFE, ...tune };
   const flocks = (level2.props || []).filter((p) => p.kind === "gulls").map((p, n) => ({
     id: p.id,
@@ -21448,10 +21457,10 @@ function createLife({ level: level2, hero, combat = null, tune = {} }) {
     step(dt) {
       events.length = 0;
       time += dt;
-      const sp = Math.hypot(hero.vel[0], hero.vel[2]);
+      const sp = Math.hypot(hero2.vel[0], hero2.vel[2]);
       for (const f of flocks) {
-        const d = Math.hypot(hero.feet[0] - f.at[0], hero.feet[2] - f.at[2]);
-        if (!f.up && Math.abs(hero.feet[1] - f.at[1]) < 3 && (d < L.close || d < L.scare && sp > 3)) lift(f);
+        const d = Math.hypot(hero2.feet[0] - f.at[0], hero2.feet[2] - f.at[2]);
+        if (!f.up && Math.abs(hero2.feet[1] - f.at[1]) < 3 && (d < L.close || d < L.scare && sp > 3)) lift(f);
         if (f.up) f.t += dt;
         for (const b of f.birds) {
           if (f.up && f.t < L.away) {
@@ -21531,7 +21540,7 @@ var moveTo = (f, at3) => {
   f.dormant = f.gone = false;
 };
 var rested = (f) => activeActor(f) && !f.asleep && !(f.dazed > 0);
-function createPets({ level: level2, world: world2, hero, combat, react, tune = {} }) {
+function createPets({ level: level2, world: world2, hero: hero2, combat, react, tune = {} }) {
   if (!world2 || !combat) throw new Error("\u4F19\u4F34\u9700\u8981\u6218\u6597\u548C\u4E16\u754C");
   const cfg = { ...PETS, ...level2.pets, ...tune };
   const kinds2 = cfg.kinds;
@@ -21586,7 +21595,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
   const stunned = /* @__PURE__ */ new Set();
   const bearings = /* @__PURE__ */ new Map();
   function bearing3(f) {
-    const word2 = dirWord(hero.feet, f.home, bearings.get(f));
+    const word2 = dirWord(hero2.feet, f.home, bearings.get(f));
     bearings.set(f, word2);
     return word2;
   }
@@ -21594,7 +21603,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
     const inSight2 = activeFoe(f) && near2(combat.hero, f, cfg.sight) && combat.clearLine(combat.hero, f);
     const reach = combat.hero.wpn.aim?.lock || combat.hero.wpn.cast?.range;
     const fighting = combat.time < f.recoverAt;
-    const distance6 = dist4(hero.feet, f.ch.feet);
+    const distance6 = dist4(hero2.feet, f.ch.feet);
     const exposed = search && !inSight2 && cfg.assist && activeFoe(f) && !react.has(f, "hidden") && (distance6 <= reach || fighting && distance6 <= cfg.assist.range) && combat.clearLine(combat.hero, f);
     f.inBowSight = !!(exposed && distance6 <= reach && rested(f));
     f.obscured = search && !inSight2 && !(exposed && fighting);
@@ -21629,19 +21638,19 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
   };
   const here = (i) => {
     let angle3 = i * 2.4, radius2 = 1.1;
-    const driver = level2.spots.find((p) => p.ride?.returnFocus && dist4(p.at, hero.feet) < 3);
+    const driver = level2.spots.find((p) => p.ride?.returnFocus && dist4(p.at, hero2.feet) < 3);
     if (driver) {
       const [x, z] = driver.ride.returnFocus;
-      const a = Math.atan2(z - hero.feet[2], x - hero.feet[0]);
+      const a = Math.atan2(z - hero2.feet[2], x - hero2.feet[0]);
       const slot = team().findIndex((u) => u.n === i);
       angle3 = a + 1.32 - Math.max(0, slot) % 3 * 0.49;
       radius2 = 1.82 + Math.floor(Math.max(0, slot) / 3) * 0.72;
     }
     const ch2 = team().find((u) => u.n === i)?.f.ch;
-    const [hx, hy, hz] = hero.feet, phys2 = combat.phys;
+    const [hx, hy, hz] = hero2.feet, phys2 = combat.phys;
     for (const delta of [0, 0.72, -0.72, 1.42, -1.42, 2.15, -2.15, Math.PI]) {
       const a = angle3 + delta, x = hx + Math.cos(a) * radius2, z = hz + Math.sin(a) * radius2;
-      const hit = phys2?.ray([x, hy + 1.12, z], [0, -1, 0], 2.6, hero.collider);
+      const hit = phys2?.ray([x, hy + 1.12, z], [0, -1, 0], 2.6, hero2.collider);
       const floor = hit?.point[1] ?? level2.groundAt?.(x, z) ?? hy;
       if (!Number.isFinite(floor) || Math.abs(floor - hy) > 1.13 || hit?.normal[1] < 0.7 || hit?.tag === "fort") continue;
       const y = Math.max(hy, floor + (floor > hy + 0.02 ? 0.12 : 0));
@@ -21649,16 +21658,16 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
       if (ch2 && phys2) {
         if (phys2.bodyBlocked(p, ch2.T.radius, ch2.T.height, ch2.collider)) continue;
         const dy = y - hy, len2 = Math.hypot(radius2, dy);
-        if (phys2.ray([hx, hy + 0.67, hz], [(x - hx) / len2, dy / len2, (z - hz) / len2], len2, hero.collider)) continue;
+        if (phys2.ray([hx, hy + 0.67, hz], [(x - hx) / len2, dy / len2, (z - hz) / len2], len2, hero2.collider)) continue;
       }
       return p;
     }
-    return [...hero.feet];
+    return [...hero2.feet];
   };
-  const nights2 = () => world2.state.stats.cycle || 0;
-  const level1 = (r) => petLevel(r, cfg, nights2());
+  const nights3 = () => world2.state.stats.cycle || 0;
+  const level1 = (r) => petLevel(r, cfg, nights3());
   const grownUp = (u) => level1(u.record).full;
-  const stats = (u) => petStats(u.kind, u.record, cfg, { nights: nights2(), ...home2 ? { night: waves3?.hour === "night", duty: u.record.duty } : {} });
+  const stats = (u) => petStats(u.kind, u.record, cfg, { nights: nights3(), ...home2 ? { night: waves3?.hour === "night", duty: u.record.duty } : {} });
   function refresh(u, full3 = false) {
     const { hp, speed } = stats(u);
     if (home2) u.f.def.speed = speed;
@@ -21707,7 +21716,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
     if (cfg.care && Number.isFinite(record2.life)) u.f.hp = Math.min(record2.life, u.f.hpMax);
     if (cfg.care && u.f.hp <= 0) u.rest = Math.min(record2.recover || cfg.rest, cfg.rest);
     if (cfg.care?.rescue && !record2.stored && u.f.hp <= 0) {
-      const ground2 = record2.fallen || [...hero.feet];
+      const ground2 = record2.fallen || [...hero2.feet];
       moveTo(u.f, ground2);
       faint(u);
     } else if (cfg.care && (record2.stored || u.rest)) hide(u.f);
@@ -21925,7 +21934,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
       traits: (r.traits || []).map(word2),
       offer: r.offer ? { i: r.offer.i, was: word2(r.traits[r.offer.i]), now: word2(r.offer.now) } : null,
       price: washPrice(r),
-      moves: u.kind.skills.map((s) => ({ id: s.id, name: s.name, way: s.way || null, words: skillWords(s, petStats(u.kind, { ...r, skill: s.id }, cfg, { nights: nights2() }).dmg), cost: s.cost || 0, taught: !!s.taught, known: !s.cost || r.learned.includes(s.id), used: r.skill === s.id }))
+      moves: u.kind.skills.map((s) => ({ id: s.id, name: s.name, way: s.way || null, words: skillWords(s, petStats(u.kind, { ...r, skill: s.id }, cfg, { nights: nights3() }).dmg), cost: s.cost || 0, taught: !!s.taught, known: !s.cost || r.learned.includes(s.id), used: r.skill === s.id }))
     };
   }).filter(Boolean);
   function free2(u) {
@@ -21954,7 +21963,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
     a.ch.collider.setEnabled(false);
   }
   function reachable(u) {
-    return u?.f.awaitRescue && combat.hero.hp > 0 && !waves3?.spectating && near2(combat.hero, u.f, 2.45) && Math.abs(hero.feet[1] - u.f.ch.feet[1]) < 2 && combat.clearLine(combat.hero, u.f);
+    return u?.f.awaitRescue && combat.hero.hp > 0 && !waves3?.spectating && near2(combat.hero, u.f, 2.45) && Math.abs(hero2.feet[1] - u.f.ch.feet[1]) < 2 && combat.clearLine(combat.hero, u.f);
   }
   function rescue(u) {
     if (!reachable(u)) return;
@@ -22081,7 +22090,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
     return true;
   }
   const twin = (u) => home2 && (u.record.star || 0) < 3 ? team().filter((o) => o !== u && o.type === u.type && dutyOf(o) === "rest" && !o.f.awaitRescue).sort((a, b) => stats(a).lv - stats(b).lv || (a.record.star || 0) - (b.record.star || 0))[0] : null;
-  function part3(u) {
+  function part8(u) {
     free2(u);
     hide(u.f);
     u.f.act = null;
@@ -22096,7 +22105,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
     const gift = (o.record.traits || []).filter((k) => !u.record.traits.includes(k) && cfg.traits[k]?.tone === "good")[0];
     u.record.star = (u.record.star || 0) + 1;
     if (gift && u.record.traits.length < 3) u.record.traits.push(gift);
-    part3(o);
+    part8(o);
     refresh(u, true);
     remember2(u);
     notice(`${u.f.name}\u5347\u5230 ${u.record.star} \u661F` + (gift && u.record.traits.includes(gift) ? " \xB7 \u5B66\u5230\u300C" + cfg.traits[gift].name + "\u300D" : ""));
@@ -22105,7 +22114,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
   function release(u) {
     if (done || !home2 || !u.record) return false;
     const name2 = u.f.name;
-    part3(u);
+    part8(u);
     notice(name2 + "\u653E\u5F52\u91CE\u5916\u4E86");
     return true;
   }
@@ -22143,9 +22152,9 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
   }
   function nearby() {
     if (cfg.orders !== "field" || page || done) return null;
-    const down = team().filter(reachable).sort((a, b) => dist4(a.f.ch.feet, hero.feet) - dist4(b.f.ch.feet, hero.feet))[0];
+    const down = team().filter(reachable).sort((a, b) => dist4(a.f.ch.feet, hero2.feet) - dist4(b.f.ch.feet, hero2.feet))[0];
     if (down) return down;
-    return team().filter(({ f }) => activeActor(f) && dist4(hero.feet, f.ch.feet) <= BEHAVE.followNear && sameHeight(combat.hero, f) && combat.clearLine(combat.hero, f)).sort((a, b) => dist4(a.f.ch.feet, hero.feet) - dist4(b.f.ch.feet, hero.feet))[0];
+    return team().filter(({ f }) => activeActor(f) && dist4(hero2.feet, f.ch.feet) <= BEHAVE.followNear && sameHeight(combat.hero, f) && combat.clearLine(combat.hero, f)).sort((a, b) => dist4(a.f.ch.feet, hero2.feet) - dist4(b.f.ch.feet, hero2.feet))[0];
   }
   function benefit(u) {
     if (!directed) return "";
@@ -22168,16 +22177,16 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
     }
     return r;
   }
-  function companionName(u, companions2) {
-    const shared2 = cfg.fieldNotes && companions2.some((o) => o.type === u.type && offers.has(o.id) !== offers.has(u.id));
+  function companionName(u, companions3) {
+    const shared2 = cfg.fieldNotes && companions3.some((o) => o.type === u.type && offers.has(o.id) !== offers.has(u.id));
     return u.f.name + (shared2 ? offers.has(u.id) ? " \xB7 \u9886\u517B" : " \xB7 \u91CE\u751F" : "");
   }
   function deployables() {
     if (done) return [];
-    const companions2 = team();
+    const companions3 = team();
     return [...units.values()].filter(deployable).map((u) => ({
       id: u.id,
-      name: companionName(u, companions2),
+      name: companionName(u, companions3),
       model: u.f.id,
       foot: u.f.ch.T.radius,
       collider: u.f.ch.collider,
@@ -22320,14 +22329,14 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
   }
   const JOIN = TURN.join;
   let joint2 = null, joinT = 0, dashes = [], dashed = 0, telling = null;
-  const partner2 = () => team().filter((u) => dutyOf(u) === "carry" && !u.at && !u.waiting && !u.record.stored && rested(u.f) && near2(u.f, combat.hero, JOIN.near)).sort((a, b) => dist4(a.f.ch.feet, hero.feet) - dist4(b.f.ch.feet, hero.feet))[0];
+  const partner2 = () => team().filter((u) => dutyOf(u) === "carry" && !u.at && !u.waiting && !u.record.stored && rested(u.f) && near2(u.f, combat.hero, JOIN.near)).sort((a, b) => dist4(a.f.ch.feet, hero2.feet) - dist4(b.f.ch.feet, hero2.feet))[0];
   const joinReady = () => level2.joins && turning(level2, combat.hero.wpn) && partner2() ? 1 - joinT / JOIN.cool : null;
   function beyond(a, f) {
-    const c = f.ch.feet, yaw = Math.atan2(c[0] - hero.feet[0], c[2] - hero.feet[2]), phys2 = combat.phys;
-    for (const by of [0, 0.8, -0.8, 1.6, -1.6]) {
-      const x = c[0] + Math.sin(yaw + by) * JOIN.stand, z = c[2] + Math.cos(yaw + by) * JOIN.stand, y = phys2 ? phys2.ray([x, c[1] + 1.1, z], [0, -1, 0], 2.2, f.ch.collider, phys2.notBody)?.point[1] : c[1];
+    const c = f.ch.feet, yaw = Math.atan2(c[0] - hero2.feet[0], c[2] - hero2.feet[2]), phys2 = combat.phys;
+    for (const by2 of [0, 0.8, -0.8, 1.6, -1.6]) {
+      const x = c[0] + Math.sin(yaw + by2) * JOIN.stand, z = c[2] + Math.cos(yaw + by2) * JOIN.stand, y = phys2 ? phys2.ray([x, c[1] + 1.1, z], [0, -1, 0], 2.2, f.ch.collider, phys2.notBody)?.point[1] : c[1];
       if (y == null || Math.abs(y - c[1]) > 1) continue;
-      if (phys2?.ray([c[0], c[1] + 0.7, c[2]], [Math.sin(yaw + by), 0, Math.cos(yaw + by)], JOIN.stand + a.ch.T.radius, f.ch.collider, phys2.notBody)) continue;
+      if (phys2?.ray([c[0], c[1] + 0.7, c[2]], [Math.sin(yaw + by2), 0, Math.cos(yaw + by2)], JOIN.stand + a.ch.T.radius, f.ch.collider, phys2.notBody)) continue;
       return [x, y, z];
     }
     return null;
@@ -22337,7 +22346,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
     if (!e || !level2.joins || joinT > 0 || joint2) return;
     const u = partner2(), own2 = combat.hero.act?.target;
     if (!u) return;
-    const f = targets.includes(own2) ? own2 : targets.filter((t) => !t.pet && near2(t, combat.hero, 5)).sort((a2, b) => dist4(a2.ch.feet, hero.feet) - dist4(b.ch.feet, hero.feet))[0];
+    const f = targets.includes(own2) ? own2 : targets.filter((t) => !t.pet && near2(t, combat.hero, 5)).sort((a2, b) => dist4(a2.ch.feet, hero2.feet) - dist4(b.ch.feet, hero2.feet))[0];
     if (!f) return;
     const a = u.f, to = beyond(a, f) || f.ch.feet, d = dist4(a.ch.feet, to), v = Math.max(JOIN.v, d / JOIN.secs), yaw = Math.atan2(to[0] - a.ch.feet[0], to[2] - a.ch.feet[2]);
     a.freeze = 0;
@@ -22373,7 +22382,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
   function assist(group, targets) {
     if (!cfg.assist) return;
     const mark = line2?.intercept;
-    if (mark && combat.hero.hp > 0 && targets.includes(mark) && dist4(hero.feet, mark.ch.feet) <= cfg.assist.range) {
+    if (mark && combat.hero.hp > 0 && targets.includes(mark) && dist4(hero2.feet, mark.ch.feet) <= cfg.assist.range) {
       for (const u of group) {
         if (u.at || u.waiting || !rested(u.f) || u.target && !u.auto || combat.time < u.regroup) continue;
         if (u.target !== mark) events.push({ type: "pursue", by: u.f.id, to: mark.id });
@@ -22387,7 +22396,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
       const lands = e.type === "hit" || e.type === "arrowHit";
       if (e.by !== combat.hero.id || e.type !== "shoot" && !lands || !e.to) continue;
       const f = targets.find((t) => t.id === e.to) ?? wild3.find((t) => t.id === e.to && (t.inBowSight || lands) && canPursue(t));
-      if (!f || dist4(hero.feet, f.ch.feet) > cfg.assist.range) continue;
+      if (!f || dist4(hero2.feet, f.ch.feet) > cfg.assist.range) continue;
       for (const u of group) {
         if (u.at || u.waiting || !rested(u.f) || u.target && !u.auto || combat.time < u.regroup) continue;
         if (lands && u.auto && u.target !== f && combat.time < u.auto.commit) continue;
@@ -22406,9 +22415,9 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
       yaw = f.ch.yaw + (u.n % 2 ? -2 : 2);
       r = Math.min(skill3.r * 0.8, 3.5);
     } else {
-      const d = dist4(hero.feet, f.ch.feet);
+      const d = dist4(hero2.feet, f.ch.feet);
       if (!u.auto || u.auto.intercept || d <= cfg.sight || skill3.r < 5) return a.ch.feet;
-      const dx = hero.feet[0] - f.ch.feet[0], dz = hero.feet[2] - f.ch.feet[2];
+      const dx = hero2.feet[0] - f.ch.feet[0], dz = hero2.feet[2] - f.ch.feet[2];
       const side4 = (a.ch.feet[0] - f.ch.feet[0]) * dz - (a.ch.feet[2] - f.ch.feet[2]) * dx;
       if (Math.abs(side4) >= 1.8 * d) return a.ch.feet;
       yaw = Math.atan2(dx, dz) + (side4 < 0 ? -1 : 1) * 0.45;
@@ -22506,7 +22515,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
         }
       }
     }
-    const release2 = u.auto && (u.auto.base ? combat.time >= u.auto.until || !inBeat(u, u.target.ch.feet, u.at ? 4 : 6) : u.auto.intercept && u.target !== line2?.intercept || combat.hero.hp <= 0 || combat.time >= u.auto.until || dist4(hero.feet, u.target.ch.feet) > cfg.assist.range + 3);
+    const release2 = u.auto && (u.auto.base ? combat.time >= u.auto.until || !inBeat(u, u.target.ch.feet, u.at ? 4 : 6) : u.auto.intercept && u.target !== line2?.intercept || combat.hero.hp <= 0 || combat.time >= u.auto.until || dist4(hero2.feet, u.target.ch.feet) > cfg.assist.range + 3);
     if (u.target && (release2 || !targets.includes(u.target) || fixed && !ready2(a, u.target, skill3))) {
       if (u.auto) u.returnUntil = combat.time + 7;
       u.auto = null;
@@ -22517,7 +22526,7 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
     const close = cfg.assist && u.target?.def.plate && !fixed && skillPower(u.target, skill3, dmg2, true).raw <= (skill3.way ? dmg2 * 0.25 : 0);
     const move = close ? { id: "tackle", r: 2.2, every: Math.max(1, every), melee: true, ...skill3.way ? { way: "pounce", color: skill3.color } : {} } : { ...skill3, every };
     if (u.target && !fixed) combat.order([a.id], approach3(u, move));
-    if (duty === "carry" && !u.waiting && !u.at && !u.target && dist4(a.ch.feet, hero.feet) > 24 && !(u.returnUntil > combat.time)) moveTo(a, here(u.n));
+    if (duty === "carry" && !u.waiting && !u.at && !u.target && dist4(a.ch.feet, hero2.feet) > 24 && !(u.returnUntil > combat.time)) moveTo(a, here(u.n));
     u.cool = Math.max(0, u.cool - dt);
     if (u.cool || a.freeze > 0 || a.act?.kind === "stagger" || a.act?.kind === "rush") return;
     const possible = targets.filter((f) => !f.pet || f === u.target || f.aware || f.hp < f.hpMax || near2(a, f, f.def.notice || 0));
@@ -22584,8 +22593,8 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
   }
   function fetch2(u, dt, targets) {
     const a = u.f, was = u.prize;
-    const free3 = !u.target && !u.waiting && !u.at && combat.hero.hp > 0 && things?.spoils?.length && !targets.some((f) => !f.pet && (f.aware || f.wave) && dist4(f.ch.feet, hero.feet) < 16);
-    if (free3 && carryIn(u, dt, things.spoils.filter((p) => dist4(p.at, hero.feet) < POST.near && Math.abs(p.at[1] - hero.feet[1]) < 4))) return;
+    const free3 = !u.target && !u.waiting && !u.at && combat.hero.hp > 0 && things?.spoils?.length && !targets.some((f) => !f.pet && (f.aware || f.wave) && dist4(f.ch.feet, hero2.feet) < 16);
+    if (free3 && carryIn(u, dt, things.spoils.filter((p) => dist4(p.at, hero2.feet) < POST.near && Math.abs(p.at[1] - hero2.feet[1]) < 4))) return;
     u.prize = null;
     if (was && !u.target) combat.order([a.id], null);
   }
@@ -22731,9 +22740,9 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
       dashes = [];
     }
   }
-  const status = (u) => home2 && !u.f.awaitRescue && dutyOf(u) !== "carry" ? u.rest ? "\u517B\u4F24 " + Math.ceil(u.rest) + " \u79D2" : u.prize ? "\u6361\u6218\u5229\u54C1" : u.mendsSelf && u.doing === "heal" ? "\u5728\u8425\u706B\u8FB9\u517B\u4F24" : u.at && u.fixing ? "\u4FEE" + u.fixing.name : u.at ? "\u9A7B\u5B88 \xB7 " + u.at.name : { patrol: u.target ? "\u8FCE\u51FB" + u.target.name : u.fixing ? "\u4FEE" + u.fixing.name : "\u5DE1\u903B", work: "\u5E72\u6D3B \xB7 " + (jobOf(u)?.name || ""), rest: "\u5728\u7A9D\u91CC" }[dutyOf(u)] : u.f.awaitRescue ? "\u5012\u5730 \xB7 " + dirWord(hero.feet, u.f.ch.feet) + " " + Math.ceil(dist4(hero.feet, u.f.ch.feet)) + " \u7C73" : u.rest && cfg.care?.rescue ? "\u4F11\u517B " + Math.ceil(u.rest) + " \u79D2" : cfg.care && u.record.stored ? "\u5DF2\u6536\u56DE" : u.rest ? `\u4F11\u606F ${Math.ceil(u.rest)} \u79D2` : u.at ? `\u9A7B\u5B88 \xB7 ${u.at.name || "\u7A7A\u5730"}` : u.waiting ? "\u539F\u5730\u7B49\u5019" : u.target ? `\u8FFD\u51FB${u.target.name}` : "\u8DDF\u968F";
+  const status = (u) => home2 && !u.f.awaitRescue && dutyOf(u) !== "carry" ? u.rest ? "\u517B\u4F24 " + Math.ceil(u.rest) + " \u79D2" : u.prize ? "\u6361\u6218\u5229\u54C1" : u.mendsSelf && u.doing === "heal" ? "\u5728\u8425\u706B\u8FB9\u517B\u4F24" : u.at && u.fixing ? "\u4FEE" + u.fixing.name : u.at ? "\u9A7B\u5B88 \xB7 " + u.at.name : { patrol: u.target ? "\u8FCE\u51FB" + u.target.name : u.fixing ? "\u4FEE" + u.fixing.name : "\u5DE1\u903B", work: "\u5E72\u6D3B \xB7 " + (jobOf(u)?.name || ""), rest: "\u5728\u7A9D\u91CC" }[dutyOf(u)] : u.f.awaitRescue ? "\u5012\u5730 \xB7 " + dirWord(hero2.feet, u.f.ch.feet) + " " + Math.ceil(dist4(hero2.feet, u.f.ch.feet)) + " \u7C73" : u.rest && cfg.care?.rescue ? "\u4F11\u517B " + Math.ceil(u.rest) + " \u79D2" : cfg.care && u.record.stored ? "\u5DF2\u6536\u56DE" : u.rest ? `\u4F11\u606F ${Math.ceil(u.rest)} \u79D2` : u.at ? `\u9A7B\u5B88 \xB7 ${u.at.name || "\u7A7A\u5730"}` : u.waiting ? "\u539F\u5730\u7B49\u5019" : u.target ? `\u8FFD\u51FB${u.target.name}` : "\u8DDF\u968F";
   const money = () => world2.state.wallet.gold;
-  const knownDistance = (f) => dist4(hero.feet, f.obscured ? f.home : f.ch.feet);
+  const knownDistance = (f) => dist4(hero2.feet, f.obscured ? f.home : f.ch.feet);
   const nearest = (choices2) => choices2.sort((a, b) => knownDistance(a) - knownDistance(b))[0];
   function quarry() {
     const have = book();
@@ -22744,8 +22753,8 @@ function createPets({ level: level2, world: world2, hero, combat, react, tune = 
     if (done || waves3 && !waves3.canExplore() || !tracking && (line2 || !search && !crew.roster.length)) return null;
     const f = quarry();
     if (!f) {
-      if (directed && !line2 && readout().complete && dist4(hero.feet, level2.spawn) > 9) {
-        return { text: "\u53EF\u5F80" + dirWord(hero.feet, level2.spawn) + "\u8FD4\u56DE" + (level2.views?.start?.name || "\u8D77\u70B9"), at: level2.spawn, why: "return" };
+      if (directed && !line2 && readout().complete && dist4(hero2.feet, level2.spawn) > 9) {
+        return { text: "\u53EF\u5F80" + dirWord(hero2.feet, level2.spawn) + "\u8FD4\u56DE" + (level2.views?.start?.name || "\u8D77\u70B9"), at: level2.spawn, why: "return" };
       }
       return null;
     }
@@ -22806,15 +22815,15 @@ ${v.skill.name} \xB7 ${skill3}`;
         if (u.at || u.target || u.waiting) add5("\u53EC\u56DE\u8DDF\u968F", "\u56DE\u5230\u8EAB\u8FB9\uFF0C\u539F\u6765\u7684\u4F4D\u7F6E\u53EF\u4EE5\u518D\u7528", () => recall(u.id));
         if (line2?.canDispatch && (!home2 || u.at || deployable(u))) add5(u.at ? "\u66F4\u6362\u54E8\u4F4D" : "\u6D3E\u53BB\u9A7B\u5B88", u.at ? "\u70B9\u65B0\u4F4D\u7F6E\u518D\u6362\u5C97\uFF0C\u53D6\u6D88\u65F6\u7559\u5728\u539F\u5904" : (home2 ? "\u4FEF\u89C6\u70B9\u7A7A\u4F4D \xB7 \u5728\u90A3\u4E00\u7247\u5DE1\u903B\uFF0C\u4FEE\u8BBE\u65BD\uFF0C\u6253\u5B8C\u6361\u6218\u5229\u54C1 \xB7 \u5C04\u7A0B " : "\u4FEF\u89C6\u70B9\u7A7A\u4F4D \xB7 \u5B88\u4F4F\u9644\u8FD1 ") + v.skill.r + " \u7C73", () => ({ deploy: u.id }), "dispatch");
         if (mayWait && !u.at && !u.waiting && dutyOf(u) === "carry") add5("\u7559\u5728\u539F\u5730", "\u5728\u8FD9\u91CC\u7B49\u4F60\uFF0C\u4ECD\u4F1A\u5BF9\u4ED8\u5C04\u7A0B\u5185\u7684\u654C\u4EBA", () => stay(u));
-        const targets = (dutyOf(u) !== "carry" ? [] : combat.foes).filter((f) => attackable(f) && (f === combat.lock || near2(combat.hero, f, Math.max(cfg.sight, v.skill.r || 0) + 6))).sort((a, b) => Number(b === combat.lock) - Number(a === combat.lock) || dist4(a.ch.feet, hero.feet) - dist4(b.ch.feet, hero.feet));
+        const targets = (dutyOf(u) !== "carry" ? [] : combat.foes).filter((f) => attackable(f) && (f === combat.lock || near2(combat.hero, f, Math.max(cfg.sight, v.skill.r || 0) + 6))).sort((a, b) => Number(b === combat.lock) - Number(a === combat.lock) || dist4(a.ch.feet, hero2.feet) - dist4(b.ch.feet, hero2.feet));
         if (targets.length) {
           const f = targets[0];
           const match = v.skill.beats && element(f) === v.skill.beats;
-          add5(`\u653B\u51FB${f.name}`, [element(f) && element(f) + "\u7CFB", match ? `\u514B\u5236 \xD7${cfg.advantage}` : "", f === combat.lock ? "\u5DF2\u5BF9\u51C6" : dirWord(hero.feet, f.ch.feet), `${Math.round(dist4(f.ch.feet, hero.feet))} \u7C73`].filter(Boolean).join(" \xB7 "), () => focus(u.id, f.id));
+          add5(`\u653B\u51FB${f.name}`, [element(f) && element(f) + "\u7CFB", match ? `\u514B\u5236 \xD7${cfg.advantage}` : "", f === combat.lock ? "\u5DF2\u5BF9\u51C6" : dirWord(hero2.feet, f.ch.feet), `${Math.round(dist4(f.ch.feet, hero2.feet))} \u7C73`].filter(Boolean).join(" \xB7 "), () => focus(u.id, f.id));
         }
       }
       if (home2) {
-        const camp = atHome(hero.feet), duty = dutyOf(u), mate = doing("carry").find((o) => o !== u);
+        const camp = atHome(hero2.feet), duty = dutyOf(u), mate = doing("carry").find((o) => o !== u);
         if (duty !== "carry" && !u.rest) add5("\u5E26\u4E0A\u5B83", camp ? (mate ? "\u6362\u4E0B" + mate.f.name + " \xB7 " : "") + "\u968F\u8EAB\u53EA\u80FD\u5E26\u4E00\u53EA" : "\u56DE\u8425\u5730\u624D\u80FD\u6362\u4EBA", () => camp ? assign(u, "carry") : (notice("\u56DE\u8425\u5730\u624D\u80FD\u6362\u4EBA"), false), "summon");
         if (duty !== "patrol" && !u.rest) {
           const full3 = doing("patrol").length >= patrols() && relief("patrol", u);
@@ -22838,12 +22847,12 @@ ${v.skill.name} \xB7 ${skill3}`;
           "care"
         );
       }
-      const next2 = petStats(u.kind, { ...r, training: r.training + 1 }, cfg, { nights: nights2() });
+      const next2 = petStats(u.kind, { ...r, training: r.training + 1 }, cfg, { nights: nights3() });
       if (cfg.growth) add5(lv.full ? "\u57F9\u517B\u3000\u5230\u5934\u4E86" : `\u7EC3\u4E00\u8BFE\u3000${cfg.cost} \u91D1`, lv.full ? topWords(u) : `\u7ECF\u9A8C +${cfg.growth.lesson} \xB7 \u73B0\u5728 ${lv.into}/${lv.step}` + (next2.lv > v.lv ? ` \xB7 \u5347\u5230 ${next2.lv} \u7EA7` : ""), () => train(u.id), "train");
       else add5(`\u57F9\u517B\u4E00\u7EA7\u3000${cfg.cost} \u91D1`, `\u751F\u547D\u4E0A\u9650 ${v.hp} \u2192 ${next2.hp} \xB7 \u4F24\u5BB3 ${+v.dmg.toFixed(2)} \u2192 ${+next2.dmg.toFixed(2)}${directed ? " \xB7 \u73B0\u6709 " + money() + " \u91D1" : ""}`, () => train(u.id), "train");
       for (const s of u.kind.skills) if (s.id !== r.skill && (!s.taught || r.learned.includes(s.id))) {
         const cost2 = r.learned.includes(s.id) ? 0 : s.cost;
-        const power2 = petStats(u.kind, { ...r, skill: s.id }, cfg, { nights: nights2() }).dmg;
+        const power2 = petStats(u.kind, { ...r, skill: s.id }, cfg, { nights: nights3() }).dmg;
         add5(`${cost2 ? "\u5B66\u4F1A" : "\u6362\u7528"}${s.name}${cost2 ? "\u3000" + cost2 + " \u91D1" : ""}`, skillWords(s, power2), () => equip(u.id, s.id), "skill");
       }
       if (food && !state.joined) {
@@ -22890,7 +22899,7 @@ ${v.skill.name} \xB7 ${skill3}`;
     for (const [type, d] of Object.entries(kinds2)) if (!owned.has(type)) {
       const f = nearest(wild3.filter((g) => g.type === type && activeFoe(g)));
       const track = f && level2.terrains?.length && (!waves3 || waves3.canExplore());
-      const where = !f ? "\u5728\u522B\u7684\u5730\u533A" : f.obscured ? `${bearing3(f)} \xB7 \u5230\u9644\u8FD1\u89C2\u5BDF` : `${dirWord(hero.feet, f.ch.feet)} ${Math.round(dist4(hero.feet, f.ch.feet))} \u7C73 \xB7 ${f.asleep || f.dazed > 0 ? cfg.capture ? "\u9760\u8FD1\u5F00\u59CB\u6536\u670D" : "\u8D70\u8FD1\u5C31\u80FD\u6349" : "\u6253\u6655\u540E\u9760\u8FD1\u6349"}`;
+      const where = !f ? "\u5728\u522B\u7684\u5730\u533A" : f.obscured ? `${bearing3(f)} \xB7 \u5230\u9644\u8FD1\u89C2\u5BDF` : `${dirWord(hero2.feet, f.ch.feet)} ${Math.round(dist4(hero2.feet, f.ch.feet))} \u7C73 \xB7 ${f.asleep || f.dazed > 0 ? cfg.capture ? "\u9760\u8FD1\u5F00\u59CB\u6536\u670D" : "\u8D70\u8FD1\u5C31\u80FD\u6349" : "\u6253\u6655\u540E\u9760\u8FD1\u6349"}`;
       add5(
         `${seen.has(type) ? "\u5DF2\u89C1 \xB7 " + nameOf3(type) : "\u672A\u89C1 \xB7 " + d.element + "\u7CFB"}`,
         `${d.home} \xB7 ${where}${track ? tracking === type ? line2 || !crew.roster.length ? " \xB7 \u53D6\u6D88\u6307\u8DEF" : " \xB7 \u6539\u8DDF\u6700\u8FD1\u4E00\u53EA" : " \xB7 \u70B9\u6B64\u6307\u8DEF" : ""}`,
@@ -22908,10 +22917,10 @@ ${v.skill.name} \xB7 ${skill3}`;
   function choice2() {
     if (!gallery || !page || page.joined || page.enemy) return choices();
     const list4 = choices({});
-    const companions2 = team();
-    const party = companions2.map((u) => {
+    const companions3 = team();
+    const party = companions3.map((u) => {
       const v = stats(u), lv = level1(u.record);
-      const name2 = companionName(u, companions2);
+      const name2 = companionName(u, companions3);
       return {
         id: u.id,
         type: u.type,
@@ -23131,7 +23140,7 @@ ${v.skill.name} \xB7 ${skill3}`;
     },
     reach() {
       const u = nearby();
-      return u?.f.awaitRescue ? 0 : u ? dist4(hero.feet, u.f.ch.feet) : Infinity;
+      return u?.f.awaitRescue ? 0 : u ? dist4(hero2.feet, u.f.ch.feet) : Infinity;
     },
     spot() {
       const u = nearby();
@@ -23234,9 +23243,9 @@ ${v.skill.name} \xB7 ${skill3}`;
           const what = close.asleep ? "\u8D70\u8FD1\u6349\u4F4F" : close.dazed > 0 ? "\u5FEB\u6349 \xB7 " + Math.ceil(close.dazed) + " \u79D2" : reactions[close.def.reaction]?.hint || "\u6253\u6655\u518D\u6349";
           info(close.name + " \xB7 " + what);
         } else if (!waves3 || waves3.canExplore()) {
-          const cache = supplies.find((c) => dist4(c.at, hero.feet) < 14 && !things?.readout().opened.includes(c.id));
+          const cache = supplies.find((c) => dist4(c.at, hero2.feet) < 14 && !things?.readout().opened.includes(c.id));
           const prey = quarry();
-          if (cache) info("\u8865\u7ED9 \xB7 " + dirWord(hero.feet, cache.at) + " " + Math.round(dist4(hero.feet, cache.at)) + " \u7C73");
+          if (cache) info("\u8865\u7ED9 \xB7 " + dirWord(hero2.feet, cache.at) + " " + Math.round(dist4(hero2.feet, cache.at)) + " \u7C73");
           else if (prey && level2.waves?.watch?.chapters && knownDistance(prey) > 20) return chips;
           else if (prey) info(kinds2[prey.type].home + " \xB7 " + kinds2[prey.type].element + "\u7CFB \xB7 " + (prey.def.reaction === "\u719F\u7761" ? "\u9760\u8FD1\u6349" : "\u6253\u6655\u518D\u6349"));
           else if (!line2 && !readout().complete) info("\u4F19\u4F34 \xB7 \u57F9\u517B\u6216\u5B66\u62DB");
@@ -23350,7 +23359,7 @@ var WILDS = { near: 13, seen: 17, first: 15 };
 var PAYS = /* @__PURE__ */ new Set(["gold", "camp", "bounty"]);
 var COLORS = { gold: "#ffb81c", camp: "#ff4a36", bounty: "#c874ff", hunt: "#ff9a52", gather: "#7be3c2" };
 var hyp17 = (a, b) => Math.sqrt(a * a + b * b);
-function createWilds({ level: level2, hero, combat, world: world2, tune = {} }) {
+function createWilds({ level: level2, hero: hero2, combat, world: world2, tune = {} }) {
   if (!combat || !world2) throw new Error("\u91CE\u5916\u53BB\u5904\u9700\u8981\u6218\u6597\u548C\u4E16\u754C");
   const T35 = { ...WILDS, ...tune };
   const kept = level2.keep ? world2.kept() : {}, now = world2.period();
@@ -23372,7 +23381,7 @@ function createWilds({ level: level2, hero, combat, world: world2, tune = {} }) 
     const l = left(s);
     return s.yields.length && s.kind !== "camp" && s.kind !== "bounty" && s.kind !== "hunt" ? !l.yields.length : !l.foes.length && (s.foes.length > 0 || !l.yields.length);
   };
-  const range2 = (s) => hyp17(s.at[0] - hero.feet[0], s.at[1] - hero.feet[2]);
+  const range2 = (s) => hyp17(s.at[0] - hero2.feet[0], s.at[1] - hero2.feet[2]);
   const focus = level2.waves?.watch?.focus;
   const night = () => !!waves3 && waves3.hour === "night" && !waves3.clock?.peaceful;
   const what = (s) => {
@@ -23424,7 +23433,7 @@ function createWilds({ level: level2, hero, combat, world: world2, tune = {} }) 
     guide() {
       if (night() || waves3?.held) return null;
       if (focus && waves3?.hour === "dusk" && !waves3.clock?.peaceful) {
-        const d = hyp17(focus[0] - hero.feet[0], focus[1] - hero.feet[2]);
+        const d = hyp17(focus[0] - hero2.feet[0], focus[1] - hero2.feet[2]);
         return d > (waves3.clock?.radius ?? 0) * 0.6 ? { text: "\u65E5\u843D\u4E86\uFF0C\u56DE\u8425\u706B", at: [focus[0], 0, focus[1]], why: "home" } : null;
       }
       const open = sites.filter((s) => PAYS.has(s.kind) && !done(s));
@@ -23436,7 +23445,7 @@ function createWilds({ level: level2, hero, combat, world: world2, tune = {} }) 
       const best = open.reduce((a, b) => far(a) <= far(b) ? a : b);
       if (!open.includes(target) || far(best) < far(target) - 9) target = best;
       const l = left(target);
-      const inside2 = range2(target) < T35.seen && [...l.yields.map((p) => p.at), ...l.foes.map((f) => f.ch.feet)].sort((a, b) => hyp17(a[0] - hero.feet[0], a[2] - hero.feet[2]) - hyp17(b[0] - hero.feet[0], b[2] - hero.feet[2]))[0];
+      const inside2 = range2(target) < T35.seen && [...l.yields.map((p) => p.at), ...l.foes.map((f) => f.ch.feet)].sort((a, b) => hyp17(a[0] - hero2.feet[0], a[2] - hero2.feet[2]) - hyp17(b[0] - hero2.feet[0], b[2] - hero2.feet[2]))[0];
       return { text: target.name + " \xB7 " + what(target), at: inside2 || [target.at[0], 0, target.at[1]], why: "site", color: COLORS[target.kind] };
     },
     sites: () => sites.map(row),
@@ -23472,12 +23481,12 @@ var MOD18 = {
 
 // src/act/mods/calm.js
 var CALM = { rate: 60, heal: 1, near: 9, aware: 30, linger: 3 };
-function createCalm({ level: level2, hero, combat, tune = {} }) {
+function createCalm({ level: level2, hero: hero2, combat, tune = {} }) {
   const T35 = { ...CALM, ...level2.waves.watch.clock.calm, ...tune };
-  const still3 = createStill(combat, hero);
+  const still3 = createStill(combat, hero2);
   const events = [];
   let waves3 = null, hour = null, low = 0;
-  const away = (f) => Math.hypot(f.ch.feet[0] - hero.feet[0], f.ch.feet[2] - hero.feet[2]);
+  const away = (f) => Math.hypot(f.ch.feet[0] - hero2.feet[0], f.ch.feet[2] - hero2.feet[2]);
   const threat = () => !!combat.alarm || combat.foes.some((f) => f.hp > 0 && !f.gone && !f.dormant && !f.asleep && !(f.dazed > 0) && !f.def.critter && (f.aware ? away(f) < T35.aware : !f.pet && away(f) < T35.near));
   const quiet = () => !!waves3?.quiet && !threat();
   function rise2(text) {
@@ -23495,7 +23504,7 @@ function createCalm({ level: level2, hero, combat, tune = {} }) {
     step(dt, intent = {}) {
       events.length = 0;
       if (!waves3) return;
-      low = hero.crouch ? T35.linger : still3.free() ? Math.max(0, low - dt) : 0;
+      low = hero2.crouch ? T35.linger : still3.free() ? Math.max(0, low - dt) : 0;
       if (still3.on) {
         const was = hour;
         hour = waves3.hour;
@@ -23514,17 +23523,17 @@ function createCalm({ level: level2, hero, combat, tune = {} }) {
       const H3 = combat.hero, extra = dt * (T35.rate - 1);
       H3.hp = Math.min(H3.hpMax, H3.hp + dt * T35.rate * T35.heal / 60);
       for (const f of combat.foes) if (f.recoverAt > combat.time) f.recoverAt -= extra;
-      hero.anim.pose = "calm";
+      hero2.anim.pose = "calm";
     },
     // Behind anything there is to open, take or talk to; before a companion that only follows.
     reach() {
       return still3.on ? 0 : this.act() ? 6 : Infinity;
     },
     act() {
-      return still3.on ? "\u8D77\u8EAB" : (hero.crouch || low > 0) && still3.free() && quiet() ? "\u51A5\u60F3" : null;
+      return still3.on ? "\u8D77\u8EAB" : (hero2.crouch || low > 0) && still3.free() && quiet() ? "\u51A5\u60F3" : null;
     },
     spot() {
-      return { at: hero.feet, h: still3.on ? 1.55 : 1.75 };
+      return { at: hero2.feet, h: still3.on ? 1.55 : 1.75 };
     },
     // over the head, not across the one sitting
     chips() {
@@ -23619,13 +23628,13 @@ function timingBar(host) {
   return {
     el: el3,
     read: read3,
-    at(c, zone, pace, keep2 = false) {
+    at(c, zone, pace, keep3 = false) {
       const pct = (v) => Math.max(0, v) * 100 + "%";
       gold9.style.left = pct(c - zone / 2);
       gold9.style.width = pct(zone);
       edge4.style.left = pct(c - zone / 2 - EDGE);
       edge4.style.width = pct(zone + EDGE * 2);
-      if (!keep2 || !on2) start = performance.now();
+      if (!keep3 || !on2) start = performance.now();
       secs = pace;
       on2 = true;
       el3.classList.remove("idle");
@@ -23740,7 +23749,7 @@ function forgePage({ current, icon, piece = null, sound, saved: saved2 = () => {
   document.body.append(dlg);
   let picked2 = null, combo = 0, say2 = "", tone2 = "", raf = 0, canvas2 = null, locked = 0, show3 = null, turnBy = 0, bits = [], pops = [], rings = [];
   let run3 = null;
-  const homes2 = () => current(), forge = () => homes2()?.forge, clock = () => performance.now() / 1e3;
+  const homes2 = () => current(), forge = () => homes2()?.forge, clock2 = () => performance.now() / 1e3;
   const node = (parent2, tag, cls, text) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -23775,7 +23784,7 @@ function forgePage({ current, icon, piece = null, sound, saved: saved2 = () => {
     }
     return pictures.get(key);
   }
-  const where = (now = clock()) => {
+  const where = (now = clock2()) => {
     if (!run3) return 0.5;
     if (run3.stopAt != null && now >= run3.goAt) {
       run3.start += run3.goAt - run3.stopAt;
@@ -23803,10 +23812,10 @@ function forgePage({ current, icon, piece = null, sound, saved: saved2 = () => {
     g.setTransform(1, 0, 0, 1, 0, shake);
     g.drawImage(room, 0, 0);
     const f = reduced2 ? 0.8 : 0.72 + Math.sin(now * 7) * 0.08 + Math.sin(now * 17.3) * 0.06;
-    const glow = g.createRadialGradient(10, 80, 2, 10, 80, 110);
-    glow.addColorStop(0, `rgba(255,140,50,${0.62 * f})`);
-    glow.addColorStop(1, "rgba(255,90,30,0)");
-    g.fillStyle = glow;
+    const glow2 = g.createRadialGradient(10, 80, 2, 10, 80, 110);
+    glow2.addColorStop(0, `rgba(255,140,50,${0.62 * f})`);
+    glow2.addColorStop(1, "rgba(255,90,30,0)");
+    g.fillStyle = glow2;
     g.fillRect(0, 0, W, H);
     for (let i = 0; i < 6; i++) {
       const h = 7 + Math.abs(Math.sin(now * (3 + i) + i * 2)) * 15;
@@ -23836,7 +23845,7 @@ function forgePage({ current, icon, piece = null, sound, saved: saved2 = () => {
     g.globalAlpha = 1;
     if (r || still3) {
       run3.lit += (run3.at - run3.lit) * Math.min(1, dt * 16);
-      const zone = run3.zone * (X1 - X0), c = px2(run3.lit), a = Math.round(c - zone / 2), b = Math.round(c + zone / 2), beat2 = reduced2 ? 1 : 0.86 + Math.sin(now * 11) * 0.14, rim = EDGE * (X1 - X0);
+      const zone = run3.zone * (X1 - X0), c = px2(run3.lit), a = Math.round(c - zone / 2), b = Math.round(c + zone / 2), beat2 = reduced2 ? 1 : 0.86 + Math.sin(now * 11) * 0.14, rim3 = EDGE * (X1 - X0);
       g.save();
       g.beginPath();
       g.rect(a, 0, b - a, H);
@@ -23857,7 +23866,7 @@ function forgePage({ current, icon, piece = null, sound, saved: saved2 = () => {
       g.fillStyle = "#2f2550";
       g.fillRect(X0, TOP + 16, X1 - X0, 5);
       g.fillStyle = "#9a5a2c";
-      g.fillRect(Math.round(a - rim), TOP + 16, Math.round(b - a + rim * 2), 5);
+      g.fillRect(Math.round(a - rim3), TOP + 16, Math.round(b - a + rim3 * 2), 5);
       g.fillStyle = "#ffcf4a";
       g.fillRect(a, TOP + 15, b - a, 7);
       g.fillStyle = "#fff8d0";
@@ -23952,7 +23961,7 @@ function forgePage({ current, icon, piece = null, sound, saved: saved2 = () => {
       return;
     }
     raf = requestAnimationFrame(paint2);
-    const now = clock(), dt = Math.min(0.05, now - (paint2.last || now));
+    const now = clock2(), dt = Math.min(0.05, now - (paint2.last || now));
     paint2.last = now;
     const g = canvas2.getContext("2d");
     g.imageSmoothingEnabled = false;
@@ -24021,7 +24030,7 @@ function forgePage({ current, icon, piece = null, sound, saved: saved2 = () => {
   }, lights = () => {
   };
   function begin() {
-    const r = forge().round, w = chosen(), now = clock();
+    const r = forge().round, w = chosen(), now = clock2();
     run3 = { w, need: r.need, done: r.hits, up: r.kind === "grade" ? w.t + 1 : null, at: r.at, lit: r.at, zone: r.zone, secs: r.secs, start: now + 0.25, stopAt: null, hitAt: -9, hit: null, jolt: 0, heat: 1, shown: 0, endAt: Infinity };
     bits = [];
     pops = [];
@@ -24100,7 +24109,7 @@ function forgePage({ current, icon, piece = null, sound, saved: saved2 = () => {
     pops = [];
     rings = [];
     if (res?.up) {
-      show3 = { at: clock(), from: res.from, to: res.t };
+      show3 = { at: clock2(), from: res.from, to: res.t };
       turnBy = -1.2;
       bits = [];
       const c = grade(res.t).color;
@@ -24118,7 +24127,7 @@ function forgePage({ current, icon, piece = null, sound, saved: saved2 = () => {
   const strike = (e) => {
     if (!forge()?.round || !run3) return;
     e?.preventDefault();
-    const now = clock();
+    const now = clock2();
     if (now < locked) return;
     const at3 = e?.timeStamp > 0 && Math.abs(e.timeStamp / 1e3 - now) < 0.2 ? e.timeStamp / 1e3 : now;
     if (at3 < run3.start) return;
@@ -24144,7 +24153,7 @@ function forgePage({ current, icon, piece = null, sound, saved: saved2 = () => {
     if (!f) return dlg.close();
     const w = chosen();
     picked2 = w?.id;
-    const keep2 = canvas2;
+    const keep3 = canvas2;
     dlg.replaceChildren();
     const head = node(dlg, "header");
     node(head, "h2", null, "\u94C1\u5320\u94FA");
@@ -24156,11 +24165,11 @@ function forgePage({ current, icon, piece = null, sound, saved: saved2 = () => {
       node(dlg, "p", null, "\u8EAB\u4E0A\u6CA1\u6709\u6B66\u5668");
       return;
     }
-    const grades = f.plan.grades, g = grades[w.t], round4 = f.round, offer = f.offer;
+    const grades = f.plan.grades, g = grades[w.t], round5 = f.round, offer = f.offer;
     dlg.style.setProperty("--grade", g.color);
     const body2 = node(dlg, "div", "hearth" + (run3 ? " forging" : show3 ? " won" : ""));
     const stage = node(body2, "div", "stage");
-    canvas2 = keep2 || sheet(W, H);
+    canvas2 = keep3 || sheet(W, H);
     stage.append(canvas2);
     canvas2.where = where;
     if (!raf) {
@@ -24218,7 +24227,7 @@ function forgePage({ current, icon, piece = null, sound, saved: saved2 = () => {
       const a = grades[show3.from].power, b = g.power, at3 = show3.at;
       const count3 = () => {
         if (!up.isConnected) return;
-        const k = reduced2 ? 1 : Math.max(0, Math.min(1, (clock() - at3 - 0.35) / 0.5));
+        const k = reduced2 ? 1 : Math.max(0, Math.min(1, (clock2() - at3 - 0.35) / 0.5));
         up.textContent = pct(a + (b - a) * k);
         if (k < 1) requestAnimationFrame(count3);
       };
@@ -24377,7 +24386,7 @@ function estateMenu({ current, preview, place: place3, notify, news = () => null
     return el3;
   }
   function draw(message) {
-    const camp = current(), { sites, stock: stock4, bag } = camp;
+    const camp = current(), { sites, stock: stock5, bag } = camp;
     const { b, t, why } = sites.find((r3) => r3.b.id === selected) || sites[0];
     const name2 = ([item, n]) => bag.def(item).name + " \xD7" + n;
     const requirement = ([item, n]) => bag.def(item).name + " " + bag.count(item) + "/" + n;
@@ -24389,7 +24398,7 @@ function estateMenu({ current, preview, place: place3, notify, news = () => null
     dlg.replaceChildren();
     const head = node(dlg, "header");
     node(head, "h2", "\u8425\u5730\u7ECF\u8425");
-    node(head, "b", "\u7B2C " + stock4.day + " \u5929\u3000" + stock4.gold + " \u91D1\u3000\u5DE5\u73ED " + stock4.shifts, "funds");
+    node(head, "b", "\u7B2C " + stock5.day + " \u5929\u3000" + stock5.gold + " \u91D1\u3000\u5DE5\u73ED " + stock5.shifts, "funds");
     button3(head, "\xD7", () => dlg.close()).setAttribute("aria-label", "\u5173\u95ED");
     const columns = node(dlg, "div", null, "columns");
     const left = node(columns, "section"), store2 = node(columns, "section");
@@ -24417,43 +24426,43 @@ function estateMenu({ current, preview, place: place3, notify, news = () => null
         place3(b.id);
       }, why);
     } else if (next2) {
-      button3(row, camp.canBuild ? "\u6269\u5EFA \xB7 " + next2.cost + " \u91D1" : "\u660E\u65E5\u53EF\u6269\u5EFA", () => finish2(camp.upgrade(b.id), next2.done || "\u6269\u5EFA\u5B8C\u6210\uFF0C\u6BCF\u73ED\u591A\u4EA7\u4E00\u4EFD"), !camp.canBuild ? "\u660E\u65E5\u53EF\u5EFA" : next2.cost > stock4.gold ? "\u91D1\u5E01\u4E0D\u8DB3" : null);
+      button3(row, camp.canBuild ? "\u6269\u5EFA \xB7 " + next2.cost + " \u91D1" : "\u660E\u65E5\u53EF\u6269\u5EFA", () => finish2(camp.upgrade(b.id), next2.done || "\u6269\u5EFA\u5B8C\u6210\uFF0C\u6BCF\u73ED\u591A\u4EA7\u4E00\u4EFD"), !camp.canBuild ? "\u660E\u65E5\u53EF\u5EFA" : next2.cost > stock5.gold ? "\u91D1\u5E01\u4E0D\u8DB3" : null);
     } else node(row, "b", "\u5DF2\u6269\u5EFA");
     const about = node(left, "p", b.about + (t ? " \u8010\u4E45 " + Math.ceil(t.hp) + "/" + t.hpMax + (next2 ? "\u3002" + (next2.about || "\u6269\u5EFA\u6BCF\u73ED\u591A\u4EA7\u4E00\u4EFD") + "\u3002" : "") : " \u6BCF\u79CD\u9650\u5EFA\u4E00\u5EA7\u3002"));
     const g = t?.def.grows || b.grows, held = camp.held?.(b.id);
     if (g) {
-      const goods = node(left, "div", null, "row goods"), product = node(goods, "div");
+      const goods2 = node(left, "div", null, "row goods"), product = node(goods2, "div");
       node(product, "b", bag.def(g.item).name + (held ? "\u3000\u5B58\u4E86 " + held.n + "/" + held.cap : ""));
       node(product, "small", "\u6BCF " + g.every + " \u79D2 1 \u4EFD\uFF0C\u6700\u591A\u5B58 " + g.cap + " \u4EFD\uFF0C\u8D70\u8FD1\u81EA\u52A8\u6536");
       node(product, "small", !held ? "\u6D3E\u4F19\u4F34\u6765\u5E72\u6D3B\u4F1A\u66F4\u5FEB" : held.hand ? held.hand.name + " \u5728\u5E72\u6D3B \xB7 \u5FEB " + Math.round((held.pace - 1) * 100) + "%" : "\u6CA1\u4EBA\u5E72\u6D3B \xB7 \u5230\u4F19\u4F34\u9875\u6D3E\u4E00\u53EA");
     }
     if (b.beds) {
-      const d = t?.def || b, goods = node(left, "div", null, "row goods"), product = node(goods, "div");
+      const d = t?.def || b, goods2 = node(left, "div", null, "row goods"), product = node(goods2, "div");
       node(product, "b", "\u5E8A\u4F4D +" + d.beds + "\u3000\u5DE1\u903B +" + d.patrol);
       node(product, "small", "\u5E8A\u4F4D\u591A\u624D\u80FD\u591A\u6536\u4F19\u4F34\u3002\u5DE1\u903B\u7684\u591C\u91CC\u4F1A\u8FCE\u51FB\u3002");
     }
     for (const [i, r3] of b.recipes.entries()) {
       const q2 = camp.quote(b.id, i), out = q2.out || r3.make;
-      const goods = node(left, "div", null, "row goods");
-      const product = node(goods, "div");
+      const goods2 = node(left, "div", null, "row goods");
+      const product = node(goods2, "div");
       node(product, "b", name2(out));
       if (t) node(product, "span", "\u80CC\u5305 " + bag.count(out[0]), "owned");
       node(product, "small", [...r3.need.map(requirement), ...r3.fee ? [r3.fee + " \u91D1"] : []].join(" \xB7 "));
-      if (t && bag.def(out[0]).slot) button3(goods, q2.why || "\u5F00\u5DE5", () => finish2(camp.work(b.id, i), "\u5DF2\u5165\u5305\u3000" + name2(out)), q2.why);
+      if (t && bag.def(out[0]).slot) button3(goods2, q2.why || "\u5F00\u5DE5", () => finish2(camp.work(b.id, i), "\u5DF2\u5165\u5305\u3000" + name2(out)), q2.why);
       else if (t) {
-        const begin = button3(goods, q2.why || "\u5F00\u5DE5", () => {
-          const at3 = 0.3 + Math.random() * 0.4, zone = 0.2, bar = timingBar(goods);
-          goods.classList.add("working");
+        const begin = button3(goods2, q2.why || "\u5F00\u5DE5", () => {
+          const at3 = 0.3 + Math.random() * 0.4, zone = 0.2, bar = timingBar(goods2);
+          goods2.classList.add("working");
           bar.at(at3, zone, 1);
-          begin.replaceWith(button3(goods, "\u843D\u9524", () => {
+          begin.replaceWith(button3(goods2, "\u843D\u9524", () => {
             const fine = judge(bar.read(), at3, zone) === "true";
             bar.stop();
             sound(fine ? "block" : "mend");
             finish2(camp.work(b.id, i, fine), fine ? "\u706B\u5019\u6B63\u597D \xB7 \u591A\u51FA\u4E00\u4EFD\u3000" + bag.def(out[0]).name + " \xD7" + (out[1] + 1) : "\u5DF2\u5165\u5305\u3000" + name2(out));
           }));
-          goods.querySelector("button").focus();
+          goods2.querySelector("button").focus();
         }, q2.why);
-      } else node(goods, "small", "\u80CC\u5305 " + bag.count(out[0]));
+      } else node(goods2, "small", "\u80CC\u5305 " + bag.count(out[0]));
     }
     const r = b.support;
     const { armed: armed2, last: last2 } = sites.find((s) => s.b === b);
@@ -24481,14 +24490,14 @@ function estateMenu({ current, preview, place: place3, notify, news = () => null
     }
     const label = node(store2, "div", null, "row");
     node(label, "h3", "\u5546\u961F\u4ECA\u65E5\u6536\u8D2D");
-    node(label, "b", stock4.traded + " \u5355\u5DF2\u4EA4");
-    node(store2, "p", stock4.traded >= 2 ? "\u5546\u961F\u5E38\u5BA2 \xB7 \u6BCF\u5929\u5DF2\u591A\u6D3E\u4E00\u73ED\u4EBA\u624B" : "\u7D2F\u8BA1\u4EA4\u4E24\u5355\uFF0C\u4ECA\u540E\u6BCF\u5929\u591A\u4E00\u73ED\u4EBA\u624B\u3002");
+    node(label, "b", stock5.traded + " \u5355\u5DF2\u4EA4");
+    node(store2, "p", stock5.traded >= 2 ? "\u5546\u961F\u5E38\u5BA2 \xB7 \u6BCF\u5929\u5DF2\u591A\u6D3E\u4E00\u73ED\u4EBA\u624B" : "\u7D2F\u8BA1\u4EA4\u4E24\u5355\uFF0C\u4ECA\u540E\u6BCF\u5929\u591A\u4E00\u73ED\u4EBA\u624B\u3002");
     for (const [i, o] of camp.orders.entries()) {
-      const goods = node(store2, "div", null, "row goods");
-      const trade = node(goods, "div");
+      const goods2 = node(store2, "div", null, "row goods");
+      const trade = node(goods2, "div");
       node(trade, "b", o.name + "\u3000+" + o.gold + " \u91D1");
       for (const item of o.need) node(trade, "small", requirement(item));
-      button3(goods, o.why || "\u4EA4\u8D27", () => finish2(camp.ship(i), "\u4EA4\u7ED9\u5546\u961F\u3000+" + o.gold + " \u91D1"), o.why);
+      button3(goods2, o.why || "\u4EA4\u8D27", () => finish2(camp.ship(i), "\u4EA4\u7ED9\u5546\u961F\u3000+" + o.gold + " \u91D1"), o.why);
     }
     node(store2, "small", "\u4EA4\u8D27\u4ECE\u80CC\u5305\u6263\u8D27\uFF0C\u4E0D\u5360\u5DE5\u73ED\u3002");
     if (camp.maintenance && r?.to === "fort") node(left, "small", "\u6218\u65F6\u9760\u8FD1\u53D7\u635F\u5EFA\u7B51\uFF0C\u4E92\u52A8\u53EF\u82B1 1 \u4EFD" + bag.def(camp.maintenance.item).name + "\u62A2\u4FEE " + Math.round(camp.maintenance.fraction * 100) + "%\u3002");
@@ -24555,7 +24564,7 @@ function developerMenu({ session: session2, prepare: prepare2, current, exit }) 
   };
   const draw = () => {
     badge2();
-    const { world: world2, combat, fort } = current(), hero = combat.hero;
+    const { world: world2, combat, fort } = current(), hero2 = combat.hero;
     dlg.innerHTML = '<header><h2>\u5F00\u53D1\u8005\u9009\u9879</h2><button aria-label="\u5173\u95ED">\xD7</button></header><p></p><section></section><footer></footer>';
     dlg.querySelector("header button").onclick = () => dlg.close();
     dlg.querySelector("p").textContent = state.active ? "\u6D4B\u8BD5\u8FDB\u5EA6\u53EA\u5728\u672C\u9875\u6709\u6548\u3002\u9000\u51FA\u6D4B\u8BD5\u6216\u5237\u65B0\u540E\u56DE\u5230\u6B63\u5E38\u5B58\u6863\u3002" : "\u9996\u6B21\u4F7F\u7528\u4F1A\u9694\u79BB\u6D4B\u8BD5\u8FDB\u5EA6\u3002\u76F4\u63A5\u5173\u6389\u8FD9\u91CC\u4E0D\u4F1A\u6539\u53D8\u6E38\u620F\u3002";
@@ -24583,15 +24592,15 @@ function developerMenu({ session: session2, prepare: prepare2, current, exit }) 
     toggle("\u65E0\u9650\u4F53\u529B", "stamina", "\u6301\u7EED\u51B2\u523A\u3001\u683C\u6321\u548C\u7FFB\u6EDA");
     if (combat.allies.length || world2.state.crew) toggle("\u4F19\u4F34\u65E0\u654C", "party", "\u4FDD\u62A4\u968F\u884C\u548C\u9A7B\u5B88\u7684\u4F19\u4F34");
     if (fort) toggle("\u5B88\u62A4\u8BBE\u65BD", "fort", "\u8425\u706B\u3001\u70AE\u53F0\u548C\u9632\u7EBF\u514D\u4F24");
-    button3("\u56DE\u590D\u4E3B\u89D2", Math.ceil(hero.hp) + " / " + hero.hpMax + " \u751F\u547D", () => {
-      if (hero.hp > 0) {
-        hero.hp = hero.hpMax;
-        hero.stamina = hero.staminaMax;
+    button3("\u56DE\u590D\u4E3B\u89D2", Math.ceil(hero2.hp) + " / " + hero2.hpMax + " \u751F\u547D", () => {
+      if (hero2.hp > 0) {
+        hero2.hp = hero2.hpMax;
+        hero2.stamina = hero2.staminaMax;
       }
     });
-    const clock = current().clock;
-    if (clock) button3("\u76F4\u63A5\u5230\u65E5\u843D", clock.daylight() ? "\u5148\u56DE\u5230\u8425\u706B\u9644\u8FD1" : "\u5929\u5DF2\u7ECF\u9ED1\u4E86", () => {
-      if (!clock.sleep()) current().notify("\u8981\u5728\u767D\u5929\uFF0C\u5E76\u4E14\u7AD9\u5728\u8425\u706B\u9644\u8FD1");
+    const clock2 = current().clock;
+    if (clock2) button3("\u76F4\u63A5\u5230\u65E5\u843D", clock2.daylight() ? "\u5148\u56DE\u5230\u8425\u706B\u9644\u8FD1" : "\u5929\u5DF2\u7ECF\u9ED1\u4E86", () => {
+      if (!clock2.sleep()) current().notify("\u8981\u5728\u767D\u5929\uFF0C\u5E76\u4E14\u7AD9\u5728\u8425\u706B\u9644\u8FD1");
     });
     button3("\u589E\u52A0 100 \u91D1", "\u6301\u6709 " + world2.state.wallet.gold + " \u91D1", () => world2.state.wallet.gold += 100);
     for (const grant of current().grants || []) {
@@ -25069,9 +25078,9 @@ var STYLES = {
 };
 var looks2 = [{ id: "plain", name: "\u767D\u6A21" }, ...Object.entries(STYLES).map(([id2, s]) => ({ id: id2, name: s.name }))];
 var valid = (key) => Object.hasOwn(STYLES, key);
-function appearance(style, keep2) {
+function appearance(style, keep3) {
   const id2 = valid(style) ? style : "plain";
-  const pin = valid(keep2) ? keep2 : null;
+  const pin = valid(keep3) ? keep3 : null;
   return { id: id2, pin, world: STYLES[id2] || null, companion: id2 === "plain" ? null : STYLES[pin || id2] };
 }
 var SIGNALS = {
@@ -25353,17 +25362,17 @@ function trace(plan, row, project2, ground2, decorated) {
   let html = "";
   if (row.prev && row.prev !== row.r) html += `<path d="${path(ring2(row.prev), true)}" fill="none" stroke="#fff4d0" stroke-dasharray="5 6" stroke-width="1.6"/>`;
   if (row.r) {
-    const rim = path(ring2(row.r), true);
+    const rim3 = path(ring2(row.r), true);
     if (decorated) {
       const ticks = ring2(row.r), inner = ring2(row.r * 0.952), point3 = ring2(row.r * 0.89);
-      const marks2 = ticks.map((p, i) => i % 10 === 0 ? path([inner[(i + 79) % 80], p, inner[(i + 1) % 80], point3[i]], true) : i % 2 === 0 ? path([p, inner[i]]) : "").join("");
-      html += `<path d="${rim}" fill="${color3}" fill-opacity=".074" stroke="#122633" stroke-opacity=".73" stroke-width="5"/>
-        <path d="${rim}" fill="none" stroke="${color3}" stroke-width="2.4"/>
+      const marks3 = ticks.map((p, i) => i % 10 === 0 ? path([inner[(i + 79) % 80], p, inner[(i + 1) % 80], point3[i]], true) : i % 2 === 0 ? path([p, inner[i]]) : "").join("");
+      html += `<path d="${rim3}" fill="${color3}" fill-opacity=".074" stroke="#122633" stroke-opacity=".73" stroke-width="5"/>
+        <path d="${rim3}" fill="none" stroke="${color3}" stroke-width="2.4"/>
         <path d="${path(inner, true)}" fill="none" stroke="#fff8d2" stroke-dasharray="14 7"/>
-        <path d="${marks2}" fill="#ffc45c" stroke="#15283b" stroke-width="3"/>
-        <path d="${marks2}" fill="#ffc45c" stroke="#fff6cb" stroke-width="1.3"/>`;
-    } else html += `<path d="${rim}" fill="${color3}" fill-opacity=".13" stroke="#153843" stroke-width="4" stroke-opacity=".55"/>
-      <path d="${rim}" fill="none" stroke="${color3}" stroke-width="2"/>`;
+        <path d="${marks3}" fill="#ffc45c" stroke="#15283b" stroke-width="3"/>
+        <path d="${marks3}" fill="#ffc45c" stroke="#fff6cb" stroke-width="1.3"/>`;
+    } else html += `<path d="${rim3}" fill="${color3}" fill-opacity=".13" stroke="#153843" stroke-width="4" stroke-opacity=".55"/>
+      <path d="${rim3}" fill="none" stroke="${color3}" stroke-width="2"/>`;
     for (const road of row.roads) for (const [a, b] of road.segments) {
       const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
       if (!n) continue;
@@ -25651,14 +25660,14 @@ function exhibit(canvas2, drawing2) {
     }
     path(colors2[4 + i], ...ridge2, 610, 306);
   }
-  const tower2 = (x, y) => {
+  const tower3 = (x, y) => {
     rect(colors2[6], x, y, 19, 265 - y);
     path(colors2[6], x - 4, y + 2, x + 10, y - 37, x + 24, y + 2);
     rect(colors2[6], x + 10, y - 46, 2, 23);
     rect(s.metal, x + 12, y - 45, 10, 6);
     for (let i = 0; i < 4; i++) rect("#ffe69c", x + 7, y + 7 + 19 * i, 5, 9);
   };
-  for (const [x, y] of [[72, 183], [96, 161], [114, 192]]) tower2(x, y);
+  for (const [x, y] of [[72, 183], [96, 161], [114, 192]]) tower3(x, y);
   rect(colors2[5], 0, 261, 600, 199);
   for (let i = 0; i < 284; i++) {
     const y = 262 + rand() * 150, x = rand() * 600;
@@ -26058,7 +26067,7 @@ function createHud(level2, { onView, onSpawn, build: build3, levels: levels2 = [
   let pawAt = null;
   const meterBars = [...meter.querySelectorAll("i")];
   let meterStep = -1;
-  const marks2 = /* @__PURE__ */ new Map();
+  const marks3 = /* @__PURE__ */ new Map();
   const task = el3("div", "hud z task");
   const taskList = el3("div", "list", task);
   const notice = el3("div", "hud z notice");
@@ -26125,7 +26134,7 @@ function createHud(level2, { onView, onSpawn, build: build3, levels: levels2 = [
   const tucked = !!onTest && !ui.debug && !!(level2.waves?.watch?.chapters || level2.waves?.watch?.regroup);
   const tests = tucked ? document.createElement("div") : null;
   if (tests) tests.className = "tests";
-  const benches = tests ? el3("div", "benches", tests) : bar;
+  const benches2 = tests ? el3("div", "benches", tests) : bar;
   let shelf = list4;
   const item = (cls, text, fn) => {
     const b = el3("button", cls, shelf);
@@ -26145,6 +26154,14 @@ function createHud(level2, { onView, onSpawn, build: build3, levels: levels2 = [
     fold(false);
     onCheckup();
   });
+  const others = () => {
+    for (const lv of levels2) {
+      if (lv.id === current) continue;
+      const b = item("level", `\u25B8 ${lv.name}`, () => onLevel?.(lv.id));
+      b.dataset.level = lv.id;
+    }
+  };
+  if (build3?.only) others();
   shelf = tests || list4;
   if (whitebox) {
     const wb2 = el3("div", "sec", shelf);
@@ -26180,11 +26197,7 @@ function createHud(level2, { onView, onSpawn, build: build3, levels: levels2 = [
   placesHead.textContent = "\u4F20\u9001\uFF08\u6D4B\u8BD5\u7528\uFF09";
   item("home", "R \u56DE\u8D77\u70B9", () => onSpawn?.());
   ids2.forEach((id2, i) => item("", `${(i + 1) % 10} ${level2.views[id2].name}`, () => onView?.(id2)));
-  for (const lv of levels2) {
-    if (lv.id === current) continue;
-    const b = item("level", `\u25B8 ${lv.name}`, () => onLevel?.(lv.id));
-    b.dataset.level = lv.id;
-  }
+  if (!build3?.only) others();
   const help = el3("div", "hud help");
   help.hidden = !ui.help || coarse3;
   help.addEventListener("click", () => {
@@ -26232,7 +26245,7 @@ function createHud(level2, { onView, onSpawn, build: build3, levels: levels2 = [
         ["\u5730\u9635", "\u540C\u4E00\u6EE9\u6C34\u53EA\u4F1A\u88AB\u540C\u4E00\u5EA7\u9635\u89E6\u53D1\u4E00\u6B21\u3002\u706B\u878D\u51B0\u540E\u53EF\u63A5\u96F7\u3002\u4E24\u9635\u91CD\u53E0\u65F6\uFF0C\u65B0\u6CFC\u7684\u6C34\u5148\u9047\u706B\uFF0C\u5316\u6210\u84B8\u6C7D\u3002"],
         ...level2.line?.camp?.cell ? [
           ["\u56F4\u5899", "\u4FEF\u89C6\u70B9\u7A7A\u5730\u9009\u6728\u5899\uFF0C\u70B9\u4E24\u4E0B\u62C9\u4E00\u9053\uFF0C\u63A5\u7740\u70B9\u5C31\u63A5\u7740\u62C9\u3002\u7559\u4E2A\u53E3\u6216\u88C5\u8425\u95E8\uFF0C\u81EA\u5DF1\u4EBA\u80FD\u8FC7\uFF0C\u654C\u4EBA\u5F97\u5543\u3002"],
-          ["\u5C0F\u4EA7\u51FA", "\u661F\u8393\u5703\u548C\u9009\u77FF\u573A\u81EA\u5DF1\u6162\u6162\u6512\uFF0C\u5B58\u6EE1\u5C31\u505C\uFF0C\u8D70\u8FD1\u81EA\u52A8\u6536\u3002\u6D3E\u4F19\u4F34\u53BB\u5E72\u6D3B\u4F1A\u5FEB\u4E9B\u3002"]
+          ...level2.line.camp.builds.some((b) => b.grows) ? [["\u5C0F\u4EA7\u51FA", level2.line.camp.builds.filter((b) => b.grows).map((b) => b.name).join("\u548C") + "\u81EA\u5DF1\u6162\u6162\u6512\uFF0C\u5B58\u6EE1\u5C31\u505C\uFF0C\u8D70\u8FD1\u81EA\u52A8\u6536\u3002" + (level2.pets ? "\u6D3E\u4F19\u4F34\u53BB\u5E72\u6D3B\u4F1A\u5FEB\u4E9B\u3002" : "")]] : []
         ] : [],
         ...level2.field?.arms ? [["\u5143\u7D20\u7BAD\u548C\u6CD5\u6756", "\u62FF\u7740\u5F13\u6216\u6CD5\u6756\u70B9\u201C\u5143\u7D20\u201D\uFF0C\u9009\u5B83\u5E26\u54EA\u79CD\u3002\u4E00\u5F20\u5377\u8F74\u9644 6 \u652F\u7BAD\uFF1B\u6CD5\u6756\u53EA\u8017\u4F53\u529B\u3002\u6C34\u514B\u706B\u3001\u51B0\u514B\u98CE\u3001\u706B\u514B\u51B0\u96F7\u3001\u96F7\u514B\u5CA9\u51B0\u3002"]] : [],
         ...level2.quests?.some((q2) => q2.auto && q2.set) ? [["\u5957\u88C5", "\u80CC\u5305\u7684\u201C\u5957\u88C5\u201D\u9875\u5199\u7740\u6BCF\u4EF6\u8981\u505A\u4EC0\u4E48\u3002\u505A\u5230\u5C31\u5230\u624B\uFF0C\u7A7F\u9F50\u4E24\u4EF6\u6709\u52A0\u6210\u3002"]] : [],
@@ -26381,7 +26394,7 @@ function createHud(level2, { onView, onSpawn, build: build3, levels: levels2 = [
   const hud2 = {
     ids: ids2,
     bar,
-    benches,
+    benches: benches2,
     tests,
     fold,
     ui,
@@ -26541,11 +26554,11 @@ function createHud(level2, { onView, onSpawn, build: build3, levels: levels2 = [
         const p = (k2.glyph || k2.say) && project2 ? project2(m.at) : null;
         if (!p) continue;
         seen.add(m.id);
-        let e = marks2.get(m.id);
+        let e = marks3.get(m.id);
         if (!e) {
           e = el3("div", "mark");
           e.innerHTML = '<b class="say"></b><i class="g"></i>';
-          marks2.set(m.id, e);
+          marks3.set(m.id, e);
         }
         e.style.left = `${p[0]}px`;
         e.style.top = `${p[1]}px`;
@@ -26567,7 +26580,7 @@ function createHud(level2, { onView, onSpawn, build: build3, levels: levels2 = [
           sayEl.hidden = !k2.say;
         }
       }
-      for (const [id2, e] of marks2) if (!seen.has(id2)) e.hidden = true;
+      for (const [id2, e] of marks3) if (!seen.has(id2)) e.hidden = true;
       meter.hidden = !minds?.length;
       const ns = noiseStep(loud, ui.noise.steps);
       if (!meter.hidden && ns !== meterStep) {
@@ -26964,8 +26977,8 @@ function partsContext(name2, game2) {
   const line2 = (r) => {
     const how = r.pick === "one" ? `\u9009\u4E00\u79CD\uFF1A${r.options.map((o) => `${o.id} ${o.name}${o.ready ? "" : "\uFF08\u8FD8\u6CA1\u505A\uFF09"}`).join("\u3001")}` : r.pick === "switch" ? r.has ? "\u80FD\u5F00\u5173" : "\u6CA1\u6709\u5B83\u7684\u4E1C\u897F\uFF0C\u8981\u52A0\u5F97\u5148\u8BF4\u52A0\u4EC0\u4E48" : "\u4E00\u76F4\u6709";
     const hang = r.hang ? `\uFF1B\u6302\u5728${HANG_LOOP[r.hang.loop]}\u90A3\u5C42\uFF1A\u73A9\u5BB6\u9009${r.hang.choice}\uFF0C\u4EE3\u4EF7\u662F${r.hang.cost}` : "";
-    const keep2 = r.experiences.length ? "\uFF0C\u5F71\u54CD" + r.experiences.join("\u3001") : "";
-    return `- ${r.id} ${r.name}\uFF1A${r.about}\u3002\u73B0\u5728\uFF1A${r.stateText}\uFF1B${how}${r.needs.length ? `\uFF1B\u8981\u6709 ${r.needs.join("\u3001")}` : ""}${hang}${keep2}`;
+    const keep3 = r.experiences.length ? "\uFF0C\u5F71\u54CD" + r.experiences.join("\u3001") : "";
+    return `- ${r.id} ${r.name}\uFF1A${r.about}\u3002\u73B0\u5728\uFF1A${r.stateText}\uFF1B${how}${r.needs.length ? `\uFF1B\u8981\u6709 ${r.needs.join("\u3001")}` : ""}${hang}${keep3}`;
   };
   const groups = playSwitches(game2.camp).map((p) => {
     const on2 = p.parts.every((id2) => game2.camp.parts?.[id2] !== false);
@@ -27046,12 +27059,12 @@ function nameOf2(p, ctx) {
 }
 var PLACE2 = /* @__PURE__ */ new Set(["at", "yaw", "id", "ground", "patrol", "room", "show", "phase", "from", "to", "guards", "when", "lockedText", "drops", "quests", "say", "then", "routine", "remember", "restock", "view"]);
 var sameAs = (p) => p.kind === "foe" ? `foe:${p.type}` : PROPS[p.kind] ? `prop:${p.kind}` : KIT_NAMES[p.kind] && !p.name ? `kit:${p.kind}` : JSON.stringify(Object.keys(p).sort().filter((k) => !PLACE2.has(k)).map((k) => [k, p[k]]));
-function ownOf(part3, spec2) {
+function ownOf(part8, spec2) {
   const pieces2 = spec2.pieces || [];
-  if (part3.show?.mine) return { pieces: pieces2.filter((p) => part3.show.mine(p, spec2)), fields: part3.show.fields?.(spec2) || {} };
-  if (!part3.off) return { pieces: [], fields: {} };
+  if (part8.show?.mine) return { pieces: pieces2.filter((p) => part8.show.mine(p, spec2)), fields: part8.show.fields?.(spec2) || {} };
+  if (!part8.off) return { pieces: [], fields: {} };
   const s = { ...spec2, pieces: pieces2 };
-  const off = part3.off(s);
+  const off = part8.off(s);
   const kept = new Set(off.pieces || []);
   const fields2 = {};
   for (const k of /* @__PURE__ */ new Set([...Object.keys(s), ...Object.keys(off)])) if (k !== "pieces" && JSON.stringify(s[k]) !== JSON.stringify(off[k])) fields2[k] = s[k];
@@ -27149,12 +27162,12 @@ function cut(p) {
 }
 function stageOf(partId, levels2, { kind: want, name: called, map } = {}) {
   const found = partOf(partId);
-  const part3 = found && called ? { ...found, name: called } : found;
-  if (!part3) return { none: `\u6CA1\u6709\u201C${partId}\u201D\u8FD9\u4E2A\u90E8\u4EF6` };
-  const kind = want || part3.stage;
-  if (!kind || !STAGES[kind]) return { none: `\u300C${part3.name}\u300D\u6CA1\u6709\u81EA\u5DF1\u7684\u5C55\u53F0\uFF1A\u5728\u6574\u5C40\u91CC\u770B` };
+  const part8 = found && called ? { ...found, name: called } : found;
+  if (!part8) return { none: `\u6CA1\u6709\u201C${partId}\u201D\u8FD9\u4E2A\u90E8\u4EF6` };
+  const kind = want || part8.stage;
+  if (!kind || !STAGES[kind]) return { none: `\u300C${part8.name}\u300D\u6CA1\u6709\u81EA\u5DF1\u7684\u5C55\u53F0\uFF1A\u5728\u6574\u5C40\u91CC\u770B` };
   const camp = levels2[0] || {};
-  const show3 = part3.show || {};
+  const show3 = part8.show || {};
   const maps2 = show3.onMap ? levels2.filter(show3.onMap) : [];
   const here = maps2.find((s) => s.name === map) || maps2[0];
   if (show3.onMap) levels2 = here ? [here] : [];
@@ -27168,7 +27181,7 @@ function stageOf(partId, levels2, { kind: want, name: called, map } = {}) {
   const groups = /* @__PURE__ */ new Map();
   const fields2 = {};
   for (const spec2 of levels2) {
-    const own2 = ownOf(part3, spec2);
+    const own2 = ownOf(part8, spec2);
     Object.assign(fields2, own2.fields);
     for (const p of own2.pieces) {
       const k = show3.all ? `${groups.size}` : sameAs(p);
@@ -27290,9 +27303,9 @@ function stageOf(partId, levels2, { kind: want, name: called, map } = {}) {
     f.size = [hi[0] - lo[0], f.size[1], hi[1] - lo[1]];
   }
   const spec0 = {
-    name: `stage-${part3.id}`,
-    title: `\u5C55\u53F0\uFF1A${part3.name}`,
-    about: part3.about,
+    name: `stage-${part8.id}`,
+    title: `\u5C55\u53F0\uFF1A${part8.name}`,
+    about: part8.about,
     ...kind === "try" && camp.parts?.view ? { parts: { view: camp.parts.view } } : {},
     spawn: [0, 0, -back3],
     spawnYaw: 0,
@@ -27310,7 +27323,7 @@ function stageOf(partId, levels2, { kind: want, name: called, map } = {}) {
     ...moved,
     pieces: pieces2,
     views,
-    stage: { part: part3.id, kind, live: !!show3.live, untilDown: show3.untilDown ?? !!show3.live, routine: show3.routine || null, hold: layout2 || Object.values(moved).some((v) => v?.at === mid) ? mid : null }
+    stage: { part: part8.id, kind, live: !!show3.live, untilDown: show3.untilDown ?? !!show3.live, routine: show3.routine || null, hold: layout2 || Object.values(moved).some((v) => v?.at === mid) ? mid : null }
   };
   const hour = show3.phase || Object.values(moved).find((v) => v && typeof v === "object" && v.phase)?.phase;
   if (hour) spec0.phase = hour;
@@ -27335,10 +27348,10 @@ function stageOf(partId, levels2, { kind: want, name: called, map } = {}) {
     pieces2[0] = structuredClone(land);
     Object.assign(spec0, { spawn: [...here.spawn], spawnGround: here.spawnGround, spawnYaw: here.spawnYaw || 0 });
   }
-  if (!exhibits.length && !Object.keys(fields2).length) return { none: `\u8FD9\u4E2A\u6E38\u620F\u91CC\u6CA1\u6709\u300C${part3.name}\u300D\u7684\u4E1C\u897F`, part: part3.id };
+  if (!exhibits.length && !Object.keys(fields2).length) return { none: `\u8FD9\u4E2A\u6E38\u620F\u91CC\u6CA1\u6709\u300C${part8.name}\u300D\u7684\u4E1C\u897F`, part: part8.id };
   return {
-    part: part3.id,
-    name: part3.name,
+    part: part8.id,
+    name: part8.name,
     kind,
     kindName: STAGES[kind].name,
     about: STAGES[kind].about,
@@ -27697,8 +27710,8 @@ function createPulse({ now = () => performance.now(), cfg = PULSE } = {}) {
         }
         if (gap4 >= cfg.slow && gap4 > usual * cfg.jump) {
           hitches++;
-          const [part3, ms2] = Object.entries(parts).sort((a, b) => b[1] - a[1])[0] || ["", 0];
-          const next2 = { ms: Math.round(gap4), why: sum >= gap4 * 0.5 ? part3 : "\u663E\u5361\u6216\u7CFB\u7EDF", part: Math.round(ms2), at: t };
+          const [part8, ms2] = Object.entries(parts).sort((a, b) => b[1] - a[1])[0] || ["", 0];
+          const next2 = { ms: Math.round(gap4), why: sum >= gap4 * 0.5 ? part8 : "\u663E\u5361\u6216\u7CFB\u7EDF", part: Math.round(ms2), at: t };
           if (!hitch || t - hitch.at > cfg.hold * 1e3 || next2.ms >= hitch.ms) hitch = next2;
         }
         usual += (Math.min(gap4, usual * 4) - usual) * 0.05;
@@ -27789,7 +27802,7 @@ var MOVING = 1 << 30;
 var CALM2 = 45;
 var AGAIN = 20;
 function sorter() {
-  const marks2 = /* @__PURE__ */ new WeakMap();
+  const marks3 = /* @__PURE__ */ new WeakMap();
   let turn3 = 0, count3 = 0, dirty = false, still3 = 0;
   function mark(o) {
     if (!o.castShadow || !(o.isMesh || o.isLine || o.isPoints) || !(o.layers.mask & 1)) return;
@@ -27798,9 +27811,9 @@ function sorter() {
       return;
     }
     const e = o.matrixWorld.elements, g = o.geometry, v = (g.attributes?.position?.version || 0) + (o.instanceMatrix?.version || 0) * 4096, n = o.count ?? 0;
-    let r = marks2.get(o);
+    let r = marks3.get(o);
     if (!r) {
-      marks2.set(o, r = { at: Float64Array.from(e), g, v, n, still: true, seen: -1, last: -1e9 });
+      marks3.set(o, r = { at: Float64Array.from(e), g, v, n, still: true, seen: -1, last: -1e9 });
       dirty = true;
     } else {
       let moved = r.g !== g || r.v !== v || r.n !== n;
@@ -27972,7 +27985,7 @@ async function measure(trial2, { now = () => performance.now(), next: next2, say
     trial2.wait();
     const first2 = look2([], 2), start = now();
     times = Math.max(1, Math.min(cfg.most, Math.ceil(cfg.batch / Math.max(0.2, first2.total))));
-    for (let round4 = 0; !round4 || now() - start < cfg.seconds * 1e3; round4++) for (const l of looks4) {
+    for (let round5 = 0; !round5 || now() - start < cfg.seconds * 1e3; round5++) for (const l of looks4) {
       await next2();
       let one;
       if (l.small) {
@@ -27990,7 +28003,7 @@ async function measure(trial2, { now = () => performance.now(), next: next2, say
       game2.push(whole4.own);
       l.saved.push(whole4.total - one.total);
       say2(Math.min(1, (now() - start) / cfg.seconds / 1e3));
-      if (round4 && now() - start > cfg.seconds * 1e3) break;
+      if (round5 && now() - start > cfg.seconds * 1e3) break;
     }
   } finally {
     trial2.undo();
@@ -28012,7 +28025,7 @@ function verdict(r, { live = null, card = null } = {}) {
   return "\u6162\u5728\u663E\u5361\uFF0C\u4F46\u4E0D\u662F\u70B9\u592A\u591A\uFF1A\u662F\u5F62\u72B6\u548C\u4EF6\u6570\u3002";
 }
 function report(r, about) {
-  const { card, live, size: size2, dots, drawing: drawing2, lit, step: step3, device } = about;
+  const { card, live, size: size2, dots, drawing: drawing2, lit: lit2, step: step3, device } = about;
   const rows2 = [
     ["\u753B\u4E00\u5F20", `${ms(r.frame)} \u6BEB\u79D2\uFF08\u7A0B\u5E8F ${ms(r.game)}\uFF0C\u663E\u5361 ${ms(r.frame - r.game)}\uFF09`],
     ...[...r.parts].sort((a, b) => b.ms - a.ms).map((p) => [KINDS2[p.id], ms(p.ms)]),
@@ -28021,7 +28034,7 @@ function report(r, about) {
     ["\u5E73\u65F6\u73A9", `${live?.fps || "\u2014"} \u5E27\uFF0C\u7A0B\u5E8F ${ms(live?.own || 0)} \u6BEB\u79D2${live?.gpu != null ? `\uFF0C\u663E\u5361 ${ms(live.gpu)} \u6BEB\u79D2` : ""}`],
     ["\u5C4F\u5E55", `\u6700\u591A ${r.screen ? Math.round(1e3 / r.screen) : "\u2014"} \u5E27\uFF0C${size2.join("\xD7")}\uFF0C${dots} \u500D\u5C4F${step3 ? `\uFF0C\u753B\u8D28\u964D\u4E86 ${step3} \u6863` : ""}`],
     ["\u663E\u5361", card?.name || "\u6D4F\u89C8\u5668\u6CA1\u8BF4"],
-    ["\u753B\u98CE", `${drawing2}${lit ? "\uFF0C\u5F00\u7740\u5149\u5F71" : "\uFF0C\u6CA1\u5F00\u5149\u5F71"}`]
+    ["\u753B\u98CE", `${drawing2}${lit2 ? "\uFF0C\u5F00\u7740\u5149\u5F71" : "\uFF0C\u6CA1\u5F00\u5149\u5F71"}`]
   ];
   const line2 = verdict(r, about);
   return { rows: rows2, line: line2, text: ["\u753B\u9762\u4F53\u68C0", line2, ...rows2.map(([a, b]) => `${a}\uFF1A${b}`), `\u91CF\u4E86 ${r.rounds} \u8F6E \xB7 ${device || ""}`].join("\n") };
@@ -28105,18 +28118,18 @@ function checkCard(c) {
   if (out.length) return out;
   if (!c.text) out.push(`card ${c.id}: needs a text (what it does, said to the player)`);
   if (!c.move && !c.fight) out.push(`card ${c.id}: changes nothing (give it move or fight)`);
-  for (const part3 of ["move", "fight"]) {
-    for (const [k, op] of Object.entries(c[part3] || {})) {
-      const rule2 = CARD_KEYS[part3][k];
+  for (const part8 of ["move", "fight"]) {
+    for (const [k, op] of Object.entries(c[part8] || {})) {
+      const rule2 = CARD_KEYS[part8][k];
       if (!rule2) {
-        out.push(`card ${c.id}: ${part3}.${k} cannot be on a card; use one of ${Object.keys(CARD_KEYS[part3]).join(", ")}`);
+        out.push(`card ${c.id}: ${part8}.${k} cannot be on a card; use one of ${Object.keys(CARD_KEYS[part8]).join(", ")}`);
         continue;
       }
       const [way, most] = Array.isArray(rule2) ? rule2 : [rule2];
       const n = Number(String(op).slice(1));
       const kind = String(op)[0];
       const ok2 = kind === "x" ? way === "up" ? n >= 1 && n <= 3 : n >= 0.3 && n <= 1 : kind === "+" ? way === "up" && most !== void 0 && n >= 0 && n <= most : false;
-      if (!ok2) out.push(`card ${c.id}: ${part3}.${k} ${op}: ${way === "up" ? `x1 to x3${most !== void 0 ? ` or +0 to +${most}` : ""}` : "x0.3 to x1"} (a card only makes the hero stronger)`);
+      if (!ok2) out.push(`card ${c.id}: ${part8}.${k} ${op}: ${way === "up" ? `x1 to x3${most !== void 0 ? ` or +0 to +${most}` : ""}` : "x0.3 to x1"} (a card only makes the hero stronger)`);
     }
   }
   return out;
@@ -28277,8 +28290,8 @@ function checkDungeon(spec2, lim = LIMITS) {
     if (l.via === "hook") {
       if (items.get("hook")?.kind !== "hook") say2(`${name2}: a hook link needs the hook in some room (items: [{ kind: 'hook' }])`);
       if (h < 0.01 && !((l.width ?? 0) >= lim.jump && l.width <= lim.hookGap)) say2(`${name2}: a hook pit is ${lim.jump} to ${lim.hookGap} m wide (this is ${l.width}): narrower can be jumped, wider is out of the hook's reach`);
-      const deep = (w.axis === "x" ? a.size[0] : a.size[1]) * CELL;
-      if (h < 0.01 && deep < 2 * (l.width ?? 0) + 3) say2(`${name2}: room ${a.id} is ${deep} m deep across this link; a hook pit ${l.width} m wide is cut out of it and needs it at least ${2 * l.width + 3} m deep (make it 2 cells deep that way)`);
+      const deep3 = (w.axis === "x" ? a.size[0] : a.size[1]) * CELL;
+      if (h < 0.01 && deep3 < 2 * (l.width ?? 0) + 3) say2(`${name2}: room ${a.id} is ${deep3} m deep across this link; a hook pit ${l.width} m wide is cut out of it and needs it at least ${2 * l.width + 3} m deep (make it 2 cells deep that way)`);
       if (h >= 0.01 && (h <= lim.climb || h > lim.hookUp)) say2(`${name2}: a hook wall is more than ${lim.climb} m and up to ${lim.hookUp} m high (this is ${h} m)`);
     }
     const [low, high] = diff >= 0 ? [a, b] : [b, a];
@@ -28291,45 +28304,45 @@ function solveDungeon(spec2, lim = LIMITS) {
   const c = checkDungeon(spec2, lim);
   if (c.problems.length) return { ok: false, problems: c.problems, plan: null, softlocks: [] };
   const flags2 = /* @__PURE__ */ new Map();
-  const flag2 = (n) => {
+  const flag3 = (n) => {
     if (!flags2.has(n)) flags2.set(n, flags2.size);
     return 1n << BigInt(flags2.get(n));
   };
-  for (const it of c.items.values()) flag2(`${it.kind}:${it.id}`);
-  for (const l of c.links) if (["plate", "crateLedge", "breakable"].includes(l.via)) flag2(`${l.via}:${l.i}`);
-  function moves2(r, F, shut = null) {
+  for (const it of c.items.values()) flag3(`${it.kind}:${it.id}`);
+  for (const l of c.links) if (["plate", "crateLedge", "breakable"].includes(l.via)) flag3(`${l.via}:${l.i}`);
+  function moves3(r, F, shut = null) {
     const out = [];
     const room = c.byId.get(r);
     for (const it of room.items) {
       if (["checkpoint", "sign", "chest", "pickup"].includes(it.kind) || it.kind === "person" && !it.give) continue;
       if (it.kind === "person") {
         const id3 = it.give.kind === "hook" ? "hook" : it.give.id;
-        const f2 = flag2(`${it.give.kind}:${id3}`);
+        const f2 = flag3(`${it.give.kind}:${id3}`);
         if (!(F & f2)) out.push({ step: { do: "talk", id: id3, room: r }, to: r, F: F | f2 });
         continue;
       }
-      const f = flag2(`${it.kind}:${it.kind === "hook" ? "hook" : it.id}`);
+      const f = flag3(`${it.kind}:${it.kind === "hook" ? "hook" : it.id}`);
       const id2 = it.kind === "hook" ? "hook" : it.id;
       if (!(F & f)) out.push({ step: { do: it.kind === "switch" ? "strike" : "take", id: id2, room: r }, to: r, F: F | f });
     }
     for (const l of c.links) {
       if (l.a !== r && l.b !== r) continue;
       const o = l.a === r ? l.b : l.a;
-      if (l.via === "plate" && l.a === r && !(F & flag2(`plate:${l.i}`))) out.push({ step: { do: "plate", link: l.i, room: r }, to: r, F: F | flag2(`plate:${l.i}`) });
-      if (l.via === "crateLedge" && l.low === r && !(F & flag2(`crateLedge:${l.i}`))) out.push({ step: { do: "crate", link: l.i, room: r }, to: r, F: F | flag2(`crateLedge:${l.i}`) });
-      if (l.via === "breakable" && !(F & flag2(`breakable:${l.i}`))) out.push({ step: { do: "break", link: l.i, room: r }, to: r, F: F | flag2(`breakable:${l.i}`) });
+      if (l.via === "plate" && l.a === r && !(F & flag3(`plate:${l.i}`))) out.push({ step: { do: "plate", link: l.i, room: r }, to: r, F: F | flag3(`plate:${l.i}`) });
+      if (l.via === "crateLedge" && l.low === r && !(F & flag3(`crateLedge:${l.i}`))) out.push({ step: { do: "crate", link: l.i, room: r }, to: r, F: F | flag3(`crateLedge:${l.i}`) });
+      if (l.via === "breakable" && !(F & flag3(`breakable:${l.i}`))) out.push({ step: { do: "break", link: l.i, room: r }, to: r, F: F | flag3(`breakable:${l.i}`) });
       const up = o === l.high && l.h > 0.01;
       const can = {
         open: true,
         gap: true,
-        key: () => !!(F & flag2(`key:${l.key}`)),
-        switch: () => !!(F & flag2(`switch:${l.switch}`)),
-        plate: () => !!(F & flag2(`plate:${l.i}`)),
-        breakable: () => !!(F & flag2(`breakable:${l.i}`)),
+        key: () => !!(F & flag3(`key:${l.key}`)),
+        switch: () => !!(F & flag3(`switch:${l.switch}`)),
+        plate: () => !!(F & flag3(`plate:${l.i}`)),
+        breakable: () => !!(F & flag3(`breakable:${l.i}`)),
         ledge: true,
-        crateLedge: () => !up || !!(F & flag2(`crateLedge:${l.i}`)) || !!(F & flag2("hook:hook")) && l.h <= lim.hookUp,
-        drop: () => !up || !!(F & flag2("hook:hook")) && l.h <= lim.hookUp,
-        hook: () => l.h > 0.01 && !up || !!(F & flag2("hook:hook"))
+        crateLedge: () => !up || !!(F & flag3(`crateLedge:${l.i}`)) || !!(F & flag3("hook:hook")) && l.h <= lim.hookUp,
+        drop: () => !up || !!(F & flag3("hook:hook")) && l.h <= lim.hookUp,
+        hook: () => l.h > 0.01 && !up || !!(F & flag3("hook:hook"))
       }[l.via];
       if (shut?.has(l.i)) continue;
       if (can === true || can()) out.push({ step: { do: "go", link: l.i, from: r, to: o }, to: o, F });
@@ -28345,7 +28358,7 @@ function solveDungeon(spec2, lim = LIMITS) {
     const s = queue.shift();
     const k = keyOf(s.r, s.F);
     const next2 = [];
-    for (const m of moves2(s.r, s.F)) {
+    for (const m of moves3(s.r, s.F)) {
       const nk = keyOf(m.to, m.F);
       next2.push(nk);
       if (!seen.has(nk)) {
@@ -28385,7 +28398,7 @@ function solveDungeon(spec2, lim = LIMITS) {
     while (q2.length) {
       const s = q2.shift();
       if (s.r === spec2.goal) return true;
-      for (const m of moves2(s.r, s.F, shut)) {
+      for (const m of moves3(s.r, s.F, shut)) {
         const k = keyOf(m.to, m.F);
         if (!seen2.has(k)) {
           seen2.add(k);
@@ -28496,7 +28509,7 @@ function buildDungeon(spec2, { at: at3 = [0, 0, 0], foes = true, lim = LIMITS } 
     }
   }
   const done = /* @__PURE__ */ new Set();
-  const opening2 = new Map(c.links.map((l) => [`${l.w.axis}:${l.w.pos}:${l.w.seg}`, l]));
+  const opening3 = new Map(c.links.map((l) => [`${l.w.axis}:${l.w.pos}:${l.w.seg}`, l]));
   const wallPiece = (axis, pos, s, e, y0 = BASE3) => {
     const len2 = e - s;
     const mid = (s + e) / 2;
@@ -28509,17 +28522,17 @@ function buildDungeon(spec2, { at: at3 = [0, 0, 0], foes = true, lim = LIMITS } 
   };
   for (const r of c.rooms) {
     const B = bounds(r);
-    const sides3 = [["x", B.x0, B.z0, B.z1], ["x", B.x1, B.z0, B.z1], ["z", B.z0, B.x0, B.x1], ["z", B.z1, B.x0, B.x1]];
-    for (const [axis, pos, s0, s1] of sides3) {
+    const sides5 = [["x", B.x0, B.z0, B.z1], ["x", B.x1, B.z0, B.z1], ["z", B.z0, B.x0, B.x1], ["z", B.z1, B.x0, B.x1]];
+    for (const [axis, pos, s0, s1] of sides5) {
       for (let s = s0; s < s1; s += CELL) {
         const k = `${axis}:${pos}:${s}`;
         if (done.has(k)) continue;
         done.add(k);
-        if (opening2.has(k)) {
+        if (opening3.has(k)) {
           wallPiece(axis, pos, s - WALL_T / 2, s + (CELL - OPEN_W) / 2);
           wallPiece(axis, pos, s + (CELL + OPEN_W) / 2, s + CELL + WALL_T / 2);
           if (sealed) {
-            const l = opening2.get(k);
+            const l = opening3.get(k);
             const fa = c.byId.get(l.a).floor;
             const fb = c.byId.get(l.b).floor;
             const shut = ["key", "switch", "plate", "breakable"].includes(l.via);
@@ -28689,15 +28702,15 @@ function read(game2, text) {
   if (/箱子/.test(t) && /(加|放|多)/.test(t)) {
     const inside2 = t.split(/里面(?:有|放|装)?|装着|放着/)[1] || "";
     const drops = [];
-    for (const part3 of inside2.split(/和|、|，|,|与|还有/).filter(Boolean)) {
-      const g = new RegExp(`^${N}?(?:\u5757|\u4E2A)?(?:\u91D1\u5E01|\u91D1|\u94B1|\u5757\u94B1)$`).exec(part3);
+    for (const part8 of inside2.split(/和|、|，|,|与|还有/).filter(Boolean)) {
+      const g = new RegExp(`^${N}?(?:\u5757|\u4E2A)?(?:\u91D1\u5E01|\u91D1|\u94B1|\u5757\u94B1)$`).exec(part8);
       if (g) {
         drops.push({ gold: num2(g[1]) ?? 10 });
         continue;
       }
-      const m = new RegExp(`^${N}?${UNIT}?(.+)$`).exec(part3);
-      const it = findItem(items, m ? `\u4E2A${m[2]}` : part3);
-      if (!it || it.missing) return { why: `\u7BB1\u5B50\u91CC\u7684\u201C${it?.missing || part3}\u201D\u8FD9\u4E2A\u6E38\u620F\u91CC\u6CA1\u6709\uFF1B\u73B0\u5728\u6709\uFF1A${itemList()}` };
+      const m = new RegExp(`^${N}?${UNIT}?(.+)$`).exec(part8);
+      const it = findItem(items, m ? `\u4E2A${m[2]}` : part8);
+      if (!it || it.missing) return { why: `\u7BB1\u5B50\u91CC\u7684\u201C${it?.missing || part8}\u201D\u8FD9\u4E2A\u6E38\u620F\u91CC\u6CA1\u6709\uFF1B\u73B0\u5728\u6709\uFF1A${itemList()}` };
       drops.push({ item: it.id, n: num2(m?.[1]) ?? 1 });
     }
     if (!drops.length) drops.push({ gold: 10 });
@@ -28760,13 +28773,13 @@ function apply2(game2, changes2) {
   for (const c of changes2) {
     if (c.op === "stock") {
       const p = g.camp.pieces.find((x) => x.id === c.person);
-      const stock4 = p.shop.stock;
-      const s = stock4.find((x) => x.item === c.item);
+      const stock5 = p.shop.stock;
+      const s = stock5.find((x) => x.item === c.item);
       const was = s?.n || 0;
       if (c.n === was) return { why: `${p.name}\u672C\u6765\u5C31${was ? `\u6709 ${was} \u4E2A${iname(c.item)}` : `\u4E0D\u5356${iname(c.item)}`}` };
-      if (c.n <= 0) stock4.splice(stock4.indexOf(s), 1);
+      if (c.n <= 0) stock5.splice(stock5.indexOf(s), 1);
       else if (s) s.n = c.n;
-      else stock4.push({ item: c.item, n: c.n });
+      else stock5.push({ item: c.item, n: c.n });
       said.push(c.n <= 0 ? `${p.name}\u4E0D\u518D\u5356${iname(c.item)}` : `${p.name}\u5356\u7684${iname(c.item)}\uFF1A${was} \u4E2A \u2192 ${c.n} \u4E2A`);
     } else if (c.op === "price") {
       const it = item(c.item);
@@ -29165,8 +29178,8 @@ function setTable(s, w, rows2, c, ctx) {
       else delete row[key];
     }
     if (before && i < rows2.length - 1) {
-      const base2 = w.draws?.[i] || draws(before);
-      if (JSON.stringify(draws(row)) !== JSON.stringify(base2)) (w.draws ||= {})[i] = base2;
+      const base3 = w.draws?.[i] || draws(before);
+      if (JSON.stringify(draws(row)) !== JSON.stringify(base3)) (w.draws ||= {})[i] = base3;
       else if (w.draws) delete w.draws[i];
     }
     return row;
@@ -29187,7 +29200,7 @@ function setHand(s, w, rows2, moved, { phase, uid, known, label }) {
   const ns = numbered(s);
   const old = ns.map((n) => s.pieces.filter((p) => hand(p) && p.wave === n));
   const slots = old.slice().sort((a, b) => b.length - a.length)[0] || [];
-  const keep2 = /* @__PURE__ */ new Set();
+  const keep3 = /* @__PURE__ */ new Set();
   const need = Math.max(...rows2.map((r) => r.length));
   const spots = !s.line && (moved || rows2.some((r, i) => r.length > (old[i]?.length || 0))) ? spotsNear(s, phase, [w.at[0], 0, w.at[1]], need, [7, 12]) : [];
   delete w.table;
@@ -29195,7 +29208,7 @@ function setHand(s, w, rows2, moved, { phase, uid, known, label }) {
   rows2.forEach((r, i) => r.forEach((type, j) => {
     const p = old[i]?.[j];
     if (p && !moved) {
-      keep2.add(p);
+      keep3.add(p);
       p.type = type;
       if (phase !== phaseOf(s)) p.phase = phase;
       return;
@@ -29217,10 +29230,10 @@ function setHand(s, w, rows2, moved, { phase, uid, known, label }) {
       watch: false,
       ...lane ? { lane: slot?.lane || lane.id } : {}
     };
-    keep2.add(foe);
+    keep3.add(foe);
     s.pieces.push(foe);
   }));
-  s.pieces = s.pieces.filter((p) => !hand(p) || keep2.has(p));
+  s.pieces = s.pieces.filter((p) => !hand(p) || keep3.has(p));
   return rows2.map((r) => r.map(label).join("+"));
 }
 function editWaves(s, id2, c, ctx) {
@@ -29469,12 +29482,12 @@ function inspectEdit(name2, game2, next2, text, changes2, cannot = []) {
   }
   const scope = /(?:只改|仅改|只在|只有)([^，。！？,!?\n]+)/.exec(text)?.[1];
   const target = scope && onlyMap(before, scope);
-  const nights2 = [...text.matchAll(/第\s*(\d+|[一二三四五六七八九十])\s*夜/g)];
-  if (nights2.length === 1 && changes2.every((c) => ["wave", "waves"].includes(c.op))) {
-    const n = number(nights2[0][1]);
+  const nights3 = [...text.matchAll(/第\s*(\d+|[一二三四五六七八九十])\s*夜/g)];
+  if (nights3.length === 1 && changes2.every((c) => ["wave", "waves"].includes(c.op))) {
+    const n = number(nights3[0][1]);
     const where = campaignNights(name2, game2).find((m) => n >= m.start && (!m.end || n <= m.end));
     if (where && !changed.includes(where.id) && changed.length) problems.push(`\u7B2C ${n} \u591C\u5728${where.name}\uFF08${where.id}\uFF09\uFF0C\u8FD9\u6B21\u6CA1\u6709\u6539\u5230\u90A3\u91CC`);
-    else if (where && scope?.includes(nights2[0][0]) && changed.some((id2) => id2 !== where.id)) problems.push(`\u7B2C ${n} \u591C\u5728${where.name}\uFF0C\u8FD8\u6539\u5230\u4E86\u5176\u4ED6\u5730\u56FE`);
+    else if (where && scope?.includes(nights3[0][0]) && changed.some((id2) => id2 !== where.id)) problems.push(`\u7B2C ${n} \u591C\u5728${where.name}\uFF0C\u8FD8\u6539\u5230\u4E86\u5176\u4ED6\u5730\u56FE`);
   }
   if (target && changed.some((id2) => id2 !== target.id)) {
     problems.push(`\u53EA\u8981\u6C42\u6539\u53D8${target.label}\uFF0C\u5374\u8FD8\u6539\u4E86${titles.join("\u3001")}`);
@@ -29639,14 +29652,14 @@ var STORES = {
         if (c.store.perLevel && id2?.includes?.("|")) {
           const [lv, k] = id2.split("|");
           const o2 = ctx.levels[lv]?.[key]?.[k];
-          const base3 = D[o2?.base || k];
-          if (!o2 || !base3) return null;
-          return { id: id2, lv, name: `${ctx.label(lv)}\xB7${o2.name || base3.name || k}`, obj: o2, base: base3, now: { ...base3, ...o2 }, own: true, write: () => o2 };
+          const base4 = D[o2?.base || k];
+          if (!o2 || !base4) return null;
+          return { id: id2, lv, name: `${ctx.label(lv)}\xB7${o2.name || base4.name || k}`, obj: o2, base: base4, now: { ...base4, ...o2 }, own: true, write: () => o2 };
         }
         const o = over()[id2];
-        const base2 = D[o?.base || id2];
-        if (!base2) return null;
-        return { id: id2, obj: o || {}, base: base2, now: { ...base2, ...o || {} }, own: !!o, write: () => {
+        const base3 = D[o?.base || id2];
+        if (!base3) return null;
+        return { id: id2, obj: o || {}, base: base3, now: { ...base3, ...o || {} }, own: !!o, write: () => {
           ctx.camp[key] ||= {};
           return ctx.camp[key][id2] ||= c.store.plain ? {} : { base: id2 };
         } };
@@ -30023,7 +30036,7 @@ var towerOnly = {
   gold,
   harder,
   growth,
-  enemies: partners.map(({ name: name2, move, shape: shape2, color: color3, accent, foeHp, worth, plate }) => ({ name: name2, move, shape: shape2, color: color3, accent, foeHp, worth, plate }))
+  enemies: partners.map(({ name: name2, move, shape: shape3, color: color3, accent, foeHp, worth, plate }) => ({ name: name2, move, shape: shape3, color: color3, accent, foeHp, worth, plate }))
 };
 var PLAY_STARTERS = { pets: ring, td: towerOnly };
 
@@ -30240,24 +30253,24 @@ function checkReferences({ partners: partners2 = [], enemies = [], waves: waves3
   if (problems.length) throw new Error(problems.join("\uFF1B"));
 }
 function skill(s, i, p) {
-  const { slow, seconds, splash, beats, ...base2 } = s;
-  if (s.pierce != null) base2.pierce = asFlag(s.pierce);
+  const { slow, seconds, splash, beats, ...base3 } = s;
+  if (s.pierce != null) base3.pierce = asFlag(s.pierce);
   const key = `partners.${p.name}.skills[${i}]`;
   if (!!i !== !!s.cost) fail(key + ".cost", "\u9996\u62DB\u514D\u8D39\u7701\u7565 cost\uFF0C\u5176\u4ED6\u62DB\u5FC5\u987B\u6709\u5B66\u4E60\u8D39\u7528");
   if (seconds && !slow) fail(key + ".seconds", "\u53EA\u6709\u5199\u4E86\u51CF\u901F\u5E45\u5EA6 slow \u624D\u9700\u8981\u6301\u7EED\u65F6\u95F4");
   return {
-    ...base2,
+    ...base3,
     id: "move" + (i + 1),
     ...beats && beats !== "\u65E0" ? { beats } : {},
     ...splash ? { splash } : {},
     ...slow ? { slow: { by: 1 - slow / 100, secs: seconds || 2 } } : {}
   };
 }
-function part2(shape2, size2, at3, color3, more = {}) {
-  return { shape: shape2, size: size2, at: at3, color: color3, ...more };
+function part2(shape3, size2, at3, color3, more = {}) {
+  return { shape: shape3, size: size2, at: at3, color: color3, ...more };
 }
-function solid({ shape: shape2, color: color3 }, w, h, y) {
-  return part2(shape2, shape2 === "ball" ? [w] : shape2 === "box" ? [w, h, w] : [w, h], [0, y, 0], color3);
+function solid({ shape: shape3, color: color3 }, w, h, y) {
+  return part2(shape3, shape3 === "ball" ? [w] : shape3 === "box" ? [w, h, w] : [w, h], [0, y, 0], color3);
 }
 function body(p) {
   const { name: name2, move, accent, color: color3 } = p;
@@ -30552,11 +30565,11 @@ function compile(spec2, id2) {
   d.spawn = [spec2.spawn[0], spec2.spawn[2]];
   const layouts = d.roads ? [[1, 0], [1, -5], [0.75, 0], [0.75, -5], [1, -9]] : [[1, 0], [1.25, 0], [1, 3], [1.5, 0]];
   if (d.roads) layouts[spec2.worldPlan ? "unshift" : "push"]([1, 0, true]);
-  for (const [scale, shift, across] of layouts) for (const turn3 of [0, -45, 45, -90, 90, -135, 135, 180]) {
+  for (const [scale3, shift, across] of layouts) for (const turn3 of [0, -45, 45, -90, 90, -135, 135, 180]) {
     const a = ((spec2.spawnYaw || 0) + turn3) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
     const at3 = (x, z) => [
-      d.spawn[0] + x * scale * c + (z * scale + shift) * s,
-      d.spawn[1] + (z * scale + shift) * c - x * scale * s
+      d.spawn[0] + x * scale3 * c + (z * scale3 + shift) * s,
+      d.spawn[1] + (z * scale3 + shift) * c - x * scale3 * s
     ].map((n) => +n.toFixed(2));
     if (!recipes[id2].place(d, at3, across).every((p) => clear(p) && space(p))) continue;
     if (!clearInteractions(d, spec2) || d.roads && !clearApproach(d, clear)) continue;
@@ -30595,6 +30608,47 @@ function appendPlay(levels2, change2, added) {
   }
   return { said: "\u52A0\u5165" + offer.name + "\u3002" + offer.about + "\u5B88\u4F4F\u5F53\u591C\u540E\u5355\u72EC\u5B58\u8FDB\u5EA6\uFF0C\u5173\u6389\u65B0\u589E\u73A9\u6CD5\u5373\u53EF\u7EE7\u7EED\u539F\u4F5C\u3002" };
 }
+
+// src/act/kits/catalog.js
+var KITS = [
+  { id: "gear", name: "\u884C\u56CA", words: ["\u7425\u73C0\u6676", "\u661F\u8393", "\u677E\u871C\u836F\u5242", "\u8425\u5730\u4F69\u5251"], about: "\u80CC\u5305\u3001\u5F13\u67AA\u76FE\u6756\u3001\u56DB\u5957\u53EF\u6323\u6765\u7684\u88C5\u5907\uFF0C\u4E3B\u89D2\u5347\u7EA7\uFF0C\u4E24\u952E\u8FDE\u62DB" },
+  { id: "elements", name: "\u5143\u7D20", needs: ["gear"], about: "\u6C34\u51B0\u706B\u96F7\u76F8\u4E92\u53CD\u5E94\uFF0C\u5377\u8F74\u3001\u6CD5\u6756\u3001\u80FD\u63A8\u7684\u6C34\u7BB1\u6CB9\u7BB1" },
+  { id: "bonds", name: "\u517B\u6210", needs: ["gear"], plays: "pets", about: "\u4F19\u4F34\u5206\u7A00\u6709\u5EA6\uFF0C\u4F1A\u53D7\u4F24\u517B\u4F24\uFF0C\u5347\u7EA7\u3001\u5B66\u62DB\u3001\u8BCD\u6761\u3001\u5DE1\u903B\u770B\u5BB6" },
+  { id: "defences", name: "\u5E03\u9632", needs: ["gear", "nights"], plays: "td", words: ["\u6797\u536B"], about: "\u81EA\u7531\u6446\u653E\u6728\u5899\u8425\u95E8\u3001\u5F29\u5854\u3001\u9677\u9631\u3001\u6295\u77F3\u673A\u3001\u6218\u9F13\uFF0C\u8425\u706B\u53EF\u5347\u7EA7\uFF0C\u6253\u788E\u7559\u5E9F\u589F\u80FD\u91CD\u4FEE" },
+  { id: "army", name: "\u519B\u961F", needs: ["defences"], plays: "td", words: ["\u94C1\u68D8\u738B", "\u5CA9\u7532\u517D", "\u8D64\u65D7\u5C09", "\u94C1\u58C1\u536B"], room: { entrance: 46 }, about: "\u6765\u72AF\u7684\u662F\u5217\u9635\u7684\u5175\uFF0C\u65D7\u624B\u3001\u76FE\u536B\u3001\u9A91\u5175\u3001\u5F29\u8F66\u3001\u6295\u77F3\u8F66\uFF0C\u672B\u591C\u6709\u9996\u9886" },
+  { id: "nights", name: "\u663C\u591C", needs: ["defences"], plays: "td", cycle: "watch", about: "\u767D\u5929\u6709\u65F6\u9650\uFF0C\u5929\u9ED1\u6309\u65F6\u6765\u88AD\uFF0C\u4E09\u591C\u4E00\u7AE0\uFF0C\u5929\u6C14\u8F6E\u6362\uFF0C\u6BCF\u8F6E\u66F4\u96BE" },
+  { id: "workshops", name: "\u5DE5\u574A", needs: ["defences", "elements"], plays: "td", about: "\u679C\u5703\u3001\u77FF\u573A\u3001\u836F\u574A\u3001\u4E66\u5951\u6240\u548C\u517D\u680F\uFF0C\u914D\u65B9\u3001\u6BCF\u65E5\u8BA2\u5355\u3001\u9A7B\u5B88\u5E72\u6D3B" },
+  { id: "village", name: "\u65E7\u5C4B", needs: ["workshops"], plays: "td", words: ["\u65E7\u5C4B"], about: "\u4FEE\u597D\u65E7\u5C4B\uFF0C\u94C1\u5320\u3001\u836F\u5A46\u3001\u9A6F\u517D\u5E08\u3001\u8D4C\u8D27\u90CE\u9646\u7EED\u642C\u6765" },
+  { id: "outdoors", name: "\u91CE\u5916", needs: ["nights", "army"], plays: "td", words: ["\u94C1\u80CC\u8001\u517D", "\u4E71\u77F3\u5761", "\u98CE\u8349\u7538"], room: { branch: 38, half: 74 }, about: "\u767D\u5929\u51FA\u95E8\u6709\u91D1\u8109\u3001\u91C7\u96C6\u70B9\u3001\u517D\u7FA4\u3001\u76D7\u730E\u8425\u3001\u8F6E\u6362\u60AC\u8D4F\uFF0C\u6253\u6389\u5148\u9063\u8425\u5F53\u665A\u5C31\u5C11\u6765\u4EBA" }
+];
+var by = new Map(KITS.flatMap((k) => [[k.id, k], [k.name, k]]));
+var kitOf = (id2) => by.get(id2) || null;
+function wholeKits(asked = []) {
+  const on2 = /* @__PURE__ */ new Set();
+  const take = (id2) => {
+    const k = kitOf(id2);
+    if (!k || on2.has(k.id)) return;
+    on2.add(k.id);
+    (k.needs || []).forEach(take);
+  };
+  asked.forEach(take);
+  return KITS.filter((k) => on2.has(k.id));
+}
+function checkKits({ kits, words: words3, plays: plays2 = [], graph = {} }) {
+  const bad = [];
+  if (kits != null) {
+    if (!Array.isArray(kits) || !kits.every((k) => kitOf(k))) return ["kits \u4ECE " + KITS.map((k) => k.name).join("\u3001") + " \u91CC\u9009"];
+    for (const k of wholeKits(kits)) if (k.plays && !plays2.includes(k.plays)) bad.push(k.name + " \u9700\u8981\u73A9\u6CD5 " + k.plays);
+    for (const k of wholeKits(kits)) if (k.cycle && graph.cycle !== k.cycle) bad.push("\u9009\u4E86" + k.name + "\uFF0Ccycle \u8981\u5199 " + k.cycle);
+  }
+  if (words3 != null && !(Array.isArray(words3) && words3.length <= 24 && words3.every((w) => Array.isArray(w) && w.length === 2 && w.every((t) => typeof t === "string" && t.trim() === t && t.length > 0 && t.length <= 12)))) bad.push("words \u5199 [[\u539F\u6765\u7684\u53EB\u6CD5,\u65B0\u7684\u53EB\u6CD5]]\uFF0C\u6BCF\u4E2A 12 \u5B57\u4EE5\u5185");
+  return bad;
+}
+var kitsFor = ({ plays: plays2, graph = {} }) => KITS.filter((k) => wholeKits([k.id]).every((q2) => (!q2.plays || plays2.includes(q2.plays)) && (!q2.cycle || q2.cycle === graph.cycle)));
+var roomFor = (kits) => wholeKits(kits || []).reduce((r, k) => {
+  for (const [w, m] of Object.entries(k.room || {})) r[w] = Math.max(r[w] || 0, m);
+  return r;
+}, {});
 
 // src/act/graph-brief.js
 var COVERS = ["camp", "grove", "grass", "ore", "snow", "rock", "harbor", "ruins", "beacon"];
@@ -30745,20 +30799,23 @@ function placeGraph(plan) {
       links.get(a).add(b);
     }
   }
+  const room = roomFor(plan.kits);
   const pending = branches.slice();
-  for (const gate of entrances2) {
-    requireValue(Array.isArray(gate) && gate.length === 7, "\u5165\u53E3\u4F9D\u6B21\u5199\u5730\u540D\u3001\u73AF\u5883\u3001\u8FDB\u653B\u76EE\u6807\u3001\u65B9\u5411\u3001\u8DEF\u7A0B\u3001\u534A\u5F84\u3001\u6D77\u62D4");
-    pending.push([...gate.slice(0, 3), "raid", ...gate.slice(3)]);
+  for (const gate2 of entrances2) {
+    requireValue(Array.isArray(gate2) && gate2.length === 7, "\u5165\u53E3\u4F9D\u6B21\u5199\u5730\u540D\u3001\u73AF\u5883\u3001\u8FDB\u653B\u76EE\u6807\u3001\u65B9\u5411\u3001\u8DEF\u7A0B\u3001\u534A\u5F84\u3001\u6D77\u62D4");
+    pending.push([...gate2.slice(0, 3), "raid", ...gate2.slice(3)]);
   }
   while (pending.length) {
     const i = pending.findIndex((b) => Array.isArray(b) && centres.has(b[2]));
     requireValue(i !== -1, "\u6BCF\u4E2A\u5206\u652F\u7684\u7B2C\u4E09\u9879\u662F\u76F8\u90BB\u7684\u4E0A\u6E38\u5730\u540D\uFF0C\u9700\u8981\u80FD\u63A5\u5230\u8D77\u70B9\u3002\u672A\u8FDE\u63A5 " + pending.map((b) => b?.[0]).join("\u3001"));
     const [row] = pending.splice(i, 1);
-    const [name2, kind, from, way, dir, metres, radius2, height] = row;
+    const [name2, kind, from, way, dir, asked, radius2, height] = row;
     requireValue(row.length === 8, name2 + " \u8FD9\u4E00\u884C\u9700\u8981 8 \u4E2A\u5B57\u6BB5");
     requireValue(!centres.has(name2), "\u5730\u540D\u91CD\u590D " + name2 + (way === "raid" ? "\u3002\u5165\u53E3\u5DF2\u5355\u72EC\u5EFA\u533A\uFF0C\u8BF7\u53EA\u5728 entrances \u4FDD\u7559\u5165\u53E3\uFF0C\u5220\u6389 branches \u91CC\u7684\u91CD\u590D\u884C\u3002" : "\u3002\u6BCF\u4E2A\u5206\u652F\u90FD\u9700\u8981\u72EC\u7ACB\u7684\u5730\u540D\u3002"));
     requireValue(["path", "bridge", ...defence2 ? ["raid"] : []].includes(way), name2 + " \u7684\u8FDE\u63A5\u7C7B\u578B\u4E0D\u7B26 " + way);
-    requireValue(HEADINGS.includes(dir) && Number.isInteger(metres) && metres >= 15 && metres <= 65, name2 + " \u7684\u65B9\u4F4D\u6216\u8DDD\u79BB\u4E0D\u7B26\uFF0C\u8DDD\u79BB\u4E3A 15 \u81F3 65 \u7C73");
+    requireValue(HEADINGS.includes(dir) && Number.isInteger(asked) && asked >= 15 && asked <= 65, name2 + " \u7684\u65B9\u4F4D\u6216\u8DDD\u79BB\u4E0D\u7B26\uFF0C\u8DDD\u79BB\u4E3A 15 \u81F3 65 \u7C73");
+    const least = way === "raid" ? room.entrance : from === start ? room.branch : 0;
+    const metres = Math.max(asked, Math.min(65, (from === start ? least : Math.min(30, least)) || 0));
     const a = centres.get(from), angle3 = HEADINGS.indexOf(dir) * 45;
     const adjacent = [.../* @__PURE__ */ new Set([from, ...links.get(name2) || []])].filter((n) => centres.has(n)).map((n) => centres.get(n));
     let placed2;
@@ -30769,7 +30826,7 @@ function placeGraph(plan) {
         const p = [Math.round(a[0] + d * Math.sin(yaw)), Math.round(a[1] + d * Math.cos(yaw))];
         if (!adjacent.every((q2) => available2(p, q2, centres, edges))) continue;
         placed2 = p;
-        if (turn3 || d !== metres) adjustments.push({ name: name2, turn: turn3, metres: d });
+        if (turn3 || d !== asked) adjustments.push({ name: name2, turn: turn3, metres: d });
         break;
       }
       if (placed2) break;
@@ -30791,33 +30848,33 @@ function placeGraph(plan) {
 // src/act/world-sites.js
 function landmark(type) {
   const parts = [];
-  const add5 = (shape2, size2, at3, color3, role) => parts.push({ shape: shape2, size: size2, at: at3, color: color3, ...role ? { role } : {} });
-  const drum = (d, y, h, color3) => add5("cyl", [d, h], [0, y + h / 2, 0], color3);
+  const add5 = (shape3, size2, at3, color3, role) => parts.push({ shape: shape3, size: size2, at: at3, color: color3, ...role ? { role } : {} });
+  const drum3 = (d, y, h, color3) => add5("cyl", [d, h], [0, y + h / 2, 0], color3);
   const cone = (d, y, h, color3, role) => add5("cone", [d, h], [0, y + h / 2, 0], color3, role);
-  const slate3 = "#334762", ivory2 = "#f9e9bb", coral2 = "#d54533", gold9 = "#ffbc46";
-  drum(3.6, 0, 0.28, slate3);
-  drum(3.3, 0.28, 0.2, ivory2);
+  const slate5 = "#334762", ivory2 = "#f9e9bb", coral2 = "#d54533", gold9 = "#ffbc46";
+  drum3(3.6, 0, 0.28, slate5);
+  drum3(3.3, 0.28, 0.2, ivory2);
   if (type === "beacon") {
-    drum(2.9, 0.48, 0.42, "#695f66");
-    for (let i = 0; i < 5; i++) drum(2.64 - 0.18 * i, 0.9 + i * 0.84, 0.86, i % 2 ? coral2 : ivory2);
-    drum(2.9, 5.1, 0.24, slate3);
-    drum(2.75, 5.34, 0.12, gold9);
-    drum(1.72, 5.46, 1.32, "#ffdc6d");
+    drum3(2.9, 0.48, 0.42, "#695f66");
+    for (let i = 0; i < 5; i++) drum3(2.64 - 0.18 * i, 0.9 + i * 0.84, 0.86, i % 2 ? coral2 : ivory2);
+    drum3(2.9, 5.1, 0.24, slate5);
+    drum3(2.75, 5.34, 0.12, gold9);
+    drum3(1.72, 5.46, 1.32, "#ffdc6d");
     for (let j = 0; j < 8; j++) {
       const a = j * Math.PI / 4;
-      add5("cyl", [0.12, 1.33], [Math.cos(a) * 0.94, 6.11, Math.sin(a) * 0.94], slate3);
+      add5("cyl", [0.12, 1.33], [Math.cos(a) * 0.94, 6.11, Math.sin(a) * 0.94], slate5);
     }
-    drum(2.42, 6.78, 0.15, slate3);
+    drum3(2.42, 6.78, 0.15, slate5);
     cone(2.8, 6.93, 0.99, coral2);
-    drum(0.13, 7.88, 0.75, slate3);
+    drum3(0.13, 7.88, 0.75, slate5);
     add5("ball", [0.32], [0, 8.67, 0], gold9);
-    add5("box", [0.72, 1.46, 0.18], [0, 1.46, -1.31], slate3);
-    for (const y of [2.95, 4.55]) add5("box", [0.34, 0.52, 0.16], [0, y, -1.14], slate3);
+    add5("box", [0.72, 1.46, 0.18], [0, 1.46, -1.31], slate5);
+    for (const y of [2.95, 4.55]) add5("box", [0.34, 0.52, 0.16], [0, y, -1.14], slate5);
   } else {
-    drum(2.86, 0.48, 0.36, "#994435");
-    drum(2.56, 0.84, 0.15, gold9);
-    drum(2.22, 0.99, 0.58, slate3);
-    drum(2.62, 1.57, 0.14, gold9);
+    drum3(2.86, 0.48, 0.36, "#994435");
+    drum3(2.56, 0.84, 0.15, gold9);
+    drum3(2.22, 0.99, 0.58, slate5);
+    drum3(2.62, 1.57, 0.14, gold9);
     for (let j = 0; j < 8; j++) {
       const a = j * Math.PI / 4;
       add5("cyl", [0.31, 1.18], [Math.cos(a) * 1.17, 1.45, Math.sin(a) * 1.17], "#904728");
@@ -30842,13 +30899,13 @@ var fauna = [
   ["\u8D64\u89D2\u7280", "\u96F7", "scuttle", "box", "#944639", "#fae252", "\u96F7\u9E23", "\u843D\u96F7", "fighter"]
 ];
 function species2({ home: home2, at: at3 }, i, pool2) {
-  const [name2, element, move, shape2, color3, accent, basic, skill3, behave] = pool2[i];
+  const [name2, element, move, shape3, color3, accent, basic, skill3, behave] = pool2[i];
   const beats = i % 2 ? "\u706B" : "\u98CE";
   return {
     name: name2,
     element,
     move,
-    shape: shape2,
+    shape: shape3,
     color: color3,
     accent,
     at: at3,
@@ -30944,10 +31001,12 @@ var word = (n) => typeof n === "string" && n.trim() === n && n.length > 0 && n.l
 var linkKey = (a, b) => JSON.stringify([a, b].sort());
 function readGraph(design) {
   const { plan } = placeGraph(design);
-  keys2(plan, ["tactics", "title", "plays", "graph", "parts", "partial", "cannot"], "\u8BBE\u8BA1");
+  keys2(plan, ["tactics", "title", "plays", "graph", "kits", "words", "parts", "partial", "cannot"], "\u8BBE\u8BA1");
   const { plays: plays2, graph: g } = plan;
   list3(plays2, 1, 2, "plays");
   requirePlan(plays2.every((p) => ["pets", "td"].includes(p)) && new Set(plays2).size === plays2.length, "\u8BF7\u9009\u62E9\u6349\u5BA0 pets \u6216\u5854\u9632 td \u6216\u4E24\u8005");
+  const kits = checkKits(plan);
+  requirePlan(!kits.length, kits.join("\uFF1B"));
   const needs = needsOf(plays2), hunt = needs.has("habitats"), defence2 = needs.has("guard");
   keys2(g, [
     "ground",
@@ -31032,19 +31091,2293 @@ function readGraph(design) {
   return { zones: [...zones2.values()], edges: [...edges.values()], neighbors, start, guard: guard2, raids, habitats, supplies, sea: g.ground === "water" };
 }
 
+// src/act/kits/site.js
+var YARD = 17;
+var PROPS4 = /* @__PURE__ */ new Set(["tree", "rock", "house", "lantern", "chest", "post", "crates", "barrels", "cyl", "fire"]);
+var round = (n) => +n.toFixed(2);
+var bend = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+var polar = ([x, z], a, r) => [round(x + Math.sin(a) * r), round(z + Math.cos(a) * r)];
+var heading = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
+function siteOf(s, layout2, seed = 1) {
+  const { start, zones: zones2, edges, raids } = layout2, home2 = start.at;
+  const field3 = s.pieces.find((p) => p.kind === "terrain"), mouths = new Set(raids.map((l) => l[0]));
+  const places2 = zones2.filter((z) => z !== start && !mouths.has(z));
+  const marches = raids.flatMap((l) => l.slice(1).map((z, i) => [l[i].at, z.at]));
+  const ways = edges.map((e) => [e.a.at, e.b.at]), links = [], hills = [], grounds2 = [];
+  const taken = zones2.map((z) => ({ at: z.at, r: z === start ? YARD : mouths.has(z) ? 13 : z.radius }));
+  taken.push(...s.pieces.filter((p) => p.kind === "water").map((p) => ({ at: [p.at[0], p.at[2]], r: Math.max(p.size[0], p.size[2]) / 2 })));
+  let key = Math.imul(seed, 2654435761) | 0;
+  const rnd = () => (key = Math.imul(key, 1664525) + 1013904223 >>> 0) / 4294967296;
+  const within = (p, edge4) => [0, 1].every((i) => Math.abs(p[i] - field3.at[i * 2]) < field3.size[i] / 2 - edge4);
+  const off = (p, lines) => Math.min(Infinity, ...lines.map(([a, b]) => segmentGap(p, a, b)));
+  function spot(r, { from = home2, rings, best = () => 0, road = 2.5, edge: edge4 = 14, hold = true } = {}) {
+    let win = null, top = -Infinity;
+    for (const d of rings) for (let i = 0; i < 40; i++) {
+      const p = polar(from, i * Math.PI / 20, d);
+      if (!within(p, edge4) || taken.some((t) => distance3(p, t.at) < t.r + r + 1) || off(p, [...ways, ...links]) < r + road) continue;
+      const k = best(p) - d * 1e-3;
+      if (k > top) {
+        top = k;
+        win = p;
+      }
+    }
+    if (win && hold) taken.push({ at: win, r });
+    return win;
+  }
+  const apart = (list4) => (p) => Math.min(60, ...list4.map((q2) => distance3(p, q2)));
+  function clearing(at3, r, h, n = 1, w = 4.4) {
+    grounds2.push({ type: "plateau", at: at3, h, r: r + 2, edge: 4.5, wobble: 0.14 }, { type: "flat", at: at3, h, r: r * 0.6, edge: 2 });
+    clear(at3, r);
+    zones2.filter((z) => z !== start && segmentGap(home2, z.at, at3) > YARD).sort((a, b) => distance3(a.at, at3) - distance3(b.at, at3)).slice(0, n).forEach((z) => {
+      links.push([z.at, at3]);
+      s.pieces = s.pieces.filter((p) => !PROPS4.has(p.kind) || p.site || segmentGap([p.at[0], p.at[2]], z.at, at3) > 3.2);
+      grounds2.push({ type: "road", from: z.at, to: at3, w, edge: 3.4 });
+    });
+  }
+  function clear(at3, r) {
+    s.pieces = s.pieces.filter((p) => !PROPS4.has(p.kind) || p.site || distance3([p.at[0], p.at[2]], at3) > r);
+  }
+  const ROWS = [
+    { plots: [[17, -3.1, 1], [23.2, -3.1, 1], [20, 3.1, 3], [26.2, 3.1, 3]], mid: [21.6, 0], road: [33, 0], size: [11.5, 18] },
+    { plots: [[16, -4.1, 0], [16, 4.1, 0], [22.2, -4.1, 2], [22.2, 4.1, 2]], mid: [19.1, 0], road: [19.1, 15], size: [17, 11.5], through: true },
+    { plots: [[16, -4.1, 0], [16, 4.1, 0], [22.2, -4.1, 2], [22.2, 4.1, 2]], mid: [19.1, 0], road: [19.1, -15], size: [17, 11.5], through: true }
+  ];
+  function row(plot) {
+    let win = null, top = -Infinity;
+    const reach = Math.hypot(plot[0], plot[2]) / 2;
+    const out = ways.filter((w) => w.some((p) => distance3(p, home2) < 1)).map(([p, q2]) => heading(home2, distance3(p, home2) < 1 ? q2 : p));
+    for (const [n, kind] of ROWS.entries()) for (let more = 0; more <= 14; more += 2) for (let i = 0; i < 32; i++) {
+      const a = i * Math.PI / 16, [dx, dz] = [Math.sin(a), Math.cos(a)], side4 = [dz, -dx];
+      const put = ([u, v]) => [round(home2[0] + dx * (u + more) + side4[0] * v), round(home2[1] + dz * (u + more) + side4[1] * v)];
+      const at3 = kind.plots.map(put), road = put(kind.road);
+      if (at3.some((p) => !within(p, 16) || Math.max(Math.abs(p[0] - home2[0]), Math.abs(p[1] - home2[1])) < 15.5 || off(p, ways) < reach + 1.4 || off(p, marches) < 8 || taken.some((t) => t.at !== home2 && distance3(p, t.at) < t.r * 0.8 + reach)) || off(road, marches) < 5) continue;
+      const lane2 = Math.min(1, ...out.map((b) => bend(a, b)));
+      const k = Math.min(14, ...at3.map((p) => off(p, marches))) + lane2 * 25 - more * 0.5 - n * 0.1;
+      if (k <= top) continue;
+      top = k;
+      win = {
+        road,
+        centre: put(kind.mid),
+        turn: put([kind.mid[0], 0]),
+        kind,
+        angle: a,
+        plots: at3.map((p, j) => {
+          const yaw = a + kind.plots[j][2] * Math.PI / 2;
+          return { id: "homestead-" + j, at: p, yaw: round(Math.atan2(Math.sin(yaw), Math.cos(yaw))) };
+        })
+      };
+    }
+    if (!win) return null;
+    const lane = win.kind.through ? [[home2, win.turn], [win.turn, win.road]] : [[home2, win.road]];
+    grounds2.push(
+      { type: "flat", at: win.centre, size: win.kind.size, h: start.h, edge: 4.5, yaw: win.angle * 180 / Math.PI },
+      ...lane.map(([from, to]) => ({ type: "road", from, to, w: 3, edge: 2 }))
+    );
+    links.push(...lane);
+    clear(win.centre, 10.5);
+    taken.push({ at: win.centre, r: 10.5 }, { at: win.road, r: 3 });
+    return win;
+  }
+  function ring2() {
+    const list4 = zones2.filter((z) => z !== start).sort((a, b) => heading(home2, a.at) - heading(home2, b.at));
+    for (const [i, a] of list4.entries()) {
+      const b = list4[(i + 1) % list4.length], d = distance3(a.at, b.at);
+      if (a === b || d > 66 || segmentGap(home2, a.at, b.at) < 24 || edges.some((e) => e.a === a && e.b === b || e.a === b && e.b === a)) continue;
+      if (Math.abs(a.h - b.h) > d * 0.3 || taken.some((t) => ![home2, a.at, b.at].includes(t.at) && segmentGap(t.at, a.at, b.at) < t.r * 0.7 + 3)) continue;
+      links.push([a.at, b.at]);
+      s.pieces = s.pieces.filter((p) => !PROPS4.has(p.kind) || segmentGap([p.at[0], p.at[2]], a.at, b.at) > 3.6);
+      grounds2.push({ type: "road", from: a.at, to: b.at, w: 4.8, edge: 3.4 });
+    }
+  }
+  function yard() {
+    clear(home2, YARD);
+    s.pieces = s.pieces.filter((p) => p.kind !== "house" || [start, ...mouths].every((z) => distance3([p.at[0], p.at[2]], z.at) > z.radius + 8));
+    grounds2.push({ type: "flat", at: home2, size: [27, 27], h: start.h, edge: 4 });
+    Object.assign(field3, { repose: 36, asMade: [...home2, YARD] });
+    s.move = { ...s.move, maxSlope: 58, hillPace: 0.55 };
+  }
+  function fill() {
+    const all = [...ways, ...links];
+    const tree = (x, z, i) => s.pieces.push({ kind: i ? "tree" : "rock", id: "wood-" + s.pieces.length, at: [round(x), 0, round(z)], ground: true, ...i ? { h: round(3.4 + rnd() * 4) } : { yaw: Math.round(rnd() * 360) } });
+    const stand = (at3, r, n) => {
+      for (let i = 0; i < n; i++) {
+        const [x, z] = polar(at3, rnd() * Math.PI * 2, 1 + Math.sqrt(rnd()) * r);
+        if (within([x, z], 3) && off([x, z], all) > 3.9 && !taken.some((t) => distance3([x, z], t.at) < t.r * 0.9) && !s.pieces.some((p) => PROPS4.has(p.kind) && Math.abs(p.at[0] - x) < 2.4 && Math.abs(p.at[2] - z) < 2.4)) tree(x, z, rnd() < 0.82);
+      }
+    };
+    const raise = (at3, r) => {
+      hills.push({ type: "plateau", at: at3, r: round(r), h: round(r * (0.75 + rnd() * 0.35)), edge: 5.5, wobble: 0.14 });
+      stand(at3, r + 3, 4 + Math.round(r));
+    };
+    const water2 = s.pieces.filter((p) => p.kind === "water");
+    if (layout2.sea) return lay();
+    s.pieces = s.pieces.filter((p) => !PROPS4.has(p.kind) || !water2.some((w) => [0, 2].every((i) => Math.abs(p.at[i] - w.at[i]) < w.size[i] / 2)));
+    const out = all.filter((w) => w.some((p) => distance3(p, home2) < 1)).map(([p, q2]) => heading(home2, distance3(p, home2) < 1 ? q2 : p)).sort((a, b) => a - b);
+    for (const [i, a] of out.entries()) {
+      const b = out[(i + 1) % out.length] + (i + 1 === out.length ? Math.PI * 2 : 0);
+      for (const share of b - a > 1.7 ? [0.3, 0.7] : [0.5]) {
+        let best = null, room = 0;
+        for (let d = 22; d < 52; d += 2) {
+          const at3 = polar(home2, a + (b - a) * share, d), k = Math.min(7.5, off(at3, all) - 3.4, ...taken.map((t) => distance3(at3, t.at) - t.r - 1), ...hills.map((q2) => distance3(at3, q2.at) - q2.r - 1));
+          if (within(at3, 8) && k > room + 0.2) {
+            room = k;
+            best = at3;
+          }
+        }
+        if (best && room >= 3) raise(best, room);
+      }
+    }
+    for (const [tries, big, small, gap4] of [[220, 8.5, 5.5, 4], [420, 5.4, 3.6, 2.6]]) for (let i = 0; i < tries && hills.length < 44; i++) {
+      const at3 = [0, 1].map((k) => round(field3.at[k * 2] + (rnd() - 0.5) * (field3.size[k] - 14))), r = small + rnd() * (big - small);
+      if (off(at3, all) < r + gap4 || taken.some((t) => distance3(at3, t.at) < t.r + r + 2) || hills.some((q2) => distance3(at3, q2.at) < r + q2.r + 1)) continue;
+      raise(at3, r);
+    }
+    for (const axis of [0, 1]) for (const sign2 of [-1, 1]) for (let t = -0.46; t < 0.5; t += 0.09) {
+      const at3 = [0, 0];
+      at3[axis] = field3.at[axis * 2] + field3.size[axis] * t;
+      at3[1 - axis] = field3.at[(1 - axis) * 2] + sign2 * (field3.size[1 - axis] / 2 - 7);
+      stand(at3, 6, 4);
+    }
+    lay();
+  }
+  function lay() {
+    const f = field3.features, first2 = Math.max(0, f.findIndex((q2) => q2.type === "road"));
+    const road = (q2) => q2.type === "road";
+    field3.features = [...hills, ...f.slice(0, first2), ...grounds2.filter((q2) => !road(q2)), ...grounds2.filter(road), ...f.slice(first2)];
+  }
+  return {
+    home: home2,
+    start,
+    places: places2,
+    mouths,
+    marches,
+    ways,
+    field: field3,
+    taken,
+    spot,
+    clearing,
+    clear,
+    row,
+    ring: ring2,
+    yard,
+    fill,
+    apart,
+    off,
+    within,
+    rnd,
+    lanes: s.line?.lanes || [],
+    mouthOf: (i) => raids[i]?.[0]
+  };
+}
+
+// src/act/kits/stations.js
+var amber = "#ffb843";
+var bone = "#fff0c6";
+var seam = "#392946";
+var pine = "#12695a";
+var scale = "#3b5661";
+var HANDS = { repair: { item: "amber", fraction: 0.4, cooldown: 2 }, mend: { hero: 0.14, war: 0.06, pet: 0.04, reach: 2.2 } };
+var sides = [-1, 1];
+var part3 = (shape3, at3, size2, color3, turn3, role, off) => ({
+  shape: shape3,
+  at: at3,
+  size: size2,
+  color: color3,
+  ...turn3 ? { turn: turn3 } : {},
+  ...role ? { role } : {},
+  ...off ? { off } : {}
+});
+var ball = (x, y, z, d, c, role) => part3("ball", [x, y, z], [d], c, null, role);
+var horn = (x, y, z, w, h, c, pitch = 0, roll = 0, role) => part3("cone", [x, y, z], [w, h], c, [pitch, 0, roll], role);
+var block = (x, y, z, w, h, d, c, pitch = 0, roll = 0, role) => part3("box", [x, y, z], [w, h, d], c, [pitch, 0, roll], role);
+var drum = (x, y, z, w, h, c) => part3("cyl", [x, y, z], [w, h], c);
+var shape2 = (shape3, at3, size2, color3, extra = {}) => ({ shape: shape3, at: at3, size: size2, color: color3, ...extra });
+var trim = "#ffcc6c";
+var iron = "#394461";
+var oak = "#9e4f32";
+function marksman() {
+  const aim = (at3, size2, color3, turn3) => shape2("box", at3, size2, color3, { role: "aim", turn: turn3 });
+  const parts = [
+    shape2("cyl", [0, 0.1, 0], [1.6, 0.2], iron),
+    shape2("cyl", [0, 0.22, 0], [1.4, 0.09], trim),
+    shape2("cone", [0, 0.92, 0], [0.9, 1.35], "#226264"),
+    shape2("cyl", [0, 0.92, 0], [0.57, 0.15], oak),
+    shape2("ball", [0, 1.44, 0], [0.5], "#e7b583"),
+    shape2("cone", [0, 1.81, 0], [0.85, 0.52], "#245651"),
+    shape2("cyl", [0, 1.57, 0], [0.88, 0.068], trim),
+    aim([0, 1.2, 0.32], [0.08, 0.08, 1.1], iron),
+    aim([0, 1.2, 0.38], [0.85, 0.095, 0.11], oak)
+  ];
+  for (const s of [-1, 1]) parts.push(
+    shape2("box", [s * 0.17, 0.44, 0], [0.22, 0.38, 0.32], iron),
+    shape2("ball", [s * 0.105, 1.42, 0.22], [0.07], iron),
+    shape2("ball", [s * 0.31, 1.15, 0.15], [0.26], oak)
+  );
+  return parts;
+}
+function sentryParts() {
+  const parts = [
+    shape2("cyl", [0, 0.16, 0], [1.67, 0.32], iron),
+    shape2("cyl", [0, 0.35, 0], [1.56, 0.08], trim),
+    shape2("cyl", [0, 0.84, 0], [0.99, 0.94], oak),
+    shape2("cyl", [0, 1.36, 0], [1.48, 0.23], iron),
+    shape2("cyl", [0, 1.53, 0], [1.36, 0.12], trim),
+    shape2("box", [0, 1.74, 0], [0.36, 0.34, 1.98], iron, { role: "aim" }),
+    shape2("box", [0, 1.97, 0], [0.13, 0.1, 2.1], trim, { role: "aim" }),
+    shape2("box", [0, 1.83, 0], [2.08, 0.18, 0.13], oak, { role: "aim" })
+  ];
+  for (let i = 0; i < 6; i++) parts.push(shape2("cyl", [0.53 * Math.cos(i * Math.PI / 3), 0.83, 0.53 * Math.sin(i * Math.PI / 3)], [0.19, 1], iron));
+  return parts;
+}
+var stock2 = () => ({
+  heavy: { "id": "ballista", "name": "\u91CD\u5F29", "about": "\u7B2C 2 \u591C\u8D77\u80FD\u6446\uFF1A\u5C04\u5F97\u8FDC\u3001\u4E00\u4E0B\u6253\u5F97\u91CD\uFF0C\u80FD\u5C04\u7A7F\u94C1\u7532\uFF0C\u4F46\u88C5\u586B\u6162\uFF1B\u874E\u738B\u7684\u6B63\u9762\u4E5F\u5C04\u4E0D\u8FDB\uFF0C\u6446\u5728\u4FA7\u9762", "cost": 45, "hp": 14, "shoots": { "r": 19, "every": 1.8, "dmg": 3, "pierce": true }, "parts": [{ "shape": "box", "size": [1.2, 0.8, 1.2], "at": [0, 0.4, 0], "color": "#4f3b26" }, { "shape": "box", "size": [0.22, 0.22, 1.6], "at": [0, 1.05, 0], "color": "#2e2116", "role": "aim" }, { "shape": "box", "size": [1.8, 0.1, 0.1], "at": [0, 1.05, 0], "color": "#222222", "off": [0, 0, 0.6], "role": "aim" }] },
+  oil: { "id": "oil", "name": "\u706B\u6CB9\u7F50", "about": "\u70E7\u65C1\u8FB9\u7684\u4E1C\u897F\uFF0C\u6328\u7740\u6C99\u6C9F\u6446\uFF1B\u4F1A\u88AB\u5543\u574F", "cost": 20, "hp": 8, "fire": { "r": 4, "dps": 1.5 }, "parts": [{ "shape": "cyl", "size": [0.8, 1], "at": [0, 0.5, 0], "color": "#5a3a22" }, { "shape": "cone", "size": [0.5, 0.8], "at": [0, 1.35, 0], "color": "#ff8a2a", "role": "flame" }] },
+  tar: { "id": "tar", "name": "\u6CA5\u9752\u5751", "about": "\u8E29\u8FDB\u53BB\u7684\u8D70\u5F97\u6162\u4E00\u534A\uFF08\u4F1A\u98DE\u7684\u4E0D\u53D7\uFF09\uFF0C\u5F29\u5854\u591A\u5C04\u51E0\u4E0B\uFF1B\u4EBA\u7269\u5728\u65C1\u8FB9\u8865\u5200\u591A\u7ED9\u94B1", "cost": 15, "hp": 10, "slows": { "r": 3, "by": 0.5, "secs": 1.5 }, "parts": [{ "shape": "cyl", "size": [2.6, 0.08], "at": [0, 0.04, 0], "color": "#2a221c" }, { "shape": "cyl", "size": [1.6, 0.1], "at": [0.4, 0.06, 0.3], "color": "#15110e" }] }
+});
+function armoury(s) {
+  const [bow3, wall2] = s.line.builds;
+  const { heavy: heavy2, oil, tar } = stock2();
+  Object.assign(s.line, { free: true, showApproach: true, reactionGuard: true, keepSupplies: true, keepPosts: true, upgradeMaterial: { item: "amber", n: 3 } });
+  bow3.about = "\u8FDE\u5C04 \xB7 \u6BCF\u53D1 4 \u70B9\uFF0C\u9047\u91CD\u7532\u53EF\u6539\u9020\u4E3A\u7834\u9635\u5F29";
+  bow3.upgrades = [{ pick: [
+    { name: "\u901F\u5C04\u8F6E\u5F29", cost: 19, shoots: { every: 0.43 }, about: "\u5C04\u51FB\u95F4\u9694\u7F29\u77ED\u5230 0.43 \u79D2" },
+    { name: "\u7834\u9635\u5F29", cost: 22, shoots: { dmg: 8, pierce: true }, about: "\u5355\u53D1 8 \u70B9\uFF0C\u65E0\u89C6\u62A4\u7532" }
+  ] }];
+  Object.assign(heavy2, {
+    name: "\u8FDC\u5C04\u91CD\u5F29",
+    cost: 39,
+    about: "19 \u7C73 \xB7 8 \u70B9\u7A7F\u7532\u4F24\u5BB3 \xB7 \u5C04\u901F\u6162",
+    parts: sentryParts(),
+    shoots: { r: 19, every: 1.9, dmg: 8, pierce: true },
+    upgrades: [{ name: "\u5E8A\u5F29", cost: 28, shoots: { dmg: 13 }, about: "\u6BCF\u53D1 13 \u70B9\u7A7F\u7532\u4F24\u5BB3" }]
+  });
+  wall2.upgrades = [{ name: "\u94C1\u6728\u56F4\u680F", cost: 12, hp: wall2.hp + 36, about: "\u989D\u5916\u627F\u53D7 36 \u70B9\u4F24\u5BB3" }];
+  Object.assign(tar, {
+    name: "\u971C\u51BB\u9635",
+    about: "\u5730\u9762\u654C\u4EBA\u51CF\u901F\u4E00\u534A\uFF0C\u642D\u914D\u5F29\u5854",
+    slows: { r: 4.3, by: 0.5, secs: 1.5 },
+    upgrades: [{ name: "\u5BD2\u6F6E", cost: 12, slows: { r: 6, by: 0.34 }, about: "\u8986\u76D6 6 \u7C73\uFF0C\u901F\u5EA6\u964D\u81F3 34%" }]
+  });
+  Object.assign(oil, { name: "\u706B\u6CB9\u9635", about: "\u707C\u70E7\u5CA9\u7532\u517D\u3001\u98CE\u5203 \xB7 \u534A\u5F84 4 \u7C73", upgrades: [{ name: "\u711A\u98CE", cost: 16, fire: { r: 5, dps: 3 }, about: "\u534A\u5F84 5 \u7C73\uFF0C\u6BCF\u79D2 3 \u70B9" }] });
+  s.line.builds.push(heavy2, tar, oil, {
+    id: "longbow",
+    name: "\u957F\u5F13\u6797\u536B",
+    cost: 1,
+    contract: "ranger",
+    hp: 24,
+    parts: marksman(),
+    about: "\u62DB\u52DF\u540E\u6D3E\u9A7B \xB7 15 \u7C73\u901F\u5C04",
+    shoots: { r: 15, every: 0.62, dmg: 3 },
+    upgrades: [{ name: "\u5DE1\u6797\u961F\u957F", cost: 18, shoots: { dmg: 5 }, about: "\u6BCF\u7BAD 5 \u70B9" }]
+  });
+}
+function forestGuard() {
+  const leather2 = "#994431", boots = "#442f3b", gold9 = "#ffbe52", cape = "#166466", face = "#ffcb9a";
+  const p = [
+    horn(0, 0.87, -0.074, 0.858, 1.066, cape),
+    drum(0, 1.056, 0, 0.522, 0.505, pine),
+    drum(0, 0.911, 0, 0.565, 0.099, leather2),
+    block(0, 0.903, 0.293, 0.143, 0.118, 0.06, gold9),
+    ball(0, 1.49, -0.035, 0.596, cape),
+    ball(0, 1.473, 0.116, 0.491, face),
+    horn(0, 1.841, -0.122, 0.714, 0.547, cape, -27),
+    drum(0, 1.671, 6e-3, 0.648, 0.07, gold9),
+    block(0.14, 1.99, -0.15, 0.081, 0.48, 0.105, "#e46043", -21, -28),
+    ball(0, 1.675, 0.324, 0.107, bone),
+    drum(0, 1.259, 0, 0.574, 0.121, leather2),
+    ball(0, 1.25, 0.302, 0.134, gold9),
+    part3("cyl", [0.28, 1.107, -0.33], [0.238, 0.796], leather2, [0, 0, -19])
+  ];
+  for (const s of sides) {
+    p.push(
+      block(s * 0.162, 0.504, s * 0.06, 0.208, 0.496, 0.227, boots),
+      block(s * 0.162, 0.352, 0.066 + s * 0.06, 0.223, 0.173, 0.337, leather2),
+      block(s * 0.162, 0.584, s * 0.06, 0.234, 0.062, 0.25, gold9),
+      ball(s * 0.096, 1.502, 0.336, 0.059, seam),
+      block(s * 0.096, 1.573, 0.326, 0.111, 0.028, 0.043, boots, 0, s * 9),
+      ball(s * 0.252, 1.241, 0.034, 0.286, scale),
+      block(s * 0.271, 1.212, 0.266, 0.162, 0.179, s > 0 ? 0.392 : 0.657, leather2, s > 0 ? 10 : -8),
+      ball(s * 0.257, 1.242, s > 0 ? 0.418 : 0.59, 0.184, face)
+    );
+    p.push(
+      block(-0.256, 1.23 + s * 0.294, 0.619, 0.061, 0.61, 0.078, leather2, -s * 19),
+      block(-0.256, 1.23 + s * 0.675, 0.411, 0.069, 0.356, 0.067, gold9, -s * 55),
+      block(-0.256, 1.23 + s * 0.379, 0.247, 0.016, 0.79, 0.015, bone, s * 5)
+    );
+  }
+  p.push(block(-0.25, 1.23, 0.683, 0.043, 0.038, 0.973, bone), horn(-0.25, 1.23, 1.163, 0.123, 0.201, scale, 90));
+  for (let i = 0; i < 3; i++) p.push(
+    block(0.273 + i * 0.078, 1.58 + i * 0.037, -0.33, 0.035, 0.618, 0.033, boots, 0, -17),
+    block(0.357 + i * 0.078, 1.832 + i * 0.037, -0.33, 0.058, 0.172, 0.098, i % 2 ? bone : amber, 0, -17)
+  );
+  return [drum(0, 0.092, 0, 1.55, 0.184, seam), drum(0, 0.211, 0, 1.39, 0.09, gold9), ...p.map((part8) => ({ ...part8, role: "aim" }))];
+}
+function fortifications(s) {
+  const guard2 = s.line.builds.find((p) => p.id === "longbow");
+  guard2.parts = forestGuard();
+  s.line.guard.parts = [
+    drum(0, 0.115, 0, 3.57, 0.23, scale),
+    drum(0, 0.285, 0, 3.15, 0.13, bone),
+    drum(0, 0.562, 0, 2.527, 0.458, pine),
+    drum(0, 0.796, 0, 2.81, 0.12, amber),
+    drum(0, 0.914, 0, 2.66, 0.133, seam),
+    drum(0, 1, 0, 2.28, 0.145, "#f8561c"),
+    horn(0, 1.96, 0, 1.379, 2.35, "#ffbc3f", -7, 13, "flame")
+  ];
+  for (let i = 0; i < 8; i++) {
+    const x = Math.cos(i * Math.PI / 4), z = Math.sin(i * Math.PI / 4);
+    s.line.guard.parts.push(
+      drum(x * 1.277, 0.626, z * 1.277, 0.337, 0.69, scale),
+      horn(x * 1.277, 1.133, z * 1.277, 0.457, 0.424, amber),
+      horn(
+        x * 0.605,
+        1.433 + i % 3 * 0.12,
+        z * 0.605,
+        0.772,
+        1.3 + i % 3 * 0.414,
+        ["#ff5734", "#fff5ac", "#ff841f"][i % 3],
+        -z * 15,
+        16 * x,
+        "flame"
+      )
+    );
+  }
+  const [bow3, wall2, heavy2, ice3, oil] = s.line.builds;
+  Object.assign(bow3.shoots, { muzzle: [0, 1.58, 1], speed: 18, grav: 22 });
+  Object.assign(heavy2.shoots, { muzzle: [0, 1.97, 1.05], speed: 23, grav: 24 });
+  Object.assign(guard2.shoots, { muzzle: [-0.25, 1.23, 1.17], speed: 20, grav: 21 });
+  const timber4 = "#964934";
+  bow3.parts = [
+    drum(0, 0.092, 0, 1.536, 0.18, seam),
+    drum(0, 0.207, 0, 1.379, 0.074, amber),
+    drum(0, 0.75, 0, 0.87, 1.121, timber4),
+    drum(0, 1.27, 0, 1.256, 0.19, pine),
+    block(0, 1.476, 0, 0.232, 0.214, 1.527, seam, 0, 0, "aim"),
+    block(0, 1.58, 0.21, 0.093, 0.085, 1.58, amber, 0, 0, "aim")
+  ];
+  for (const s2 of sides) {
+    bow3.parts.push(
+      block(s2 * 0.454, 1.454, 0.257, 0.925, 0.137, 0.119, timber4, 0, 0, "aim"),
+      block(s2 * 0.264, 1.074, 0.428, 0.112, 0.298, 0.087, amber),
+      ball(s2 * 0.886, 1.441, 0.273, 0.156, amber, "aim")
+    );
+    heavy2.parts.push(
+      block(s2 * 0.278, 1.784, -0.094, 0.127, 0.19, 1.706, "#af4734", 0, 0, "aim"),
+      drum(s2 * 0.583, 0.728, 0, 0.214, 1.186, amber)
+    );
+  }
+  for (let i = 0; i < 8; i++) bow3.parts.push(drum(0.447 * Math.cos(i * 0.785), 0.723, 0.447 * Math.sin(i * 0.785), 0.103, 0.96, i % 2 ? pine : timber4));
+  wall2.parts = [];
+  for (let x = -2; x <= 2; x++) wall2.parts.push(
+    block(x * 0.42, 0.549, 0, 0.369, 1.098, 0.566, timber4),
+    horn(x * 0.42, 1.253, 0, 0.463, 0.382, seam),
+    ball(x * 0.42, 0.638, 0.336, 0.106, amber)
+  );
+  for (const y of [0.347, 0.86]) wall2.parts.push(block(0, y, 0, 2.187, 0.154, 0.626, seam));
+  for (const trap of [ice3, oil]) {
+    const cold2 = trap === ice3;
+    trap.parts = [
+      drum(0, 0.066, 0, 1.873, 0.134, seam),
+      drum(0, 0.146, 0, 1.684, 0.046, amber),
+      drum(0, 0.188, 0, 1.519, 0.059, cold2 ? "#326ba1" : "#bf3c2a")
+    ];
+    for (let i = 0; i < 6; i++) {
+      const x = 0.658 * Math.cos(i * Math.PI / 3), z = 0.658 * Math.sin(i * Math.PI / 3);
+      trap.parts.push(horn(x, 0.352, z, 0.227, 0.477, cold2 ? "#9cffff" : "#ffa92e", 0, 0, cold2 ? void 0 : "flame"));
+    }
+    trap.parts.push(ball(0, 0.289, 0, 0.412, cold2 ? "#8affee" : "#ffcf36"));
+  }
+  const [wheel3, lance] = bow3.upgrades[0].pick;
+  wheel3.shoots.muzzle = [0, 1.759, 1.044];
+  lance.shoots.muzzle = [0, 1.736, 1.6];
+  heavy2.upgrades[0].shoots.muzzle = [0, 2.16, 1.63];
+  const steel2 = "#9cd6df", red3 = "#cc4430", teal = "#179aaa";
+  const swivel = (p) => ({ ...p, role: "aim" });
+  const cable = (x, y, z, span, slant) => part3("box", [x, y, z], [span, 0.029, 0.029], bone, [0, slant, 0], "aim");
+  for (const s2 of sides) bow3.parts.push(cable(0.44 * s2, 1.46, -0.185, 1.27, -46 * s2));
+  wheel3.parts = [
+    ...bow3.parts,
+    drum(0, 0.994, 0, 1.132, 0.23, red3),
+    drum(0, 1.13, 0, 1.174, 0.058, amber),
+    swivel(drum(0, 1.66, -0.391, 0.812, 0.28, red3)),
+    swivel(drum(0, 1.836, -0.391, 0.871, 0.09, amber)),
+    swivel(drum(0, 1.91, -0.391, 0.254, 0.108, seam))
+  ];
+  for (let i = -2; i <= 2; i++) wheel3.parts.push(
+    block(i * 0.142, 1.759, 0.322, 0.058, 0.072, 1.083, bone, 0, 0, "aim"),
+    horn(i * 0.142, 1.759, 0.922, 0.13, 0.244, red3, 90, 0, "aim")
+  );
+  lance.parts = [
+    ...bow3.parts.filter((p) => !p.role),
+    drum(0, 0.951, 0, 1.156, 0.376, teal),
+    block(0, 1.523, 0, 0.442, 0.307, 1.684, scale, 0, 0, "aim"),
+    block(0, 1.736, 0.143, 0.157, 0.147, 1.913, bone, 0, 0, "aim"),
+    horn(0, 1.736, 1.251, 0.424, 0.699, steel2, 90, 0, "aim")
+  ];
+  heavy2.upgrades[0].parts = [
+    ...heavy2.parts,
+    drum(0, 1.355, 0, 1.493, 0.152, seam),
+    block(0, 2.16, 0.118, 0.141, 0.129, 2.168, amber, 0, 0, "aim"),
+    horn(0, 2.16, 1.34, 0.36, 0.579, steel2, 90, 0, "aim")
+  ];
+  for (const s2 of sides) {
+    lance.parts.push(
+      block(s2 * 0.548, 1.553, 0.284, 1.121, 0.263, 0.225, teal, 0, s2 * 11, "aim"),
+      horn(s2 * 0.982, 1.653, 0.436, 0.297, 0.739, steel2, 90, 0, "aim"),
+      cable(s2 * 0.512, 1.608, -0.209, 1.358, -45 * s2)
+    );
+    heavy2.upgrades[0].parts.push(
+      block(s2 * 0.385, 1.926, 0, 0.2, 0.241, 2.093, red3, 0, 0, "aim"),
+      block(s2 * 0.573, 2.092, 0.394, 1.22, 0.136, 0.21, steel2, 0, 0, "aim"),
+      cable(s2 * 0.599, 2.1, -0.216, 1.717, -46 * s2)
+    );
+  }
+  wall2.upgrades[0].parts = [...wall2.parts];
+  for (let i = -2; i <= 2; i++) wall2.upgrades[0].parts.push(
+    block(i * 0.42, 0.727, 0, 0.192, 0.976, 0.701, scale),
+    horn(i * 0.42, 1.404, 0, 0.394, 0.737, steel2),
+    ball(i * 0.42, 0.831, 0.359, 0.117, amber)
+  );
+  ice3.upgrades[0].parts = [...ice3.parts, horn(0, 0.591, 0, 0.55, 1.04, "#65edff")];
+  oil.upgrades[0].parts = [
+    ...oil.parts,
+    drum(0, 0.344, 0, 0.719, 0.272, seam),
+    drum(0, 0.509, 0, 0.826, 0.108, amber),
+    horn(0, 0.938, 0, 0.758, 1.262, "#ff7826", -9, 11, "flame")
+  ];
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3, x = Math.cos(a), z = Math.sin(a);
+    ice3.upgrades[0].parts.push(horn(x * 0.504, 0.425, z * 0.504, 0.287, 0.832, i % 2 ? steel2 : "#c7fdff", z * 38, -x * 38));
+    oil.upgrades[0].parts.push(horn(x * 0.486, 0.572, z * 0.486, 0.191, 0.702, red3, z * 24, -x * 24));
+  }
+  guard2.upgrades[0].parts = [
+    ...guard2.parts.map((p) => p.color === "#166466" ? { ...p, color: "#74316c" } : p),
+    ...sides.flatMap((s2) => [
+      ball(s2 * 0.286, 1.321, 0, 0.365, amber, "aim"),
+      horn(s2 * 0.234, 1.889, -0.073, 0.188, 0.641, bone, -31, -s2 * 21, "aim")
+    ]),
+    horn(0, 2.121, -0.269, 0.299, 0.699, red3, -49, 0, "aim")
+  ];
+}
+function footings(s) {
+  Object.assign(s.line.guard, { foot: 1.29, solid: 1.04 });
+  for (const [id2, solid2, foot] of [["turret", 1.34, 0.58], ["ballista", 1.56, 0.68], ["longbow", 1.1, 0.4]])
+    Object.assign(s.line.builds.find((b) => b.id === id2), { solid: solid2, foot, way: "around" });
+  Object.assign(s.line.builds.find((b) => b.id === "barricade"), { solid: 1.3, cover: 1.3, span: [2.2, 0.7] });
+}
+function hearth(s) {
+  s.line.guard.upkeep = { item: "amber", tiers: [
+    { name: "\u77F3\u780C\u706B\u53F0", gold: 14, n: 2, hp: 12, repair: 12 },
+    { name: "\u5B88\u671B\u70FD\u53F0", gold: 24, n: 4, hp: 16, repair: 20, fort: 10 }
+  ] };
+  const [stone2, watch] = s.line.guard.upkeep.tiers;
+  stone2.parts = [drum(0, 0.244, 0, 3.03, 0.3, "#425364"), drum(0, 0.398, 0, 3.05, 0.084, amber)];
+  watch.parts = [];
+  for (let i = 0; i < 8; i++) {
+    const yaw = i * 45, angle3 = yaw * Math.PI / 180, x = Math.sin(angle3), z = Math.cos(angle3);
+    stone2.parts.push(
+      part3("box", [1.455 * x, 0.582, 1.455 * z], [0.982, 0.341, 0.226], i % 2 ? "#627480" : "#47606a", [0, yaw, 0]),
+      ball(1.59 * x, 0.578, 1.59 * z, 0.139, amber)
+    );
+    if (i % 2) continue;
+    const u = 1.46 * x, v = 1.46 * z;
+    watch.parts.push(
+      drum(u, 1.18, v, 0.18, 1.04, seam),
+      drum(u, 1.624, v, 0.367, 0.146, amber),
+      drum(u, 1.875, v, 0.29, 0.406, "#9df9dd"),
+      drum(u, 2.087, v, 0.39, 0.1, amber),
+      horn(u, 2.254, v, 0.48, 0.265, pine, 0, 0),
+      ball(u, 2.4, v, 0.136, amber)
+    );
+  }
+}
+function ruins(s) {
+  const line2 = s.line;
+  line2.guard.upkeep.ruins = [
+    drum(0, 0.1, 0, 3.48, 0.2, "#574952"),
+    drum(0, 0.23, 0, 2.4, 0.22, "#3a333f"),
+    ...Array.from({ length: 9 }, (_, i) => block(Math.sin(i * 0.7) * 1.27, 0.29, Math.cos(i * 0.7) * 1.27, 0.73, 0.45, 0.55, scale, i * 13, i * 9))
+  ];
+  line2.guard.upkeep.rebuild = { n: 2 };
+  line2.ruins = { share: 0.35, fallen: 0.5 };
+}
+function fieldworks(s) {
+  const line2 = s.line;
+  const oak4 = "#704436", cedar2 = "#bd7a46", steel2 = "#355569", ice3 = "#9bc6d1", linen3 = "#f8d899", cover = "#187c79";
+  const bed = [
+    block(0, 0.27, 0, 1.94, 0.15, 1, oak4),
+    block(0, 0.41, 0, 1.87, 0.16, 0.96, linen3),
+    block(-0.68, 0.55, 0, 0.4, 0.19, 0.82, bone),
+    block(0.3, 0.526, 0, 1.28, 0.154, 1.02, cover),
+    block(-0.25, 0.62, 0, 0.14, 0.06, 1.02, amber)
+  ];
+  const wall2 = [block(0, 0.28, 0, 2.86, 0.52, 0.8, steel2), block(0, 0.85, 0, 2.72, 0.65, 0.64, scale), block(0, 1.26, 0, 2.84, 0.18, 0.76, ice3)];
+  const spikes = [block(0, 0.086, 0, 2.52, 0.164, 1.04, oak4)];
+  for (const side4 of sides) {
+    bed.push(block(side4 * 0.93, 0.48, 0, 0.11, 0.55, 1.08, cedar2));
+    wall2.push(block(side4 * 1.26, 0.78, 0, 0.32, 1.5, 0.83, seam), block(side4 * 1.26, 1.54, 0, 0.4, 0.13, 0.9, amber));
+    for (const z of sides) bed.push(block(side4 * 0.92, 0.34, z * 0.45, 0.14, 0.66, 0.14, oak4));
+    for (let j = -2; j <= 2; j++) spikes.push(horn(j * 0.49, 0.35, side4 * 0.27, 0.276, 0.62, ice3, side4 * 18));
+  }
+  const beacon = [
+    drum(0, 0.16, 0, 1.46, 0.32, steel2),
+    drum(0, 0.63, 0, 0.54, 1.03, oak4),
+    drum(0, 1.12, 0, 1.48, 0.22, amber),
+    drum(0, 1.33, 0, 1.12, 0.22, cover),
+    horn(0, 1.83, 0, 0.74, 1.06, "#9dffcb")
+  ];
+  for (let j = 0; j < 6; j++) {
+    const x = 0.56 * Math.cos(j * Math.PI / 3), z = 0.56 * Math.sin(j * Math.PI / 3);
+    beacon.push(drum(x, 1.46, z, 0.135, 0.65, steel2), ball(x, 1.84, z, 0.18, amber));
+  }
+  line2.builds.push(
+    {
+      id: "stonewall",
+      name: "\u77F3\u5792",
+      about: "\u575A\u56FA\u63A9\u4F53 \xB7 \u62E6\u622A\u51B2\u950B\u4E0E\u76F4\u5C04",
+      cost: 24,
+      hp: 85,
+      solid: 1.5,
+      cover: 1.5,
+      blocks: 1.15,
+      span: [2.86, 0.86],
+      way: "around",
+      parts: wall2,
+      upgrades: [{ name: "\u5305\u94C1\u77F3\u5792", cost: 16, hp: 135, about: "\u8010\u4E45 135" }]
+    },
+    {
+      id: "stakes",
+      name: "\u5730\u523A\u5E26",
+      about: "\u654C\u4EBA\u8E29\u4E2D\u53D7\u4F24\u5E76\u51CF\u901F\uFF0C\u80FD\u6253\u65AD\u51B2\u950B",
+      cost: 16,
+      hp: 17,
+      span: [2.52, 1.04],
+      foot: 0.52,
+      spikes: { damage: 4, every: 1.2 },
+      slows: { r: 1.6, by: 0.64, secs: 0.85 },
+      parts: spikes
+    },
+    {
+      id: "ward",
+      name: "\u6551\u62A4\u706F",
+      about: "\u4EA4\u6218\u65F6\u6BCF 5 \u79D2\u6CBB\u7597 9 \u7C73\u5185\u6700\u865A\u5F31\u7684\u4E3B\u89D2\u6216\u4F19\u4F34\uFF0C\u4E0D\u80FD\u5524\u9192\u5012\u4E0B\u8005",
+      cost: 29,
+      hp: 25,
+      solid: 1.28,
+      blocks: 0.71,
+      way: "around",
+      nurse: { every: 5, r: 9, portion: 0.16 },
+      parts: beacon
+    },
+    { id: "bed", name: "\u884C\u519B\u5E8A", about: "\u7761\u4E00\u89C9\uFF1A\u751F\u547D\u4F53\u529B\u5168\u6EE1\uFF0C\u53D7\u4F24\u548C\u517B\u4F24\u7684\u4F19\u4F34\u4E5F\u90FD\u597D\u4E86\u3002\u4E0D\u82B1\u65F6\u95F4\u3002", cost: 8, hp: 20, solid: 0.53, blocks: 0.6, span: [2, 1.08], way: "around", bed: true, parts: bed }
+  );
+  line2.builds.splice(2, 0, line2.builds.pop());
+}
+
+// src/act/kits/ramparts.js
+var part4 = (shape3, at3, size2, color3, turn3, role) => ({ shape: shape3, at: at3, size: size2, color: color3, ...turn3 ? { turn: turn3 } : {}, ...role ? { role } : {} });
+var block2 = (x, y, z, w, h, d, c, roll = 0, role) => part4("box", [x, y, z], [w, h, d], c, roll ? [0, 0, roll] : null, role);
+var log = (x, y, z, w, h, c) => part4("cyl", [x, y, z], [w, h], c);
+var tip = (x, y, z, w, h, c) => part4("cone", [x, y, z], [w, h], c);
+var bark = "#6b3d36";
+var wood = "#a0623c";
+var pale = "#c88850";
+var rope = "#e8bb6c";
+var iron2 = "#3d4a5c";
+var slate = "#5a7080";
+var rim = "#92b4bf";
+var brass = "#ffc05f";
+var CELL2 = 3;
+var FRAME = 12;
+function palisade() {
+  const p = [];
+  for (let i = 0; i < 7; i++) {
+    const x = (i - 3) * 0.43, h = 1.82 + [0.1, -0.07, 0.13, -0.02, 0.09, -0.11, 0.05][i];
+    p.push(log(x, h / 2 - 0.45, 0, 0.42, h + 0.9, i % 2 ? wood : "#8d5138"), tip(x, h + 0.19, 0, 0.42, 0.38, pale));
+  }
+  for (const y of [0.55, 1.38]) p.push(block2(0, y, -0.24, 3, 0.17, 0.11, bark), block2(0, y, 0.24, 3, 0.17, 0.11, bark));
+  for (const x of [-1.5, 1.5]) p.push(log(x, 0.72, 0, 0.5, 3.34, bark), tip(x, 2.57, 0, 0.52, 0.36, rope));
+  return p;
+}
+function rampart() {
+  const p = [block2(0, 0.18, 0, 3, 1.72, 0.62, slate), block2(0, 1.33, 0, 3, 0.58, 0.54, iron2)];
+  for (let i = 0; i < 4; i++) p.push(block2((i - 1.5) * 0.75, 1.86, 0, 0.42, 0.5, 0.56, i % 2 ? slate : "#6b8391"));
+  for (let i = 0; i < 5; i++) p.push(block2((i - 2) * 0.6, 0.42 + i % 2 * 0.44, 0.3, 0.42, 0.3, 0.08, rim), block2((i - 2) * 0.6, 0.42 + i % 2 * 0.44, -0.3, 0.42, 0.3, 0.08, rim));
+  for (const x of [-1.5, 1.5]) p.push(block2(x, 0.82, 0, 0.6, 3.4, 0.78, iron2), block2(x, 2.6, 0, 0.72, 0.18, 0.88, brass));
+  return p;
+}
+function gate(strong) {
+  const post = strong ? iron2 : bark, leaf3 = strong ? slate : wood, band = strong ? brass : rope, p = [];
+  for (const x of [-1.38, 1.38]) p.push(block2(x, 1.1, 0, 0.42, 4.1, 0.62, post), block2(x, 3.22, 0, 0.56, 0.2, 0.76, band));
+  p.push(block2(0, 2.92, 0, 3.1, 0.34, 0.5, post), block2(0, 3.2, 0, 0.92, 0.42, 0.16, band), block2(0, 2.5, 0, 2.4, 0.09, 0.34, band));
+  for (let i = 0; i < 5; i++) p.push(block2((i - 2) * 0.46, 1.07, 0, 0.4, 2.2, 0.2, i % 2 ? leaf3 : strong ? "#6b8391" : "#8d5138", 0, "lift"));
+  for (const y of [0.42, 1.72]) p.push(block2(0, y, 0, 2.36, 0.17, 0.3, band, 0, "lift"));
+  return p;
+}
+function tower2(h, w) {
+  const p = [], n = w / 2 - 0.12, low = n + 0.13;
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    p.push(part4("box", [x * (n + low) / 2, h / 2, z * (n + low) / 2], [0.2, h + 0.12, 0.2], bark, [-z * 0.13 / h * 57, 0, x * 0.13 / h * 57]), block2(x * low, 0.07, z * low, 0.34, 0.16, 0.34, slate));
+  }
+  const slope = Math.atan2(h * 0.62, w) * 57.3, span = Math.hypot(h * 0.62, w) * 0.94;
+  for (const s of [-1, 1]) {
+    p.push(part4("box", [0, h * 0.48, s * (n + 0.1)], [span, 0.1, 0.08], pale, [0, 0, s * slope]), part4("box", [s * (n + 0.1), h * 0.48, 0], [0.08, 0.1, span], pale, [s * slope, 0, 0]));
+    p.push(block2(0, h - 0.14, s * n, w + 0.1, 0.15, 0.14, wood), block2(s * n, h - 0.14, 0, 0.14, 0.15, w + 0.1, wood));
+  }
+  for (let i = -2; i <= 2; i++) p.push(block2(i * (w + 0.24) / 5, h - 0.03, 0, (w + 0.24) / 5 - 0.03, 0.1, w + 0.24, i % 2 ? wood : pale));
+  for (const x of [-0.2, 0.2]) p.push(block2(x, h / 2, -(low + 0.13), 0.07, h, 0.07, rope));
+  for (let i = 1; i < h / 0.3; i++) p.push(block2(0, i * 0.3, -(low + 0.13), 0.42, 0.055, 0.06, rope));
+  return p;
+}
+function perch(b, h, w) {
+  const up = (p) => ({ ...p, at: [p.at[0], p.at[1] + h, p.at[2]] }), mouth = (d) => {
+    if (d.shoots?.muzzle) d.shoots = { ...d.shoots, muzzle: [d.shoots.muzzle[0], d.shoots.muzzle[1] + h, d.shoots.muzzle[2]] };
+  };
+  for (const d of [b, ...(b.upgrades || []).flatMap((u) => u.pick || [u])]) {
+    if (d.parts) d.parts = [...tower2(h, w), ...d.parts.map(up)];
+    mouth(d);
+  }
+  b.deck = h;
+  b.solid += h;
+}
+function ramparts(s) {
+  const line2 = s.line;
+  line2.builds.find((b) => b.id === "stonewall").retired = true;
+  for (const [id2, h, w] of [["turret", 1.5, 1.5], ["ballista", 1.3, 1.62], ["longbow", 1.9, 1.5]]) perch(line2.builds.find((b) => b.id === id2), h, w);
+  const edge4 = { edge: true, span: [CELL2, 0.5], blocks: 0.4 };
+  line2.builds.unshift(
+    {
+      id: "palisade",
+      name: "\u6728\u5899",
+      about: "\u7ACB\u5728\u683C\u5B50\u8FB9\u4E0A\uFF0C\u70B9\u4E24\u4E0B\u62C9\u4E00\u9053\u3002\u654C\u4EBA\u8981\u7ED5\u8DEF\u6216\u5543\u5F00\u3002\u5854\u5728\u53F0\u4E0A\uFF0C\u7BAD\u80FD\u8D8A\u8FC7\u3002\u4EBA\u7AD9\u5899\u540E\u8981\u62AC\u9AD8\u4E86\u5C04\uFF0C\u6216\u5F00\u95E8",
+      cost: 5,
+      hp: 60,
+      solid: 2.3,
+      ...edge4,
+      way: "around",
+      parts: palisade(),
+      upgrades: [{ name: "\u77F3\u5899", cost: 9, hp: 140, solid: 2.15, about: "\u8010\u4E45 140", parts: rampart() }]
+    },
+    {
+      id: "gate",
+      name: "\u8425\u95E8",
+      about: "\u81EA\u5DF1\u4EBA\u8D70\u8FD1\u5C31\u5F00\uFF0C\u654C\u4EBA\u5F97\u5543\u5F00\u3002\u53EF\u4EE5\u76F4\u63A5\u88C5\u5728\u5899\u4E0A",
+      cost: 12,
+      hp: 75,
+      solid: 3.1,
+      ...edge4,
+      gate: true,
+      blocks: 1.2,
+      way: "chew",
+      parts: gate(false),
+      upgrades: [{ name: "\u94C1\u95E8", cost: 18, hp: 170, about: "\u8010\u4E45 170", parts: gate(true) }]
+    }
+  );
+  const at3 = (role, p) => ({ ...p, role });
+  const sling = [
+    block2(0, 0.2, 0, 1.7, 0.24, 0.24, bark),
+    ...[-1, 1].flatMap((x) => [
+      at3("aim", block2(x * 0.62, 0.3, 0, 0.24, 0.3, 2.5, wood)),
+      at3("aim", part4("box", [x * 0.62, 1.12, -0.42], [0.17, 1.9, 0.19], pale, [24, 0, 0])),
+      at3("aim", part4("box", [x * 0.62, 1.12, 0.42], [0.17, 1.9, 0.19], pale, [-24, 0, 0])),
+      at3("aim", block2(x * 0.62, 1.98, 0, 0.3, 0.24, 0.34, iron2)),
+      at3("aim", log(x * 0.78, 0.36, -0.86, 0.62, 0.14, iron2))
+    ]),
+    at3("aim", block2(0, 0.42, -1, 1.3, 0.2, 0.24, bark)),
+    at3("aim", block2(0, 0.42, 1, 1.3, 0.2, 0.24, bark)),
+    at3("aim", block2(0, 1.98, 0, 1.5, 0.13, 0.13, brass)),
+    at3("throw", part4("box", [0, 1.5, -0.95], [0.17, 0.2, 2.5], wood, [-23, 0, 0])),
+    at3("throw", block2(0, 1.02, -2.06, 0.62, 0.16, 0.6, iron2)),
+    at3("throw", part4("ball", [0, 1.24, -2.06], [0.46], "#8d8a86")),
+    at3("throw", block2(0, 2.1, 0.5, 0.92, 0.78, 0.62, slate)),
+    at3("throw", block2(0, 2.52, 0.5, 1, 0.12, 0.7, brass))
+  ];
+  const up = (o) => ({ ...o });
+  line2.builds.push(
+    {
+      id: "catapult",
+      name: "\u6295\u77F3\u673A",
+      about: "\u8D8A\u8FC7\u5899\u7838 34 \u7C73\u5185\u7684\u4E00\u7247\uFF0C9 \u7C73\u5185\u591F\u4E0D\u7740\u3002\u5148\u7838\u654C\u4EBA\u7684\u6295\u77F3\u673A\uFF0C\u8D70\u5F97\u6162\u7684\u8EB2\u4E0D\u5F00",
+      cost: 42,
+      hp: 30,
+      solid: 1.3,
+      foot: 1.2,
+      blocks: 1.1,
+      way: "around",
+      arm: [2, 0],
+      shoots: { lob: true, r: 34, min: 9, every: 7, dmg: 8, splash: 2.6, flight: 1.9, pierce: true },
+      parts: sling,
+      upgrades: [up({ name: "\u91CD\u578B\u6295\u77F3\u673A", cost: 34, hp: 46, about: "\u7838\u5F97\u66F4\u91CD\u66F4\u5FEB\uFF0C\u6E85\u5F97\u66F4\u5F00", shoots: { lob: true, r: 36, min: 9, every: 5.8, dmg: 12, splash: 3.1, flight: 1.9, pierce: true } })]
+    },
+    {
+      id: "drum",
+      name: "\u6218\u9F13",
+      about: "\u591C\u91CC\u8D70\u8FD1\u64C2\u54CD\uFF1A\u5F29\u5854 9 \u79D2\u5185\u5FEB\u516D\u6210\uFF0C\u5DE1\u903B\u7684\u4F19\u4F34\u4E00\u8D77\u51FA\u51FB\u6700\u8981\u7D27\u7684\u654C\u4EBA\u3002\u6B47 32 \u79D2\u80FD\u518D\u64C2",
+      cost: 20,
+      hp: 24,
+      solid: 1.5,
+      foot: 0.8,
+      blocks: 0.8,
+      way: "around",
+      drum: true,
+      parts: [
+        ...[-1, 1].flatMap((x) => [part4("box", [x * 0.52, 0.62, 0], [0.16, 1.3, 0.18], bark, [0, 0, x * 12]), block2(x * 0.5, 0.07, 0, 0.3, 0.14, 0.9, wood)]),
+        block2(0, 0.55, 0, 1.1, 0.13, 0.14, wood),
+        part4("cyl", [0, 1.24, 0], [1.26, 0.86], "#b34a3c", [90, 0, 0]),
+        part4("cyl", [0, 1.24, 0.45], [1.16, 0.07], "#fff1be", [90, 0, 0]),
+        part4("cyl", [0, 1.24, -0.45], [1.16, 0.07], "#fff1be", [90, 0, 0]),
+        part4("cyl", [0, 1.24, 0.4], [1.34, 0.09], brass, [90, 0, 0]),
+        part4("cyl", [0, 1.24, -0.4], [1.34, 0.09], brass, [90, 0, 0]),
+        part4("box", [0.5, 0.5, 0.42], [0.07, 0.62, 0.07], pale, [0, 0, 24]),
+        part4("box", [0.62, 0.5, 0.42], [0.07, 0.62, 0.07], pale, [0, 0, -16])
+      ]
+    }
+  );
+}
+
+// src/act/kits/arms.js
+function goods(s) {
+  s.items = [
+    { id: "amber", name: "\u7425\u73C0\u6676", kind: "material", stack: 99, value: 4, text: "3 \u679A\u53EF\u66FF\u4EE3\u4E00\u6B21\u9632\u5FA1\u5347\u7EA7\u7684\u91D1\u5E01\u3002\u6676\u77FF\u3001\u96EA\u5CAD\u6216\u51FB\u9000\u591C\u88AD\u83B7\u5F97\u3002" },
+    { id: "berry", name: "\u661F\u8393", kind: "material", stack: 99, value: 3, text: "2 \u679A\u53EF\u5728\u5BA0\u7269\u80CC\u5305\u5F3A\u4F53\u6216\u78E8\u7259\u3002\u8349\u5761\u3001\u6797\u5730\u6216\u591C\u88AD\u83B7\u5F97\u3002" },
+    { id: "ranger", name: "\u6797\u536B\u96C7\u4F63\u4EE4", kind: "material", stack: 8, value: 19, text: "\u6BCF\u5F20\u53EF\u5728\u7A7A\u5854\u4F4D\u6D3E\u4E00\u540D\u957F\u5F13\u6797\u536B\uFF0C\u53E6\u4ED8 1 \u91D1\u3002" },
+    { id: "tonic", name: "\u677E\u871C\u836F\u5242", kind: "consumable", value: 5, stack: 9, use: [{ heal: 8 }], text: "\u7ACB\u5373\u6062\u590D 8 \u70B9\u751F\u547D\u3002" },
+    { id: "camp-blade", name: "\u8425\u5730\u4F69\u5251", kind: "gear", slot: "weapon", value: 4, fight: { weapon: "blade" } },
+    { id: "axe", name: "\u8D64\u94DC\u5F2F\u5200", kind: "gear", slot: "weapon", value: 26, fight: { weapon: "cutlass", dmgMul: "x1.35" } },
+    { id: "vest", name: "\u730E\u624B\u8F6F\u7532", kind: "gear", slot: "body", value: 21, fight: { hpMax: "+8" } },
+    { id: "seal", name: "\u9510\u950B\u5760\u9970", kind: "gear", slot: "charm", value: 17, fight: { dmgMul: "x1.2" } }
+  ];
+}
+function emblems(s) {
+  const emblems2 = { berry: "berries", amber: "crystal", ranger: "writ", tonic: "honey" };
+  for (const item of s.items) if (Object.hasOwn(emblems2, item.id)) item.emblem = emblems2[item.id];
+}
+function spoils(s, kinds2 = ["kind5", "kind6"]) {
+  s.loot = [{ id: "embers", entries: [{ w: 2, item: "amber", n: 1 }, { w: 1, item: "berry", n: 1 }] }];
+  s.foeLoot = { ...Object.fromEntries(kinds2.map((k) => [k, "embers"])), shell: "embers", monarch: "king" };
+  s.loot.push({ id: "king", entries: [{ w: 1, item: "amber", n: 4 }] });
+}
+function weapons(s) {
+  s.items.push({
+    id: "field-bow",
+    name: "\u730E\u5F13",
+    kind: "gear",
+    slot: "weapon",
+    value: 0,
+    fight: { weapon: "bow" },
+    text: "\u53CC\u624B\u3002\u5148\u7784\u51C6\uFF0C\u6309\u4F4F\u653B\u51FB\u62C9\u5F13\uFF0C\u677E\u624B\u5C04\u51FA\u3002\u62C9\u6EE1\u66F4\u5FEB\u66F4\u75BC\uFF0C\u7BAD\u4F1A\u5F80\u4E0B\u6389\uFF0C\u8FDC\u5904\u62AC\u9AD8\u4E00\u70B9\u3002\u540C\u884C\u4F19\u4F34\u8FFD\u51FB\u76EE\u6807\u3002"
+  });
+  s.items.push({
+    id: "long-spear",
+    name: "\u8425\u5730\u957F\u67AA",
+    kind: "gear",
+    slot: "weapon",
+    value: 24,
+    fight: { weapon: "spear", dmgMul: "x1.2" },
+    text: "\u53CC\u624B\uFF0C\u62FF\u7740\u5B83\u4E0D\u80FD\u4E3E\u76FE\u3002\u591F\u5F97\u8FDC\uFF0C\u76F4\u7740\u6345\u3002\u6309\u4F4F\u653B\u51FB\u518D\u677E\u624B\u662F\u6536\u62DB\uFF0C\u8FDC\u5904\u7684\u654C\u4EBA\u4F1A\u628A\u67AA\u63B7\u8FC7\u53BB\uFF0C\u8BB0\u5F97\u6361\u56DE\u6765\u3002"
+  });
+  s.items.push(
+    {
+      id: "wood-shield",
+      name: "\u6728\u76FE",
+      kind: "gear",
+      slot: "off",
+      value: 10,
+      fight: { shield: "wood" },
+      text: "\u914D\u5355\u624B\u6B66\u5668\u3002\u4E3E\u8D77\u6765\u80FD\u6321\u6B63\u9762\u7684\u5200\u548C\u7BAD\u3002\u6362\u4E0A\u53CC\u624B\u6B66\u5668\u65F6\u81EA\u5DF1\u80CC\u5230\u80CC\u4E0A\u3002"
+    },
+    {
+      id: "iron-shield",
+      name: "\u94C1\u8FB9\u76FE",
+      kind: "gear",
+      slot: "off",
+      value: 26,
+      fight: { shield: "iron", hpMax: "+3" },
+      look: { tint: ["#4b6472", "#d8b24a"] },
+      text: "\u62A4\u4F4F\u7684\u9762\u66F4\u5BBD\uFF0C\u6321\u4E00\u4E0B\u53EA\u8D39\u4E09\u5206\u4E4B\u4E00\u4F53\u529B\uFF0C\u4E3E\u7740\u8D70\u5F97\u6162\u4E9B\u3002"
+    }
+  );
+  s.items.push({
+    id: "staff",
+    name: "\u661F\u6728\u6CD5\u6756",
+    kind: "gear",
+    slot: "weapon",
+    value: 28,
+    fight: { weapon: "staff" },
+    text: "\u53CC\u624B\u3002\u4E0D\u7528\u7784\u51C6\uFF0C\u6309\u653B\u51FB\u5C31\u653E\uFF0C\u81EA\u5DF1\u627E\u6B63\u524D\u65B9\u7684\u654C\u4EBA\u300220 \u7C73\u5185\uFF0C\u6BCF\u53D1\u8017\u4F53\u529B\uFF0C\u4E0D\u7528\u5377\u8F74\u3002\u843D\u70B9\u4F1A\u6CE2\u53CA\u65C1\u8FB9\u7684\u654C\u4EBA\u3002\u6309\u201C\u5143\u7D20\u201D\u6362\u3002"
+  });
+  (s.start.bag ||= []).push({ item: "field-bow", n: 1, restore: true });
+}
+function hero(s) {
+  s.grow ||= { hero: {} };
+  delete s.grow.boons;
+  s.progression = s.progression.filter((p) => p !== "boons");
+  Object.assign(s.grow.hero, {
+    persistent: true,
+    xp: [12, 32, 62, 102, 152, 212],
+    share: 0.5,
+    per: { fight: { hpMax: "+3", dmgMul: "x1.06" } },
+    learn: [
+      { at: 3, name: "\u957F\u9014\u5954\u88AD", about: "\u4F53\u529B\u4E0A\u9650 +15", fight: { staminaMax: "+15" } },
+      { at: 5, name: "\u4E45\u6218", about: "\u751F\u547D\u4E0A\u9650 +10", fight: { hpMax: "+10" } }
+    ]
+  });
+  s.turns = true;
+  s.chains = true;
+  s.joins = true;
+  s.grow.chains = { start: 0, each: 1, ids: [] };
+}
+function sets(s) {
+  s.wardrobe = true;
+  const kit2 = (id2, name2, n, way, body2, charm) => {
+    const set = { id: id2, name: name2, n: 2, ...way };
+    for (const [slot, p] of [["body", body2], ["charm", charm]]) {
+      s.items.push({
+        id: p.id,
+        name: p.name,
+        kind: "gear",
+        slot,
+        value: 24,
+        fight: p.fight,
+        ...p.move ? { move: p.move } : {},
+        set,
+        look: { tint: n }
+      });
+      (s.quests ||= []).push({
+        id: "set-" + p.id,
+        name: p.name,
+        set: id2,
+        auto: true,
+        text: p.task,
+        goal: { count: p.count, n: p.n },
+        reward: [{ give: p.id }]
+      });
+    }
+  };
+  kit2(
+    "night",
+    "\u591C\u884C\u5957",
+    ["#3c3566", "#8f7bd8"],
+    { fight: { stealth: "x0.6", dmgMul: "x1.15" } },
+    { id: "night-cloak", name: "\u591C\u884C\u6597\u7BF7", fight: { hpMax: "+5" }, move: { crouchSpeed: "x1.3" }, task: "\u4ECE\u80CC\u540E\u5077\u88AD", count: "feat:backstab", n: 2 },
+    { id: "night-bell", name: "\u65E0\u58F0\u94C3", fight: { ambush: "x1.5" }, task: "\u4ECE\u80CC\u540E\u5077\u88AD", count: "feat:backstab", n: 5 }
+  );
+  kit2(
+    "archer",
+    "\u6E38\u4FA0\u5957",
+    ["#2d6a4c", "#d8b24a"],
+    { fight: { rangedMul: "x1.2" }, move: { run: "x1.06" } },
+    { id: "archer-cape", name: "\u6E38\u4FA0\u62AB\u80A9", fight: { hpMax: "+5", rangedMul: "x1.1" }, task: "\u7528\u5F13\u6253\u5012\u654C\u4EBA", count: "feat:shot", n: 5 },
+    { id: "archer-eye", name: "\u9E70\u773C\u5760", fight: { rangedMul: "x1.15" }, task: "\u5143\u7D20\u7BAD\u6253\u4E2D\u514B\u5236\u7684\u654C\u4EBA", count: "feat:counter-bow", n: 8 }
+  );
+  kit2(
+    "mage",
+    "\u79D8\u6CD5\u5957",
+    ["#5b3a8c", "#7fe6ff"],
+    { fight: { elementMul: "x1.25", castCost: "x0.65" } },
+    { id: "star-robe", name: "\u661F\u7EB9\u957F\u888D", fight: { hpMax: "+4", staminaMax: "+30" }, task: "\u6CD5\u6756\u6253\u4E2D\u514B\u5236\u7684\u654C\u4EBA", count: "feat:counter-staff", n: 6 },
+    { id: "star-ring", name: "\u56DB\u8C61\u73AF", fight: { elementMul: "x1.2" }, task: "\u6CD5\u6756\u70B9\u7740\u6CB9\u3001\u51BB\u4F4F\u6C34\u6216\u5F15\u96F7\u8FC7\u6C34", count: "feat:react", n: 3 }
+  );
+  kit2(
+    "tamer",
+    "\u9A6F\u517D\u5957",
+    ["#8a4b2c", "#ffb25c"],
+    { fight: { petMul: "x1.25", patrols: "+1" } },
+    { id: "tamer-coat", name: "\u9A6F\u517D\u76AE\u7532", fight: { hpMax: "+7" }, task: "\u6536\u670D\u4F19\u4F34", count: "caught", n: 2 },
+    { id: "tamer-whistle", name: "\u517D\u7259\u54E8", fight: { petMul: "x1.2" }, task: "\u4F19\u4F34\u6253\u5012\u654C\u4EBA", count: "feat:pet", n: 6 }
+  );
+  s.line?.camp?.grants?.unshift({
+    name: "\u65B0\u6B66\u5668\u3001\u76FE\u548C\u56DB\u5957\u88C5\u5907",
+    about: "\u661F\u6728\u6CD5\u6756 \xB7 \u8425\u5730\u957F\u67AA \xB7 \u6728\u76FE \xB7 \u94C1\u8FB9\u76FE \xB7 \u591C\u884C \xB7 \u6E38\u4FA0 \xB7 \u79D8\u6CD5 \xB7 \u9A6F\u517D",
+    once: true,
+    items: ["staff", "long-spear", "wood-shield", "iron-shield", ...s.items.filter((d) => d.set).map((d) => d.id)].map((item) => ({ item, n: 1 }))
+  });
+}
+
+// src/act/kits/elements.js
+var SCROLLS = { water: "water-scroll", ice: "ice-scroll", fire: "fire-scroll", thunder: "thunder-scroll" };
+function scrolls(s) {
+  const prices = [2, 4, 4, 6], names4 = ["\u6CFC\u6C34", "\u51DD\u51B0", "\u5F15\u706B", "\u843D\u96F7"];
+  Object.values(SCROLLS).forEach((id2, i) => {
+    s.items.push({ id: id2, name: names4[i] + "\u5377\u8F74", kind: "material", stack: 99, value: prices[i], text: "\u5728\u5143\u7D20\u9762\u677F\u9009\u7528\uFF0C\u65BD\u653E\u6D88\u8017\u4E00\u5F20\u3002" });
+  });
+}
+var CARGO = [
+  ["well", "\u6C34\u7BB1", [7.5, 7.5], { fill: "water" }],
+  ["lamp", "\u6CB9\u7BB1", [-7.5, 7.5], { fill: "oil" }],
+  ["cut", "\u65B9\u77F3", [4.5, 14.2], { stone: true }],
+  ["quarry", "\u65B9\u77F3", [14, -4.5], { stone: true }],
+  ["hunter", "\u6C34\u7BB1", [14.2, 7.5], { fill: "water" }],
+  ["store", "\u6CB9\u7BB1", [-14.2, 7.5], { fill: "oil" }]
+];
+var powers = (cargo) => ({ scrolls: { ...SCROLLS }, range: 17, cooldown: 3, arms: { per: 6, edge: 2 }, cargo });
+function primes(s) {
+  for (const b of s.line?.builds || []) {
+    if (b.slows) b.prime = "ice";
+    if (b.fire) b.prime = "fire";
+  }
+  for (const k of Object.values(s.pets?.kinds || {})) {
+    const key = { \u51B0: "ice", \u96F7: "thunder", \u706B: "fire" }[k.element];
+    if (key) for (const skill3 of k.skills) skill3.contact = key;
+  }
+}
+
+// src/act/kits/partners.js
+function keep2(s) {
+  Object.assign(s.pets, { food: { item: "berry", n: 2 }, dyes: [
+    { name: "\u73CA\u745A\u7EA2", color: "#f45745" },
+    { name: "\u6F6E\u6C50\u84DD", color: "#459af2" },
+    { name: "\u871C\u7CD6\u9EC4", color: "#ffba30" }
+  ] });
+}
+function catching(s) {
+  s.pets.capture = { tiers: [
+    { name: "\u666E\u901A", hits: 1, width: 0.4, period: 2.65 },
+    { name: "\u7A00\u6709", hits: 2, width: 0.34, period: 2.45 },
+    { name: "\u73CD\u5947", hits: 3, width: 0.29, period: 2.25 }
+  ] };
+  s.pets.care = { restRate: 0.035, feed: 0.4, revive: 0.35 };
+}
+function following(s) {
+  s.pets.assist = { range: 48, secs: 11 };
+  s.pets.formation = [[1.53, -0.18], [-1.53, -0.18], [1.09, -1.26], [-1.09, -1.26], [1.28, 0.99], [-1.28, 0.99]];
+}
+function rarity(s, tiers) {
+  for (const [key, tier] of Object.entries(tiers))
+    s.pets.kinds[key].tier = tier;
+}
+function raising(s, at3 = [0, 0]) {
+  s.pets.care.rescue = true;
+  s.pets.growth = { first: 4, more: 3, lesson: 5, base: 5, most: 15, dmg: 0.06, hp: 0.09, work: 0.05, feeds: 5, feed: 0.04 };
+  s.pets.home = {
+    at: [...at3],
+    beds: 6,
+    most: 14,
+    patrol: 2,
+    patrolMost: 5,
+    guard: 19,
+    star: 0.1,
+    rounds: [[0, 11], [8, 8], [11, 0], [8, -8], [0, -11], [-8, -8], [-11, 0], [-8, 8]].map(([x, z]) => [x + at3[0], z + at3[1]])
+  };
+  s.pets.traits = {
+    fierce: { name: "\u731B\u653B", about: "\u4F24\u5BB3 +20%", tone: "good", dmg: 1.2 },
+    tough: { name: "\u539A\u76AE", about: "\u751F\u547D +30%", tone: "good", hp: 1.3 },
+    swift: { name: "\u75BE\u98CE", about: "\u8DD1\u5F97\u5FEB\uFF0C\u51FA\u62DB\u5FEB\u4E00\u6210", tone: "good", speed: 1.2, every: 0.9 },
+    keen: { name: "\u597D\u5B66", about: "\u7ECF\u9A8C\u7FFB\u500D", tone: "good", xp: 2 },
+    busy: { name: "\u5DE5\u4F5C\u72C2", about: "\u5E72\u6D3B\u5FEB\u4E00\u534A", tone: "good", work: 1.5 },
+    lone: { name: "\u72EC\u884C", about: "\u968F\u8EAB\u65F6\u4F24\u5BB3 +25%\uFF0C\u5DE1\u903B\u65F6 -10%", tone: "mixed", carry: 1.25, patrol: 0.9 },
+    warden: { name: "\u5B88\u5BB6", about: "\u5DE1\u903B\u65F6\u4F24\u5BB3 +35%\uFF0C\u968F\u8EAB\u65F6 -10%", tone: "mixed", patrol: 1.35, carry: 0.9 },
+    owl: { name: "\u591C\u732B\u5B50", about: "\u591C\u91CC\u4F24\u5BB3 +30%\uFF0C\u767D\u5929 -15%", tone: "mixed", night: 1.3, day: 0.85 },
+    stout: { name: "\u6162\u6027\u5B50", about: "\u751F\u547D +25%\uFF0C\u51FA\u62DB\u6162\u4E24\u6210", tone: "mixed", hp: 1.25, every: 1.2 },
+    timid: { name: "\u80C6\u5C0F", about: "\u4F24\u5BB3 -15%\uFF0C\u8DD1\u5F97\u5FEB", tone: "bad", dmg: 0.85, speed: 1.15 },
+    lazy: { name: "\u5077\u61D2", about: "\u5E72\u6D3B\u6162\u4E09\u6210\uFF0C\u5582\u98DF\u591A\u56DE\u4E00\u534A", tone: "bad", work: 0.7, feed: 1.5 }
+  };
+}
+
+// src/act/kits/creatures.js
+var amber2 = "#ffb843";
+var bone2 = "#fff0c6";
+var seam2 = "#392946";
+var pine2 = "#12695a";
+var scale2 = "#3b5661";
+var sides2 = [-1, 1];
+var part5 = (shape3, at3, size2, color3, turn3, role, off) => ({
+  shape: shape3,
+  at: at3,
+  size: size2,
+  color: color3,
+  ...turn3 ? { turn: turn3 } : {},
+  ...role ? { role } : {},
+  ...off ? { off } : {}
+});
+var ball2 = (x, y, z, d, c, role) => part5("ball", [x, y, z], [d], c, null, role);
+var horn2 = (x, y, z, w, h, c, pitch = 0, roll = 0, role) => part5("cone", [x, y, z], [w, h], c, [pitch, 0, roll], role);
+var block3 = (x, y, z, w, h, d, c, pitch = 0, roll = 0, role) => part5("box", [x, y, z], [w, h, d], c, [pitch, 0, roll], role);
+var drum2 = (x, y, z, w, h, c) => part5("cyl", [x, y, z], [w, h], c);
+var KEY3 = { "\u98CE": "wind", "\u51B0": "ice", "\u5CA9": "rock", "\u96F7": "thunder", "\u706B": "flame" };
+function anatomy() {
+  const b = {}, set = (id2, familiar2, ...parts) => {
+    b[id2] = { familiar: familiar2, parts };
+  };
+  const leaf3 = "#239773", stag = "#50378a", rock = "#c66b37", fox = "#75bdec";
+  const leg = (x, y, z, w, h, c) => part5("cyl", [x, y, z], [w, h], c, [0, 0, 0], "leg", [0, -h / 2, 0]);
+  const wing = (s, x, y, z, w, h, d, c, a) => part5("box", [s * x, y, z], [w, h, d], c, [0, 0, s * a], "wing", [s * w / 2, 0, 0]);
+  set(
+    "wind",
+    "sprout",
+    ball2(0, 0.53, 0, 0.738, leaf3),
+    ball2(0, 0.429, 0.159, 0.493, bone2),
+    horn2(0, 0.54, 0.423, 0.135, 0.209, amber2, 178),
+    ball2(0, 0.879, 0.129, 0.201, "#ed4755")
+  );
+  set(
+    "ice",
+    "hart",
+    ball2(0, 0.539, -0.213, 0.472, stag),
+    ball2(0, 0.549, 0.11, 0.43, stag),
+    block3(0, 0.802, 0.244, 0.21, 0.601, 0.222, stag, 23),
+    ball2(0, 1.08, 0.381, 0.362, "#f1e8ff"),
+    ball2(0, 0.968, 0.57, 0.183, "#f1e8ff"),
+    ball2(0, 0.965, 0.635, 0.084, seam2),
+    ball2(0, 1.214, 0.517, 0.075, amber2)
+  );
+  set(
+    "rock",
+    "cairn",
+    drum2(0, 0.587, 0, 0.921, 0.568, rock),
+    drum2(0, 0.941, 0, 0.721, 0.163, seam2),
+    horn2(0, 1.083, 0, 0.42, 0.349, amber2),
+    block3(0, 0.65, 0.41, 0.558, 0.18, 0.142, seam2),
+    ball2(0, 0.42, 0.405, 0.14, amber2)
+  );
+  set(
+    "thunder",
+    "vixen",
+    ball2(0, 0.53, -0.12, 0.684, fox),
+    ball2(0, 0.649, 0.239, 0.606, "#f2f9ff"),
+    ball2(0, 0.54, 0.469, 0.267, bone2),
+    ball2(0, 0.568, 0.608, 0.088, seam2),
+    drum2(0, 0.396, 0.203, 0.436, 0.058, pine2),
+    ball2(0, 0.394, 0.436, 0.106, amber2)
+  );
+  for (const s of sides2) {
+    b.wind.parts.push(
+      ball2(s * 0.167, 0.61, 0.261, 0.367, bone2),
+      ball2(s * 0.167, 0.619, 0.373, 0.185, seam2),
+      ball2(s * 0.149, 0.65, 0.449, 0.061, bone2),
+      horn2(s * 0.194, 0.881, -0.067, 0.22, 0.488, "#89d360", -27, -s * 39),
+      ball2(s * 0.107, 0.193, 0.032, 0.122, amber2),
+      wing(s, 0.301, 0.57, 0, 0.613, 0.138, 0.285, "#92ce58", 27),
+      wing(s, 0.32, 0.515, -0.129, 0.54, 0.11, 0.182, leaf3, 9)
+    );
+    b.ice.parts.push(
+      ball2(s * 0.124, 1.093, 0.498, 0.094, seam2),
+      horn2(s * 0.221, 1.175, 0.342, 0.133, 0.376, stag, 0, -s * 57),
+      block3(s * 0.188, 1.315, 0.273, 0.069, 0.423, 0.069, amber2, -16, -s * 23),
+      block3(s * 0.307, 1.4, 0.266, 0.049, 0.259, 0.059, amber2, 0, -s * 56),
+      ball2(s * 0.399, 1.476, 0.268, 0.077, "#8efff0"),
+      wing(s, 0.165, 0.676, -0.217, 0.173, 0.12, 1.071, "#b995fd", 22),
+      leg(s * 0.126, 0.477, 0.206, 0.096, 0.44, seam2),
+      leg(s * 0.126, 0.477, -0.291, 0.096, 0.44, seam2)
+    );
+    b.rock.parts.push(
+      block3(s * 0.134, 0.655, 0.484, 0.083, 0.128, 0.058, amber2, 0, -s * 14),
+      block3(s * 0.506, 0.519, 0.063, 0.392, 0.504, 0.399, seam2),
+      block3(s * 0.501, 0.355, 0.166, 0.461, 0.249, 0.46, rock),
+      horn2(s * 0.541, 0.874, 0.026, 0.351, 0.447, amber2, 0, -s * 28),
+      leg(s * 0.194, 0.319, 0.061, 0.289, 0.287, seam2)
+    );
+    b.thunder.parts.push(
+      ball2(s * 0.155, 0.685, 0.484, 0.109, seam2),
+      ball2(s * 0.141, 0.704, 0.528, 0.048, bone2),
+      horn2(s * 0.215, 0.921, 0.213, 0.312, 0.487, fox, 0, -s * 19),
+      horn2(0.195 * s, 0.968, 0.254, 0.127, 0.3, "#ef96ac", 0, -s * 18),
+      horn2(s * 0.16, 0.616, -0.582, 0.313, 0.746, fox, -132, s * 17),
+      horn2(s * 0.214, 0.851, -0.794, 0.267, 0.32, bone2, -47, -s * 20),
+      leg(s * 0.175, 0.366, -0.24, 0.158, 0.34, fox),
+      leg(s * 0.175, 0.366, 0.23, 0.158, 0.34, fox)
+    );
+  }
+  return b;
+}
+function companions(bodies, kinds2) {
+  const looks4 = anatomy();
+  for (const [id2, k] of Object.entries(kinds2)) {
+    const look2 = looks4[KEY3[k.element]];
+    if (look2 && bodies[id2]) Object.assign(bodies[id2], structuredClone(look2));
+  }
+}
+function invaders(b, { roll, fly, heavy: heavy2 = "carapace", king: crown = "crown", title = "\u94C1\u68D8\u738B" }) {
+  const fire2 = "#ff5c28", dark3 = "#27223e", glow2 = "#7effeb";
+  const wheel3 = [ball2(0, 0.427, 0, 0.861, "#953937"), drum2(0, 0.43, 0, 0.899, 0.162, amber2)];
+  const ray = [
+    ball2(0, 0.524, -0.04, 0.73, "#41418b"),
+    horn2(0, 0.533, -0.59, 0.39, 0.85, dark3, -90),
+    horn2(0, 0.45, 0.46, 0.236, 0.337, amber2, 103)
+  ];
+  const crab = [ball2(0, 0.467, 0, 0.885, scale2), drum2(0, 0.571, -0.012, 0.98, 0.111, amber2), ball2(0, 0.68, -0.071, 0.656, "#135760")];
+  for (const s of sides2) {
+    wheel3.push(
+      horn2(s * 0.321, 0.854, 0.052, 0.236, 0.593, amber2, 0, -s * 31, "keep"),
+      block3(s * 0.162, 0.603, 0.392, 0.368, 0.181, 0.152, dark3, 0, s * 23, "keep"),
+      ball2(s * 0.162, 0.586, 0.473, 0.116, "#ffda4e", "keep"),
+      horn2(s * 0.164, 0.303, 0.442, 0.148, 0.312, bone2, 170, 0, "keep")
+    );
+    for (let i = 0; i < 3; i++) wheel3.push(horn2(s * 0.16, 0.774 - i * 0.115, -0.249 - i * 0.146, 0.241, 0.57, fire2, -38 - i * 17, -s * 13, "keep"));
+    ray.push(
+      ball2(s * 0.147, 0.574, 0.269, 0.118, glow2),
+      horn2(s * 0.25, 0.763, 0.055, 0.219, 0.673, glow2, -35, -s * 23),
+      block3(s * 0.18, 0.689, 0.267, 0.36, 0.071, 0.108, dark3, 0, s * 23)
+    );
+    for (let i = 0; i < 4; i++) ray.push(part5(
+      "box",
+      [s * 0.22, 0.54, 0.093 - i * 0.157],
+      [1.037 - i * 0.129, 0.091, 0.202],
+      [glow2, "#4554a6", "#8273ec", dark3][i],
+      [0, s * 11, s * (28 - i * 11)],
+      "wing",
+      [s * (0.505 - i * 0.061), 0, 0]
+    ));
+    crab.push(
+      ball2(s * 0.481, 0.412, 0.394, 0.406, "#b74634"),
+      horn2(s * 0.55, 0.423, 0.7, 0.229, 0.597, bone2, 79, s * 13),
+      horn2(s * 0.39, 0.385, 0.647, 0.142, 0.298, amber2, 116),
+      ball2(s * 0.164, 0.561, 0.397, 0.148, dark3),
+      ball2(s * 0.164, 0.561, 0.447, 0.098, fire2),
+      horn2(s * 0.312, 0.805, -0.056, 0.231, 0.496, amber2, -27, -s * 23)
+    );
+    for (let i = 0; i < 3; i++) crab.push(part5("cyl", [s * 0.355, 0.434, 0.26 - i * 0.246], [0.179, 0.559], dark3, [0, 0, s * 42], "leg", [0, -0.212, 0]));
+  }
+  wheel3.push(ball2(0, 0.412, 0.489, 0.154, fire2, "keep"));
+  if (b[roll]) b[roll].parts = wheel3;
+  if (b[fly]) b[fly].parts = ray;
+  b[heavy2].parts = crab;
+  const king = structuredClone(crab);
+  for (const s of sides2) for (let i = 0; i < 3; i++) king.push(horn2(s * (0.116 + i * 0.135), 0.988 - i * 0.055, -0.14, 0.168, 0.534, fire2, -17, -s * (13 + i * 7)));
+  king.push(
+    ball2(0, 0.985, 0.123, 0.235, amber2),
+    horn2(0, 0.831, -0.51, 0.281, 0.981, dark3, -36),
+    horn2(0, 1.29, -0.536, 0.242, 0.59, fire2, 38),
+    ball2(0, 0.689, 0.388, 0.192, amber2)
+  );
+  b[crown] = { ...b[heavy2], name: title, parts: king };
+}
+var moveTables = () => {
+  const cost2 = 24, slow = { by: 0.4, secs: 2.5 };
+  return {
+    wind: [
+      { name: "\u53F6\u5203\xB7\u56DE\u65CB", way: "boomerang", r: 11, dmg: 2.2, every: 1.3, slow },
+      { like: 1, name: "\u98CE\u66B4\xB7\u5410\u606F", way: "cone", r: 6, dmg: 4.2, every: 1.8, cost: cost2 },
+      { like: 1, name: "\u843D\u53F6\u73AF", way: "orbit", r: 3, dmg: 6.5, every: 4, cost: 40, taught: true }
+    ],
+    ice: [
+      { name: "\u971C\u68F1\xB7\u5730\u523A", way: "spikes", r: 9, dmg: 4.6, every: 1.6, pierce: true },
+      { like: 1, name: "\u51BB\u96E8\xB7\u5929\u964D", way: "rain", r: 11, dmg: 6, every: 2.1, cost: cost2 },
+      { name: "\u971C\u89D2\xB7\u51B2\u649E", way: "charge", r: 9, dmg: 6, every: 1.9, pierce: true, cost: 40, taught: true }
+    ],
+    rock: [
+      { name: "\u629B\u5CA9\xB7\u7206\u88C2", way: "lob", r: 12, dmg: 3.8, every: 1.9, splash: 2.6 },
+      { like: 1, name: "\u9707\u5730\xB7\u8D2F\u7A7F", way: "slam", r: 5.5, dmg: 6, every: 1.8, splash: 3.2, pierce: true, cost: cost2 },
+      { name: "\u6EDA\u77F3\xB7\u51B2\u649E", way: "charge", r: 10, dmg: 6.8, every: 2, cost: 40, taught: true }
+    ],
+    thunder: [
+      { name: "\u96F7\u722A\xB7\u6251\u54AC", way: "pounce", r: 8, dmg: 2.2, every: 1.3, slow, color: "#f0b429" },
+      { like: 1, name: "\u843D\u96F7\xB7\u8FDE\u9501", way: "chain", r: 10, dmg: 4, every: 1.5, cost: cost2 },
+      { like: 1, name: "\u5929\u96F7\xB7\u5929\u964D", way: "rain", r: 12, dmg: 7, every: 2.2, cost: 40, taught: true }
+    ],
+    flame: [
+      { name: "\u706B\u820C\xB7\u5410\u606F", way: "cone", r: 5.5, dmg: 3.4, every: 1.6 },
+      { like: 1, name: "\u6D41\u706B\xB7\u629B\u6295", way: "lob", r: 11, dmg: 4.6, every: 2, splash: 2.6, cost: cost2 },
+      { like: 1, name: "\u711A\u8EAB\xB7\u51B2\u649E", way: "charge", r: 9, dmg: 6.4, every: 2, cost: 40, taught: true }
+    ]
+  };
+};
+function moves2(kinds2) {
+  const tables = moveTables();
+  for (const k of Object.values(kinds2)) {
+    const list4 = tables[KEY3[k.element]], old = k.skills;
+    if (!list4 || !old?.length) continue;
+    k.skills = list4.map(({ like: like2 = 0, ...m }, i) => {
+      const { id: id2, name: name2, r, dmg: dmg2, every, cost: cost2, splash, pierce: pierce2, slow, ...rest } = old[Math.min(like2, old.length - 1)];
+      return { ...rest, id: "move" + (i + 1), ...m };
+    });
+  }
+}
+
+// src/act/kits/army.js
+var flag2 = "standard";
+var shield = "pavise";
+var horse = "lancer";
+var gun = "engine";
+var bow = "shooter";
+var axe = "sapper";
+var lob = "mortar";
+var MARCH = [
+  [[flag2, shield, horse, axe, bow], [shield, flag2, bow], [shield, lob, flag2, axe]],
+  [[horse, flag2, gun, axe], [flag2, shield, gun, horse, axe, bow], [horse, flag2, axe, gun]],
+  [[shield, flag2, gun, axe, horse], [shield, flag2, lob], [shield, flag2, gun, lob, axe]],
+  [[horse, flag2, axe, horse], [horse, flag2, lob, shield, axe, horse, bow, gun], [horse, flag2, bow, shield]]
+];
+var march = (lanes) => Object.fromEntries(lanes.map((l, i) => [l.id, structuredClone(MARCH[i % MARCH.length])]));
+function warfare(s, columns = march(s.line.lanes)) {
+  Object.assign(s.line.squad, {
+    columns,
+    tactics: { flank: 13, hold: 7, probe: true, field: { near: 29, far: 59, clear: 9 } },
+    camera: {
+      dist: 6.9,
+      pitch: 0.249,
+      height: 1.88,
+      aimDist: 4.24,
+      aimSide: 0.94,
+      fov: 68,
+      portraitFov: 79,
+      troopDist: 7.3,
+      gunDist: 8.6,
+      gunLift: 1.43
+    },
+    challenges: [
+      {
+        name: "\u5F3A\u88AD",
+        hint: "\u9A91\u5175\u51B2\u5854\uFF0C\u65A7\u624B\u62C6\u5899",
+        factor: 1.55,
+        columns: [[shield, horse, gun, horse, flag2, axe], [horse, flag2, axe, gun, horse, shield]]
+      },
+      {
+        name: "\u56F4\u57CE",
+        hint: "\u76FE\u536B\u5B88\u7740\u6295\u77F3\u673A\uFF0C\u5148\u51FA\u8425\u7AEF\u6389\u5B83",
+        factor: 1.9,
+        columns: [[shield, gun, flag2, lob, gun, horse], [shield, flag2, gun, horse, axe, gun]]
+      }
+    ],
+    // What a wave is out for. They take turns, and it is said before they come: go out for the engines when it is the
+    // towers they want, stand by the fire when it is the fire, keep behind the walls when it is you.
+    plans: [
+      { id: "snuff", name: "\u76F4\u6251\u8425\u706B", first: ["fire", "guns", "walls", "works", "people"], by: { breach: ["walls", "fire", "guns", "works", "people"], archer: ["people", "fire", "guns", "walls", "works"], rider: ["people", "fire", "guns", "walls", "works"] } },
+      { id: "raze", name: "\u5148\u62C6\u5DE5\u4E8B", first: ["guns", "walls", "works", "fire", "people"], by: { breach: ["walls", "guns", "works", "fire", "people"] } },
+      { id: "hunt", name: "\u5148\u6740\u5B88\u519B", first: ["people", "guns", "fire", "walls", "works"], by: { breach: ["walls", "guns", "people", "works", "fire"], battery: ["guns", "people", "fire", "walls", "works"] } }
+    ],
+    rally: { every: 8, secs: 4, radius: 12, speed: 1.36 },
+    charge: { every: 6.8, windup: 0.76, range: 16, speed: 13, damage: 4, impact: 7, wheel: 9 },
+    // Stands beyond the towers and breaks the fire from there. Left alone it needs about a minute.
+    mortar: { range: 31, near: 7, setup: 2.4, every: 6.2, draw: 3.4, flight: 2.1, r: 2.6, hit: 4, works: 9, hearth: 5, scatter: 1.1, post: 3.6, sally: 9.5 },
+    battery: { concentrate: 9, range: 32, draw: 1.65, interval: 4.35, damage: 7, hit: 4, speed: 30 }
+  });
+}
+function elites(s, { of, front = "\u6B63\u9762" }) {
+  const base3 = s.foeKinds[of];
+  s.bodies.carapace = { name: "\u5CA9\u7532\u517D", frame: "made", move: "scuttle", collider: { radius: 0.5, height: 0.8, crouch: 0.8 }, parts: [] };
+  s.foeKinds.shell = { ...base3, name: "\u5CA9\u7532\u517D", body: "carapace", hp: 25, worth: 9, speed: 3.4, plate: 4, flies: false, assault: "\u91CD\u7532", element: "\u5CA9", gnaw: 5, poise: 6, armor: true, fears: "fire" };
+  s.foeKinds.monarch = {
+    base: "dog",
+    name: "\u94C1\u68D8\u738B",
+    body: "crown",
+    hp: 88,
+    speed: 2.6,
+    scale: 1.68,
+    notice: 0,
+    gnaw: 6,
+    worth: 40,
+    boss: true,
+    shield: false,
+    look: { color: "#7a3e1c" },
+    poise: 12,
+    steadfast: true,
+    plate: 4,
+    attacks: [{ dmg: 3, knock: 8, poise: 4, windup: 0.8, active: 0.16, recover: 0.9, lunge: 1.8, reach: 2.6, arc: 130, swing: "down", anim: "Sword_Attack" }],
+    // Half beaten, it puts up a shield of thorns that only a blade, a companion or burning oil breaks.
+    rage: {
+      at: 0.5,
+      text: "\u94C1\u68D8\u738B\u5F20\u5F00\u68D8\u76FE \xB7 \u6325\u5251\u3001\u4F19\u4F34\u6216\u706B\u6CB9\u7834\u76FE",
+      speed: 4.2,
+      cooldown: [0.6, 1.1],
+      preview: front + "\u94C1\u68D8\u738B \xB7 \u706B\u6CB9\u3001\u4F19\u4F34\u6216\u6325\u5251\u7834\u76FE",
+      wardHint: "\u6325\u5251\u3001\u4F19\u4F34\u6216\u706B\u6CB9\u7834\u76FE",
+      arrowWard: "\u68D8\u76FE",
+      fears: "fire"
+    }
+  };
+}
+function temper(s, { roll, fly }) {
+  if (roll) Object.assign(s.foeKinds[roll], { hp: 15, gnaw: 3, poise: 3 });
+  if (fly) Object.assign(s.foeKinds[fly], { hp: 18, gnaw: 4, poise: 4, fears: "fire" });
+}
+function troops(s) {
+  for (const [id2, rank, name2, hp, speed, gnaw, poise, worth, h, r] of [
+    [flag2, "captain", "\u8D64\u65D7\u5C09", 20, 3.85, 4, 5, 9, 1.98, 0.39],
+    [shield, "shield", "\u94C1\u58C1\u536B", 23, 3.28, 4, 7, 8, 1.93, 0.49],
+    [horse, "rider", "\u98CE\u77DB\u9A91\u5175", 19, 5.35, 4, 4, 7, 2.52, 0.59],
+    [gun, "battery", "\u7834\u57CE\u5F29\u8F66", 21, 2.85, 2, 7, 10, 1.64, 0.76],
+    [bow, "archer", "\u6E38\u5F29\u624B", 14, 4.17, 2, 3, 6, 1.77, 0.36],
+    [axe, "breach", "\u7834\u95E8\u65A7\u624B", 18, 4.28, 4, 4, 6, 1.87, 0.4],
+    [lob, "mortar", "\u629B\u77F3\u8F66", 26, 2.75, 2, 9, 14, 2.2, 0.84],
+    ["king", "captain", s.foeKinds.monarch.name, 88, 2.6, 6, 12, 40, 2.06, 0.49]
+  ]) {
+    const body2 = "army-" + id2;
+    s.bodies[body2] = { name: name2, frame: "soldier", soldier: id2, collider: { radius: r, height: h, crouch: h } };
+    if (id2 === "king") {
+      Object.assign(s.foeKinds.monarch, { body: body2, bolt: { name: "\u9707\u5730", around: true, every: [7, 10], within: 5.4, r: 5.2, delay: 1.3, dmg: 5, works: 9, knock: 9, poise: 7 }, base: "brute", rank, scale: 1.34, notice: 4 });
+      continue;
+    }
+    s.foeKinds[id2] = {
+      name: name2,
+      rank,
+      base: "skirmisher",
+      body: body2,
+      hp,
+      speed,
+      gnaw,
+      poise,
+      worth,
+      scale: 1,
+      notice: 5,
+      retreat: 0,
+      steadfast: id2 === gun || id2 === lob,
+      armor: id2 === shield,
+      shield: id2 === shield,
+      brace: id2 === shield ? 26 : 0,
+      plate: id2 === gun ? 2 : 0,
+      // The standard-bearer throws a pot of fire at whoever stands still near him.
+      ...id2 === flag2 ? { bolt: { name: "\u706B\u6CB9\u7F50", thrown: "fire", every: [9, 13], within: 13, r: 2, delay: 1.35, dmg: 3, knock: 3, poise: 3 } } : {},
+      element: id2 === horse ? "\u98CE" : id2 === shield ? "\u5CA9" : "\u706B",
+      cooldown: [0.8, 1.25],
+      attacks: [{
+        dmg: id2 === horse || id2 === axe ? 3 : 2,
+        knock: 4,
+        poise: 2,
+        windup: 0.49,
+        active: 0.13,
+        recover: 0.54,
+        lunge: 1.65,
+        reach: id2 === horse ? 2.52 : 1.98,
+        arc: 108,
+        swing: id2 === horse ? "thrust" : "down",
+        anim: "Sword_Attack"
+      }]
+    };
+    (s.foeLoot ||= {})[id2] = "embers";
+  }
+}
+function seasoned(s) {
+  const line2 = s.line;
+  Object.assign(line2.squad.rally, { every: 6.8, secs: 4.4, radius: 15 });
+  Object.assign(line2.squad.tactics, { assault: { radius: 24, cover: 9, burst: 1.18 }, gather: { at: 22, wait: 5, spread: 6 } });
+}
+
+// src/act/kits/day.js
+function clock(w) {
+  w.dusk = 420;
+  w.mercy = { cut: 0.2, most: 0.4 };
+  w.clock = { day: 480, night: 120, rest: 14, every: 36, radius: 22, calm: { rate: 60, heal: 1 } };
+  w.skies = [
+    { day: "clear", night: "aurora" },
+    { day: "shower", night: "stars" },
+    { day: "mist", night: "aurora" },
+    { day: "clouds", night: "clouds" },
+    { day: "clear", night: "stars" }
+  ];
+}
+function drills(s) {
+  s.harder.watchOnly = true;
+  s.harder.cap = 5;
+  s.harder.drills = [
+    { at: 1, name: "\u91CD\u7532\u524D\u950B", hint: "\u76FE\u536B\u66F4\u96BE\u6253\u65AD\uFF0C\u7ED5\u540E\u653B\u51FB", types: ["pavise"], poise: 3 },
+    { at: 2, name: "\u7834\u57CE\u7EB5\u961F", hint: "\u5F29\u8F66\u6297\u6253\u65AD\uFF0C\u65A7\u624B\u62C6\u5899\u66F4\u5FEB", types: ["engine"], poise: 3 },
+    { at: 2, types: ["sapper"], gnaw: 2 },
+    { at: 3, name: "\u8001\u5175\u63F4\u519B", hint: "\u9A91\u5175\u51B2\u950B\u66F4\u7A33\uFF0C\u65D7\u624B\u66F4\u8010\u6253", types: ["lancer", "standard"], poise: 2, hp: 4 }
+  ];
+}
+var FIRST = [
+  [["pavise", "sapper"], [], ["standard", "sapper"]],
+  [[], ["lancer", "shooter", "sapper"], ["pavise", "shooter"]]
+];
+var opening = (table, lanes) => ({
+  drill: { hp: -4, brace: 12, dmgMul: 0.5 },
+  table: table.map((wave, i) => ({ ...wave, budget: [2, 3, 4][i] ?? 4 })),
+  columns: Object.fromEntries(lanes.map((id2, i) => [id2, structuredClone(FIRST[i % FIRST.length])]))
+});
+var NAMES6 = ["\u521D\u71C3", "\u5C71\u5916\u6765\u4FE1", "\u957F\u591C\u5C3D\u5934"];
+var both = (list4) => list4.length < 3 ? list4.join("\u4E0E") : list4.slice(0, -1).join("\u3001") + "\u4E0E" + list4.at(-1);
+function nights2(s, { at: at3, kinds: kinds2, chart: chart2 }) {
+  const w = s.waves.watch ||= {}, gates = s.pieces.filter((p) => p.kind === "spawner"), name2 = (id2) => gates.find((g) => g.id === id2)?.name || "";
+  const ids2 = gates.map((g) => g.id), wave = (from, kind, budget, boss2) => ({ from, kinds: [kind].flat().filter(Boolean), budget, ...boss2 ? { boss: boss2 } : {} });
+  const all = (row) => !row.from || row.from.length === ids2.length, shown3 = [...new Set(s.waves.table.filter((r) => !all(r)).flatMap((r) => r.from))];
+  const learn = ids2.length > 2 ? shown3.length ? shown3 : ids2.slice(0, 2) : ids2;
+  const levy = [5, 6, 8], first2 = s.waves.table.map((row, i) => ({ ...row, from: all(row) ? [...learn] : row.from, budget: Math.max(row.budget, levy[i] ?? 8) }));
+  const used = [...new Set(first2.flatMap((r) => r.from))], fresh2 = ids2.filter((id2) => !used.includes(id2)), second = fresh2.length ? fresh2 : [...used].reverse();
+  const heavy2 = kinds2.heavy || kinds2.light, high = kinds2.high || kinds2.light, light2 = kinds2.light || high;
+  const last2 = [wave(used, light2, 8), wave(second, heavy2, 8), wave(ids2, [light2, high], 10, kinds2.king)];
+  const boss = kinds2.king && s.foeKinds[kinds2.king].name, back3 = boss && s.foeKinds[kinds2.king].rage?.arrowWard;
+  Object.assign(w, {
+    regroup: true,
+    focus: [...at3],
+    ...chart2 ? { chart: chart2 } : {},
+    chapters: [
+      {
+        name: NAMES6[0],
+        brief: "\u5148\u5B88" + both(used.map(name2)) + (first2.length > 1 ? "\uFF0C\u6700\u540E\u4E00\u6CE2\u6700\u5BC6" : "") + " \xB7 \u62C9\u9053\u6728\u5899\u7559\u4E2A\u95E8\uFF0C\u5854\u653E\u5899\u540E",
+        end: name2(used[0]) + "\u5B88\u4F4F\u4E86\u3002\u4E0B\u4E00\u591C\u7559\u610F" + both(second.map(name2)) + "\u3002",
+        table: first2
+      },
+      {
+        name: NAMES6[1],
+        brief: both(second.map(name2)) + " \xB7 \u5899\u5916\u94FA\u9677\u9631\uFF0C\u5F29\u5854\u5B88\u95E8\uFF0C\u4F0F\u51FB\u7834\u95E8\u65A7\u624B",
+        end: boss ? "\u65A5\u5019\u5E26\u56DE\u6D88\u606F\uFF0C" + boss + "\u7387\u9886\u6700\u540E\u4E00\u652F\u519B\u9635\u903C\u8FD1\u3002\u5B83\u7684" + (back3 || "\u62A4\u76FE") + "\u4F1A\u5F39\u5F00\u91CD\u5F29\u3002" + name2(ids2[0]) + "\u94FA\u706B\u6CB9\uFF0C\u6216\u5E26\u4F19\u4F34\u4E0A\u524D\u7834\u76FE\u3002" : "\u4E0B\u4E00\u591C\uFF0C\u5404\u8DEF\u4E00\u8D77\u6765\u3002",
+        table: [wave([second[0]], heavy2, 7), wave([second.at(-1)], high, 7), wave(second, [heavy2, high], 9)]
+      },
+      {
+        name: NAMES6[2],
+        closing: "\u4E09\u591C\u5B88\u4F4F \xB7 \u8DEF\u91CD\u65B0\u901A\u4E86",
+        returnTo: "\u91CD\u56DE" + s.waves.name,
+        brief: "\u5404\u8DEF\u9F50\u6765" + (boss ? " \xB7 " + name2(ids2[0]) + "\u5E03\u706B\u6CB9\u7834" + (back3 || "\u76FE") : ""),
+        end: (boss ? boss + "\u5012\u4E0B\u4E86\u3002" : "\u8FD9\u4E00\u8F6E\u5B88\u4F4F\u4E86\u3002") + "\u5E26\u4E0A\u6218\u5229\u54C1\uFF0C\u4FEE\u6574\u9635\u5730\uFF0C\u51C6\u5907\u8FCE\u63A5\u65B0\u4E00\u8F6E\u591C\u88AD\u3002",
+        table: last2
+      }
+    ],
+    places: [[s.line.guard.name || "\u5B88\u70B9", ...at3, "\u5165\u591C\u524D\u56DE\u5230\u8FD9\u91CC"]]
+  });
+  s.waves.table = structuredClone(last2);
+  s.waves.manual = true;
+  s.harder.watchOnly = true;
+  s.harder.cap = 5;
+  return { used, second };
+}
+
+// src/act/kits/workshops.js
+var timber = "#814331";
+var bark2 = "#502e30";
+var brass2 = "#ffc05f";
+var linen = "#fff1be";
+var slate2 = "#45566b";
+function workshop(id2, name2, color3, cost2, about, recipes2, fill) {
+  const parts = [];
+  const part8 = (shape3, color4, at3, size2, roll = 0, tilt = 0) => parts.push({ shape: shape3, color: color4, at: at3, size: size2, turn: [tilt, 0, roll] });
+  const box3 = (c, x, y, z, w, h, d, roll, tilt) => part8("box", c, [x, y, z], [w, h, d], roll, tilt);
+  const pot = (c, x, y, z, d, h) => part8("cyl", c, [x, y, z], [d, h]);
+  const bud = (c, x, y, z, d) => part8("ball", c, [x, y, z], [d]);
+  const spike = (c, x, y, z, w, h, r) => part8("cone", c, [x, y, z], [w, h], r);
+  box3(slate2, 0, 0.14, 0, 2.36, 0.28, 1.94);
+  for (let i = -3; i <= 3; i++) box3(i % 2 ? timber : "#b26d41", i * 0.33, 0.32, 0, 0.318, 0.12, 1.94);
+  for (const x of [-1, 1]) {
+    box3(bark2, x, 1.13, -0.65, 0.16, 1.68, 0.16);
+    box3(brass2, x, 1.76, -0.65, 0.189, 0.12, 0.189);
+    box3(timber, x * 0.84, 1.54, -0.64, 0.09, 0.56, 0.11, x * 42);
+  }
+  box3(timber, 0, 1.88, -0.65, 2.28, 0.17, 0.17);
+  fill({ box: box3, pot, bud, spike });
+  const first2 = parts.slice();
+  box3(bark2, -0.99, 2.32, -0.66, 0.085, 1.08, 0.085);
+  box3(color3, -0.62, 2.55, -0.66, 0.72, 0.43, 0.064);
+  box3(brass2, -0.61, 2.55, -0.66, 0.21, 0.21, 0.082, 45);
+  bud(brass2, -0.99, 2.88, -0.66, 0.155);
+  for (const x of [-1, 1]) box3(brass2, x * 0.87, 0.24, 0.99, 0.17, 0.24, 0.065);
+  return {
+    id: id2,
+    name: name2,
+    about,
+    cost: cost2,
+    recipes: recipes2,
+    parts: first2,
+    foot: 1.18,
+    span: [2.36, 1.94],
+    blocks: 1.16,
+    way: "around",
+    solid: 1.85,
+    hp: 125,
+    upgrades: [{ name: "\u7CBE\u5236" + name2, cost: 14, about: "\u6BCF\u73ED\u591A\u4EA7\u4E00\u4EFD\uFF0C\u8010\u4E45\u63D0\u9AD8\u5230 185", hp: 185, parts }]
+  };
+}
+function industry(s) {
+  const job = (make, fee, ...need) => ({ make, fee, need });
+  const food = ["berry", 2], ore = ["amber", 2], med = ["tonic", 2];
+  const order = (name2, gold9, ...need) => ({ name: name2, gold: gold9, need });
+  s.line.camp = { shifts: 4, radius: 21, builds: [
+    workshop("garden", "\u661F\u8393\u5703", "#2da770", 10, "\u79CD\u661F\u8393\u3002\u5582\u4F19\u4F34\u3001\u70BC\u836F\u6216\u5356\u7ED9\u5546\u961F\u3002", [job(food, 1)], ({ box: box3, bud, spike }) => {
+      for (let i = -3; i <= 3; i++) {
+        box3(i % 2 ? "#28977d" : linen, i * 0.34, 1.94, -0.38, 0.34, 0.105, 0.86, 0, 13);
+        box3(i % 2 ? "#28977d" : linen, i * 0.34, 1.79, 0.038, 0.34, 0.24, 0.06);
+      }
+      for (const z of [-0.35, 0.47]) {
+        box3(timber, 0, 0.53, z, 1.86, 0.28, 0.57);
+        box3("#c8875e", 0, 0.65, z, 1.96, 0.1, 0.64);
+        for (let i = -2; i <= 2; i++) {
+          bud(i % 2 ? "#64b441" : "#24765a", i * 0.36, 0.84, z, 0.49);
+          spike("#92ce58", i * 0.36 - 0.07, 1.04, z, 0.26, 0.43, 25);
+          bud("#ff4959", i * 0.36 + 0.06, 0.98, z + 0.16, 0.195);
+        }
+      }
+    }),
+    workshop("mill", "\u9009\u77FF\u573A", "#36acce", 13, "\u7B5B\u51FA\u7425\u73C0\u6676\u3002\u5347\u7EA7\u8BBE\u65BD\u6216\u59D4\u6258\u5236\u5377\u3002", [job(ore, 2)], ({ box: box3, spike, pot, bud }) => {
+      for (let i = 0; i < 6; i++) box3("#aa6649", -0.36, 1.28, -0.27, 0.12, 1.63, 0.14, i * 30);
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6;
+        box3(i % 2 ? slate2 : "#7192a2", -0.36 + Math.sin(a) * 0.73, 1.28 + Math.cos(a) * 0.73, -0.27, 0.4, 0.22, 0.36, i * 30);
+      }
+      bud(brass2, -0.36, 1.28, -0.06, 0.35);
+      for (let i = -1; i <= 1; i++) spike(i ? brass2 : "#ff8740", 0.56 + i * 0.225, 1.02, 0.14, 0.45, i ? 0.97 : 1.57, -i * 19);
+      pot(slate2, 0.55, 0.55, 0.14, 1, 0.38);
+      for (const i of [-1, 1]) box3(slate2, i * 0.28, 0.5, 0.68, 0.09, 0.21, 0.6);
+      box3(timber, 0, 0.62, 0.72, 0.94, 0.27, 0.46);
+      for (const i of [-1, 0, 1]) bud(brass2, i * 0.255, 0.83, 0.69, 0.32);
+    }),
+    workshop("apothecary", "\u71AC\u836F\u574A", "#ce5239", 12, "\u4E24\u4EFD\u661F\u8393\u71AC\u4E00\u6279\u836F\u3002\u5E26\u5728\u8EAB\u4E0A\u80FD\u56DE\u8840\u3002", [job(med, 0, food)], ({ box: box3, pot, bud, spike }) => {
+      box3(timber, 0, 1.22, -0.62, 1.94, 0.08, 0.51);
+      for (const i of [-1, 0, 1]) {
+        const x = i * 0.54;
+        bud(i === 0 ? "#8ae9bd" : "#df6464", x, 1.43, -0.49, 0.36);
+        pot(brass2, x, 1.636, -0.49, 0.19, 0.14);
+      }
+      box3("#98453a", 0.78, 1.25, -0.33, 0.4, 1.92, 0.42);
+      box3(slate2, 0.78, 2.19, -0.33, 0.53, 0.17, 0.51);
+      pot(slate2, -0.12, 0.49, 0.26, 1.43, 0.32);
+      for (const i of [-1, 0, 1]) spike(i ? brass2 : "#f76737", i * 0.23 - 0.12, 0.84, 0.5, 0.36, 0.72, -i * 20);
+      bud("#334654", -0.12, 1.09, 0.26, 1.07);
+      pot("#c37446", -0.12, 1.41, 0.26, 1.13, 0.15);
+      pot("#f58545", -0.12, 1.5, 0.26, 0.91, 0.06);
+      box3(timber, -0.53, 1.57, 0.27, 0.084, 0.83, 0.084, 27);
+    }),
+    workshop("scribe", "\u4E66\u5951\u6240", "#9660ce", 16, "\u7528\u6676\u77F3\u548C\u91D1\u5E01\u8BA2\u8D2D\u5377\u8F74\uFF0C\u6216\u505A\u4E00\u6839\u6CD5\u6756\u3002", [
+      job(["fire-scroll", 3], 4, ["amber", 1]),
+      job(["ice-scroll", 3], 4, ["amber", 1]),
+      job(["thunder-scroll", 3], 6, ore),
+      job(["water-scroll", 4], 2, ["amber", 1]),
+      job(["staff", 1], 10, ["amber", 3]),
+      job(["ranger", 1], 8, med)
+    ], ({ box: box3, pot, bud, spike }) => {
+      for (const x of [-0.53, 0.53]) box3("#744795", x, 2.03, -0.21, 1.35, 0.15, 1.53, x * -32);
+      box3(brass2, 0, 2.23, -0.21, 0.17, 0.17, 1.64);
+      for (const x of [-0.95, 0.95]) {
+        box3("#643561", x, 1.14, 0.37, 0.13, 1.51, 0.13);
+        bud("#92e9ff", x, 1.57, 0.53, 0.31);
+        spike(brass2, x, 1.78, 0.53, 0.41, 0.21);
+      }
+      box3(timber, 0, 0.69, 0.35, 1.74, 0.61, 0.75);
+      box3(brass2, 0, 1, 0.35, 1.86, 0.1, 0.83);
+      box3(linen, -0.22, 1.07, 0.36, 0.75, 0.08, 0.57);
+      for (const x of [0.36, 0.59]) pot(linen, x, 1.26, 0.29, 0.21, 0.49);
+      box3("#80dfed", 0, 1.66, -0.37, 0.35, 0.35, 0.095, 45);
+    })
+  ], market: [
+    [order("\u9A7F\u7AD9\u53E3\u7CAE", 9, food), order("\u5317\u5761\u4FEE\u8DEF", 12, ore), order("\u5DE1\u6797\u961F\u8865\u7ED9", 23, med, food)],
+    [order("\u884C\u519B\u836F\u7BB1", 15, med), order("\u77FF\u961F\u665A\u9910", 18, ore, food), order("\u5C71\u53E3\u8B66\u6212", 21, ["ice-scroll", 2], ore)],
+    [order("\u9547\u95E8\u4FEE\u7F2E", 22, ["amber", 4]), order("\u5B88\u519B\u6362\u836F", 18, med, food), order("\u70FD\u706B\u6025\u4EF6", 25, ["fire-scroll", 2], med)]
+  ], grants: [
+    { name: "\u8865\u7ED9\u6750\u6599", items: [{ item: "berry", n: 10 }, { item: "amber", n: 10 }, { item: "tonic", n: 3 }, { item: "ranger", n: 1 }] },
+    { name: "\u5377\u8F74\u5404\u52A0 5 \u5F20", items: Object.values(s.field.scrolls).map((item) => ({ item, n: 5 })) }
+  ] };
+  const support = {
+    garden: { to: "ally", items: ["berry"], radius: 16, threshold: 0.6, fraction: 0.45 },
+    mill: { to: "fort", items: ["amber"], radius: 16, threshold: 0.6, fraction: 0.4 },
+    apothecary: { to: "hero", items: ["tonic"], radius: 16, threshold: 0.5 },
+    scribe: { to: "shot", items: Object.values(s.field.scrolls), radius: 16 }
+  };
+  for (const b of s.line.camp.builds) b.support = support[b.id];
+  Object.assign(s.line.camp, structuredClone(HANDS));
+}
+var block4 = (x, y, z, w, h, d, c) => ({ shape: "box", at: [x, y, z], size: [w, h, d], color: c });
+var wood2 = "#a0623c";
+var pale2 = "#c88850";
+var part6 = (shape3, at3, size2, color3) => ({ shape: shape3, at: at3, size: size2, color: color3 });
+function benches(s) {
+  const plan = s.line.camp;
+  const hand3 = (element) => {
+    const type = Object.keys(s.pets?.kinds || {}).find((k) => s.pets.kinds[k].element === element);
+    return type ? s.foeKinds[type].name : element + "\u7CFB\u4F19\u4F34";
+  };
+  const bench3 = (id2) => plan.builds.find((b) => b.id === id2);
+  Object.assign(bench3("garden"), {
+    about: `\u81EA\u5DF1\u957F\u661F\u8393\uFF0C\u957F\u5F97\u6162\uFF0C\u5B58\u6EE1\u5C31\u505C\u3002\u6D3E${hand3("\u98CE")}\u6765\u7167\u770B\u4F1A\u5FEB\u4E9B\u3002`,
+    recipes: [],
+    grows: { item: "berry", every: 110, cap: 3, element: "\u98CE", ware: [
+      block4(0, 0.12, 0, 0.4, 0.24, 0.4, wood2),
+      block4(0, 0.25, 0, 0.44, 0.05, 0.44, pale2),
+      part6("ball", [-0.08, 0.32, 0.06], [0.2], "#e8485c"),
+      part6("ball", [0.1, 0.33, -0.03], [0.2], "#f36a6a"),
+      part6("ball", [0, 0.4, 0.02], [0.17], "#ff8f86")
+    ] }
+  });
+  Object.assign(bench3("garden").upgrades[0], { about: "\u957F\u5F97\u66F4\u5FEB\uFF0C\u80FD\u591A\u5B58\u4E24\u9897\uFF0C\u8010\u4E45\u63D0\u9AD8\u5230 185", done: "\u6269\u5EFA\u5B8C\u6210 \xB7 \u957F\u5F97\u66F4\u5FEB", grows: { every: 80, cap: 5 } });
+  Object.assign(bench3("mill"), {
+    about: `\u6162\u6162\u7B5B\u51FA\u7425\u73C0\u6676\uFF0C\u5B58\u6EE1\u5C31\u505C\uFF0C\u6D3E${hand3("\u5CA9")}\u6765\u5E72\u6D3B\u4F1A\u5FEB\u4E9B\u3002\u4E5F\u953B\u9020\u5F2F\u5200\u3001\u8F6F\u7532\u548C\u5760\u9970\u3002`,
+    recipes: bench3("mill").recipes.filter((r) => r.make[0] !== "amber"),
+    grows: { item: "amber", every: 150, cap: 3, element: "\u5CA9" }
+  });
+  Object.assign(bench3("mill").upgrades[0], { about: "\u7B5B\u5F97\u66F4\u5FEB\uFF0C\u80FD\u591A\u5B58\u4E24\u5757\uFF0C\u953B\u9020\u591A\u4EA7\u4E00\u4EFD\uFF0C\u8010\u4E45\u63D0\u9AD8\u5230 185", done: "\u6269\u5EFA\u5B8C\u6210 \xB7 \u7B5B\u5F97\u66F4\u5FEB", grows: { every: 110, cap: 5 } });
+  const den = workshop("den", "\u517D\u680F", "#c78a3a", 18, "\u591A\u51FA\u5E8A\u4F4D\uFF0C\u624D\u80FD\u591A\u6536\u4F19\u4F34\uFF0C\u591C\u91CC\u4E5F\u80FD\u591A\u6D3E\u4E00\u53EA\u5DE1\u903B\u3002", [], ({ box: box3, bud, spike, pot }) => {
+    box3("#8d5138", 0, 0.72, -0.42, 1.9, 0.72, 0.12);
+    for (const x of [-0.92, 0.92]) box3("#8d5138", x, 0.62, 0.1, 0.11, 0.52, 1.1);
+    for (let i = -3; i <= 3; i++) box3(i % 2 ? "#c78a3a" : linen, i * 0.34, 1.98, -0.36, 0.34, 0.11, 1, 0, 16);
+    for (const [x, z] of [[-0.46, 0.12], [0.5, 0.18]]) {
+      pot("#d9a550", x, 0.46, z, 0.82, 0.2);
+      bud("#f3d387", x, 0.56, z, 0.62);
+    }
+    pot("#5c3a37", 0, 0.5, 0.74, 0.5, 0.26);
+    bud("#ff4959", -0.06, 0.66, 0.74, 0.17);
+    bud("#ff6f59", 0.1, 0.64, 0.7, 0.15);
+    spike(brass2, 0, 2.4, -0.66, 0.3, 0.42, 0);
+  });
+  Object.assign(den, { beds: 3, patrol: 1, element: null, upgrades: [
+    { name: "\u5927\u517D\u680F", cost: 22, hp: 185, beds: 6, patrol: 2, about: "\u5E8A\u4F4D +6\uFF0C\u5DE1\u903B +2\uFF0C\u8010\u4E45 185", done: "\u6269\u5EFA\u5B8C\u6210 \xB7 \u5E8A\u4F4D\u591A\u4E86", parts: den.upgrades[0].parts },
+    { name: "\u517D\u8425", cost: 38, hp: 240, beds: 8, patrol: 3, about: "\u5E8A\u4F4D +8\uFF0C\u5DE1\u903B +3\uFF0C\u8010\u4E45 240", done: "\u6269\u5EFA\u5B8C\u6210 \xB7 \u4F4F\u5F97\u4E0B\u4E00\u6574\u8425", parts: den.upgrades[0].parts }
+  ] });
+  delete den.support;
+  plan.builds.push(den);
+}
+function selfMade(s) {
+  const line2 = s.line;
+  const works = line2.camp.builds;
+  line2.camp.market[0][0].name = "\u5B88\u591C\u53E3\u7CAE";
+  line2.camp.market[2][0].name = "\u5173\u95E8\u4FEE\u7F2E";
+  works.find((b) => b.id === "garden").about = "\u79CD\u661F\u8393\uFF0C\u5582\u4F19\u4F34\u3001\u70BC\u836F\u6216\u4EA4\u4ED8\u8BA2\u5355\u3002";
+  const craft2 = (id2, ore, fee) => ({ make: [id2, 1], need: [["amber", ore]], fee });
+  works.find((b) => b.id === "mill").recipes.push(craft2("axe", 2, 9), craft2("vest", 3, 12), craft2("seal", 4, 14), craft2("iron-shield", 5, 12), craft2("long-spear", 4, 10));
+  works.find((b) => b.id === "mill").about = "\u7B5B\u51FA\u7425\u73C0\u6676\uFF0C\u953B\u9020\u5F2F\u5200\u3001\u957F\u67AA\u3001\u8F6F\u7532\u3001\u5760\u9970\u6216\u94C1\u8FB9\u76FE\u3002";
+}
+
+// src/act/kits/village.js
+var part7 = (shape3, at3, size2, color3, turn3, role) => ({ shape: shape3, at: at3, size: size2, color: color3, ...turn3 ? { turn: turn3 } : {}, ...role ? { role } : {} });
+var block5 = (x, y, z, w, h, d, c, turn3, role) => part7("box", [x, y, z], [w, h, d], c, turn3, role);
+var log2 = (x, y, z, w, h, c, turn3) => part7("cyl", [x, y, z], [w, h], c, turn3);
+var stone = "#5a7080";
+var dark = "#3d4a5c";
+var bark3 = "#6b3d36";
+var wood3 = "#a0623c";
+var pale3 = "#c88850";
+var roof = "#b34a3c";
+var deep = "#8d3632";
+var plaster = "#ecd2a0";
+var brass3 = "#ffc05f";
+var moss = "#5f8f56";
+var glass = "#456a86";
+var glow = "#ffe08a";
+var iron3 = "#2f3a4a";
+var rim2 = "#92b4bf";
+var PLOT = [5.2, 2.3, 2.9];
+var base2 = () => [block5(0, -0.42, 0, 5.2, 1.1, 2.9, dark), block5(0, 0.17, 0, 5.1, 0.1, 2.8, stone)];
+function house() {
+  const p = [...base2(), block5(-0.85, 1.2, -0.05, 3.2, 2.05, 2.5, plaster)];
+  for (const x of [-2.42, 0.72]) for (const z of [-1.28, 1.18]) p.push(block5(x, 1.2, z, 0.2, 2.1, 0.2, bark3));
+  for (const z of [-1.31, 1.21]) p.push(block5(-0.85, 2.2, z, 3.4, 0.2, 0.16, bark3), block5(-0.85, 0.34, z, 3.4, 0.2, 0.14, bark3));
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) p.push(block5(-0.85, 2.42 + i * 0.33, s * (1.42 - i * 0.38) - 0.05, 3.9, 0.17, 0.56, i % 2 ? deep : roof, [s * 41, 0, 0]));
+  p.push(block5(-0.85, 3.67, -0.05, 4, 0.2, 0.26, brass3));
+  for (const x of [-2.42, 0.72]) for (let i = 0; i < 4; i++) p.push(block5(x, 2.36 + i * 0.3, -0.05, 0.14, 0.32, 2.2 - i * 0.54, plaster));
+  p.push(block5(-0.35, 1.02, 1.24, 0.86, 1.62, 0.12, bark3), block5(-0.35, 1, 1.31, 0.66, 1.42, 0.06, wood3), block5(-0.12, 1, 1.36, 0.08, 0.1, 0.06, brass3), block5(-0.35, 0.2, 1.56, 1.1, 0.14, 0.42, stone));
+  for (const x of [-1.7]) p.push(block5(x, 1.36, 1.24, 0.82, 0.76, 0.1, bark3), block5(x, 1.36, 1.3, 0.62, 0.56, 0.04, glass), block5(x, 1.36, 1.33, 0.07, 0.56, 0.03, bark3), block5(x, 0.9, 1.36, 0.9, 0.14, 0.2, moss));
+  p.push(block5(-2, 2.9, -0.75, 0.58, 2.2, 0.58, stone), block5(-2, 4.05, -0.75, 0.74, 0.18, 0.74, dark));
+  p.push(block5(-2.47, 2.2, -0.05, 0.14, 0.2, 2.5, bark3), block5(-2.47, 0.34, -0.05, 0.14, 0.2, 2.5, bark3), block5(-2.47, 1.36, -0.05, 0.1, 0.8, 0.92, bark3), block5(-2.53, 1.36, -0.05, 0.05, 0.6, 0.72, glass), block5(-2.56, 1.36, -0.05, 0.04, 0.6, 0.07, bark3), block5(-2.58, 0.9, -0.05, 0.2, 0.14, 1, moss), block5(-2.47, 3, -0.05, 0.08, 0.42, 0.42, bark3));
+  p.push(block5(-1.55, 1.36, -1.33, 0.82, 0.76, 0.1, bark3), block5(-1.55, 1.36, -1.39, 0.62, 0.56, 0.04, glass), block5(-1.55, 1.36, -1.42, 0.07, 0.56, 0.03, bark3));
+  for (let i = 0; i < 6; i++) p.push(log2(-0.25 + i % 3 * 0.27 - (i > 2 ? -0.13 : 0), 0.42 + (i > 2 ? 0.23 : 0), -1.52, 0.25, 0.44, i % 2 ? pale3 : wood3, [90, 0, 0]));
+  for (const z of [-1.2, 1.2]) p.push(log2(2.45, 1.1, z, 0.18, 2.1, bark3));
+  p.push(block5(1.62, 2.2, 0, 2.05, 0.14, 2.9, pale3, [0, 0, -9]), block5(1.62, 2.3, 0, 1.9, 0.08, 2.7, roof, [0, 0, -9]));
+  return p;
+}
+function ruin() {
+  return [
+    ...base2(),
+    block5(-2.32, 0.92, -0.1, 0.24, 1.5, 2.3, plaster),
+    block5(-1.2, 0.72, -1.26, 2.3, 1.1, 0.22, plaster),
+    block5(0.35, 0.5, -1.26, 0.8, 0.66, 0.22, plaster),
+    block5(-1.72, 0.6, 1.2, 1.2, 0.85, 0.2, plaster),
+    block5(0.55, 1.1, 1.18, 0.24, 1.95, 0.24, bark3),
+    block5(-2.42, 1.1, -1.28, 0.22, 1.95, 0.22, bark3),
+    block5(0.72, 0.9, -1.28, 0.22, 1.5, 0.22, bark3),
+    block5(-0.5, 0.75, 0.1, 3.1, 0.2, 0.2, bark3, [0, 24, 17]),
+    block5(-0.2, 0.42, -0.35, 2.6, 0.18, 0.2, wood3, [0, -31, 6]),
+    block5(-2, 1.2, -0.75, 0.62, 2.1, 0.62, stone),
+    block5(-1.94, 2.22, -0.7, 0.46, 0.22, 0.5, dark, [0, 12, 0]),
+    block5(0.2, 0.36, 0.7, 0.9, 0.3, 0.7, stone, [0, 33, 0]),
+    block5(-1.1, 0.32, 0.5, 0.7, 0.24, 0.6, dark, [0, -20, 0]),
+    log2(2.42, 0.72, -1.18, 0.18, 1.2, bark3),
+    block5(1.75, 0.42, 0.35, 1.9, 0.1, 1.5, deep, [14, 12, -6]),
+    block5(1.5, 0.32, -0.7, 1.2, 0.2, 0.5, wood3, [0, -18, 0]),
+    block5(-1.7, 1.06, 1.21, 1, 0.1, 0.26, moss),
+    block5(-1.2, 1.3, -1.27, 1.6, 0.1, 0.28, moss),
+    block5(1.9, 0.52, 0.55, 0.8, 0.1, 0.6, moss, [14, 12, -6])
+  ];
+}
+var lit = [block5(-1.7, 1.36, 1.34, 0.6, 0.54, 0.05, glow), block5(-1.7, 1.36, 1.37, 0.06, 0.54, 0.04, bark3), block5(-0.35, 1.98, 1.36, 0.26, 0.3, 0.2, glow)];
+var smithy = [
+  block5(1.75, 0.62, -0.72, 1.3, 0.86, 1, stone),
+  block5(1.75, 1.1, -0.72, 1.42, 0.14, 1.12, dark),
+  block5(1.75, 1.16, -0.7, 0.9, 0.1, 0.66, "#ff8a3c"),
+  part7("cone", [1.75, 1.42, -0.7], [0.56, 0.62], "#ffb347", null, "flame"),
+  block5(1.75, 2.5, -0.85, 0.7, 1.5, 0.6, stone),
+  block5(1.75, 3.3, -0.85, 0.86, 0.16, 0.76, dark),
+  log2(1.55, 0.44, 0.62, 0.5, 0.5, bark3),
+  block5(1.55, 0.78, 0.62, 0.3, 0.2, 0.26, iron3),
+  block5(1.55, 0.97, 0.62, 0.86, 0.2, 0.36, iron3),
+  block5(1.06, 0.98, 0.62, 0.3, 0.12, 0.2, rim2),
+  block5(1.55, 1.08, 0.62, 0.7, 0.03, 0.28, rim2),
+  block5(2.42, 1.1, 0, 0.1, 0.1, 1.9, wood3),
+  block5(2.36, 1.02, -0.4, 0.05, 0.9, 0.12, rim2),
+  block5(2.36, 1, 0, 0.05, 0.8, 0.2, iron3),
+  block5(2.36, 1.04, 0.42, 0.05, 0.7, 0.1, brass3),
+  block5(0.98, 2.02, 1.3, 0.7, 0.5, 0.08, bark3),
+  block5(0.98, 2.06, 1.36, 0.42, 0.16, 0.05, rim2),
+  block5(0.98, 1.92, 1.36, 0.1, 0.22, 0.05, wood3)
+];
+var bellows = [block5(0.98, 0.62, -0.75, 0.56, 0.5, 0.7, wood3, [0, 0, 12]), block5(0.98, 0.94, -0.75, 0.6, 0.1, 0.74, brass3, [0, 0, 12]), block5(0.98, 0.3, -0.75, 0.6, 0.1, 0.74, bark3), log2(1.3, 0.6, -0.75, 0.14, 0.5, dark, [0, 0, 90])];
+var anvil = [block5(1.55, 1.12, 0.62, 0.92, 0.12, 0.42, "#8b7bff"), block5(1.06, 1.1, 0.62, 0.34, 0.14, 0.24, "#8b7bff"), block5(1.55, 1.2, 0.62, 0.5, 0.05, 0.2, "#d6f3ff"), block5(1.55, 0.5, 0.62, 0.62, 0.16, 0.62, brass3)];
+var kitchen = [
+  block5(1.7, 0.4, -0.5, 1.3, 0.3, 1.1, stone),
+  part7("cone", [1.7, 0.72, -0.5], [0.7, 0.5], "#ff9a3c", null, "flame"),
+  log2(1.7, 1.06, -0.5, 1.02, 0.62, iron3),
+  log2(1.7, 1.38, -0.5, 1.14, 0.1, rim2),
+  log2(1.7, 1.42, -0.5, 0.92, 0.06, "#8fbf5a"),
+  block5(1.12, 0.9, -0.5, 0.1, 1.3, 0.1, bark3),
+  block5(2.28, 0.9, -0.5, 0.1, 1.3, 0.1, bark3),
+  block5(1.92, 1.9, -0.42, 0.07, 1, 0.07, wood3, [0, 0, -18]),
+  block5(1.55, 0.66, 0.86, 1.7, 0.1, 0.5, wood3),
+  block5(0.86, 0.42, 0.86, 0.1, 0.5, 0.4, bark3),
+  block5(2.24, 0.42, 0.86, 0.1, 0.5, 0.4, bark3),
+  log2(1.05, 0.84, 0.86, 0.2, 0.28, "#b48ad8"),
+  log2(1.38, 0.8, 0.86, 0.24, 0.2, "#5fb8c9"),
+  log2(1.72, 0.85, 0.86, 0.2, 0.3, "#e0685a"),
+  log2(2.06, 0.79, 0.86, 0.26, 0.16, pale3),
+  ...[0.95, 1.35, 1.75, 2.15].flatMap((x, i) => [log2(x, 1.86, 1.2, 0.03, 0.3, bark3), part7("cone", [x, 1.6, 1.2], [0.2, 0.34], i % 2 ? "#b48ad8" : moss, [180, 0, 0])])
+];
+var kennel = [
+  block5(1.7, 0.34, -0.7, 1.6, 0.26, 1.1, "#d9b45c"),
+  block5(1.4, 0.52, -0.8, 0.8, 0.14, 0.7, "#ecc878", [0, 20, 0]),
+  block5(1.6, 0.42, 0.86, 1.3, 0.28, 0.46, wood3),
+  block5(1.6, 0.55, 0.86, 1.1, 0.06, 0.3, glass),
+  log2(2.3, 0.95, 0.3, 0.1, 1.6, bark3),
+  block5(2.3, 1.72, 0.3, 0.1, 0.1, 0.8, wood3),
+  part7("ball", [2.3, 1.93, 0.16], [0.26, 0.3, 0.3], "#6ba7df"),
+  part7("cone", [2.3, 1.93, 0.38], [0.1, 0.16], brass3, [90, 0, 0]),
+  log2(0.98, 0.72, -0.2, 0.09, 1.1, bark3),
+  ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => part7("ball", [0.98 + 0.3 * Math.cos(i * Math.PI / 5), 1.5 + 0.3 * Math.sin(i * Math.PI / 5), -0.2], [0.13, 0.13, 0.1], i % 2 ? "#ff9a3c" : brass3)),
+  block5(1.02, 2.02, 1.3, 0.5, 0.5, 0.07, bark3),
+  part7("ball", [1.02, 1.98, 1.36], [0.2, 0.17, 0.06], brass3),
+  ...[-0.13, 0, 0.13].map((d) => part7("ball", [1.02 + d, 2.13, 1.36], [0.09, 0.1, 0.05], brass3))
+];
+var stall = [
+  block5(1.65, 0.62, 0.5, 1.8, 0.5, 0.8, wood3),
+  block5(1.65, 0.9, 0.5, 1.96, 0.1, 0.96, pale3),
+  ...[0.9, 2.4].map((x) => log2(x, 0.42, 0.95, 0.62, 0.1, bark3, [90, 0, 0])),
+  ...[0.9, 2.4].map((x) => log2(x, 0.42, 1.01, 0.2, 0.08, brass3, [90, 0, 0])),
+  log2(0.8, 1.4, 0.1, 0.07, 1.1, bark3),
+  log2(2.5, 1.4, 0.1, 0.07, 1.1, bark3),
+  ...[0, 1, 2, 3, 4].map((i) => block5(0.88 + i * 0.385, 1.98, 0.52, 0.385, 0.08, 1.05, i % 2 ? plaster : roof, [16, 0, 0])),
+  block5(1.2, 1.06, 0.52, 0.2, 0.2, 0.2, plaster, [0, 24, 0]),
+  block5(1.5, 1.06, 0.7, 0.2, 0.2, 0.2, plaster, [0, -15, 0]),
+  block5(1.2, 1.17, 0.52, 0.06, 0.03, 0.06, roof, [0, 24, 0]),
+  block5(1.5, 1.17, 0.7, 0.06, 0.03, 0.06, roof),
+  log2(2.05, 1.08, 0.5, 0.3, 0.22, "#2a4a8a"),
+  log2(2.05, 1.2, 0.5, 0.34, 0.05, brass3),
+  part7("ball", [2.5, 1.2, 0.95], [0.2, 0.26, 0.2], glow),
+  block5(1.7, 0.5, -0.8, 1.1, 0.6, 0.7, bark3),
+  block5(1.7, 0.84, -0.8, 1.16, 0.1, 0.76, brass3)
+];
+var soup = (id2, name2, about, color3, odds, tone2, more) => ({ id: id2, name: name2, about, color: color3, odds, tone: tone2, ...more });
+var BREW = { prices: [16, 28], soups: [
+  soup("blaze", "\u731B\u706B\u6C64", "\u4F24\u5BB3 +15%", "#e0563a", 10, "good", { fight: { dmgMul: "x1.15" } }),
+  soup("gruel", "\u539A\u7C73\u7CA5", "\u751F\u547D\u4E0A\u9650 +6", "#f0dcae", 12, "good", { fight: { hpMax: "+6" } }),
+  soup("breath", "\u957F\u6C14\u6C64", "\u4F53\u529B\u4E0A\u9650 +30", "#7fc06a", 12, "good", { fight: { staminaMax: "+30" } }),
+  soup("hawk", "\u9E70\u773C\u6C64", "\u5F13\u7BAD\u548C\u6CD5\u6756\u4F24\u5BB3 +25%", "#d9a441", 10, "good", { fight: { rangedMul: "x1.25" } }),
+  soup("dew", "\u661F\u9732\u6C64", "\u5143\u7D20\u4F24\u5BB3 +30%", "#7fb8f0", 9, "good", { fight: { elementMul: "x1.3" } }),
+  soup("marrow", "\u517D\u9AA8\u6C64", "\u4F19\u4F34\u4F24\u5BB3 +20%\uFF0C\u5DE1\u903B\u540D\u989D +1", "#c99a72", 9, "good", { fight: { petMul: "x1.2", patrols: "+1" } }),
+  soup("light", "\u8F7B\u8EAB\u6C64", "\u8DD1\u5F97\u5FEB\u4E00\u6210\uFF0C\u8DF3\u5F97\u9AD8", "#a8e6d8", 10, "good", { move: { run: "x1.1", sprint: "x1.1", jumpHeight: "x1.12" } }),
+  soup("odd", "\u602A\u5473\u6C64", "\u4F24\u5BB3 +30%\uFF0C\u751F\u547D\u4E0A\u9650 -3", "#b05fd0", 9, "mixed", { fight: { dmgMul: "x1.3", hpMax: "+-3" } }),
+  soup("bitter", "\u82E6\u836F\u6C64", "\u6CA1\u6709\u52A0\u6210\uFF0C\u5F53\u573A\u56DE\u6EE1\u8840\uFF0C\u660E\u5929\u5934\u4E00\u7897\u4E0D\u8981\u94B1", "#5d6b3f", 9, "bad", { heals: true, owes: true })
+] };
+var WAGER = { stakes: [10, 20, 30], marks: [{ at: 0.3, pays: 1.3 }, { at: 0.5, pays: 1.6 }, { at: 0.7, pays: 2 }, { at: 0.9, pays: 2.6 }, { at: 1, pays: 3.2 }], wary: { by: 0.18, most: 3, least: 1.15 } };
+var TAME = { wash: { gold: 14, more: 4, most: 34 } };
+function village(s, { plots, road, name: name2 = "\u5C71\u810A\u4E0A\u7684\u65E7\u5C4B" }) {
+  s.folk = true;
+  for (const p of plots)
+    s.pieces.push({ kind: "box", id: p.id, at: [p.at[0], 0, p.at[1]], size: [...PLOT], yaw: Math.round(p.yaw * 180 / Math.PI), ground: true, color: "#a08a70" });
+  const word2 = (name3, about, fight, from) => ({ name: name3, about, fight, ...from ? { from } : {} });
+  s.homes = {
+    name: name2,
+    cost: { gold: 26, item: "amber", n: 1 },
+    plots,
+    ruin: ruin(),
+    house: house(),
+    lit,
+    people: [
+      {
+        id: "smith",
+        name: "\u94C1\u5320",
+        attire: "smith",
+        wants: { item: "amber", n: 2 },
+        road: [...road],
+        spot: [1.55, 2.05],
+        say: "\u627E\u4ED6\u6253\u94C1\uFF0C\u5347\u6B66\u5668\u54C1\u8D28\u3001\u6539\u8BCD\u6761",
+        about: "\u80FD\u7ED9\u6B66\u5668\u5347\u54C1\u8D28\u3001\u6539\u8BCD\u6761",
+        trade: "forge",
+        parts: smithy,
+        top: 3,
+        grows: [
+          { name: "\u6DFB\u98CE\u7BB1", about: "\u4EAE\u533A\u5BBD\u4E24\u6210\uFF0C\u80FD\u6253\u5230\u66DC\u65E5", gold: 34, n: 2, bellows: 1.2, top: 5, parts: bellows },
+          { name: "\u6362\u661F\u94C1\u7827", about: "\u6BCF\u6B21\u80FD\u6321\u4F4F\u4E00\u6B21\u5931\u624B\uFF0C\u80FD\u6253\u5230\u5929\u5DE5", gold: 60, n: 4, anvil: true, top: 6, parts: anvil }
+        ]
+      },
+      {
+        id: "herbal",
+        name: "\u836F\u5A46",
+        attire: "herbal",
+        wants: { item: "berry", n: 4 },
+        road: [...road],
+        spot: [1.55, 2.05],
+        chores: ["shelter", "serve", "work"],
+        say: "\u5929\u9ED1\u524D\u627E\u5979\u62BD\u4E00\u7897\u6C64\uFF0C\u7BA1\u5230\u660E\u65E9",
+        about: "\u6BCF\u5929\u80FD\u62BD\u4E00\u7897\u6C64\uFF0C\u63D0\u5347\u7BA1\u4E00\u591C",
+        trade: "brew",
+        parts: kitchen
+      },
+      {
+        id: "tamer",
+        name: "\u9A6F\u517D\u5E08",
+        attire: "tamer",
+        wants: { item: "berry", n: 6 },
+        road: [...road],
+        spot: [1.55, 2.05],
+        chores: ["shelter", "serve", "work"],
+        say: "\u80FD\u7ED9\u4F19\u4F34\u6D17\u8BCD\u6761\u3001\u6559\u65B0\u62DB",
+        about: "\u7ED9\u4F19\u4F34\u6D17\u8BCD\u6761\uFF0C\u6559\u9762\u677F\u91CC\u5B66\u4E0D\u5230\u7684\u62DB",
+        trade: "tame",
+        parts: kennel
+      },
+      {
+        id: "hawker",
+        name: "\u8D4C\u8D27\u90CE",
+        attire: "hawker",
+        wants: { item: "amber", n: 3 },
+        road: [...road],
+        spot: [1.55, 2.05],
+        chores: ["shelter", "serve", "work"],
+        say: "\u5929\u9ED1\u524D\u6765\u62BC\u4E00\u6CE8\uFF0C\u8D4C\u4ECA\u665A\u8425\u706B\u6700\u4F4E\u6389\u5230\u591A\u5C11",
+        about: "\u8D4C\u4ECA\u665A\u8425\u706B\u6700\u4F4E\u6389\u5230\u591A\u5C11",
+        trade: "wager",
+        parts: stall
+      }
+    ],
+    brew: BREW,
+    wager: WAGER,
+    tame: TAME,
+    forge: {
+      item: "amber",
+      safe: 3,
+      grades: [["\u51E1\u94C1", 1, "#9aa7b4"], ["\u7CBE\u953B", 1.07, "#d5e2ea"], ["\u6DEC\u706B", 1.15, "#7fd0ff"], ["\u661F\u7EB9", 1.24, "#a795ff"], ["\u96F7\u7EB9", 1.34, "#ffe066"], ["\u66DC\u65E5", 1.46, "#ff9a4a"], ["\u5929\u5DE5", 1.6, "#7dffd8"]].map(([name3, power, color3]) => ({ name: name3, power, color: color3 })),
+      steps: [[2, 0.17, 1.15, 8, 1], [2, 0.145, 1.08, 12, 1], [3, 0.125, 1, 18, 2], [3, 0.105, 0.95, 26, 2], [3, 0.09, 0.88, 36, 3], [3, 0.08, 0.8, 50, 4]].map(([need, zone, secs, gold9, n]) => ({ need, zone, secs, gold: gold9, n })),
+      word: { gold: 10, n: 1, zone: 0.11, secs: 1 },
+      words: {
+        keen: word2("\u950B\u5229", "\u4F24\u5BB3 +10%", { dmgMul: "x1.1" }),
+        light: word2("\u8F7B\u5DE7", "\u4F53\u529B\u4E0A\u9650 +12", { staminaMax: "+12" }),
+        guard: word2("\u62A4\u8EAB", "\u751F\u547D\u4E0A\u9650 +6", { hpMax: "+6" }),
+        hush: word2("\u655B\u606F", "\u654C\u4EBA\u665A\u4E24\u6210\u624D\u770B\u89C1\u4F60", { stealth: "x0.8" }),
+        heavy: word2("\u6C89\u94C1", "\u4F24\u5BB3 +18%\uFF0C\u4F53\u529B\u4E0A\u9650 -8", { dmgMul: "x1.18", staminaMax: "+-8" }, "mill"),
+        stab: word2("\u7834\u9699", "\u80CC\u523A\u5927\u602A\u4F24\u5BB3 +40%", { ambush: "x1.4" }, "mill"),
+        breath: word2("\u957F\u606F", "\u4F53\u529B\u4E0A\u9650 +24", { staminaMax: "+24" }, "apothecary"),
+        blood: word2("\u6D3B\u8840", "\u751F\u547D\u4E0A\u9650 +12", { hpMax: "+12" }, "apothecary"),
+        rune: word2("\u5BFC\u7075", "\u5143\u7D20\u4F24\u5BB3 +25%", { elementMul: "x1.25" }, "scribe"),
+        thrift: word2("\u7701\u529B", "\u6CD5\u6756\u5C11\u8017\u4E24\u6210\u4F53\u529B", { castCost: "x0.8" }, "scribe"),
+        kin: word2("\u540C\u5FC3", "\u4F19\u4F34\u4F24\u5BB3 +15%", { petMul: "x1.15" }, "garden"),
+        lead: word2("\u9886\u961F", "\u5DE1\u903B\u540D\u989D +1", { patrols: "+1" }, "den")
+      }
+    }
+  };
+}
+
+// src/act/kits/outdoors.js
+var MANNERS = () => ({
+  pack: { voice: "beast", notice: 15, hear: 1.1, smell: 0, leash: 32, call: 9, graze: [4, 8], crouchSeen: 0.42 },
+  front: { notice: 16, leash: 26, smell: 0, graze: [5, 9], crouchSeen: 0.42 },
+  kind5: {
+    cooldown: [1.2, 2.1],
+    attacks: [{ dmg: 2, knock: 3, poise: 1, windup: 0.34, active: 0.12, recover: 0.45, lunge: 4, reach: 1.9, arc: 100, swing: "r2l", anim: "Sword_Regular_A" }],
+    pounce: { from: 2.8, to: 6.6, dmg: 3, knock: 5, poise: 2, windup: 0.6, active: 0.3, recover: 0.7, lunge: 11, reach: 1.7, arc: 90, swing: "down", anim: "Sword_Attack" }
+  },
+  kind6: {
+    cooldown: [1.8, 2.8],
+    keep: 7,
+    kite: true,
+    shot: { dmg: 3, knock: 4, poise: 1, windup: 0.75, recover: 0.5, speed: 16, grav: 0, r: 14, turns: 2, look: "gust" },
+    attacks: [{ dmg: 2, knock: 4, poise: 1, windup: 0.36, active: 0.12, recover: 0.5, lunge: 3, reach: 2, arc: 110, swing: "l2r", anim: "Sword_Regular_B" }]
+  },
+  shell: {
+    speed: 3.8,
+    cooldown: [1.8, 2.8],
+    attacks: [{ dmg: 4, knock: 7, poise: 4, windup: 0.66, active: 0.16, recover: 0.8, lunge: 2.4, reach: 2.5, arc: 130, swing: "down", anim: "Sword_Attack" }],
+    pounce: { from: 3.6, to: 9, dmg: 4, knock: 9, poise: 5, windup: 0.9, active: 0.5, recover: 1, lunge: 12, reach: 1.9, arc: 80, swing: "down", anim: "Sword_Attack" }
+  },
+  elder: {
+    notice: 18,
+    leash: 26,
+    backstab: 24,
+    cooldown: [1.6, 2.5],
+    // It rears and drives the ground up all round it: shown first, and a roll gets out.
+    bolt: { name: "\u9707\u5730", around: true, every: [6, 9], within: 4.6, r: 4.8, delay: 1.2, dmg: 9, knock: 10, poise: 6 },
+    attacks: [{ dmg: 6, knock: 9, poise: 5, windup: 0.76, active: 0.18, recover: 0.85, lunge: 2.6, reach: 3.4, arc: 140, swing: "down", anim: "Sword_Attack" }],
+    pounce: { from: 4.4, to: 11, dmg: 7, knock: 11, poise: 6, windup: 1, active: 0.62, recover: 1.2, lunge: 12.5, reach: 2.5, arc: 80, swing: "down", anim: "Sword_Attack" }
+  },
+  poacher: { voice: "guard", notice: 18, keep: 9, leash: 26 },
+  sapper: { voice: "guard" }
+});
+function manners({ roll = "kind5", fly = "kind6", heavy: heavy2 = "shell" } = {}) {
+  const as = { kind5: roll, kind6: fly, shell: heavy2 }, out = {};
+  for (const [k, m] of Object.entries(MANNERS())) if (!(k in as)) out[k] = m;
+  else if (as[k]) out[as[k]] = m;
+  return out;
+}
+var vanguard2 = (at3) => ({ share: 0.36, most: 4, purse: 8, ease: 0.27, behind: ["engine", "shooter", "mortar"], at: at3 });
+function bites(s, fierce) {
+  const bite = { dmg: 2, knock: 3, poise: 1, windup: 0.36, active: 0.12, recover: 0.5, lunge: 3.4, reach: 1.9, arc: 100, swing: "r2l", anim: "Sword_Regular_A" };
+  for (const [id2, notice, dmg2] of fierce) {
+    Object.assign(s.foeKinds[id2], {
+      voice: "beast",
+      keep: 4.5,
+      cooldown: [1.3, 2.1],
+      attacks: [bite],
+      shot: { dmg: dmg2, knock: 3, poise: 1, windup: 0.7, recover: 0.5, speed: 15, grav: 0, r: 12, look: id2 }
+    });
+    s.pieces.find((p) => p.id === "wild-" + id2).notice = notice;
+  }
+}
+function poacher(s) {
+  s.foeKinds.poacher = {
+    base: "archer",
+    name: "\u76D7\u730E\u5F13\u624B",
+    hp: 6,
+    speed: 2.2,
+    notice: 13,
+    keep: 6,
+    look: { weapon: "bow", color: "#ac533f" },
+    cooldown: [1.35, 1.8],
+    shot: { dmg: 2, knock: 3, poise: 1, windup: 0.95, recover: 0.6, speed: 16, grav: 17, bolt: true }
+  };
+}
+function elder(s, of = "shell") {
+  s.foeKinds.elder = { ...structuredClone(s.foeKinds[of]), name: "\u94C1\u80CC\u8001\u517D", hp: 68, scale: 1.45, speed: 3.1, poise: 11, notice: 7, worth: 26 };
+}
+function planter(s) {
+  const put = (p) => s.pieces.push({ ground: true, ...p, at: [p.at[0], 0, p.at[1]] });
+  const vein2 = (id2, site, x, z, extra) => put({ kind: "pickup", id: id2, site, name: "\u91D1\u8109", form: "gold", gather: "\u51FF\u91D1", gold: 2, hits: 4, last: 2, restock: "period", patch: 2.4, at: [x, z], ...extra });
+  const node = (form, item, n, gather) => (id2, site, x, z, patch = 3) => put({ kind: "pickup", id: id2, ...site ? { site } : {}, item, n, form, gather, restock: "period", patch, at: [x, z] });
+  const pack2 = (site, type, worth, places2, extra = {}) => places2.forEach(([x, z], i) => {
+    const a = i * 2.1 + x * 0.3, r = 2.6, turn3 = (k) => [x + Math.cos(a + k) * r, z + Math.sin(a + k) * r];
+    put({ kind: "foe", id: site + "-" + type + "-" + i, site, type, worth, drill: { dmgMul: 0.25 }, yaw: i * 77 % 360, at: [x, z], patrol: [turn3(0), turn3(2.1), turn3(4.2)], ...extra });
+  });
+  const ore = node("ore", "amber", 3, "\u91C7\u77FF"), fruit = node("berry", "berry", 3, "\u91C7\u6458");
+  return { put, vein: vein2, ore, fruit, pack: pack2 };
+}
+var TENT = [3.77, 2.46, 2.91];
+var COUNTRY = {
+  ore: { kind: "gold", what: "\u91D1\u8109", seams: 3, ore: 1, pack: ["heavy", 6, 3] },
+  snow: { kind: "gather", what: "\u6676\u8109", ore: 4, pack: ["fly", 4, 4] },
+  grass: { kind: "gather", what: "\u679C\u4E1B", fruit: 4, pack: ["roll", 3, 5] },
+  grove: { kind: "camp", what: "\u76D7\u730E\u8425", fruit: 1, camp: true, purse: 12 },
+  rock: { kind: "hunt", what: "\u517D\u7FA4", ore: 2, pack: ["heavy", 6, 2], also: ["roll", 3, 2] },
+  ruins: { kind: "hunt", what: "\u517D\u7FA4", ore: 1, pack: ["heavy", 6, 2], also: ["fly", 4, 2] }
+};
+var OTHER = { kind: "gather", what: "\u679C\u4E1B", fruit: 2, ore: 1, pack: ["roll", 3, 3] };
+function roam(s, site, as) {
+  const { polar: polar2, heading: heading2, distance: distance6 } = site.tools, w = s.wilds = { sites: [], foe: manners(as) }, { home: home2 } = site;
+  s.pieces = s.pieces.filter((p) => !(p.kind === "pickup" || p.kind === "chest" || p.kind === "foe" && !p.pet));
+  const { put, vein: vein2, ore, fruit, pack: pack2 } = planter(s), run3 = (k) => as[k] || as.roll || as.fly || as.heavy, tents = [];
+  const where = { ore: [], fruit: [] };
+  poacher(s);
+  elder(s, as.heavy);
+  (s.foeLoot ||= {}).poacher = "embers";
+  s.loot.push(...[["hoard-0", "axe"], ["hoard-1", "vest"], ["elder-pack", "ranger"]].map(([id2, item]) => ({ id: id2, entries: [{ w: 1, item, n: 1 }] })));
+  for (const [i, z] of site.places.entries()) {
+    const c = COUNTRY[z.cover] || OTHER, id2 = "place-" + i, out = heading2(home2, z.at), r = Math.max(7, z.radius);
+    w.sites.push({ id: id2, name: z.name + " \xB7 " + c.what, kind: c.kind, at: [...z.at], ...c.purse ? { purse: c.purse } : {} });
+    const lair = polar2(z.at, out, r * 0.85);
+    for (const p of s.pieces) if (p.pet && distance6([p.at[0], p.at[2]], z.at) < 4) {
+      p.at = [lair[0], 0, lair[1]];
+      site.clear(lair, 2.4);
+    }
+    const round5 = (n, from, to, d) => Array.from({ length: n }, (_, j) => polar2(z.at, out + (n > 1 ? from + (to - from) * j / (n - 1) : from), d));
+    const flank = (n, d) => Array.from({ length: n }, (_, j) => polar2(z.at, out + (j % 2 ? 1 : -1) * (1.15 + Math.floor(j / 2) * 0.75), d));
+    const things = flank((c.seams || 0) + (c.ore || 0) + (c.fruit || 0), r * 0.88);
+    things.forEach((p, j) => {
+      site.clear(p, 2.2);
+      if (j < (c.seams || 0)) vein2(id2 + "-vein-" + j, id2, ...p, j === 2 ? { since: 1 } : {});
+      else if (j < (c.seams || 0) + (c.ore || 0)) {
+        ore(id2 + "-ore-" + j, id2, ...p, 2.4);
+        where.ore.push(z.name);
+      } else {
+        fruit(id2 + "-fruit-" + j, id2, ...p, 2.4);
+        where.fruit.push(z.name);
+      }
+    });
+    for (const [k, [who, worth, n]] of [c.pack, c.also].filter(Boolean).entries()) {
+      const at4 = Array.from({ length: n }, (_, j) => {
+        const a = n > 1 ? 1.35 + (Math.PI * 2 - 2.7) * j / (n - 1) : Math.PI, d = (r * (k ? 0.2 : 0.62) + n * 0.4) * (1 + 0.6 * Math.min(0, Math.cos(a)));
+        return polar2(z.at, out + a, d);
+      });
+      at4.forEach((p) => site.clear(p, 2.2));
+      pack2(id2, run3(who), worth, at4, k ? { since: 1 } : {});
+    }
+    if (c.camp) {
+      const at4 = round5(3, Math.PI - 0.9, Math.PI + 0.9, r * 0.5), [ax] = round5(1, Math.PI, 0, r * 0.25);
+      [...at4, ax].forEach((p) => site.clear(p, 2.2));
+      pack2(id2, "poacher", 5, at4, { patrol: null });
+      if (s.foeKinds.sapper) pack2(id2, "sapper", 6, [ax], { patrol: null, drill: { hp: -4, dmgMul: 0.45 } });
+      for (const [j, p] of round5(2, -0.7, 0.7, r * 0.45).entries()) {
+        site.clear(p, 3);
+        const tent = "poacher-tent-" + tents.length;
+        s.pieces.push({ kind: "box", id: tent, at: [p[0], 0, p[1]], size: [...TENT], yaw: Math.round((heading2(p, z.at) * 180 / Math.PI + 360) % 360), ground: true, color: j ? "#12695a" : "#b64835" });
+        tents.push(tent);
+      }
+    }
+  }
+  site.ring();
+  const known = [...site.places.map((z) => z.at), ...site.lanes.map((l) => l.path[0])], ring2 = [32, 36, 40, 44, 48, 52, 56];
+  for (const [id2, name2, h, plan] of [
+    ["scree", "\u4E71\u77F3\u5761", 2, (at4, id3) => {
+      ore("scree-0", id3, ...polar2(at4, 0.4, 6), 2.4);
+      ore("scree-1", id3, ...polar2(at4, 3.4, 6), 2.4);
+      pack2(id3, run3("roll"), 3, [polar2(at4, 1.6, 5), polar2(at4, 4.8, 5), polar2(at4, 5.7, 7)]);
+      pack2(id3, run3("heavy"), 6, [polar2(at4, 2.4, 3)], { since: 1 });
+    }],
+    ["heath", "\u98CE\u8349\u7538", 3, (at4, id3) => {
+      fruit("heath-0", id3, ...polar2(at4, 0.4, 6), 2.4);
+      fruit("heath-1", id3, ...polar2(at4, 3.4, 6), 2.4);
+      pack2(id3, run3("fly"), 4, [polar2(at4, 1.6, 5), polar2(at4, 4.8, 5), polar2(at4, 5.7, 7)]);
+      pack2(id3, run3("roll"), 3, [polar2(at4, 2.4, 3), polar2(at4, 3, 7)], { since: 1 });
+    }]
+  ]) {
+    const at4 = [9, 7, 6].map((r) => site.spot(r, { rings: ring2, road: 1, best: site.apart(known) })).find(Boolean);
+    if (!at4) continue;
+    known.push(at4);
+    site.clearing(at4, 8, h, 2);
+    w.sites.push({ id: id2, name: name2, kind: "hunt", at: at4 });
+    plan(at4, id2);
+  }
+  const dens = [0, 1, 2].map(() => {
+    const at4 = [7, 5].map((r) => site.spot(r, { rings: [48, 54, 60, 66], edge: 13, best: site.apart(known) })).find(Boolean);
+    if (at4) known.push(at4);
+    return at4;
+  }).filter(Boolean);
+  for (const [i, at4] of dens.entries()) {
+    const id2 = "elder-" + i, turn3 = dens.length > 1 ? { of: dens.length, on: i } : void 0, more = turn3 ? { turn: turn3 } : {}, [x, z] = at4;
+    site.clearing(at4, 7, 1 + i, 1);
+    w.sites.push({ id: id2, name: "\u60AC\u8D4F \xB7 " + s.foeKinds.elder.name, kind: "bounty", at: at4, ...more });
+    put({ kind: "foe", id: id2, site: id2, type: "elder", drill: { dmgMul: 0.3 }, yaw: i * 120, at: at4, ...more, loot: ["hoard-0", "hoard-1", "elder-pack"][i], patrol: [[x + 2.5, z], [x - 1.5, z + 2], [x - 1.5, z - 2]] });
+    pack2(id2, run3("roll"), 3, [[x + 4, z + 2], [x - 3, z - 3.5]], more);
+  }
+  const at3 = {};
+  for (const l of site.lanes) {
+    const mouth = l.path[0], p = [5, 4].map((r) => site.spot(r, { from: mouth, rings: [18, 20, 23, 26], road: 4, edge: 12, best: (q2) => Math.min(distance6(q2, home2), 66) })).find(Boolean);
+    if (p) {
+      at3[l.id] = p;
+      site.clearing(p, 5, site.mouthOf(site.lanes.indexOf(l))?.h ?? 2, 1);
+    }
+  }
+  if (Object.keys(at3).length) w.front = vanguard2(at3);
+  const near4 = [];
+  for (const [i, make] of [ore, ore, fruit].entries()) {
+    const p = site.spot(2.5, { rings: [21, 24, 27], best: site.apart(near4) });
+    if (!p) continue;
+    near4.push(p);
+    site.clear(p, 2.5);
+    make("harvest-" + i, null, ...p, 2.4);
+  }
+  return { tents, where: { ore: [...new Set(where.ore)], fruit: [...new Set(where.fruit)] } };
+}
+
+// src/act/kits/index.js
+var HINTS = {
+  \u6E38\u8D70: (p) => `\u5728${p}\u6E38\u8D70\uFF0C\u53D7\u60CA\u5C31\u8DD1\u3002\u7B49\u5B83\u6298\u8FD4\uFF0C\u518D\u6162\u6162\u9760\u8FD1\u3002`,
+  \u4F0F\u51FB: (p) => `\u5E38\u5728${p}\u4F0F\u51FB\u3002\u7559\u610F\u5934\u9876\u7684\u8B66\u89C9\u63D0\u793A\uFF0C\u9501\u5B9A\u540E\u518D\u8D34\u8FD1\u3002`,
+  \u84C4\u7206: (p) => `\u51FA\u6CA1\u5728${p}\u3002\u770B\u5230\u84C4\u529B\u5148\u79BB\u5F00\u811A\u4E0B\u7684\u7206\u88C2\u8303\u56F4\u3002`,
+  \u8FFD\u51FB: (p) => `\u5728${p}\u89C1\u4EBA\u5C31\u8FFD\u3002\u5148\u627E\u4E00\u5757\u7A7A\u5730\uFF0C\u522B\u8BA9\u77F3\u5934\u6321\u4F4F\u9000\u8DEF\u3002`,
+  \u719F\u7761: (p) => `\u5728${p}\u7761\u7740\u3002\u8E72\u4E0B\u6162\u6162\u9760\u8FD1\uFF0C\u522B\u5435\u9192\u5B83\u3002`
+};
+var PUT = {
+  gear({ s, raiders: raiders2 }) {
+    goods(s);
+    emblems(s);
+    spoils(s, raiders2);
+    s.start = { ...s.start, equip: { weapon: "camp-blade" } };
+    weapons(s);
+    hero(s);
+    s.looks = { ...s.looks, vest: { trim: "copper" }, cutlass: { trim: "copper" } };
+  },
+  defences({ s, site }) {
+    site.yard();
+    s.pieces = s.pieces.filter((p) => p.kind !== "post");
+    armoury(s);
+    footings(s);
+    fortifications(s);
+    hearth(s);
+    ruins(s);
+    fieldworks(s);
+    ramparts(s);
+    s.line.camp ||= { shifts: 0, radius: 21, builds: [], market: [], grants: [], ...structuredClone(HANDS) };
+    Object.assign(s.line.camp, { cell: CELL2, frame: FRAME });
+    s.line.lose = "\u8425\u706B\u7184\u706D \xB7 \u660E\u665A\u4F11\u6218\uFF0C\u91C7\u6676\u91CD\u5EFA";
+    s.modes = { ...s.modes, assist: true, battle: true };
+  },
+  elements({ s, site }) {
+    scrolls(s);
+    const { home: home2 } = site, put = [], start = [s.spawn[0], s.spawn[2]];
+    const squares = [];
+    for (const d of [7.5, 13.5]) for (let a = -d; a <= d; a += 3) for (const p of [[a, d], [a, -d], [d, a], [-d, a]]) squares.push([p[0] + home2[0], p[1] + home2[1]]);
+    for (const [id2, name2, want, what] of CARGO) {
+      const goal = [want[0] + home2[0], want[1] + home2[1]];
+      const at3 = squares.filter((p) => site.off(p, site.marches) > 3.4 && distance3(p, start) > 3 && put.every((q2) => distance3(p, q2.at) > 5.5)).sort((a, b) => distance3(a, goal) - distance3(b, goal))[0];
+      if (at3) put.push({ id: id2, name: name2, at: at3, ...what });
+    }
+    s.field = powers(put);
+    primes(s);
+  },
+  bonds({ s, site, layout: layout2 }) {
+    keep2(s);
+    catching(s);
+    following(s);
+    const kinds2 = s.pets.kinds, of = (type) => s.foeKinds[type];
+    rarity(s, Object.fromEntries(Object.keys(kinds2).map((t) => [t, of(t).hp < 20 ? 0 : of(t).hp < 36 ? 1 : 2])));
+    companions(s.bodies, kinds2);
+    raising(s, site.home);
+    primes(s);
+    moves2(kinds2);
+    s.pets.fieldNotes = Object.fromEntries(Object.entries(kinds2).map(([t, k]) => [t, (HINTS[of(t).reaction] || HINTS.\u4F0F\u51FB)(k.home)]));
+    bites(s, Object.keys(kinds2).filter((t) => !["\u6E38\u8D70", "\u719F\u7761"].includes(of(t).reaction)).map((t) => [t, of(t).reaction === "\u8FFD\u51FB" ? 12 : 10, 2]));
+  },
+  army({ s, site, raiders: raiders2, as }) {
+    elites(s, { of: raiders2[0], front: site.lanes[0].name });
+    temper(s, as);
+    invaders(s.bodies, { roll: as.roll, fly: as.fly, title: s.foeKinds.monarch.name });
+    s.line.squad = { range: 11.7, interval: 2.2, damage: 4 };
+    warfare(s);
+    troops(s);
+    seasoned(s);
+    as.heavy = "shell";
+  },
+  nights({ s, site, on: on2, as, raiders: raiders2 }) {
+    const [w, d] = site.field.size;
+    const { used } = nights2(s, {
+      at: site.home,
+      chart: [site.field.at[0], site.field.at[2], Math.max(w, d)],
+      kinds: { light: raiders2[0], high: raiders2[1], ...on2.has("army") ? { heavy: as.heavy, king: "monarch" } : {} }
+    });
+    const watch = s.waves.watch;
+    clock(watch);
+    if (on2.has("army")) {
+      drills(s);
+      watch.clock.opening = opening(watch.chapters[0].table, site.lanes.filter((l) => used.includes("gate-" + l.id)).map((l) => l.id));
+    }
+  },
+  workshops({ s, on: on2 }) {
+    const { cell: cell3, frame: frame3 } = s.line.camp;
+    industry(s);
+    selfMade(s);
+    Object.assign(s.line.camp, { cell: cell3, frame: frame3 });
+    benches(s);
+    if (!s.pets) s.line.camp.builds = s.line.camp.builds.filter((b) => b.id !== "den");
+  },
+  village({ s, site, why }) {
+    const row = site.row(PLOT);
+    if (row) village(s, { plots: row.plots, road: row.road, name: "\u8DEF\u8FB9\u7684\u65E7\u5C4B" });
+    else why.push("\u65E7\u5C4B\u6CA1\u6709\u7A7A\u5730\u53EF\u653E\uFF0C\u8FD9\u4E00\u7248\u5148\u4E0D\u653E");
+  },
+  outdoors({ s, site, as }) {
+    s.sense = { ...s.sense, watchDay: true };
+    for (const p of s.pieces) if (p.kind === "foe") p.watch = false;
+    site.tools = { polar, heading, distance: distance3 };
+    const { tents, where } = roam(s, site, as);
+    s.presentation.trails.tents = tents;
+    const say2 = (id2, use, list4) => {
+      s.items.find((i) => i.id === id2).text = use + (list4.length ? list4.join("\u3001") + "\u6216" : "") + "\u51FB\u9000\u591C\u88AD\u83B7\u5F97\u3002";
+    };
+    say2("amber", "3 \u679A\u53EF\u66FF\u4EE3\u4E00\u6B21\u9632\u5FA1\u5347\u7EA7\u7684\u91D1\u5E01\u3002", where.ore);
+    say2("berry", "2 \u679A\u53EF\u5728\u5BA0\u7269\u80CC\u5305\u5F3A\u4F53\u6216\u78E8\u7259\u3002", where.fruit);
+  }
+};
+function marks(s, { zones: zones2, start }) {
+  const of = (...covers) => zones2.map((z, i) => ({ z, i })).filter(({ z }) => covers.includes(z.cover) && z !== start).map(({ i }) => s.pieces.filter((p) => p.id?.startsWith("area-" + i + "-")).map((p) => p.id));
+  const groves = of("grove"), snow = of("snow").flat(), trees = new Set(s.pieces.filter((p) => p.kind === "tree").map((p) => p.id));
+  const field3 = s.pieces.find((p) => p.kind === "terrain"), pines = zones2.find((z) => z.cover === "snow") || zones2.find((z) => z !== start);
+  const home2 = start.at, out = pines ? heading(home2, pines.at) : 0;
+  s.presentation = { stalls: [], boundaries: [], ...s.presentation, trails: {
+    snowTrees: snow.filter((id2) => trees.has(id2)),
+    bridge: s.pieces.filter((p) => p.id?.startsWith("plank-")).map((p) => p.id),
+    groves: [of("grass").flat(), groves[0] || [], snow, of("rock", "ruins").flat(), groves.slice(1).flat()],
+    crystals: of("ore").flat().filter((id2) => s.presentation.pieces?.[id2] === "crystal"),
+    passages: s.pieces.filter((p) => p.kind === "spawner").map((p) => p.id),
+    cabins: [],
+    signals: [],
+    structures: [],
+    ramparts: [],
+    tents: [],
+    ...s.presentation?.trails,
+    frontier: pines ? { pines: polar(pines.at, out, Math.min(pines.radius + 2, field3.size[0] / 2 - Math.hypot(...pines.at) - 6)) } : {}
+  } };
+}
+function deep2(v, say2) {
+  if (typeof v === "string") return say2(v);
+  if (Array.isArray(v)) return v.map((x) => deep2(x, say2));
+  if (v && typeof v === "object") for (const k of Object.keys(v)) v[k] = deep2(v[k], say2);
+  return v;
+}
+var ALONE = [
+  ["\u6325\u5251\u3001\u4F19\u4F34\u6216\u706B\u6CB9", "\u6325\u5251\u6216\u706B\u6CB9"],
+  ["\u706B\u6CB9\u3001\u4F19\u4F34\u6216\u6325\u5251", "\u706B\u6CB9\u6216\u6325\u5251"],
+  ["\u6216\u5E26\u4F19\u4F34\u4E0A\u524D\u7834\u76FE", "\u6216\u4E0A\u524D\u6325\u5251\u7834\u76FE"],
+  ["\u6700\u865A\u5F31\u7684\u4E3B\u89D2\u6216\u4F19\u4F34", "\u53D7\u4F24\u7684\u4E3B\u89D2"],
+  ["\uFF0C\u53D7\u4F24\u548C\u517B\u4F24\u7684\u4F19\u4F34\u4E5F\u90FD\u597D\u4E86", ""],
+  ["\u540C\u884C\u4F19\u4F34\u8FFD\u51FB\u76EE\u6807\u3002", ""],
+  ["\u5582\u4F19\u4F34\u3001", ""],
+  [" \xB7 \u9A6F\u517D", ""],
+  ["\uFF0C\u5DE1\u903B\u7684\u4F19\u4F34\u4E00\u8D77\u51FA\u51FB\u6700\u8981\u7D27\u7684\u654C\u4EBA", ""],
+  [/，?派.系伙伴来(干活|照看)会快些/g, ""],
+  ["2 \u679A\u53EF\u5728\u5BA0\u7269\u80CC\u5305\u5F3A\u4F53\u6216\u78E8\u7259\u3002", ""]
+];
+function tidy(s, on2) {
+  const drop = (bad) => {
+    const sets2 = new Set(s.items.filter(bad).map((i) => i.set?.id).filter(Boolean));
+    s.items = s.items.filter((i) => !bad(i) && !sets2.has(i.set?.id));
+    s.quests = s.quests?.filter((q2) => !sets2.has(q2.set));
+  };
+  if (!on2.has("elements")) {
+    drop((i) => i.id === "staff" || i.fight?.elementMul || i.set?.fight?.elementMul);
+    for (const q2 of s.quests || []) if (q2.goal?.count === "feat:counter-bow") {
+      q2.goal = { count: "feat:shot", n: 12 };
+      q2.text = "\u7528\u5F13\u6253\u5012\u654C\u4EBA";
+    }
+  }
+  if (!on2.has("outdoors")) {
+    for (const i of s.items) if (i.text) i.text = i.text.replace(/[^。]*夜袭获得。/, on2.has("nights") ? "\u51FB\u9000\u591C\u88AD\u83B7\u5F97\u3002" : "");
+  }
+  if (!s.pets) {
+    const theirs = (x) => x && (x.petMul || x.patrols);
+    drop((i) => theirs(i.fight) || theirs(i.set?.fight));
+    if (s.homes) {
+      s.homes.people = s.homes.people.filter((p) => p.trade !== "tame");
+      s.homes.brew = { ...s.homes.brew, soups: s.homes.brew.soups.filter((b) => !theirs(b.fight)) };
+      s.homes.forge.words = Object.fromEntries(Object.entries(s.homes.forge.words).filter(([, w]) => !theirs(w.fight)));
+    }
+    const say2 = (t) => ALONE.reduce((t2, [a, b]) => t2.replaceAll(a, b), t);
+    for (const k of Object.keys(s)) if (k !== "pieces") s[k] = deep2(s[k], say2);
+  }
+  const items = new Set(s.items.map((i) => i.id)), kinds2 = new Set(Object.keys(s.foeKinds));
+  s.foeLoot = Object.fromEntries(Object.entries(s.foeLoot || {}).filter(([k]) => kinds2.has(k)));
+  s.loot = (s.loot || []).filter((l) => l.entries.every((e) => items.has(e.item)));
+  s.progression = [...new Set(s.progression)];
+}
+var DAY = { outdoors: "\u767D\u5929\u51FA\u95E8\u91C7\u96C6\u6253\u730E", bonds: "\u6536\u670D\u4F19\u4F34", defences: "\u5728\u5BB6\u5468\u56F4\u81EA\u7531\u8BBE\u9632", nights: "\u5929\u9ED1\u524D\u56DE\u6765\u5B88\u591C" };
+function applyKits(s, plan, layout2) {
+  const list4 = wholeKits(plan.kits || []), on2 = new Set(list4.map((k) => k.id)), why = [];
+  if (list4.length) {
+    const raiders2 = Object.keys(s.foeKinds).filter((k) => !s.pets?.kinds[k]);
+    const moving = (m) => raiders2.find((k) => s.bodies[s.foeKinds[k].body]?.move === m);
+    const as = { roll: moving("roll") || raiders2[0], fly: moving("fly") || raiders2[1], heavy: null };
+    s.presentation ||= {};
+    s.presentation.trails ||= {};
+    const c = { s, plan, layout: layout2, on: on2, why, raiders: raiders2, as, site: siteOf(s, layout2, plan.graph.seed ?? 1) };
+    for (const id2 of ["gear", "defences", "elements", "bonds", "army", "nights", "workshops", "village", "outdoors"]) if (on2.has(id2)) PUT[id2](c);
+    if (on2.has("gear")) sets(s);
+    for (const b of Object.values(s.bodies)) if (b.move === "fly") b.aloft = true;
+    c.site.fill();
+    marks(s, layout2);
+    if (on2.has("gear")) tidy(s, on2);
+    s.about = Object.keys(DAY).filter((id2) => on2.has(id2)).map((id2) => DAY[id2]).join("\uFF0C") + "\u3002";
+  }
+  if (plan.words?.length) {
+    const map = new Map(plan.words), any = new RegExp([...map.keys()].sort((a, b) => b.length - a.length).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "g");
+    const say2 = (t) => t.replace(any, (w) => map.get(w));
+    for (const k of Object.keys(s)) if (k !== "pieces") s[k] = deep2(s[k], say2);
+    for (const p of s.pieces) if (p.name) p.name = say2(p.name);
+  }
+  return why;
+}
+
 // src/act/graph-build.js
-var round = (p) => p.map((n) => +n.toFixed(2));
+var round2 = (p) => p.map((n) => +n.toFixed(2));
 var extent = (z) => Array.isArray(z.r) ? Math.max(...z.r) : z.r;
 var lengths = (z, r) => z.r instanceof Array ? { size: z.r.map((n) => 2 * (n + r - z.radius)) } : { r };
 var angle = (a, b) => Math.atan2(b[0] - a[0], b[1] - a[1]);
-var radial = ([x, z], a, r) => round([x + r * Math.sin(a), z + r * Math.cos(a)]);
+var radial = ([x, z], a, r) => round2([x + r * Math.sin(a), z + r * Math.cos(a)]);
 var side3 = (p, d) => p[0] > d[0] + 5 ? "\u897F" : p[0] < d[0] - 5 ? "\u4E1C" : p[1] > d[1] ? "\u5317" : "\u5357";
 function regionRandom(seed, name2) {
   let key = seed;
   for (const ch2 of name2) key = Math.imul(key ^ ch2.codePointAt(0), 16777619);
   return () => (key = Math.imul(key, 1664525) + 1013904223 >>> 0) / 4294967296;
 }
-function opening({ start, guard: guard2, habitats, zones: zones2, edges }) {
+function opening2({ start, guard: guard2, habitats, zones: zones2, edges }) {
   const next2 = habitats[0]?.home || edges.find((e) => e.a === start || e.b === start)?.a;
   const forward = next2 && next2 !== start ? angle(start.at, next2.at) : 0;
   const candidates = Array.from({ length: 16 }, (_, i) => i * Math.PI / 8);
@@ -31060,6 +33393,7 @@ function opening({ start, guard: guard2, habitats, zones: zones2, edges }) {
 function actors(plan, layout2, spawn) {
   const { guard: guard2, raids, start, habitats, sea, zones: zones2 } = layout2, g = plan.graph;
   const size2 = [0, 1].map((i) => 2 * Math.ceil(Math.max(
+    roomFor(plan.kits).half ?? 0,
     Math.abs(spawn[i]) + 12,
     ...zones2.map((z) => Math.abs(z.at[i]) + Math.max(extent(z) + 6, 18))
   )));
@@ -31172,8 +33506,8 @@ function terrain2(s, layout2, seed) {
   if (guard2) {
     for (const p of s.pieces.filter((p2) => p2.kind === "post")) landing([p.at[0], p.at[2]]);
     for (const line2 of layout2.raids) {
-      const gate = line2[0];
-      f.push({ type: "flat", at: gate.at, size: [24, 6], h: gate.h, edge: 1 });
+      const gate2 = line2[0];
+      f.push({ type: "flat", at: gate2.at, size: [24, 6], h: gate2.h, edge: 1 });
     }
   }
   const road = (from, to, w) => f.push({ type: "road", from, to, w, edge: 1.2 });
@@ -31191,8 +33525,8 @@ function populate(s, layout2, seed) {
     const gates = s.pieces.filter((p) => p.kind === "spawner");
     const more = 1 + (TRIAL_NIGHTS - 1) * s.harder.more;
     for (const row of fillTable(s.waves.table, gates, () => null, void 0, { more })) {
-      const gate = gates.find((p) => p.id === row.from);
-      ways.push([[row.at[0], row.at[2]], [gate.at[0], gate.at[2]]]);
+      const gate2 = gates.find((p) => p.id === row.from);
+      ways.push([[row.at[0], row.at[2]], [gate2.at[0], gate2.at[2]]]);
     }
   }
   const clear = (at3, gap4) => pins.every((p) => distance3(at3, p) >= gap4) && ways.every(([a, b]) => segmentGap(at3, a, b) >= gap4);
@@ -31245,7 +33579,7 @@ function populate(s, layout2, seed) {
 function buildGraph(design) {
   const { plan, adjustments } = placeGraph(design);
   const layout2 = readGraph(plan), { guard: guard2, habitats } = layout2;
-  const { spawn, yaw } = opening(layout2);
+  const { spawn, yaw } = opening2(layout2);
   const data = actors(plan, layout2, spawn);
   const camp = firstMap(data), g = plan.graph;
   camp.spawnYaw = yaw;
@@ -31261,6 +33595,8 @@ function buildGraph(design) {
   if (plan.tactics) linkTactics(plan.tactics, camp, layout2);
   terrain2(camp, layout2, g.seed ?? 1);
   populate(camp, layout2, g.seed ?? 1);
+  const short2 = applyKits(camp, plan, layout2);
+  if (short2.length) camp.partial = [...camp.partial || [], ...short2];
   camp.worldPlan = { version: GRAPH_VERSION, request: structuredClone(plan), ...adjustments ? { adjustments } : {} };
   return { camp, data };
 }
@@ -31271,7 +33607,7 @@ var sameRoad = (a, b, p) => at2(a, p.from) && at2(b, p.to) || at2(b, p.from) && 
 var waterAt2 = (level2, [x, z]) => level2.waters.some((w) => x > w.min[0] && x < w.max[0] && z > w.min[2] && z < w.max[2] && level2.groundAt(x, z) < w.max[1]);
 function inspectRoads(s, layout2) {
   const level2 = buildLevel(s), issues = [];
-  const roads2 = s.pieces.find((p) => p.kind === "terrain")?.features?.filter((f) => f.type === "road") || [];
+  const field3 = s.pieces.find((p) => p.kind === "terrain"), soft2 = !!field3?.repose, roads2 = field3?.features?.filter((f) => f.type === "road") || [];
   for (const z of layout2.zones) {
     const h = level2.groundAt(...z.at);
     if (h == null || Math.abs(h - z.h) > 0.5) issues.push(z.name + " \u88AB\u5176\u4ED6\u8DEF\u7EBF\u6216\u5730\u533A\u8986\u76D6\uFF0C\u8BF7\u5C06\u533A\u57DF\u5206\u5F00");
@@ -31291,7 +33627,7 @@ function inspectRoads(s, layout2) {
       }
       last2 = h;
       if (bridge && i > steps2 * 0.25 && i < steps2 * 0.75) {
-        wet ||= [-5, 5].some((d) => waterAt2(level2, p.map((x, j) => x + normal[j] * d)));
+        wet ||= (soft2 ? [-5, 5, -8, 8, -11, 11] : [-5, 5]).some((d) => waterAt2(level2, p.map((x, j) => x + normal[j] * d)));
       }
     }
     if (bridge && !wet) issues.push(label + " \u6865\u8FB9\u6CA1\u6709\u6C34\u9762\uFF0C\u8BF7\u62C9\u5F00\u4E24\u5CB8");
@@ -31359,6 +33695,36 @@ function changeRegion(s, c) {
   requirePlan(!issues.length, issues.join("\uFF0C"));
   spec2.request = next2;
   return "\u5DF2\u8C03\u6574" + c.id + "\uFF0C\u5176\u4ED6\u533A\u57DF\u5BF9\u8C61\u548C\u6210\u957F\u4FDD\u7559";
+}
+var made = (s, skip) => JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k, v]) => !skip.has(k) && !(v && typeof v === "object" && !Object.keys(v).length)).sort(([a], [b]) => a < b ? -1 : 1)));
+function changeKits(s, c) {
+  const spec2 = s.worldPlan, skip = /* @__PURE__ */ new Set(["parts", "worldPlan", "name", "chat", "partial"]);
+  requirePlan(spec2?.version === GRAPH_VERSION, "\u4EC5\u81EA\u7531\u89C4\u5212\u7684\u4F5C\u54C1\u53EF\u4EE5\u6362\u6210\u5957\u5185\u5BB9");
+  requirePlan(Object.keys(c).every((k) => ["op", "add", "drop", "words"].includes(k)), "\u8FD9\u91CC\u53EA\u80FD\u5199 add\u3001drop \u548C words");
+  const list4 = (v) => Array.isArray(v) ? v : v == null ? [] : [v];
+  for (const k of [...list4(c.add), ...list4(c.drop)]) requirePlan(kitOf(k), "\u6CA1\u6709\u53EB\u300C" + k + "\u300D\u7684\u6210\u5957\u5185\u5BB9\uFF0C\u53EF\u9009 " + KITS.map((k2) => k2.name).join("\u3001"));
+  const next2 = structuredClone(spec2.request), drop = new Set(list4(c.drop).map((k) => kitOf(k).id));
+  const on2 = wholeKits([...next2.kits || [], ...list4(c.add)]).filter((k) => !drop.has(k.id));
+  next2.kits = on2.filter((k) => wholeKits([k.id]).every((q2) => !drop.has(q2.id))).map((k) => k.name);
+  if (!next2.kits.length) delete next2.kits;
+  if (c.words !== void 0) next2.words = [...new Map([...next2.words || [], ...list4(c.words)])];
+  requirePlan(!equal(spec2.request, next2), "\u8FD9\u4E9B\u5185\u5BB9\u6CA1\u6709\u53D8\u5316");
+  requirePlan(made(s, skip) === made(buildGraph(spec2.request).camp, skip), "\u8FD9\u4EFD\u4F5C\u54C1\u5DF2\u7ECF\u624B\u52A8\u6539\u8FC7\uFF0C\u6574\u5957\u6362\u5185\u5BB9\u4F1A\u76D6\u6389\u6539\u52A8\uFF0C\u4FDD\u7559\u539F\u4F5C");
+  const camp = buildGraph(spread(next2)).camp, issues = inspectRoads(camp, readGraph(camp.worldPlan.request));
+  requirePlan(!issues.length, issues.join("\uFF0C"));
+  for (const k of Object.keys(s)) if (!skip.has(k)) delete s[k];
+  for (const [k, v] of Object.entries(camp)) if (!skip.has(k)) s[k] = v;
+  spec2.request = camp.worldPlan.request;
+  return "\u73B0\u5728\u88C5\u7740 " + (next2.kits?.join("\u3001") || "\u57FA\u672C\u73A9\u6CD5") + "\uFF0C\u5730\u56FE\u6309\u539F\u89C4\u5212\u91CD\u65B0\u62FC\u597D";
+}
+function spread(plan) {
+  const need = roomFor(plan.kits), g = plan.graph, home2 = g.zones.find((z) => z[0] === g.start), mouths = new Set((g.raids || []).map((r) => Array.isArray(r) ? r[0] : r));
+  const far = (z) => Math.hypot(z[1] - home2[1], z[2] - home2[2]), rest = g.zones.filter((z) => z !== home2);
+  const least = Math.min(...rest.filter((z) => !mouths.has(z[0])).map(far)), gate2 = Math.min(...rest.filter((z) => mouths.has(z[0])).map(far));
+  const most = 88 / Math.max(1, ...rest.flatMap((z) => [Math.abs(z[1]), Math.abs(z[2])]));
+  const k = Math.min(most, Math.max(1, (need.branch || 0) / least, (need.entrance || 0) / gate2));
+  if (!(k > 1.01)) return plan;
+  return { ...plan, graph: { ...g, zones: g.zones.map((z) => [z[0], Math.round(z[1] * k), Math.round(z[2] * k), ...z.slice(3)]) } };
 }
 function changeTactics(s, c) {
   const spec2 = s.worldPlan;
@@ -31518,17 +33884,17 @@ function practiceResult(camp, rows2, effect2, fight) {
   let changed = false;
   for (const alone of [true, false]) {
     const find2 = (choice2) => rows2.find((r) => r.partnerOnly === alone && r.choice === choice2);
-    const keep2 = find2("keep"), paid = find2("train"), learn = find2("learn");
-    const same3 = (r) => r && !r.stop && r.joined && Number.isFinite(r.seconds) && r.seconds > 0 && Number.isInteger(r.hits) && r.hits > 0 && r.id === fight?.id && r.opponent === fight?.opponent && r.target === r.opponent && r.gold === keep2?.gold;
+    const keep3 = find2("keep"), paid = find2("train"), learn = find2("learn");
+    const same3 = (r) => r && !r.stop && r.joined && Number.isFinite(r.seconds) && r.seconds > 0 && Number.isInteger(r.hits) && r.hits > 0 && r.id === fight?.id && r.opponent === fight?.opponent && r.target === r.opponent && r.gold === keep3?.gold;
     const hit = (r) => r.hit?.by === "ally:" + r.id && r.hit.to === r.target && r.hit.skill === r.skill && r.hit.dmg > 0;
-    if (![keep2, paid].every(same3) || alone && ![keep2, paid].every(hit))
+    if (![keep3, paid].every(same3) || alone && ![keep3, paid].every(hit))
       return missing(effect2 + "\u672A\u5B8C\u6210\u540C\u4E00\u53EA\u4F19\u4F34\u3001\u540C\u4E00\u76EE\u6807\u7684\u7559\u94B1\u4E0E\u57F9\u517B\u5BF9\u7167\u3002");
-    if (keep2.spent !== 0 || paid.spent !== (camp.pets.cost ?? PETS.cost) || !(paid.lv > keep2.lv) || paid.skill !== keep2.skill)
+    if (keep3.spent !== 0 || paid.spent !== (camp.pets.cost ?? PETS.cost) || !(paid.lv > keep3.lv) || paid.skill !== keep3.skill)
       return result("gap", effect2 + "\u57F9\u517B\u7684\u652F\u51FA\u3001\u7B49\u7EA7\u6216\u539F\u6709\u62DB\u5F0F\u4E0E\u5BF9\u7167\u4E0D\u7B26\u3002", comparison);
-    changed ||= paid.hits !== keep2.hits || paid.seconds !== keep2.seconds || paid.heroHp !== keep2.heroHp;
+    changed ||= paid.hits !== keep3.hits || paid.seconds !== keep3.seconds || paid.heroHp !== keep3.heroHp;
     const show3 = (r) => r.hits + " \u51FB\u3001" + r.seconds + " \u79D2";
-    const other = !learn ? "" : same3(learn) && learn.spent > 0 && learn.skill !== keep2.skill && (!alone || hit(learn)) ? "\uFF0C\u82B1 " + learn.spent + " \u91D1\u5B66" + learn.move + "\u540E " + show3(learn) : "\uFF0C\u5B66\u62DB\u672A\u5B8C\u6210\u540C\u573A\u5BF9\u7167";
-    lines.push((alone ? "\u4EBA\u7269\u4E0D\u51FA\u624B" : "\u4EBA\u7269\u4E5F\u653B\u51FB") + "\uFF0C\u5BF9\u4ED8" + keep2.name + "\uFF0C\u7559\u94B1 " + show3(keep2) + "\uFF0C\u57F9\u517B " + show3(paid) + other + "\u3002");
+    const other = !learn ? "" : same3(learn) && learn.spent > 0 && learn.skill !== keep3.skill && (!alone || hit(learn)) ? "\uFF0C\u82B1 " + learn.spent + " \u91D1\u5B66" + learn.move + "\u540E " + show3(learn) : "\uFF0C\u5B66\u62DB\u672A\u5B8C\u6210\u540C\u573A\u5BF9\u7167";
+    lines.push((alone ? "\u4EBA\u7269\u4E0D\u51FA\u624B" : "\u4EBA\u7269\u4E5F\u653B\u51FB") + "\uFF0C\u5BF9\u4ED8" + keep3.name + "\uFF0C\u7559\u94B1 " + show3(keep3) + "\uFF0C\u57F9\u517B " + show3(paid) + other + "\u3002");
   }
   return result(changed ? "observed" : "risk", effect2 + "\u4ECE\u5165\u961F\u540E\u51FA\u53D1\u5230\u6253\u6655\u4E0B\u4E00\u53EA\uFF0C\u8BA1\u5165\u8DEF\u7A0B\u3002" + lines.join(""), comparison);
 }
@@ -31584,8 +33950,8 @@ function defence(s, { towers, baseline }) {
     run2
   );
 }
-function nextNight(s, { towers, nights: nights2, baseline }) {
-  const rows2 = s.parts?.defences === false ? baseline : towers || nights2;
+function nextNight(s, { towers, nights: nights3, baseline }) {
+  const rows2 = s.parts?.defences === false ? baseline : towers || nights3;
   if (!s.line?.guard) return result("gap", "\u7F3A\u5C11\u5B88\u70B9\u3002");
   const next2 = nextWords(s, 0, { unit: "\u591C" });
   const same3 = !s.grow?.next && !next2.some((x) => /^(新敌人|能用上新的)/.test(x));
@@ -31742,10 +34108,10 @@ function apply3(name2, game2, changes2) {
     return id2 || (matches.length === 1 ? matches[0] : null);
   };
   const groups = playSwitches(game2.camp);
-  const uid = (spec2, base2) => {
+  const uid = (spec2, base3) => {
     let i = 1;
-    while ((spec2.pieces || []).some((p) => p.id === `${base2}-${i}`)) i++;
-    return `${base2}-${i}`;
+    while ((spec2.pieces || []).some((p) => p.id === `${base3}-${i}`)) i++;
+    return `${base3}-${i}`;
   };
   for (const c of changes2 || []) {
     if (!c || typeof c.op !== "string") return { why: "\u6539\u52A8\u7F3A\u5C11 op" };
@@ -31753,9 +34119,9 @@ function apply3(name2, game2, changes2) {
     const lv = c.level != null && c.level !== "all" ? lvOf(c.level) : null;
     if (c.level != null && c.level !== "all" && !lv) return { why: `\u6CA1\u6709\u53EB\u300C${c.level}\u300D\u7684\u5730\u65B9` };
     const kindOk = (k) => !!(FOES[k] || camp.foeKinds[k] || lv?.spec.foeKinds?.[k]);
-    if (c.op === "region" || c.op === "tactics") {
+    if (c.op === "region" || c.op === "tactics" || c.op === "kits") {
       try {
-        said.push(c.op === "region" ? changeRegion(camp, c) : changeTactics(camp, c));
+        said.push(c.op === "region" ? changeRegion(camp, c) : c.op === "kits" ? changeKits(camp, c) : changeTactics(camp, c));
       } catch (e) {
         return { why: e.message };
       }
@@ -31768,9 +34134,9 @@ function apply3(name2, game2, changes2) {
     } else if (c.op === "kind") {
       const target = lv?.spec || camp;
       const was = target.foeKinds?.[c.id] || camp.foeKinds[c.id];
-      const base2 = c.base || was?.base || (FOES[c.id] ? c.id : null);
-      if (!FOES[base2]) return { why: `\u65B0\u654C\u4EBA\u300C${c.name || c.id}\u300D\u8981\u4ECE\u73B0\u6709\u7684\u654C\u4EBA\u6539\u51FA\u6765\uFF0C${c.base || "?"} \u4E0D\u662F\u73B0\u6709\u7684\u654C\u4EBA` };
-      const k = { ...was || {}, base: base2 };
+      const base3 = c.base || was?.base || (FOES[c.id] ? c.id : null);
+      if (!FOES[base3]) return { why: `\u65B0\u654C\u4EBA\u300C${c.name || c.id}\u300D\u8981\u4ECE\u73B0\u6709\u7684\u654C\u4EBA\u6539\u51FA\u6765\uFF0C${c.base || "?"} \u4E0D\u662F\u73B0\u6709\u7684\u654C\u4EBA` };
+      const k = { ...was || {}, base: base3 };
       if (c.name) k.name = String(c.name).slice(0, 12);
       for (const [f, [lo, hi]] of Object.entries(NUMS)) if (c[f] != null) {
         if (!(typeof c[f] === "number" && c[f] >= lo && c[f] <= hi)) return { why: `${f} \u8981\u5728 ${lo} \u5230 ${hi} \u4E4B\u95F4` };
@@ -31778,7 +34144,7 @@ function apply3(name2, game2, changes2) {
       }
       if (c.dmg != null) {
         if (!(c.dmg > 0 && c.dmg <= 4)) return { why: "\u4F24\u5BB3\u500D\u6570\u8981\u5728 0 \u5230 4 \u4E4B\u95F4" };
-        const b = FOES[base2];
+        const b = FOES[base3];
         if (b.attacks) k.attacks = b.attacks.map((a) => ({ ...a, dmg: +(a.dmg * c.dmg).toFixed(2) }));
         if (b.shot) k.shot = { ...b.shot, dmg: +(b.shot.dmg * c.dmg).toFixed(2) };
       }
@@ -31795,12 +34161,12 @@ function apply3(name2, game2, changes2) {
         k.behave = c.behave;
       }
       (target.foeKinds ||= {})[c.id] = k;
-      const nm = k.name || kindName(g, base2);
+      const nm = k.name || kindName(g, base3);
       const parts = [...["hp", "speed", "notice"].filter((f) => c[f] != null).map((f) => `${{ hp: "\u8840", speed: "\u901F\u5EA6", notice: "\u89C6\u91CE" }[f]} ${c[f]}`), ...c.dmg != null ? [`\u4F24\u5BB3 \xD7${c.dmg}`] : [], ...c.scale ? [`\u4E2A\u5B50 \xD7${c.scale}`] : []];
       if (k.props?.length && c.props) parts.push(`${k.props.map((p) => PROPS2[p].name).join("\u3001")}`);
       if (k.notProps?.length && c.notProps) parts.push(`\u4E0D\u518D${k.notProps.map((p) => PROPS2[p].name).join("\u3001")}`);
       if (c.behave != null) parts.push(typeof c.behave === "string" ? `\u884C\u4E3A\uFF1A${BEHAVES[c.behave].name}` : `\u884C\u4E3A\uFF1A\u81EA\u5DF1\u5199\u7684 ${Object.keys(c.behave.states).length} \u4E2A\u72B6\u6001`);
-      said.push(was || FOES[c.id] ? `${nm}\uFF1A${parts.join("\uFF0C") || "\u6837\u5B50\u53D8\u4E86"}` : `\u65B0\u7684\u654C\u4EBA\u300C${nm}\u300D\uFF08\u4ECE${kindName(g, base2)}\u6539\u6765\uFF09${parts.length ? `\uFF1A${parts.join("\uFF0C")}` : ""}`);
+      said.push(was || FOES[c.id] ? `${nm}\uFF1A${parts.join("\uFF0C") || "\u6837\u5B50\u53D8\u4E86"}` : `\u65B0\u7684\u654C\u4EBA\u300C${nm}\u300D\uFF08\u4ECE${kindName(g, base3)}\u6539\u6765\uFF09${parts.length ? `\uFF1A${parts.join("\uFF0C")}` : ""}`);
     } else if (c.op === "react") {
       const r = { on: c.on, has: c.has, does: c.does, ...c.far ? { far: true } : {} };
       const bad = checkReactions([r], camp.foeKinds);
@@ -32046,7 +34412,11 @@ var SYSTEM2 = `\u4F60\u5728\u6539\u4E00\u4E2A\u52A8\u4F5C\u5192\u9669\u6E38\u620
 \u53EA\u56DE\u4E00\u4E2A JSON\uFF1A{"said":["\u7ED9\u73A9\u5BB6\u770B\u7684\u4E00\u53E5\u8BDD\u6539\u4E86\u4EC0\u4E48",...],"changes":[...],"cannot":["\u505A\u4E0D\u51FA\u6765\u7684\uFF0C\u4E00\u53E5\u8BDD\u4E00\u6761"]}`;
 var additions = (game2) => playOffers([game2.camp, ...Object.values(game2.dungeons || {})]).map((o) => "\u53EF\u8FFD\u52A0" + o.name + "\u3002" + o.about + JSON.stringify({ op: "addPlay", id: o.id }) + "\n").join("");
 var tacticsContext = (t) => t ? "\u73A9\u6CD5\u539F\u6848 " + JSON.stringify(t) + '\u3002\u5BF9\u7167\u73B0\u884C\u6570\u636E\u3002\u7528 {"op":"tactics","id":"\u6816\u606F\u5730\u540D","habit":"\u84C4\u7206","basic":"\u7275\u5236","learn":"\u8D2F\u7A7F","beats":"\u51B0","hp":20}\u3002habit \u53EF\u9009' + HABITS.join("\u3001") + "\uFF0C\u62DB\u5F0F\u53EF\u9009" + MOVES2.join("\u3001") + '\u3002\u6539\u67D0\u4E00\u6CE2\u7528 {"op":"tactics","wave":1,"lane":1,"enemy":2,"count":4}\uFF0C\u5165\u53E3\u548C\u654C\u519B\u4ECE 1 \u8D77\u7F16\u53F7\uFF0C0 \u8868\u793A\u5168\u90E8\u3002\u6536\u652F\u5355\u72EC\u7528 tactics\uFF0Cfunds \u5F00\u5C40\u91D1\u3001gift \u5165\u961F\u91D1\u3001train \u57F9\u517B\u4EF7\u3001fee \u5B66\u62DB\u4EF7\u3001tower \u5EFA\u5854\u4EF7\u3001growth \u6BCF\u591C\u751F\u547D\u6DA8\u5E45\u767E\u5206\u6570\u3001reward \u591C\u5956\u3001goal \u6536\u9F50\u6216\u6210\u957F\u3002\u53EA\u5199\u672C\u6B21\u8981\u6C42\u6539\u53D8\u7684\u5B57\u6BB5\u3002\n' : "";
-var regionContext = (s) => s.worldPlan?.version === 2 ? tacticsContext(s.worldPlan.request.tactics) + "\u81EA\u7531\u533A\u57DF " + JSON.stringify(s.worldPlan.request.graph) + "\uFF0C\u9501\u5B9A " + JSON.stringify(s.worldPlan.locked || []) + '\u3002\u5355\u72EC\u8C03\u6574\u4E00\u4E2A\u672A\u9501\u5B9A\u533A\u57DF\u53EF\u7528 {"op":"region","id":"\u5730\u540D","height":3,"cover":"grove","gold":20}\u3002\u53EA\u5199\u6539\u52A8\u5B57\u6BB5\uFF0Cheight \u4E3A 0 \u81F3 12 \u6574\u6570\uFF0Ccover \u53EF\u9009 camp,grove,grass,ore,snow,rock,harbor,ruins,beacon\u3002gold \u53EA\u80FD\u6539\u5DF2\u6709\u7BB1\u5B50\u3002\u4E0D\u8981\u81EA\u52A8\u89E3\u9501\u3002\\n' : "";
+var kitContext = (r) => {
+  const list4 = kitsFor(r);
+  return list4.length ? "\u6210\u5957\u5185\u5BB9\u73B0\u5728\u88C5\u7740 " + (wholeKits(r.kits || []).map((k) => k.name).join("\u3001") || "\u65E0") + "\uFF0C\u8FD8\u80FD\u88C5 " + list4.filter((k) => !wholeKits(r.kits || []).includes(k)).map((k) => k.name + "\uFF08" + k.about + "\uFF09").join("\uFF1B") + '\u3002\u88C5\u4E0A\u6216\u62FF\u6389\u7528 {"op":"kits","add":["\u519B\u961F"],"drop":["\u65E7\u5C4B"]}\uFF0C\u5730\u56FE\u4F1A\u6309\u539F\u89C4\u5212\u91CD\u65B0\u62FC\uFF0C\u624B\u52A8\u6539\u8FC7\u7684\u4F5C\u54C1\u4E0D\u80FD\u6362\u3002' : "";
+};
+var regionContext = (s) => s.worldPlan?.version === 2 ? kitContext(s.worldPlan.request) + tacticsContext(s.worldPlan.request.tactics) + "\u81EA\u7531\u533A\u57DF " + JSON.stringify(s.worldPlan.request.graph) + "\uFF0C\u9501\u5B9A " + JSON.stringify(s.worldPlan.locked || []) + '\u3002\u5355\u72EC\u8C03\u6574\u4E00\u4E2A\u672A\u9501\u5B9A\u533A\u57DF\u53EF\u7528 {"op":"region","id":"\u5730\u540D","height":3,"cover":"grove","gold":20}\u3002\u53EA\u5199\u6539\u52A8\u5B57\u6BB5\uFF0Cheight \u4E3A 0 \u81F3 12 \u6574\u6570\uFF0Ccover \u53EF\u9009 camp,grove,grass,ore,snow,rock,harbor,ruins,beacon\u3002gold \u53EA\u80FD\u6539\u5DF2\u6709\u7BB1\u5B50\u3002\u4E0D\u8981\u81EA\u52A8\u89E3\u9501\u3002\\n' : "";
 var firstPrompt = (name2, game2, text, { edits, scene } = {}) => `${regionContext(game2.camp)}\u6E38\u620F\u73B0\u5728\u6709\uFF1A
 ${JSON.stringify(describe(name2, game2))}
 
@@ -32094,8 +34464,8 @@ async function remake(R, name2, game2, text, { answer, rounds = 2, onStep = () =
 }, edits, scene } = {}) {
   const messages = [{ role: "system", content: SYSTEM2 }, { role: "user", content: firstPrompt(name2, game2, text, { edits, scene }) }];
   let last2 = null;
-  for (let round4 = 0; round4 <= rounds; round4++) {
-    onStep(round4 ? `\u7B2C ${round4 + 1} \u6B21\u95EE\u6A21\u578B\u2026` : "\u95EE\u6A21\u578B\u2026");
+  for (let round5 = 0; round5 <= rounds; round5++) {
+    onStep(round5 ? `\u7B2C ${round5 + 1} \u6B21\u95EE\u6A21\u578B\u2026` : "\u95EE\u6A21\u578B\u2026");
     const out = await answer(messages);
     const cannot = [].concat(out?.cannot || []).map(String).slice(0, 12);
     if (!Array.isArray(out?.changes) || !out.changes.length) return { why: cannot.length ? "\u8FD9\u4E00\u53E5\u73B0\u5728\u505A\u4E0D\u51FA\u6765" : "\u6A21\u578B\u6CA1\u6709\u7ED9\u51FA\u6709\u6548\u6539\u52A8", cannot };
@@ -32116,7 +34486,7 @@ async function remake(R, name2, game2, text, { answer, rounds = 2, onStep = () =
         experience: reviewEdit(game2, a.game, edits),
         added: a.added,
         checks: "basic",
-        calls: round4 + 1
+        calls: round5 + 1
       };
     } catch (e) {
       problems = [`\u6539\u52A8\u683C\u5F0F\u4E0D\u5BF9\uFF1A${e.message}`];
@@ -32224,53 +34594,53 @@ import * as T7 from "three";
 
 // src/act/frontier-art.js
 import * as T3 from "three";
-var dark = "#393045";
-var slate = "#45506a";
+var dark2 = "#393045";
+var slate3 = "#45506a";
 var jade = "#166f70";
 var mint = "#61b8a4";
 var red = "#aa3c34";
 var orange = "#e27839";
-var pine = "#613a33";
-var wood = "#a65d3b";
+var pine3 = "#613a33";
+var wood4 = "#a65d3b";
 var sand = "#e6b778";
-var linen = "#fff1c8";
+var linen2 = "#fff1c8";
 var gold3 = "#ffc553";
 var sky = "#82d9e9";
-var both = [-1, 1];
+var both2 = [-1, 1];
 function build(kind) {
-  const { box: box3, gem, petal, part: part3, finish: finish2 } = craft();
-  const drum = (c, x, y, z, r, h, tip = 1, n = 12) => part3(new T3.CylinderGeometry(tip, 1, 1, n), c, x, y, z, r, h, r);
+  const { box: box3, gem, petal, part: part8, finish: finish2 } = craft();
+  const drum3 = (c, x, y, z, r, h, tip2 = 1, n = 12) => part8(new T3.CylinderGeometry(tip2, 1, 1, n), c, x, y, z, r, h, r);
   function lantern(x, y, z) {
-    drum(gold3, x, y, z, 0.21, 0.48);
-    drum(dark, x, y + 0.31, z, 0.32, 0.22, 0.22);
-    drum(pine, x, y - 0.27, z, 0.27, 0.12);
-    for (const s of both) box3(wood, x + s * 0.2, y, z, 0.04, 0.55, 0.06);
+    drum3(gold3, x, y, z, 0.21, 0.48);
+    drum3(dark2, x, y + 0.31, z, 0.32, 0.22, 0.22);
+    drum3(pine3, x, y - 0.27, z, 0.27, 0.12);
+    for (const s of both2) box3(wood4, x + s * 0.2, y, z, 0.04, 0.55, 0.06);
   }
-  function flag2(x, y, z, c) {
-    drum(dark, x, y, z, 0.065, 2.8);
+  function flag3(x, y, z, c) {
+    drum3(dark2, x, y, z, 0.065, 2.8);
     gem(gold3, x, y + 1.54, z, 0.3, 0.55, 0.3);
     for (let i = 0; i < 6; i++) box3(c, x + i * 0.235 + 0.16, y + 0.88 - 0.025 * i, z + Math.sin(i * 1.3) * 0.11, 0.3, 1 - i * 0.119, 0.076);
     box3(sand, x + 0.31, y + 0.89, z + 0.13, 0.109, 1, 0.06);
   }
   if (kind === "mill") {
-    drum(wood, 0, 1.47, 0, 3.55, 3.16, 0.852);
-    drum(linen, 0, 5.36, 0, 3.099, 5.21, 0.774);
-    for (const [y, r] of [[0.5, 3.61], [3.64, 3.12], [7.4, 2.58]]) drum(pine, 0, y, 0, r, 0.29);
-    drum(jade, 0, 8.95, 0, 3.34, 3.19, 0.19);
-    drum(mint, 0, 8.13, 0, 3.03, 0.2, 0.92);
-    drum(sand, 0, 10.65, 0, 0.58, 0.38, 0.25);
-    flag2(0, 11, 0, red);
+    drum3(wood4, 0, 1.47, 0, 3.55, 3.16, 0.852);
+    drum3(linen2, 0, 5.36, 0, 3.099, 5.21, 0.774);
+    for (const [y, r] of [[0.5, 3.61], [3.64, 3.12], [7.4, 2.58]]) drum3(pine3, 0, y, 0, r, 0.29);
+    drum3(jade, 0, 8.95, 0, 3.34, 3.19, 0.19);
+    drum3(mint, 0, 8.13, 0, 3.03, 0.2, 0.92);
+    drum3(sand, 0, 10.65, 0, 0.58, 0.38, 0.25);
+    flag3(0, 11, 0, red);
     for (let i = 0; i < 12; i++) {
       const a = i * Math.PI / 6, x = Math.sin(a), z = Math.cos(a);
-      drum(wood, x * 2.73, 5.44, z * 2.73, 0.125, 3.8);
+      drum3(wood4, x * 2.73, 5.44, z * 2.73, 0.125, 3.8);
       if (i % 3 === 0) {
-        box3(dark, x * 2.89, 5.55, z * 2.89, 0.89, 1.37, 0.89);
+        box3(dark2, x * 2.89, 5.55, z * 2.89, 0.89, 1.37, 0.89);
         box3(gold3, x * 2.96, 5.55, z * 2.96, 0.81, 1.15, 0.81);
       }
     }
-    for (const s of both) box3(pine, -4.4 + s * 2, 1.47, -1.9, 0.16, 3.4, 0.16);
+    for (const s of both2) box3(pine3, -4.4 + s * 2, 1.47, -1.9, 0.16, 3.4, 0.16);
     for (let i = 0; i < 9; i++) {
-      const x = -6.4 + 0.5 * i, c = i % 2 ? linen : red;
+      const x = -6.4 + 0.5 * i, c = i % 2 ? linen2 : red;
       box3(c, x, 3.02, -2.91, 0.52, 0.12, 2.71, 0, 0.16);
       box3(c, x, 2.67, -4.22, 0.51, 0.45, 0.11);
       gem(c, x, 2.4, -4.22, 0.69, 0.39, 0.14);
@@ -32279,100 +34649,100 @@ function build(kind) {
     for (let i = 0; i < 12; i++) {
       const x = 4.1 + i % 3 * 1.2, z = i % 4 * 1.1 - 4;
       box3(i % 2 ? orange : sand, x, 0.43, z, 1.08, 0.84, 1.02);
-      for (const s of both) box3(wood, x + s * 0.32, 0.45, z, 0.068, 0.89, 1.05);
+      for (const s of both2) box3(wood4, x + s * 0.32, 0.45, z, 0.068, 0.89, 1.05);
     }
   } else if (kind === "wheel") {
     for (let i = 0; i < 4; i++) {
       const a = Math.PI * 0.5 * i + 0.38, c = Math.cos(a), s = Math.sin(a);
       const blade = (col, u, v, z, w, h, d) => box3(col, c * u - s * v, s * u + c * v, z, w, h, d, a);
-      blade(pine, 2.79, 0, 0, 5.98, 0.2, 0.26);
-      blade(linen, 3.67, 0.65, 0.016, 3.92, 1.19, 0.106);
+      blade(pine3, 2.79, 0, 0, 5.98, 0.2, 0.26);
+      blade(linen2, 3.67, 0.65, 0.016, 3.92, 1.19, 0.106);
       blade(red, 5.31, 0.65, -0.01, 0.48, 1.22, 0.17);
-      for (let k = 0; k < 6; k++) blade(wood, 1.75 + 0.77 * k, 0.63, -0.065, 0.089, 1.37, 0.18);
-      blade(pine, 3.67, 1.26, -0.02, 4.02, 0.083, 0.18);
+      for (let k = 0; k < 6; k++) blade(wood4, 1.75 + 0.77 * k, 0.63, -0.065, 0.089, 1.37, 0.18);
+      blade(pine3, 3.67, 1.26, -0.02, 4.02, 0.083, 0.18);
     }
-    petal(dark, 0, 0, 0.45, 1.37, 1.37, 2);
+    petal(dark2, 0, 0, 0.45, 1.37, 1.37, 2);
     petal(gold3, 0, 0, -0.55, 0.57, 0.57, 0.39);
   } else if (kind === "ford") {
     for (let i = 0; i < 38; i++) {
       const z = i * 0.68 - 12.58;
-      box3(i % 4 === 1 ? wood : i % 3 === 1 ? "#c98153" : "#b16d46", 0, 0.045, z, 4.86 + 0.13 * Math.cos(i), 0.145, 0.656);
-      for (const s of both) box3(dark, s * 1.97, 0.13, z, 0.077, 0.064, 0.091);
+      box3(i % 4 === 1 ? wood4 : i % 3 === 1 ? "#c98153" : "#b16d46", 0, 0.045, z, 4.86 + 0.13 * Math.cos(i), 0.145, 0.656);
+      for (const s of both2) box3(dark2, s * 1.97, 0.13, z, 0.077, 0.064, 0.091);
     }
-    for (const s of both) {
-      box3(pine, s * 1.98, -0.24, 0, 0.37, 0.49, 26);
+    for (const s of both2) {
+      box3(pine3, s * 1.98, -0.24, 0, 0.37, 0.49, 26);
       for (let i = 0; i <= 8; i++) {
         const z = -12.8 + 3.2 * i;
-        drum(pine, s * 2.31, -0.68, z, 0.162, 3.86);
-        drum(sand, s * 2.31, 1.11, z, 0.19, 0.17);
+        drum3(pine3, s * 2.31, -0.68, z, 0.162, 3.86);
+        drum3(sand, s * 2.31, 1.11, z, 0.19, 0.17);
         if (i % 2 === 0) lantern(s * 2.31, 1.64, z);
         if (i === 8) continue;
-        for (const q2 of both) box3(wood, s * 2.31, 0.89, z + 1.6 + q2 * 0.8, 0.089, 0.087, 1.68, 0, -q2 * 0.18);
+        for (const q2 of both2) box3(wood4, s * 2.31, 0.89, z + 1.6 + q2 * 0.8, 0.089, 0.087, 1.68, 0, -q2 * 0.18);
       }
     }
   } else if (kind === "port") {
     const x = 8.97, z = -13.18;
     for (let i = -5; i <= 5; i++) {
       const width2 = 2.9 - 0.082 * i * i, y = -1.78 + 0.017 * i * i;
-      box3(wood, x, y, z + i * 0.75, width2, 0.88, 0.79);
-      for (const s of both) box3(pine, x + s * width2 * 0.46, y + 0.52, z + i * 0.75, 0.17, 0.62, 0.84);
+      box3(wood4, x, y, z + i * 0.75, width2, 0.88, 0.79);
+      for (const s of both2) box3(pine3, x + s * width2 * 0.46, y + 0.52, z + i * 0.75, 0.17, 0.62, 0.84);
     }
-    drum(pine, x, 1.25, z, 0.104, 5.91);
-    for (let i = 0; i < 9; i++) box3(i === 2 || i === 7 ? jade : linen, x + Math.sin(i * 0.38) * 0.49, 3.58 - i * 0.49, z - 0.202 * i, 0.17, 0.53, 0.53 + 0.422 * i);
-    flag2(x, 3.81, z, red);
-    for (let i = 0; i < 14; i++) box3(i % 2 ? pine : wood, 6.3, 0.048, -4.93 - i * 0.48, 2.83, 0.123, 0.459);
-    for (const s of both) for (const k of [0, 1, 2]) {
-      drum(pine, 6.3 + s * 1.31, -0.91, -11.06 + k * 2.99, 0.126, 2.73);
-      drum(sand, 6.3 + s * 1.31, 0.327, -11.06 + k * 2.99, 0.144, 0.156);
+    drum3(pine3, x, 1.25, z, 0.104, 5.91);
+    for (let i = 0; i < 9; i++) box3(i === 2 || i === 7 ? jade : linen2, x + Math.sin(i * 0.38) * 0.49, 3.58 - i * 0.49, z - 0.202 * i, 0.17, 0.53, 0.53 + 0.422 * i);
+    flag3(x, 3.81, z, red);
+    for (let i = 0; i < 14; i++) box3(i % 2 ? pine3 : wood4, 6.3, 0.048, -4.93 - i * 0.48, 2.83, 0.123, 0.459);
+    for (const s of both2) for (const k of [0, 1, 2]) {
+      drum3(pine3, 6.3 + s * 1.31, -0.91, -11.06 + k * 2.99, 0.126, 2.73);
+      drum3(sand, 6.3 + s * 1.31, 0.327, -11.06 + k * 2.99, 0.144, 0.156);
     }
     for (let i = 0; i < 5; i++) {
       const a = i * 1.04;
-      drum(wood, 5 + Math.sin(a), 0.52, 1.1 + Math.cos(a) * 1.8, 0.49, 1.1, 0.93);
-      for (const h of [0.2, 0.86]) drum(dark, 5 + Math.sin(a), h, 1.1 + Math.cos(a) * 1.8, 0.505, 0.105);
+      drum3(wood4, 5 + Math.sin(a), 0.52, 1.1 + Math.cos(a) * 1.8, 0.49, 1.1, 0.93);
+      for (const h of [0.2, 0.86]) drum3(dark2, 5 + Math.sin(a), h, 1.1 + Math.cos(a) * 1.8, 0.505, 0.105);
     }
     for (let i = 0; i < 56; i++) {
       const x2 = (i % 2 ? -1 : 1) * (3.6 + Math.abs(Math.cos(i * 0.81)) * 4.6);
       const z2 = -8.7 + Math.sin(i * 9) * 1.36;
-      drum(i % 3 ? jade : "#78833c", x2, -1, z2, 0.063, 2.35 + Math.cos(i * 0.3) * 0.49, 0.01, 5);
+      drum3(i % 3 ? jade : "#78833c", x2, -1, z2, 0.063, 2.35 + Math.cos(i * 0.3) * 0.49, 0.01, 5);
     }
   } else if (kind === "lantern") {
-    for (const x of both) for (const z of both) {
-      drum(slate, x * 2.53, 1.79, z * 2.53, 0.57, 3.79, 0.76, 8);
-      drum(sand, x * 2.53, 3.44, z * 2.53, 0.79, 0.48, 0.82);
+    for (const x of both2) for (const z of both2) {
+      drum3(slate3, x * 2.53, 1.79, z * 2.53, 0.57, 3.79, 0.76, 8);
+      drum3(sand, x * 2.53, 3.44, z * 2.53, 0.79, 0.48, 0.82);
       lantern(x * 2.51, 2.19, z * 2.53 + z * 0.57);
     }
-    drum(dark, 0, 3.99, 0, 4.55, 0.65, 0.89);
-    drum(linen, 0, 9.16, 0, 3.41, 9.9, 0.59);
-    for (let i = 0; i < 3; i++) drum(red, 0, 5.79 + i * 3, 0, 3.28 - i * 0.417, 1.2, 0.965);
-    drum(dark, 0, 14, 0, 3.13, 0.53);
-    drum(gold3, 0, 15.31, 0, 1.9, 2.2);
-    drum(jade, 0, 17.27, 0, 2.84, 2.23, 0.12);
+    drum3(dark2, 0, 3.99, 0, 4.55, 0.65, 0.89);
+    drum3(linen2, 0, 9.16, 0, 3.41, 9.9, 0.59);
+    for (let i = 0; i < 3; i++) drum3(red, 0, 5.79 + i * 3, 0, 3.28 - i * 0.417, 1.2, 0.965);
+    drum3(dark2, 0, 14, 0, 3.13, 0.53);
+    drum3(gold3, 0, 15.31, 0, 1.9, 2.2);
+    drum3(jade, 0, 17.27, 0, 2.84, 2.23, 0.12);
     for (let i = 0; i < 8; i++) {
       const a = i * Math.PI / 4, x = Math.cos(a), z = Math.sin(a);
-      drum(pine, 2.08 * x, 15.14, 2.08 * z, 0.131, 2.56);
-      drum(dark, 2.89 * x, 14.49, 2.89 * z, 0.08, 1.19);
+      drum3(pine3, 2.08 * x, 15.14, 2.08 * z, 0.131, 2.56);
+      drum3(dark2, 2.89 * x, 14.49, 2.89 * z, 0.08, 1.19);
     }
-    flag2(0, 18.84, 0, jade);
+    flag3(0, 18.84, 0, jade);
   } else if (kind === "stars") {
     for (let i = 0; i < 8; i++) {
       const a = Math.PI * (i + 0.5) / 4, x = Math.sin(a), z = Math.cos(a), h = 5.1 + Math.sin(i) * 1.1;
-      drum(slate, x * 5.53, h / 2, z * 5.53, 0.57, h, 0.56, 6);
-      drum(gold3, x * 5.53, h, z * 5.53, 0.516, 0.276, 0.81, 6);
+      drum3(slate3, x * 5.53, h / 2, z * 5.53, 0.57, h, 0.56, 6);
+      drum3(gold3, x * 5.53, h, z * 5.53, 0.516, 0.276, 0.81, 6);
       gem(sky, x * 5.53, h + 0.8, z * 5.53, 0.8, 1.5, 0.8);
     }
     for (const q2 of [-0.67, 0.67, 0]) {
-      part3(new T3.TorusGeometry(4.2, 0.138, 6, 44), q2 ? gold3 : jade, 0, 7.65, 0, 1, 1, 1, q2, q2 * 1.32);
+      part8(new T3.TorusGeometry(4.2, 0.138, 6, 44), q2 ? gold3 : jade, 0, 7.65, 0, 1, 1, 1, q2, q2 * 1.32);
     }
     gem(sky, 0, 7.65, 0, 2.55, 4.51, 2.55);
-    gem(linen, 0, 7.65, 0, 1.95, 5.72, 1.95);
+    gem(linen2, 0, 7.65, 0, 1.95, 5.72, 1.95);
   } else if (kind === "citadel") {
-    for (const s of both) {
-      for (const z of [-1.71, 1.71]) for (let k = 0; k < 5; k++) box3(k % 2 ? wood : orange, s * (3.22 + k * 0.89), 4.65, z, 0.5, 0.8, 0.34);
-      for (const z of both) {
+    for (const s of both2) {
+      for (const z of [-1.71, 1.71]) for (let k = 0; k < 5; k++) box3(k % 2 ? wood4 : orange, s * (3.22 + k * 0.89), 4.65, z, 0.5, 0.8, 0.34);
+      for (const z of both2) {
         for (let i = 0; i < 5; i++) {
           const x = s * (3.22 + i * 0.89);
           box3(sand, x, 5.052, z * 1.71, 0.61, 0.116, 0.454);
-          box3(pine, x, 4.43, z * 1.71, 0.524, 0.15, 0.363);
+          box3(pine3, x, 4.43, z * 1.71, 0.524, 0.15, 0.363);
         }
         for (let iy = 0; iy < 6; iy++) for (let ix = 0; ix < 4; ix++) {
           const x = s * (3.275 + ix * 1.15), y = 0.32 + iy * 0.597;
@@ -32380,62 +34750,62 @@ function build(kind) {
         }
       }
       for (let i = 0; i < 5; i++) box3(i % 2 ? "#bc764e" : "#af613d", s * (3.184 + i * 0.916), 4.35, 0, 0.894, 0.057, 3.33);
-      box3(pine, s * 5, 4.02, 0, 4.79, 0.36, 3.66);
+      box3(pine3, s * 5, 4.02, 0, 4.79, 0.36, 3.66);
       box3(sand, s * 5, 1.23, 0, 4.64, 0.18, 3.56);
       box3(red, s * 4.57, 2.54, 1.87, 1.24, 2.7, 0.12);
       gem(gold3, s * 4.57, 2.58, 1.98, 0.85, 1.22, 0.17);
       lantern(s * 2.9, 2.5, 1.97);
-      drum(slate, s * 6, 4.74, -11, 2.23, 0.68, 0.87, 8);
-      drum(red, s * 6, 6.18, -11, 2.12, 2.44, 0.11, 8);
-      drum(sand, s * 6, 5.04, -11, 2.03, 0.133, 0.98, 8);
-      drum(gold3, s * 6, 7.37, -11, 0.313, 0.27, 0.76, 8);
-      for (const side4 of both) {
+      drum3(slate3, s * 6, 4.74, -11, 2.23, 0.68, 0.87, 8);
+      drum3(red, s * 6, 6.18, -11, 2.12, 2.44, 0.11, 8);
+      drum3(sand, s * 6, 5.04, -11, 2.03, 0.133, 0.98, 8);
+      drum3(gold3, s * 6, 7.37, -11, 0.313, 0.27, 0.76, 8);
+      for (const side4 of both2) {
         for (const face of [true, false]) {
           const x = s * 6 + (face ? 0 : side4 * 1.32), z = -11 + (face ? side4 * 1.32 : 0);
-          box3(pine, x, 3.53, z, face ? 0.69 : 0.103, 1.02, face ? 0.103 : 0.69);
+          box3(pine3, x, 3.53, z, face ? 0.69 : 0.103, 1.02, face ? 0.103 : 0.69);
           box3(gold3, x, 3.56, z, face ? 0.383 : 0.141, 0.68, face ? 0.141 : 0.383);
-          box3(pine, x, 3.58, z, face ? 0.45 : 0.157, 0.07, face ? 0.157 : 0.45);
+          box3(pine3, x, 3.58, z, face ? 0.45 : 0.157, 0.07, face ? 0.157 : 0.45);
         }
-        for (const k of both) box3(sand, s * 6 + side4 * 1.24, 2.24, -11 + k * 1.24, 0.182, 4.46, 0.182);
+        for (const k of both2) box3(sand, s * 6 + side4 * 1.24, 2.24, -11 + k * 1.24, 0.182, 4.46, 0.182);
       }
-      flag2(s * 6, 7.65, -11, red);
+      flag3(s * 6, 7.65, -11, red);
     }
     for (let i = -2; i <= 2; i++) {
       box3(sand, i, 4.12, 0, 0.955, 0.47, 3.36);
-      for (const side4 of both) {
-        box3(pine, i, 4.377, side4 * 1.39, 0.975, 0.061, 0.18);
+      for (const side4 of both2) {
+        box3(pine3, i, 4.377, side4 * 1.39, 0.975, 0.061, 0.18);
         box3(gold3, i, 4.421, side4 * 1.39, 0.124, 0.05, 0.124);
       }
     }
     for (let i = 0; i < 15; i++) {
       const x = 13.68 - i * 0.44, y = (i + 1) * 0.29;
       box3(i % 2 ? sand : "#edc687", x + 0.05, y, 0, 0.426, 0.067, 2.01);
-      for (const s of both) box3(pine, x + 0.07, y - 0.092, s * 0.97, 0.432, 0.187, 0.12);
+      for (const s of both2) box3(pine3, x + 0.07, y - 0.092, s * 0.97, 0.432, 0.187, 0.12);
     }
-    for (const s of both) lantern(13.95, 1.52, s * 1.38);
-    for (const s of both) box3(pine, 13.95, 0.58, s * 1.38, 0.14, 1.26, 0.14);
-    for (const s of both) {
+    for (const s of both2) lantern(13.95, 1.52, s * 1.38);
+    for (const s of both2) box3(pine3, 13.95, 0.58, s * 1.38, 0.14, 1.26, 0.14);
+    for (const s of both2) {
       for (const z of [-1.7, 1.7]) {
-        box3(wood, s * 1.68, 4.02, z, 2.42, 0.54, 0.19);
+        box3(wood4, s * 1.68, 4.02, z, 2.42, 0.54, 0.19);
         for (let i = 0; i < 4; i++) box3(sand, s * (2.53 - 0.24 * i), 3.37 + i * 0.16, z, 0.27, 0.42, 0.29);
       }
-      for (let i = 0; i < 4; i++) box3(wood, s * 6, 1.14 + i * 0.87, -11, 2.75, 0.22, 2.75);
+      for (let i = 0; i < 4; i++) box3(wood4, s * 6, 1.14 + i * 0.87, -11, 2.75, 0.22, 2.75);
     }
     gem(gold3, 0, 4.02, 1.69, 1.01, 1.22, 0.36);
   } else if (kind === "pines") {
-    for (const s of both) {
+    for (const s of both2) {
       for (let i = 0; i < 4; i++) {
         const x = s * (5.3 + i * 0.58), z = -5.8 + i * 3.72;
-        drum(pine, x, 1.36, z, 0.294, 3.62);
-        for (let j = 0; j < 3; j++) drum(jade, x, 2.37 + j * 1.47, z, 2.5 - 0.39 * j, 3.72, 0.04, 7);
-        for (let j = 0; j < 3; j++) drum(linen, x, 2.95 + j * 1.47, z, 1.94 - 0.39 * j, 2.77, 0.03, 7);
+        drum3(pine3, x, 1.36, z, 0.294, 3.62);
+        for (let j = 0; j < 3; j++) drum3(jade, x, 2.37 + j * 1.47, z, 2.5 - 0.39 * j, 3.72, 0.04, 7);
+        for (let j = 0; j < 3; j++) drum3(linen2, x, 2.95 + j * 1.47, z, 1.94 - 0.39 * j, 2.77, 0.03, 7);
       }
-      box3(pine, s * 3, 1.89, 4.51, 0.37, 3.88, 0.37);
+      box3(pine3, s * 3, 1.89, 4.51, 0.37, 3.88, 0.37);
       lantern(s * 2.48, 2.43, 4.51);
     }
     box3(red, 0, 3.79, 4.51, 7.49, 0.32, 0.49);
-    box3(pine, 0, 4.14, 4.51, 8.26, 0.41, 0.67);
-    box3(linen, 0, 4.39, 4.51, 8.26, 0.17, 0.69);
+    box3(pine3, 0, 4.14, 4.51, 8.26, 0.41, 0.67);
+    box3(linen2, 0, 4.39, 4.51, 8.26, 0.17, 0.69);
     box3(sand, 0, 3.09, 4.51, 1.33, 1.28, 0.16);
     gem(jade, 0, 3.06, 4.64, 0.97, 1.25, 0.17);
   }
@@ -32492,7 +34862,7 @@ function hug(g, follow = 0.75) {
   }
   const reach = rows2.map((r) => r.sort((a, b) => a - b)[Math.floor((r.length - 1) * 0.9)]);
   const high = CROWN.at(-1)[1], low = Math.max(CROWN[0][0], high - (hi - lo) / hi * 1.4), widest = Math.max(...reach), full2 = Math.max(...CROWN.map((c) => c[2])) / SPREAD * 1.03;
-  const scale = reach.map((r, b) => {
+  const scale3 = reach.map((r, b) => {
     const y = low + (b + 0.5) / BANDS * (high - low);
     return T4.MathUtils.lerp(full2 / widest, crownAt(y) * 1.03 / Math.max(r, widest * 0.3), follow);
   });
@@ -32502,7 +34872,7 @@ function hug(g, follow = 0.75) {
       p.setY(i, y / lo * low);
       continue;
     }
-    const f = Math.max(0, Math.min(BANDS - 1, at3(y))), b = Math.min(BANDS - 2, Math.floor(f)), k = T4.MathUtils.lerp(scale[b], scale[b + 1], f - b);
+    const f = Math.max(0, Math.min(BANDS - 1, at3(y))), b = Math.min(BANDS - 2, Math.floor(f)), k = T4.MathUtils.lerp(scale3[b], scale3[b + 1], f - b);
     const ease6 = T4.MathUtils.lerp(1, k, T4.MathUtils.smoothstep(wide(i), 0.03, 0.12));
     if (m) {
       n.fromBufferAttribute(m, i);
@@ -32567,7 +34937,7 @@ var props = {
 var bronze = "#b46a3d";
 var gold4 = "#ffbc55";
 var black = "#34273b";
-var oak = "#804037";
+var oak2 = "#804037";
 var jade2 = "#12605d";
 var cream = "#ffe8a2";
 var pair = [-1, 1];
@@ -32623,7 +34993,7 @@ function fireCourt(level2, x, y, z) {
     rib.box(bronze, 0, 0.522, 1.253, 0.415, 0.521, 0.15);
     rib.box(jade2, 0, 0.514, 1.331, 0.328, 0.412, 0.065);
     rib.gem(gold4, 0, 0.522, 1.385, 0.232, 0.36, 0.083);
-    rib.box(oak, 0, 0.971, 1.03, 0.771, 0.23, 0.229, 0.117);
+    rib.box(oak2, 0, 0.971, 1.03, 0.771, 0.23, 0.229, 0.117);
     if (i % 2 === 0) {
       rib.part(new T5.CylinderGeometry(0.48, 1, 1, 6), black, 0, 1.101, 1.353, 0.135, 1.42, 0.135);
       rib.box(gold4, 0, 1.565, 1.353, 0.216, 0.133, 0.216);
@@ -32634,7 +35004,7 @@ function fireCourt(level2, x, y, z) {
   }
   return c.finish();
 }
-function gateCord(span, nights2) {
+function gateCord(span, nights3) {
   const c = craft(), n = 14, w = span / n;
   const drop = (t) => 3.29 - 0.54 * (1 - t * t);
   for (let i = 0; i < n; i++) {
@@ -32646,7 +35016,7 @@ function gateCord(span, nights2) {
     const color3 = long ? "#c3353d" : i % 4 === 1 ? jade2 : bronze;
     c.box(color3, x, y - 0.104, 0, 0.42, 0.214, 0.047);
     c.gem(color3, x, y - 0.212, 0, 0.423, long ? 0.66 : 0.401, 0.051);
-    if (long || Math.abs(i - 7) <= nights2 * 2) c.gem(cream, x, y - 0.19, 0, 0.18, 0.241, 0.081);
+    if (long || Math.abs(i - 7) <= nights3 * 2) c.gem(cream, x, y - 0.19, 0, 0.18, 0.241, 0.081);
   }
   return c.finish();
 }
@@ -32657,7 +35027,7 @@ function cabinTrim(i) {
   else prop(c, "banner-red", 1.16, 3.766, 0.175, 1.55, Math.PI / 2);
   for (const k of pair) {
     const x = k * 2.345;
-    c.box(oak, x, 1.592, -2.189, 0.228, 3.184, 0.23);
+    c.box(oak2, x, 1.592, -2.189, 0.228, 3.184, 0.23);
     c.box(gold4, x, 2.612, -2.201, 0.284, 0.122, 0.29);
     c.box(black, x, 2.734, -2.279, 0.334, 0.119, 0.519);
     prop(
@@ -32668,10 +35038,10 @@ function cabinTrim(i) {
       -2.422,
       1.501,
       0,
-      [bronze, oak, black, oak, black, gold4, gold4, gold4, cream, cream, bronze, cream, gold4]
+      [bronze, oak2, black, oak2, black, gold4, gold4, gold4, cream, cream, bronze, cream, gold4]
     );
-    c.box(oak, x, 3.105, -2.103, 0.382, 0.418, 0.398);
-    prop(c, "tower-hexagon-roof", x, 3.226, -2.112, 0.952, 0, [oak, bronze, oak, bronze, ...tiles]);
+    c.box(oak2, x, 3.105, -2.103, 0.382, 0.418, 0.398);
+    prop(c, "tower-hexagon-roof", x, 3.226, -2.112, 0.952, 0, [oak2, bronze, oak2, bronze, ...tiles]);
     c.gem(gold4, x, 4.161, -2.11, 0.139, 0.359, 0.139);
   }
   return c.finish();
@@ -32695,15 +35065,15 @@ function signalLamp() {
   return c.finish();
 }
 function hearthFire() {
-  const sections = 5, sides3 = 6, count3 = 13;
+  const sections = 5, sides5 = 6, count3 = 13;
   const geo = new T5.BufferGeometry(), idx = [], rgb2 = [];
-  const offset = Array.from({ length: sides3 }, (_, k) => [Math.sin(k * tau / sides3), Math.cos(k * tau / sides3)]);
-  const pos = new T5.BufferAttribute(new Float32Array(count3 * sections * sides3 * 3), 3).setUsage(T5.DynamicDrawUsage);
+  const offset = Array.from({ length: sides5 }, (_, k) => [Math.sin(k * tau / sides5), Math.cos(k * tau / sides5)]);
+  const pos = new T5.BufferAttribute(new Float32Array(count3 * sections * sides5 * 3), 3).setUsage(T5.DynamicDrawUsage);
   for (let j = 0; j < count3; j++) for (let r = 0; r < sections; r++) {
     const shade2 = new T5.Color((j % 2 ? ["#ff952d", "#fff6ab", "#ffbd39", "#ff6b13", "#e12b12"] : ["#fff3a0", "#fffdd7", "#ffea55", "#ff9c24", "#ff5012"])[r]);
-    for (let k = 0; k < sides3; k++) {
-      const a = sides3 * (sections * j + r) + k, b = k === sides3 - 1 ? a + 1 - sides3 : a + 1;
-      if (r) idx.push(a - sides3, b - sides3, a, b - sides3, b, a);
+    for (let k = 0; k < sides5; k++) {
+      const a = sides5 * (sections * j + r) + k, b = k === sides5 - 1 ? a + 1 - sides5 : a + 1;
+      if (r) idx.push(a - sides5, b - sides5, a, b - sides5, b, a);
       rgb2.push(shade2.r, shade2.g, shade2.b);
     }
   }
@@ -32724,7 +35094,7 @@ function hearthFire() {
         const h = levels2[r], w = width2[r] * (j === 0 ? 0.643 : j % 2 ? 0.443 : 0.259);
         const u = x * (1 - 0.47 * h) + h * (0.12 + 0.21 * Math.sin(phase - r * 1.17));
         const v = z * (1 - 0.47 * h) + h * 0.19 * Math.cos(phase - r * 1.17);
-        for (let k = 0; k < sides3; k++, i++) pos.setXYZ(i, u + w * offset[k][0], 1.015 + h * height, v + w * offset[k][1]);
+        for (let k = 0; k < sides5; k++, i++) pos.setXYZ(i, u + w * offset[k][0], 1.015 + h * height, v + w * offset[k][1]);
       }
     }
     pos.needsUpdate = true;
@@ -32737,7 +35107,7 @@ function caravanTent(i) {
   prop(c, "tent_detailedClosed", 0, -0.074, 0, 2.598, 0, [shade2, i ? "#409c89" : "#ff9356", i ? "#173e4c" : "#832830"]);
   for (const side4 of pair) {
     const z = side4 * 1.413;
-    c.box(oak, 0, 1.351, z, 0.115, 2.723, 0.116);
+    c.box(oak2, 0, 1.351, z, 0.115, 2.723, 0.116);
     c.gem(gold4, 0, 2.821, z, 0.22, 0.473, 0.23);
     for (const end of pair) {
       c.box(cream, end * 0.931, 1.293, z, 0.097, 3.115, 0.132, end * 0.646);
@@ -32747,47 +35117,47 @@ function caravanTent(i) {
     c.gem(shade2, 0, 1.339, z * 1.095, 0.433, 0.826, 0.091);
     c.gem(cream, 0, 1.338, z * 1.133, 0.21, 0.401, 0.048);
   }
-  c.box(oak, 0, 2.528, 0, 0.145, 0.137, 3.194);
+  c.box(oak2, 0, 2.528, 0, 0.145, 0.137, 3.194);
   prop(c, "log_stack", 1.556, 0, 0, 0.68);
   return c.finish();
 }
 function lanternLoft(c, i) {
   const x = 1.005, z = 0.17;
-  const trim = i ? ["#98352f", "#ac412a", "#d85637", "#c84631"] : ["#207876", "#17565f", "#48a290", "#318981"];
-  const roof = [oak, bronze, oak, bronze, ...trim];
-  c.part(new T5.CylinderGeometry(1.04, 1.112, 1.616, 6), oak, x, 4.276, z, 1, 1, 1);
-  prop(c, "tower-hexagon-top-wood", x, 4.396, z, 1.465, 0, [oak, "#7f3e30", bronze, "#a54d35", "#a8543e"]);
+  const trim2 = i ? ["#98352f", "#ac412a", "#d85637", "#c84631"] : ["#207876", "#17565f", "#48a290", "#318981"];
+  const roof2 = [oak2, bronze, oak2, bronze, ...trim2];
+  c.part(new T5.CylinderGeometry(1.04, 1.112, 1.616, 6), oak2, x, 4.276, z, 1, 1, 1);
+  prop(c, "tower-hexagon-top-wood", x, 4.396, z, 1.465, 0, [oak2, "#7f3e30", bronze, "#a54d35", "#a8543e"]);
   c.part(new T5.CylinderGeometry(0.747, 0.821, 1.258, 6), cream, x, 5.884, z, 1, 1, 1);
   for (let k = 0; k < 6; k++) {
     const a = k * tau / 6;
     for (const r of [0.827, 1.075]) {
       const u = x + Math.cos(a) * r, v = z + Math.sin(a) * r;
-      c.box(oak, u, 5.918, v, 0.13, 1.565, 0.135);
+      c.box(oak2, u, 5.918, v, 0.13, 1.565, 0.135);
       c.box(gold4, u, 6.313, v, 0.18, 0.145, 0.187);
     }
   }
-  prop(c, "tower-hexagon-roof", x, 6.375, z, 2.68, 0, roof);
+  prop(c, "tower-hexagon-roof", x, 6.375, z, 2.68, 0, roof2);
   c.gem(gold4, x, 8.945, z, 0.294, 0.929, 0.294);
-  c.box(oak, x, 9.531, z, 0.064, 1.935, 0.068);
+  c.box(oak2, x, 9.531, z, 0.064, 1.935, 0.068);
   prop(c, "banner-red", x + 0.524, 8.738, z, 1.741, Math.PI / 2);
 }
 function fireGlow() {
   const positions = [], colors2 = [];
-  function rim(i, r, power) {
+  function rim3(i, r, power) {
     const a = i * tau / 24;
     positions.push(Math.cos(a) * r, Math.sin(a) * r, 0);
     colors2.push(power, power * 0.297, power * 0.039);
   }
   for (let i = 0; i < 24; i++) {
-    rim(i, 0, 1);
-    rim(i, 0.46, 0.298);
-    rim(i + 1, 0.46, 0.298);
-    rim(i, 0.46, 0.298);
-    rim(i, 1, 0);
-    rim(i + 1, 1, 0);
-    rim(i, 0.46, 0.298);
-    rim(i + 1, 1, 0);
-    rim(i + 1, 0.46, 0.298);
+    rim3(i, 0, 1);
+    rim3(i, 0.46, 0.298);
+    rim3(i + 1, 0.46, 0.298);
+    rim3(i, 0.46, 0.298);
+    rim3(i, 1, 0);
+    rim3(i + 1, 1, 0);
+    rim3(i, 0.46, 0.298);
+    rim3(i + 1, 1, 0);
+    rim3(i + 1, 0.46, 0.298);
   }
   const geo = new T5.BufferGeometry();
   geo.setAttribute("position", new T5.Float32BufferAttribute(positions, 3));
@@ -32808,7 +35178,7 @@ function festivalLine(span, delta) {
     const x = step3 * (i + 0.5), y = height(i / n), h = height((i + 1) / n);
     c.box(black, x, (y + h) / 2, 0, Math.hypot(step3, y - h) + 0.012, 0.034, 0.037, Math.atan2(h - y, step3));
     if (i % 6 === 3) {
-      c.box(oak, x, y - 0.149, 0, 0.033, 0.306, 0.031);
+      c.box(oak2, x, y - 0.149, 0, 0.033, 0.306, 0.031);
       c.part(new T5.CylinderGeometry(0.161, 0.172, 0.331, 8), cream, x, y - 0.37, 0, 1, 1, 1);
       for (const k of pair) c.part(new T5.CylinderGeometry(0.19, 0.19, 0.049, 8), bronze, x, y - 0.37 + 0.166 * k, 0, 1, 1, 1);
       c.gem("#d5482e", x, y - 0.637, 0, 0.102, 0.239, 0.109);
@@ -32821,7 +35191,7 @@ function festivalLine(span, delta) {
   }
   return c.finish();
 }
-function rampart(wall2) {
+function rampart2(wall2) {
   const c = craft(), [x, y, z] = wall2.half, h = 2 * y, n = Math.ceil(2 * x / 0.92);
   const palette = ["#645763", "#846b62", "#736064", "#625660"];
   for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) {
@@ -32829,7 +35199,7 @@ function rampart(wall2) {
     c.box(palette[(j * 3 + i) % 4], -x + (i + 0.5) * w, (j + 0.5) * h / 3 - 0.094, 0, w - 0.022, h / 3 - 0.024, 2 * z * (1.05 - j * 0.058));
   }
   c.box(black, 0, h - 0.125, 0, x * 2 + 0.044, 0.112, z * 2.15);
-  c.box(oak, 0, h - 0.044, 0, x * 2 + 0.056, 0.115, z * 2.09);
+  c.box(oak2, 0, h - 0.044, 0, x * 2 + 0.056, 0.115, z * 2.09);
   for (const sign2 of pair) {
     for (const s of pair) {
       const p = s * (x - 0.136);
@@ -32888,59 +35258,59 @@ function crewSignal(parent2) {
     for (const s of pair) c.gem(cream, x, 1.492, 0.043 * s, 0.292, 0.459, 0.068);
   }
   const mat = new T5.MeshLambertMaterial({ vertexColors: true });
-  const flag2 = new T5.Mesh(c.finish(), mat);
-  parent2.add(flag2);
+  const flag3 = new T5.Mesh(c.finish(), mat);
+  parent2.add(flag3);
   return (up, opacity) => {
-    flag2.position.y = up ? 0.79 : 0.152;
+    flag3.position.y = up ? 0.79 : 0.152;
     mat.color.setHex(up ? 16777215 : 8614002);
     mat.emissive.setHex(up ? 681805 : 0);
-    flag2.visible = opacity > 0.5;
+    flag3.visible = opacity > 0.5;
   };
 }
 
 // src/act/watch-fight.js
 import * as T6 from "three";
-var sides = [-1, 1];
-var iron = "#30253f";
+var sides3 = [-1, 1];
+var iron4 = "#30253f";
 var ruby = "#b72b32";
 var fire = "#ff6020";
 var edge = "#ffbd53";
-var bone = "#ffecbc";
+var bone3 = "#ffecbc";
 function shell(kind) {
   const c = craft();
   const king = kind === "crown", flying = kind === "fly";
-  for (const s of sides) {
+  for (const s of sides3) {
     if (kind === "roll") {
       const axle = (color3, r, w, x) => c.part(new T6.CylinderGeometry(r, r, w, 10), color3, s * x, 0.436, 0, 1, 1, 1, Math.PI / 2);
-      axle(iron, 0.341, 0.105, 0.354);
+      axle(iron4, 0.341, 0.105, 0.354);
       axle(ruby, 0.266, 0.111, 0.378);
       axle(edge, 0.158, 0.118, 0.404);
-      c.gem(iron, s * 0.488, 0.436, 0, 0.251, 0.19, 0.19);
+      c.gem(iron4, s * 0.488, 0.436, 0, 0.251, 0.19, 0.19);
       c.box("#6a293f", s * 0.193, 0.677, 0.278, 0.376, 0.143, 0.187, s * 0.464);
       c.gem(edge, s * 0.169, 0.68, 0.386, 0.391, 0.061, 0.074, s * 0.449);
       c.gem(fire, s * 0.161, 0.547, 0.46, 0.224, 0.081, 0.084, s * 0.279);
-      c.gem(iron, s * 0.237, 0.789, -0.081, 0.246, 0.421, 0.312, -s * 0.364);
-      c.gem(bone, s * 0.344, 0.948, -0.149, 0.162, 0.407, 0.143, -s * 0.627, -0.338);
+      c.gem(iron4, s * 0.237, 0.789, -0.081, 0.246, 0.421, 0.312, -s * 0.364);
+      c.gem(bone3, s * 0.344, 0.948, -0.149, 0.162, 0.407, 0.143, -s * 0.627, -0.338);
     } else if (flying) {
-      c.gem(iron, s * 0.319, 0.625, 0.014, 0.592, 0.227, 0.515, s * 0.4);
+      c.gem(iron4, s * 0.319, 0.625, 0.014, 0.592, 0.227, 0.515, s * 0.4);
       c.gem("#c34fff", s * 0.338, 0.721, -0.104, 0.582, 0.114, 0.541, s * 0.4);
       for (let i = 0; i < 3; i++) {
         c.gem(i === 1 ? "#98fafa" : "#4547a0", s * (0.163 + i * 0.04), 0.55 + i * 0.057, -0.59, 0.131, 0.13, 1.089 - i * 0.206, s * 0.1, -0.23);
       }
       c.gem("#ffe788", s * 0.142, 0.578, 0.335, 0.201, 0.064, 0.077, 0.27 * s);
     } else {
-      c.gem(iron, s * 0.486, 0.521, 0.361, 0.563, 0.323, 0.606, s * 0.277);
+      c.gem(iron4, s * 0.486, 0.521, 0.361, 0.563, 0.323, 0.606, s * 0.277);
       for (let i = 0; i < 3; i++) {
         c.gem(i === 1 ? edge : king ? ruby : "#25928b", s * 0.516, 0.636 - i * 0.037, 0.29 + i * 0.149, 0.49 - i * 0.024, 0.166, 0.287, s * 0.224);
         c.gem(king ? fire : "#167c7b", s * (0.29 + i * 0.049), 0.718 - i * 0.077, -0.187 - i * 0.122, 0.304, 0.437, 0.474, -s * 0.5, -0.65);
       }
-      c.box(iron, s * 0.16, 0.627, 0.387, 0.316, 0.099, 0.113, s * 0.23);
+      c.box(iron4, s * 0.16, 0.627, 0.387, 0.316, 0.099, 0.113, s * 0.23);
       c.gem(fire, s * 0.16, 0.564, 0.473, 0.203, 0.082, 0.08, s * 0.23);
-      c.gem(bone, s * 0.248, 0.36, 0.495, 0.108, 0.298, 0.142, -s * 0.371);
+      c.gem(bone3, s * 0.248, 0.36, 0.495, 0.108, 0.298, 0.142, -s * 0.371);
       if (king) {
         for (let i = 0; i < 4; i++) {
           const a = 0.37 + i * 0.267, x = s * Math.sin(a), y = Math.cos(a);
-          c.gem(iron, x * 0.647, 0.614 + y * 0.66, -0.312, 0.306, 0.846, 0.257, -s * a, -0.19);
+          c.gem(iron4, x * 0.647, 0.614 + y * 0.66, -0.312, 0.306, 0.846, 0.257, -s * a, -0.19);
           c.gem(i % 2 ? ruby : fire, x * 0.712, 0.614 + y * 0.729, -0.204, 0.182, 0.623, 0.136, -s * a, -0.19);
           c.gem(edge, x * 1.027, 0.614 + y * 1.023, -0.412, 0.122, 0.304, 0.143, -s * a);
         }
@@ -32950,12 +35320,12 @@ function shell(kind) {
     }
   }
   if (king) {
-    c.gem(iron, 0, 0.997, 0.212, 0.416, 0.696, 0.241);
+    c.gem(iron4, 0, 0.997, 0.212, 0.416, 0.696, 0.241);
     c.gem(edge, 0, 0.997, 0.282, 0.299, 0.554, 0.206);
     c.gem("#ff2730", 0, 0.997, 0.346, 0.172, 0.365, 0.132);
   } else if (kind === "roll") {
-    c.gem(iron, 0, 0.376, 0.44, 0.528, 0.233, 0.134);
-    for (let i = -1; i <= 1; i++) c.box(i ? fire : bone, i * 0.088, 0.376, 0.511, 0.057, 0.146 - Math.abs(i) * 0.045, 0.043);
+    c.gem(iron4, 0, 0.376, 0.44, 0.528, 0.233, 0.134);
+    for (let i = -1; i <= 1; i++) c.box(i ? fire : bone3, i * 0.088, 0.376, 0.511, 0.057, 0.146 - Math.abs(i) * 0.045, 0.043);
   } else if (flying) c.gem("#9ffff7", 0, 0.666, 0.262, 0.115, 0.264, 0.162);
   return c.finish();
 }
@@ -32995,34 +35365,34 @@ function revetment(out, s) {
     const bronze2 = s.pierced ? "#b3603a" : "#98502f";
     for (let i = 0; i < 8; i++) {
       const a = i * Math.PI / 4, x = Math.sin(a), z = Math.cos(a), rib = craft();
-      rib.box(iron, 0, 0.286, 0.565, 0.19, 0.193, 0.281);
+      rib.box(iron4, 0, 0.286, 0.565, 0.19, 0.193, 0.281);
       rib.box(bronze2, 0, 0.55, 0.512, 0.126, 0.695, 0.147, 0, -0.237);
       rib.box(edge, 0, 0.382, 0.604, 0.162, 0.072, 0.126);
       c.append(rib.finish().rotateY(a));
-      c.gem(bone, x * 0.648, 0.344, z * 0.648, 0.09, 0.09, 0.09);
+      c.gem(bone3, x * 0.648, 0.344, z * 0.648, 0.09, 0.09, 0.09);
     }
     for (const h of [0.262, 1.146]) c.part(new T6.CylinderGeometry(1, 1, 1, 12), edge, 0, h, 0, 0.532, 0.064, 0.532);
     const enamel2 = s.pierced ? ruby : "#106667";
     for (let i = 0; i < 4; i++) {
       const panel2 = craft();
-      panel2.box(iron, 0, 0.805, 0.47, 0.479, 0.631, 0.113);
+      panel2.box(iron4, 0, 0.805, 0.47, 0.479, 0.631, 0.113);
       panel2.box(enamel2, 0, 0.827, 0.541, 0.408, 0.517, 0.048);
       panel2.gem(enamel2, 0, 0.596, 0.541, 0.405, 0.357, 0.049);
       panel2.gem(edge, 0, 0.831, 0.58, 0.279, 0.367, 0.06);
-      panel2.gem(iron, 0, 0.831, 0.607, 0.14, 0.203, 0.028);
-      for (const sign2 of sides) {
+      panel2.gem(iron4, 0, 0.831, 0.607, 0.14, 0.203, 0.028);
+      for (const sign2 of sides3) {
         panel2.box(edge, sign2 * 0.216, 0.964, 0.563, 0.044, 0.362, 0.042);
         panel2.gem(edge, sign2 * 0.221, 1.103, 0.581, 0.104, 0.11, 0.075);
       }
       c.append(panel2.finish().rotateY(i * Math.PI / 2));
     }
   } else {
-    for (const side4 of sides) {
+    for (const side4 of sides3) {
       for (const x of [-0.84, 0, 0.84]) {
         c.box("#5c4346", x, 0.588, side4 * 0.318, 0.116, 0.955, 0.083);
         for (const y of [0.354, 0.869]) c.gem(edge, x, y, side4 * 0.376, 0.141, 0.141, 0.071);
       }
-      c.gem(iron, 0, 0.622, 0.374 * side4, 0.673, 0.859, 0.119);
+      c.gem(iron4, 0, 0.622, 0.374 * side4, 0.673, 0.859, 0.119);
       c.gem("#147570", 0, 0.622, 0.42 * side4, 0.524, 0.706, 0.102);
       c.gem(edge, 0, 0.622, 0.472 * side4, 0.284, 0.396, 0.056);
     }
@@ -33032,16 +35402,16 @@ function revetment(out, s) {
 function winch(arm, s) {
   const c = craft(), heavy2 = s.pierced;
   const [x, y, z] = s.muzzle;
-  for (const side4 of sides) {
+  for (const side4 of sides3) {
     const dx = side4 * (heavy2 ? 0.328 : 0.213);
-    c.box(iron, dx, -0.108, 0, 0.134, 0.243, 0.396);
+    c.box(iron4, dx, -0.108, 0, 0.134, 0.243, 0.396);
     c.box(heavy2 ? "#b66337" : "#8e4637", dx, -0.034, -0.147, 0.14, 0.098, 0.518);
     c.gem(edge, dx, 0.037, -0.331, 0.169, 0.216, 0.489);
     c.box(heavy2 ? "#c1373c" : "#137573", dx, -0.089, 0, 0.143, 0.222, 0.304);
     c.box(edge, dx, 0.027, 0, 0.157, 0.069, 0.333);
-    c.gem(bone, dx, 0.116, 0, 0.096, 0.145, 0.094);
+    c.gem(bone3, dx, 0.116, 0, 0.096, 0.145, 0.094);
   }
-  c.box(iron, 0, -0.152, 0, heavy2 ? 0.738 : 0.445, 0.073, 0.159);
+  c.box(iron4, 0, -0.152, 0, heavy2 ? 0.738 : 0.445, 0.073, 0.159);
   const claw = new T6.Mesh(c.finish(), arm.material);
   arm.add(claw);
   return (load2, enabled) => {
@@ -33062,11 +35432,11 @@ function fragments(scene) {
   mesh.visible = false;
   scene.add(mesh);
   const pool2 = Array.from({ length: limit }, () => ({ life: 0 }));
-  const palette = [bone, fire, edge, "#773646", "#537078", "#61faff", "#d5ffff", "#cd8244", "#703839"].map((c) => new T6.Color(c));
+  const palette = [bone3, fire, edge, "#773646", "#537078", "#61faff", "#d5ffff", "#cd8244", "#703839"].map((c) => new T6.Color(c));
   let cursor = 0, seed = 0;
   function burst([x, y, z], h, kind) {
-    const ward = kind === "ward", wood3 = kind === "wood";
-    const count3 = wood3 ? 6 : ward ? 21 : 13;
+    const ward = kind === "ward", wood6 = kind === "wood";
+    const count3 = wood6 ? 6 : ward ? 21 : 13;
     for (let i = 0; i < count3; i++) {
       const a = i * 2.39996 + seed, v = (1.8 + 0.47 * (i % 5)) * (ward ? 1.39 : 1);
       Object.assign(pool2[cursor], {
@@ -33077,10 +35447,10 @@ function fragments(scene) {
         dx: Math.sin(a) * v,
         dz: Math.cos(a) * v,
         dy: 1.22 + 0.497 * (i % 7),
-        size: (wood3 ? 0.065 : ward ? 0.127 : 0.105) * (1 + 0.25 * (i % 3)),
+        size: (wood6 ? 0.065 : ward ? 0.127 : 0.105) * (1 + 0.25 * (i % 3)),
         age: 0,
         life: 0.355 + 0.05 * (i % 5),
-        shade: palette[ward ? 5 + i % 2 : wood3 ? 7 + i % 2 : i % 5]
+        shade: palette[ward ? 5 + i % 2 : wood6 ? 7 + i % 2 : i % 5]
       });
       cursor = (cursor + 1) % limit;
     }
@@ -33117,42 +35487,42 @@ var ranks = /* @__PURE__ */ new Map();
 function insignia(role) {
   const c = craft();
   if (role === "captain") {
-    c.box(iron, -0.36, 0.41, -0.14, 0.077, 1.66, 0.077);
+    c.box(iron4, -0.36, 0.41, -0.14, 0.077, 1.66, 0.077);
     c.gem(edge, -0.36, 1.31, -0.14, 0.21, 0.32, 0.21);
     c.box(edge, -0.36, 1.015, -0.46, 0.071, 0.71, 0.071, 0, 0.98);
     for (let i = 0; i < 9; i++) {
       const x = -0.476 - i * 0.144, y = 1.01 - 0.095 * Math.sin(i * 0.67), z = -0.45 - 0.033 * i;
       const h = 0.819 - 0.19 * Math.max(0, i - 6);
       c.box(i % 4 === 0 ? "#c31720" : "#fb3420", x, y, z, 0.155, h, 0.093, 0, 0.98);
-      for (const s of sides) c.box(edge, x, y + h * 0.28 * s, z + h * 0.415 * s, 0.159, 0.077, 0.112, 0, 0.98);
+      for (const s of sides3) c.box(edge, x, y + h * 0.28 * s, z + h * 0.415 * s, 0.159, 0.077, 0.112, 0, 0.98);
     }
-    for (const s of sides) c.box(bone, -0.98, 0.941, -0.562, 0.095, 0.4, 0.099, s * 0.77, 0.96);
+    for (const s of sides3) c.box(bone3, -0.98, 0.941, -0.562, 0.095, 0.4, 0.099, s * 0.77, 0.96);
     c.gem("#fffab7", -0.98, 1.02, -0.615, 0.34, 0.19, 0.34);
   } else if (role === "shield") {
-    c.box(iron, 0, 0, 0.452, 0.988, 1.36, 0.138);
+    c.box(iron4, 0, 0, 0.452, 0.988, 1.36, 0.138);
     c.box(ruby, 0, 0, 0.529, 0.87, 1.217, 0.064);
     c.gem(edge, 0, 0.038, 0.584, 0.582, 0.88, 0.075);
   } else if (role === "rider") {
     c.petal("#813f31", 0, -0.356, 0, 0.86, 0.736, 1.685);
     c.petal("#693530", 0, 0.098, 0.798, 0.426, 0.826, 0.624, 0, 0.396);
     c.box(edge, 0.466, 0.184, 0.608, 0.086, 0.084, 2.664);
-    c.gem(bone, 0.465, 0.185, 1.981, 0.17, 0.175, 0.426);
+    c.gem(bone3, 0.465, 0.185, 1.981, 0.17, 0.175, 0.426);
   } else if (role === "mortar") {
-    c.gem(iron, 0, 0.42, 0, 0.62, 0.56, 0.6);
+    c.gem(iron4, 0, 0.42, 0, 0.62, 0.56, 0.6);
     c.gem(fire, 0, 0.86, 0, 0.24, 0.3, 0.24);
   } else if (role === "archer" || role === "battery") {
-    c.box(iron, 0, 0, 0.23, 0.16, 0.13, 0.97);
+    c.box(iron4, 0, 0, 0.23, 0.16, 0.13, 0.97);
     c.box(fire, 0, 0.076, 0.28, 0.055, 0.056, 0.91);
     c.gem(edge, 0, 0.08, 0.75, 0.16, 0.14, 0.27, 0, 1.57);
-    for (const s of sides) {
-      c.part(new T6.BoxGeometry(0.81, 1, 0.113).rotateY(0.42 * s), iron, s * 0.36, 0.02, 0.3, 1, 0.128, 1);
+    for (const s of sides3) {
+      c.part(new T6.BoxGeometry(0.81, 1, 0.113).rotateY(0.42 * s), iron4, s * 0.36, 0.02, 0.3, 1, 0.128, 1);
       c.part(new T6.BoxGeometry(0.81, 1, 0.113).rotateY(0.42 * s), edge, s * 0.36, 0.085, 0.3, 1, 0.033, 1);
       c.gem(fire, s * 0.72, 0.045, 0.135, 0.182, 0.212, 0.208);
-      c.part(new T6.BoxGeometry(0.83, 0.024, 0.024).rotateY(-s * 0.45), bone, s * 0.36, 0.052, -0.041, 1, 1, 1);
+      c.part(new T6.BoxGeometry(0.83, 0.024, 0.024).rotateY(-s * 0.45), bone3, s * 0.36, 0.052, -0.041, 1, 1, 1);
     }
   } else {
-    for (const s of sides) {
-      c.box(iron, s * 0.39, -0.18, 0.21, 0.239, 0.343, 0.52, s * 0.3);
+    for (const s of sides3) {
+      c.box(iron4, s * 0.39, -0.18, 0.21, 0.239, 0.343, 0.52, s * 0.3);
       c.gem(edge, s * 0.43, -0.12, 0.54, 0.187, 0.226, 0.569, 0, 1.4);
     }
   }
@@ -33174,15 +35544,15 @@ function squadGear(actor) {
       } else mesh.geometry = ranks.get(role);
     }
     mesh.visible = true;
-    const gun = role === "archer" || role === "battery";
-    const wind = gun ? f.siegeDraw || 0 : f.charge?.t < 0 ? 0.9 : 0;
-    const height = gun ? 0.85 : role === "shield" ? 0.55 : role === "rider" ? 0.62 : 1;
+    const gun2 = role === "archer" || role === "battery";
+    const wind = gun2 ? f.siegeDraw || 0 : f.charge?.t < 0 ? 0.9 : 0;
+    const height = gun2 ? 0.85 : role === "shield" ? 0.55 : role === "rider" ? 0.62 : 1;
     mesh.position.y = f.ch.T.height * height + (actor.body.hover || 0);
     mesh.position.z = reduced2 ? 0 : -wind * 0.19;
     mesh.rotation.z = role === "shield" && f.shieldT > 0 ? 1.2 : 0;
     mesh.position.x = mesh.rotation.z ? -0.56 : 0;
-    mesh.scale.setScalar(role === "battery" ? 1.75 : overhead && gun ? 1.3 : 1);
-    const glint = f.inspired ? 0.68 : role === "captain" ? 0.275 : gun ? 0.11 : 0;
+    mesh.scale.setScalar(role === "battery" ? 1.75 : overhead && gun2 ? 1.3 : 1);
+    const glint = f.inspired ? 0.68 : role === "captain" ? 0.275 : gun2 ? 0.11 : 0;
     mesh.material.emissive.setRGB(wind + glint, 0.18 * wind + 0.22 * glint, 0.05 * wind);
   };
 }
@@ -33219,13 +35589,13 @@ function rigidGeometry(parts, key, pieces2) {
     joint2.updateMatrix();
     mesh.updateMatrix();
     const matrix = joint2.matrix.clone().multiply(mesh.matrix);
-    const base2 = pos.length / 3;
+    const base3 = pos.length / 3;
     for (let i = 0; i < g.attributes.position.count; i++) {
       v.fromBufferAttribute(g.attributes.position, i).applyMatrix4(matrix).toArray(pos, pos.length);
       v.fromBufferAttribute(g.attributes.normal, i).transformDirection(matrix).toArray(normal, normal.length);
       color3.push(rgb2.r, rgb2.g, rgb2.b);
     }
-    for (let i = 0; i < g.index.count; i++) index.push(base2 + g.index.getX(i));
+    for (let i = 0; i < g.index.count; i++) index.push(base3 + g.index.getX(i));
   }
   const result2 = new THREE.BufferGeometry();
   for (const [name2, array] of Object.entries({ position: pos, normal, color: color3 }))
@@ -33234,10 +35604,10 @@ function rigidGeometry(parts, key, pieces2) {
   variants.set(key, result2);
   return result2;
 }
-function createMade(body2, { color: color3 = "#c8ccd2", scale = 1, batch: batch2 = false } = {}) {
+function createMade(body2, { color: color3 = "#c8ccd2", scale: scale3 = 1, batch: batch2 = false } = {}) {
   const root2 = new THREE.Group();
   const inner = new THREE.Group();
-  inner.scale.setScalar(scale);
+  inner.scale.setScalar(scale3);
   root2.add(inner);
   const lift = new THREE.Group();
   inner.add(lift);
@@ -33286,7 +35656,7 @@ function createMade(body2, { color: color3 = "#c8ccd2", scale = 1, batch: batch2
     // Only the tessellation of distant small round parts changes. Keep
     // joints, pigments, silhouettes, badges and combat volumes in place.
     detail(distance6, separate = false) {
-      const next2 = distance6 > (far ? 24 : 29) * scale;
+      const next2 = distance6 > (far ? 24 : 29) * scale3;
       const combine = batch2 && !separate;
       if (next2 === far && combined === combine) return;
       combined = combine;
@@ -33352,8 +35722,8 @@ function createMade(body2, { color: color3 = "#c8ccd2", scale = 1, batch: batch2
       }
       if (motion) {
         const { stroke, load: load2, role, kick, charge } = motion;
-        const gun = role === "archer" || role === "battery";
-        const tilt = role === "rider" ? charge * 1.11 + stroke * 0.43 : gun ? -0.18 * load2 - 0.09 * kick : role === "shield" ? 0.13 * stroke : 1.17 * stroke;
+        const gun2 = role === "archer" || role === "battery";
+        const tilt = role === "rider" ? charge * 1.11 + stroke * 0.43 : gun2 ? -0.18 * load2 - 0.09 * kick : role === "shield" ? 0.13 * stroke : 1.17 * stroke;
         for (const { joint: joint2, at: at3 } of grips) {
           joint2.rotation.x = tilt - (motion.screen ? 0.19 : 0) - 0.83 * (motion.signal || 0);
           joint2.position.z = at3[2] + 0.32 * stroke + 0.25 * charge - 0.23 * kick;
@@ -33366,7 +35736,7 @@ function createMade(body2, { color: color3 = "#c8ccd2", scale = 1, batch: batch2
       inner.position.z = 0.35 * r * st.lunge - 0.3 * r * st.back;
       inner.rotation.x = 0.25 * st.lunge - 0.35 * st.back;
       inner.rotation.z = (body2.move === "roll" ? 0 : 1.4) * st.fall;
-      if (body2.move === "roll") inner.scale.setScalar(scale * (1 - 0.6 * st.fall));
+      if (body2.move === "roll") inner.scale.setScalar(scale3 * (1 - 0.6 * st.fall));
     }
   };
 }
@@ -33399,13 +35769,13 @@ function watchTower(parts, shared2 = null, fort = null) {
     const aim = role === "aim";
     const group = parts.filter((p) => p.role !== "flame" && (role ? p.role === role : p.role !== "aim" && p.role !== "lift" && p.role !== "throw"));
     if (!group.length) continue;
-    const c = craft(), { part: part3, finish: finish2 } = c;
+    const c = craft(), { part: part8, finish: finish2 } = c;
     if (fort && !role) revetment(c, fort);
     for (const p of group) {
       const g = geometryOf(p);
       if (p.off) g.translate(...p.off);
       if (p.turn) g.applyMatrix4(new T7.Matrix4().makeRotationFromEuler(new T7.Euler(...p.turn.map((n) => n * Math.PI / 180))));
-      part3(g, p.color || "#9a8a7a", ...p.at, 1, 1, 1);
+      part8(g, p.color || "#9a8a7a", ...p.at, 1, 1, 1);
     }
     const mat = shared2 || new T7.MeshLambertMaterial({ vertexColors: true });
     const piece = new T7.Mesh(finish2(), mat);
@@ -33417,14 +35787,14 @@ function watchTower(parts, shared2 = null, fort = null) {
   }
   return result2;
 }
-var timber = "#703d38";
-var wood2 = "#a65938";
+var timber2 = "#703d38";
+var wood5 = "#a65938";
 var peach = "#da884f";
-var brass = "#efa648";
+var brass4 = "#efa648";
 var honey = "#ffda78";
-var iron2 = "#313445";
-var slate2 = "#40516a";
-var moss = "#4b7a58";
+var iron5 = "#313445";
+var slate4 = "#40516a";
+var moss2 = "#4b7a58";
 var cloth = "#b73941";
 var blue = "#137b77";
 var ivory = "#ffe8b8";
@@ -33437,16 +35807,16 @@ function tools2() {
   function lamp(x, y, z, s) {
     pillar(honey, x, y, z, s * 0.77, 1.67 * s);
     for (const k of pair2) {
-      pillar(iron2, x, y + s * k * 0.83, z, s, 0.26 * s);
-      pillar(brass, x, y + s * k * 0.71, z, s, 0.19 * s);
-      c.box(wood2, x + k * s * 0.76, y, z, s * 0.136, 1.49 * s, 0.143 * s);
+      pillar(iron5, x, y + s * k * 0.83, z, s, 0.26 * s);
+      pillar(brass4, x, y + s * k * 0.71, z, s, 0.19 * s);
+      c.box(wood5, x + k * s * 0.76, y, z, s * 0.136, 1.49 * s, 0.143 * s);
     }
-    pillar(wood2, x, y + s * 1.212, z, s, 0.63 * s, 0.1);
+    pillar(wood5, x, y + s * 1.212, z, s, 0.63 * s, 0.1);
   }
   function cask(x, y, z, s) {
-    pillar(wood2, x, y + s * 0.53, z, 0.414 * s, s);
+    pillar(wood5, x, y + s * 0.53, z, 0.414 * s, s);
     pillar(peach, x, y + s * 1.04, z, 0.362 * s, 0.04 * s);
-    for (const i of [0.129, 0.858]) pillar(iron2, x, y + s * i, z, 0.441 * s, s * 0.101);
+    for (const i of [0.129, 0.858]) pillar(iron5, x, y + s * i, z, 0.441 * s, s * 0.101);
   }
   return { ...c, pillar, lamp, cask };
 }
@@ -33456,9 +35826,9 @@ function harvest(form, spent = false, left = 5) {
   const berry = form === "berry";
   for (let i = 0; i < 7; i++) {
     const a = i * 0.898, x = Math.sin(a), z = Math.cos(a);
-    petal(berry ? i % 2 ? blue : moss : i % 2 ? slate2 : iron2, x * 0.251, 0.087, z * 0.251, 0.51, 0.385, 0.53);
+    petal(berry ? i % 2 ? blue : moss2 : i % 2 ? slate4 : iron5, x * 0.251, 0.087, z * 0.251, 0.51, 0.385, 0.53);
     if (berry) {
-      pillar(wood2, x * 0.16, 0.357, z * 0.158, 0.03, 0.68, 1, -x * 0.48, z * 0.5);
+      pillar(wood5, x * 0.16, 0.357, z * 0.158, 0.03, 0.68, 1, -x * 0.48, z * 0.5);
       petal(i % 2 ? "#80ba35" : "#278753", x * 0.285, 0.44, z * 0.275, 0.43, 0.38, 0.37, -x * 0.43);
       if (!spent) petal(i % 2 ? "#eb323e" : "#fa6c3c", x * 0.381, 0.539 + i % 3 * 0.091, z * 0.356, 0.184, 0.217, 0.188);
       if (!spent) gem(ivory, x * 0.411, 0.603 + i % 3 * 0.091, z * 0.397, 0.043, 0.059, 0.043);
@@ -33481,10 +35851,10 @@ function lode(left) {
   const { pillar, petal, gem, finish: finish2 } = tools2();
   for (let i = 0; i < 6; i++) {
     const a = i * 1.047 + 0.3, x = Math.sin(a), z = Math.cos(a);
-    petal(i % 2 ? slate2 : iron2, x * 0.62, 0.24 + i % 3 * 0.08, z * 0.62, 0.9, 0.74, 0.84);
+    petal(i % 2 ? slate4 : iron5, x * 0.62, 0.24 + i % 3 * 0.08, z * 0.62, 0.9, 0.74, 0.84);
   }
-  petal(iron2, 0, 0.62, 0, 1.16, 1.18, 1.08);
-  petal(slate2, 0.15, 1.02, -0.05, 0.72, 0.66, 0.68);
+  petal(iron5, 0, 0.62, 0, 1.16, 1.18, 1.08);
+  petal(slate4, 0.15, 1.02, -0.05, 0.72, 0.66, 0.68);
   for (let i = 0; i < Math.min(left, 6); i++) {
     const a = i * 2.4 + 0.5, x = Math.sin(a), z = Math.cos(a), y = 0.5 + i % 3 * 0.33, r = 0.74 - i % 3 * 0.12;
     petal(i % 2 ? "#ffb01f" : "#ffd23f", x * r, y, z * r, 0.56, 0.48, 0.53);
@@ -33494,31 +35864,31 @@ function lode(left) {
   return finish2();
 }
 function coach(canopy2 = cloth) {
-  const c = tools2(), { part: part3, box: box3, pillar, lamp, cask, gem, finish: finish2 } = c;
-  prop(c, "log_stack", -0.38, 0.8, -0.386, 0.542, 0, [wood2, ivory]);
-  pillar(timber, 0, 3.594, -1.24, 0.061, 2.128);
-  pillar(brass, 0, 4.518, -1.24, 0.119, 0.118);
+  const c = tools2(), { part: part8, box: box3, pillar, lamp, cask, gem, finish: finish2 } = c;
+  prop(c, "log_stack", -0.38, 0.8, -0.386, 0.542, 0, [wood5, ivory]);
+  pillar(timber2, 0, 3.594, -1.24, 0.061, 2.128);
+  pillar(brass4, 0, 4.518, -1.24, 0.119, 0.118);
   gem(honey, 0, 4.711, -1.24, 0.208, 0.451, 0.215);
   box3(canopy2, 0, 3.748, -0.574, 0.066, 1.046, 1.229);
-  box3(brass, 0, 3.748, -0.034, 0.081, 1.053, 0.062);
+  box3(brass4, 0, 3.748, -0.034, 0.081, 1.053, 0.062);
   gem(honey, 0, 3.748, -0.574, 0.103, 0.734, 0.67);
   gem(canopy2, 0, 3.748, -0.574, 0.114, 0.497, 0.431);
-  box3(iron2, 0, 0.617, 0, 1.78, 0.343, 3.12);
+  box3(iron5, 0, 0.617, 0, 1.78, 0.343, 3.12);
   for (const side4 of pair2) {
     for (const z of [-1.04, 1.04]) {
       const x = side4 * 0.957;
-      part3(new T7.TorusGeometry(0.5, 0.082, 5, 14).rotateY(Math.PI / 2), timber, x, 0.55, z, 1, 1, 1);
-      for (let i = 0; i < 6; i++) box3(wood2, x, 0.55, z, 0.076, 0.99, 0.064, 0, i * 0.5236);
-      part3(new T7.CylinderGeometry(0.133, 0.133, 0.275, 8).rotateZ(Math.PI / 2), brass, x, 0.55, z, 1, 1, 1);
+      part8(new T7.TorusGeometry(0.5, 0.082, 5, 14).rotateY(Math.PI / 2), timber2, x, 0.55, z, 1, 1, 1);
+      for (let i = 0; i < 6; i++) box3(wood5, x, 0.55, z, 0.076, 0.99, 0.064, 0, i * 0.5236);
+      part8(new T7.CylinderGeometry(0.133, 0.133, 0.275, 8).rotateZ(Math.PI / 2), brass4, x, 0.55, z, 1, 1, 1);
     }
     for (const z of [-1.431, 0, 1.431]) {
-      box3(timber, side4 * 0.805, 1.435, z, 0.134, 1.927, 0.124);
-      box3(brass, side4 * 0.805, 1.964, z, 0.155, 0.115, 0.165);
+      box3(timber2, side4 * 0.805, 1.435, z, 0.134, 1.927, 0.124);
+      box3(brass4, side4 * 0.805, 1.964, z, 0.155, 0.115, 0.165);
     }
-    for (let i = 0; i < 4; i++) box3(i % 2 ? peach : wood2, side4 * 0.819, 0.815 + i * 0.166, 0, 0.099, 0.15, 3);
-    for (const y of [0.735, 1.395, 2.263]) box3(timber, side4 * 0.844, y, 0, 0.149, 0.103, 3.102);
+    for (let i = 0; i < 4; i++) box3(i % 2 ? peach : wood5, side4 * 0.819, 0.815 + i * 0.166, 0, 0.099, 0.15, 3);
+    for (const y of [0.735, 1.395, 2.263]) box3(timber2, side4 * 0.844, y, 0, 0.149, 0.103, 3.102);
     lamp(side4 * 0.779, 1.742, 1.573, 0.215);
-    box3(wood2, side4 * 0.56, 0.612, 1.851, 0.135, 0.111, 0.846);
+    box3(wood5, side4 * 0.56, 0.612, 1.851, 0.135, 0.111, 0.846);
   }
   for (let i = 0; i < 9; i++) {
     const z = (i - 4) * 0.374;
@@ -33528,23 +35898,23 @@ function coach(canopy2 = cloth) {
       gem(i % 2 ? ivory : canopy2, side4 * 0.995, 2.02, z, 0.069, 0.31, 0.377);
     }
   }
-  pillar(brass, 0, 2.672, 0, 0.085, 3.427, 1, 0, Math.PI * 0.5);
+  pillar(brass4, 0, 2.672, 0, 0.085, 3.427, 1, 0, Math.PI * 0.5);
   cask(-0.409, 0.78, 1.045, 0.872);
-  for (const z of [-1.04, -0.33, 0.236, 1.086]) box3(z > 0 ? blue : wood2, 0.248, 1.043, z, 0.724, 0.508, 0.604);
+  for (const z of [-1.04, -0.33, 0.236, 1.086]) box3(z > 0 ? blue : wood5, 0.248, 1.043, z, 0.724, 0.508, 0.604);
   cask(1.45, -0.08, -0.94, 1.145);
   return finish2();
 }
 function sign(clr, count3 = 0) {
   const { pillar, box: box3, lamp, gem, finish: finish2 } = tools2();
-  pillar(iron2, 0, 0.118, 0, 0.398, 1.123, 0.769);
-  pillar(wood2, 0, 1.836, 0, 0.147, 3.316, 0.827);
-  for (const y of [0.58, 0.86, 2.81, 3.368]) pillar(brass, 0, y, 0, 0.169, 0.116);
-  pillar(brass, 0, 3.729, 0, 0.199, 0.472, 0);
-  box3(timber, -0.127, 3.203, 0, 2.043, 0.132, 0.142);
-  box3(wood2, 0.255, 2.933, 0, 0.809, 0.132, 0.093, 0.79);
+  pillar(iron5, 0, 0.118, 0, 0.398, 1.123, 0.769);
+  pillar(wood5, 0, 1.836, 0, 0.147, 3.316, 0.827);
+  for (const y of [0.58, 0.86, 2.81, 3.368]) pillar(brass4, 0, y, 0, 0.169, 0.116);
+  pillar(brass4, 0, 3.729, 0, 0.199, 0.472, 0);
+  box3(timber2, -0.127, 3.203, 0, 2.043, 0.132, 0.142);
+  box3(wood5, 0.255, 2.933, 0, 0.809, 0.132, 0.093, 0.79);
   lamp(0.694, 2.74, 0, 0.236);
   box3(clr, -0.642, 2.535, 0, 0.752, 1.315, 0.088);
-  box3(brass, -0.641, 1.996, 0, 0.751, 0.061, 0.095);
+  box3(brass4, -0.641, 1.996, 0, 0.751, 0.061, 0.095);
   gem(clr, -0.642, 1.871, 0, 0.749, 0.748, 0.089);
   gem(honey, -0.642, 2.634, 0, 0.482, 0.73, 0.123);
   gem(clr, -0.642, 2.634, 0, 0.27, 0.425, 0.128);
@@ -33557,37 +35927,37 @@ function pass(i, beam2) {
   if (!beam2) for (const k of pair2) {
     const x = 3.54 * k;
     for (let j = 0; j < 6; j++)
-      box3(j % 2 ? slate2 : iron2, x, j * 0.688 - 0.69, 0, 1.469 - 0.104 * j, 0.663, 1.522 - 0.102 * j);
-    box3(wood2, x, 3.689, 0, 0.711, 3.131, 0.723);
-    for (const y of [2.246, 3.955, 4.925]) box3(brass, x, y, 0, 0.841, 0.182, 0.884);
+      box3(j % 2 ? slate4 : iron5, x, j * 0.688 - 0.69, 0, 1.469 - 0.104 * j, 0.663, 1.522 - 0.102 * j);
+    box3(wood5, x, 3.689, 0, 0.711, 3.131, 0.723);
+    for (const y of [2.246, 3.955, 4.925]) box3(brass4, x, y, 0, 0.841, 0.182, 0.884);
     box3(colour, 4.04 * k, 2.979, 0.481, 0.884, 2.615, 0.093);
     gem(ivory, 4.04 * k, 3.494, 0.49, 0.712, 0.894, 0.151);
     lamp(x, 3.611, 0.764, 0.463);
-    pillar(iron2, x, 5.682, 0, 0.633, 1.682, 0.014);
+    pillar(iron5, x, 5.682, 0, 0.633, 1.682, 0.014);
   }
   if (!beam2) return finish2();
-  for (const k of pair2) box3(timber, 2.779 * k, 3.981, 0, 0.285, 2.506, 0.32, -k * 0.882);
-  box3(wood2, 0, 4.783, 0, 10.32, 0.559, 0.774);
-  box3(brass, 0, 4.607, 0, 10.51, 0.087, 0.848);
+  for (const k of pair2) box3(timber2, 2.779 * k, 3.981, 0, 0.285, 2.506, 0.32, -k * 0.882);
+  box3(wood5, 0, 4.783, 0, 10.32, 0.559, 0.774);
+  box3(brass4, 0, 4.607, 0, 10.51, 0.087, 0.848);
   box3(colour, 0, 4.671, 0.673, 2.393, 1.189, 0.205);
   for (let j = 0; j <= i; j++) gem(honey, (j - i / 2) * 0.488, 4.683, 0.836, 0.372, 0.766, 0.162);
-  if (i === 2) box3(slate2, 0, 5.284, 0, 10.31, 0.323, 0.964);
-  if (i === 3) for (let j = -6; j <= 6; j++) gem(moss, j * 0.706, 5.361, 0.452, 1.43, 1.14 + Math.cos(j), 1.354);
+  if (i === 2) box3(slate4, 0, 5.284, 0, 10.31, 0.323, 0.964);
+  if (i === 3) for (let j = -6; j <= 6; j++) gem(moss2, j * 0.706, 5.361, 0.452, 1.43, 1.14 + Math.cos(j), 1.354);
   return finish2();
 }
-function ropeBridge(planks, base2) {
-  const { box: box3, pillar, lamp, part: part3, finish: finish2 } = tools2();
+function ropeBridge(planks, base3) {
+  const { box: box3, pillar, lamp, part: part8, finish: finish2 } = tools2();
   const anchor = (p, s, h) => new T7.Vector3(
-    p.at[0] - base2[0] + s * p.half[0] * Math.cos(p.yaw),
-    p.at[1] - base2[1] + 2 * p.half[1] + h,
-    p.at[2] - base2[2] - s * p.half[0] * Math.sin(p.yaw)
+    p.at[0] - base3[0] + s * p.half[0] * Math.cos(p.yaw),
+    p.at[1] - base3[1] + 2 * p.half[1] + h,
+    p.at[2] - base3[2] - s * p.half[0] * Math.sin(p.yaw)
   );
   const strand = (a, b, r, col) => {
     const delta = b.clone().sub(a), len2 = delta.length();
     if (!len2) return;
     const q2 = new T7.Quaternion().setFromUnitVectors(new T7.Vector3(0, 1, 0), delta.normalize());
     const p = a.clone().lerp(b, 0.5);
-    part3(new T7.CylinderGeometry(r, r, len2, 6).applyQuaternion(q2), col, p.x, p.y, p.z, 1, 1, 1);
+    part8(new T7.CylinderGeometry(r, r, len2, 6).applyQuaternion(q2), col, p.x, p.y, p.z, 1, 1, 1);
   };
   for (const [i, p] of planks.entries()) {
     const pos = anchor(p, 0, 0);
@@ -33595,10 +35965,10 @@ function ropeBridge(planks, base2) {
     const dx = planks[Math.min(planks.length - 1, i + 1)], prev = planks[Math.max(0, i - 1)];
     const pitch = -Math.atan2(dx.at[1] - prev.at[1], Math.hypot(dx.at[0] - prev.at[0], dx.at[2] - prev.at[2]));
     const plank = new T7.BoxGeometry(p.half[0] * 2, 0.107, p.half[2] * 2 + 0.026).rotateX(pitch).applyMatrix4(yaw);
-    part3(plank, [wood2, "#b76642", "#b86a40", "#9c5035"][i % 4], pos.x, pos.y - 0.027, pos.z, 1, 1, 1);
+    part8(plank, [wood5, "#b76642", "#b86a40", "#9c5035"][i % 4], pos.x, pos.y - 0.027, pos.z, 1, 1, 1);
     for (const s of pair2) {
       const top = anchor(p, s * 0.867, 0.04);
-      pillar(iron2, top.x, top.y, top.z, 0.044, 0.023);
+      pillar(iron5, top.x, top.y, top.z, 0.044, 0.023);
     }
   }
   for (const s of pair2) {
@@ -33606,14 +35976,14 @@ function ropeBridge(planks, base2) {
     for (const [i, plank] of planks.entries()) {
       const end = !i || i === planks.length - 1;
       const pos = anchor(plank, s, 0);
-      if (i) strand(anchor(planks[i - 1], s, -0.12), anchor(plank, s, -0.12), 0.136, timber);
+      if (i) strand(anchor(planks[i - 1], s, -0.12), anchor(plank, s, -0.12), 0.136, timber2);
       if (i % 3 && !end) continue;
       const { x, y, z } = pos;
-      pillar(timber, x, y + 0.21, z, 0.135, 1.75);
+      pillar(timber2, x, y + 0.21, z, 0.135, 1.75);
       pillar(peach, x, y + 1.09, z, 0.134, 0.048);
-      for (const h of [0.13, 0.87, 0.95]) pillar(h === 0.13 ? iron2 : brass, x, y + h, z, 0.153, 0.057);
+      for (const h of [0.13, 0.87, 0.95]) pillar(h === 0.13 ? iron5 : brass4, x, y + h, z, 0.153, 0.057);
       if (end) {
-        pillar(timber, x, y + 1.41, z, 0.106, 0.826);
+        pillar(timber2, x, y + 1.41, z, 0.106, 0.826);
         lamp(x, y + 1.99, z, 0.228);
         box3(blue, x, y + 1.48, z, 0.45, 0.36, 0.065);
       }
@@ -33633,7 +36003,7 @@ function ropeBridge(planks, base2) {
   return finish2();
 }
 function sunSeal(level2, x, y, z) {
-  const { part: part3, finish: finish2 } = craft();
+  const { part: part8, finish: finish2 } = craft();
   function arc2(a, b, col, start = 0, length = Math.PI * 2) {
     const g = new T7.RingGeometry(a, b, Math.ceil(12 * length), 1, start, length).rotateX(-Math.PI / 2);
     const p = g.attributes.position;
@@ -33641,14 +36011,14 @@ function sunSeal(level2, x, y, z) {
       const h = level2.groundAt(x + p.getX(i), z + p.getZ(i));
       p.setY(i, (h ?? y) - y + 0.046);
     }
-    part3(g, col, 0, 0, 0, 1, 1, 1);
+    part8(g, col, 0, 0, 0, 1, 1, 1);
   }
-  arc2(1.49, 1.62, brass);
+  arc2(1.49, 1.62, brass4);
   arc2(3.67, 3.77, blue);
   for (let i = 0; i < 16; i++) {
     const a = i * Math.PI / 8;
-    if (i !== 9 && i !== 14) arc2(3.04, 3.57, i % 2 ? slate2 : iron2, a, 0.357);
-    arc2(1.77, i % 2 ? 2.22 : 2.91, i % 2 ? slate2 : brass, a + 0.124, 0.117);
+    if (i !== 9 && i !== 14) arc2(3.04, 3.57, i % 2 ? slate4 : iron5, a, 0.357);
+    arc2(1.77, i % 2 ? 2.22 : 2.91, i % 2 ? slate4 : brass4, a + 0.124, 0.117);
   }
   return finish2();
 }
@@ -33657,30 +36027,30 @@ function regionDetail(index, p, seed) {
   const [w, h, d] = p.size;
   if (index === 3) {
     const t = h * (seed % 3 === 0 ? 3.39 : seed % 3 === 1 ? 2.41 : 1.74);
-    const col = seed % 2 ? "#544765" : "#50587b", rim = "#ad95a0";
+    const col = seed % 2 ? "#544765" : "#50587b", rim3 = "#ad95a0";
     box3(col, 0, h - 0.17, 0, w + 0.09, 0.36, d + 0.11);
-    box3(iron2, 0, h + 0.09, 0, w * 0.92, 0.21, d * 0.94);
-    box3(brass, 0, h + 0.211, 0, w * 0.87, 0.05, d * 0.89);
+    box3(iron5, 0, h + 0.09, 0, w * 0.92, 0.21, d * 0.94);
+    box3(brass4, 0, h + 0.211, 0, w * 0.87, 0.05, d * 0.89);
     pillar(col, 0, (t + h) / 2, 0, 0.78, t - h, 0.84);
     for (const y of [h + 0.334, t - 0.33, t]) {
-      pillar(y === t ? rim : iron2, 0, y, 0, 0.839, 0.18);
-      pillar(y === t ? slate2 : brass, 0, y - 0.132, 0, 0.749, 0.071);
+      pillar(y === t ? rim3 : iron5, 0, y, 0, 0.839, 0.18);
+      pillar(y === t ? slate4 : brass4, 0, y - 0.132, 0, 0.749, 0.071);
     }
     for (const sign2 of pair2) {
-      box3(brass, 0, (h + t) / 2, sign2 * 0.672, 0.054, t - h - 0.43, 0.045);
+      box3(brass4, 0, (h + t) / 2, sign2 * 0.672, 0.054, t - h - 0.43, 0.045);
       gem("#74fff4", 0, (h + t) / 2, sign2 * 0.652, 0.373, 0.724, 0.235);
-      box3(rim, 0.247 * sign2, t + 0.179, 0.051 * sign2, 0.483, sign2 > 0 ? 0.31 : 0.61, 0.797, sign2 * 0.211);
+      box3(rim3, 0.247 * sign2, t + 0.179, 0.051 * sign2, 0.483, sign2 > 0 ? 0.31 : 0.61, 0.797, sign2 * 0.211);
       for (const side4 of pair2) {
         const x = side4 * (w / 2 - 0.114), z = sign2 * (d / 2 - 0.127);
-        box3(slate2, x, 0.76, z, 0.307, 1.96, 0.301);
-        box3(brass, x, h - 0.36, z, 0.327, 0.073, 0.327);
+        box3(slate4, x, 0.76, z, 0.307, 1.96, 0.301);
+        box3(brass4, x, h - 0.36, z, 0.327, 0.073, 0.327);
       }
       if (sign2 === 1 && seed % 3 === 0) {
-        box3(brass, 1, t - 0.27, 0, 2.29, 0.102, 0.103);
+        box3(brass4, 1, t - 0.27, 0, 2.29, 0.102, 0.103);
         box3(cloth, 1.417, t - 1.049, 0, 0.899, 1.49, 0.064);
         for (const k of pair2) {
           box3(honey, 1.417, t - 0.964, k * 0.039, 0.31, 0.31, 0.04, 0.785);
-          box3(wood2, 1.417 + k * 0.421, t - 1.098, 0, 0.054, 1.61, 0.093);
+          box3(wood5, 1.417 + k * 0.421, t - 1.098, 0, 0.054, 1.61, 0.093);
           box3(cloth, 1.417 + k * 0.236, t - 1.816, 0, 0.319, 0.361, 0.056, 0.785);
         }
       }
@@ -33700,8 +36070,8 @@ function regionDetail(index, p, seed) {
     const angle3 = seed * 2.4;
     const x = Math.sin(angle3), z = Math.cos(angle3);
     const y = h * 0.478 + 0.331;
-    pillar(wood2, 0.46 * x, y, 0.46 * z, 0.058, 0.967, 1, -x, z);
-    pillar(brass, 0.75 * x, y - 0.21, 0.75 * z, 0.036, 0.54);
+    pillar(wood5, 0.46 * x, y, 0.46 * z, 0.058, 0.967, 1, -x, z);
+    pillar(brass4, 0.75 * x, y - 0.21, 0.75 * z, 0.036, 0.54);
     lamp(0.75 * x, y - 0.54, 0.75 * z, 0.183);
     for (let i = 0; i < 4; i++) gem(i % 2 ? "#9dbdec" : "#bbc9f5", 0.237 * Math.cos(i * 1.57), 0.42, 0.222 * Math.sin(i * 1.57), 0.245, 0.441, 0.281);
   } else {
@@ -33710,12 +36080,12 @@ function regionDetail(index, p, seed) {
       const a = seed + i * Math.PI / 3;
       const x = Math.sin(a) * w * 0.345, z = Math.cos(a) * d * 0.345;
       const y = Math.max(2.87, h * (0.411 + i % 3 * 0.037));
-      pillar(timber, x, y + 0.13, z, 0.031, 0.942);
+      pillar(timber2, x, y + 0.13, z, 0.031, 0.942);
       if (white2) gem(i % 2 ? "#c7e8ba" : "#e0f1d2", x, y + 0.42, z, w * 0.38, 0.84, d * 0.327);
       for (const s of pair2) {
         const px2 = x + 0.144 * s * Math.cos(a), pz = z - 0.144 * s * Math.sin(a);
         gem(white2 ? s > 0 ? "#fffad7" : "#ffcc65" : "#ec3846", px2, y - 0.31 + 0.082 * s, pz, 0.354, 0.47, 0.354);
-        gem(white2 ? blue : moss, px2, y - 0.09, pz, 0.41, 0.166, 0.284, 0.33 * s);
+        gem(white2 ? blue : moss2, px2, y - 0.09, pz, 0.41, 0.166, 0.284, 0.33 * s);
       }
     }
   }
@@ -33728,52 +36098,52 @@ function hut(i) {
     for (let row = 0; row < 4; row++) {
       const y = -0.109 - row * 0.428;
       for (let j = -2; j <= 2; j++) {
-        const x = j * 1.064, col = [slate2, "#685868", "#796579"][(j + row + 2) % 3];
+        const x = j * 1.064, col = [slate4, "#685868", "#796579"][(j + row + 2) % 3];
         box3(col, x, y, s * 2.2, 1.045, 0.407, 0.114);
         if (j !== 2) box3(col, s * 2.7, y, x + 0.532, 0.111, 0.407, 1.045);
       }
     }
-    box3(timber, s * 2.7, 0.089, 0, 0.121, 0.113, 4.43);
+    box3(timber2, s * 2.7, 0.089, 0, 0.121, 0.113, 4.43);
   }
   box3(shade2, 0, 0.169, -0.422, 1.87, 0.019, 2.57);
   for (const side4 of pair2) {
-    box3(brass, side4 * 0.835, 0.18, -0.419, 0.044, 0.011, 2.51);
-    box3(timber, side4 * 1.89, 0.97, 1.574, 0.135, 1.82, 0.343);
-    box3(wood2, side4 * 1.938, 0.662, -1.223, 0.517, 1.29, 0.82);
-    box3(timber, side4 * 1.945, 1.371, -1.223, 0.533, 0.091, 0.84);
+    box3(brass4, side4 * 0.835, 0.18, -0.419, 0.044, 0.011, 2.51);
+    box3(timber2, side4 * 1.89, 0.97, 1.574, 0.135, 1.82, 0.343);
+    box3(wood5, side4 * 1.938, 0.662, -1.223, 0.517, 1.29, 0.82);
+    box3(timber2, side4 * 1.945, 1.371, -1.223, 0.533, 0.091, 0.84);
     lamp(side4 * 1.887, 1.819, -1.214, 0.244);
-    box3(wood2, side4 * 1.79, 1.995, -2.13, 0.109, 0.322, 0.449);
+    box3(wood5, side4 * 1.79, 1.995, -2.13, 0.109, 0.322, 0.449);
     lamp(side4 * 1.79, 1.547, -2.309, 0.224);
   }
   if (i === 2) {
     for (let k = -2; k <= 2; k++) {
       const x = k * 0.585, y = 0.27;
-      box3(timber, x, y + 1, 1.582, 0.055, 1.96, 0.06);
-      gem(slate2, x, y + 2.1, 1.582, 0.19, 0.41, 0.241);
+      box3(timber2, x, y + 1, 1.582, 0.055, 1.96, 0.06);
+      gem(slate4, x, y + 2.1, 1.582, 0.19, 0.41, 0.241);
       for (const s of pair2) box3(s > 0 ? ivory : cloth, x + s * 0.046, 0.58, 1.582, 0.074, 0.32, 0.033, s * 0.29);
     }
-    for (const y of [0.34, 1.41]) box3(wood2, 0, y, 1.51, 3.65, 0.153, 0.257);
+    for (const y of [0.34, 1.41]) box3(wood5, 0, y, 1.51, 3.65, 0.153, 0.257);
     gem("#2c436c", 0, 1.31, 1.21, 1.35, 1.72, 0.39);
-    gem(brass, 0, 1.31, 1.15, 0.92, 1.284, 0.425);
+    gem(brass4, 0, 1.31, 1.15, 0.92, 1.284, 0.425);
     gem("#35486e", 0, 1.31, 1.065, 0.66, 0.891, 0.346);
   }
   if (i === 3) {
     for (const k of [-2, -1, 0, 1, 2]) {
       const x = k * 0.667;
-      pillar(wood2, x, 2.31, 1.55, 0.021, 1.043);
-      for (const s of pair2) gem(s > 0 ? moss : "#84c963", x + 0.061 * s, 1.812, 1.55, 0.217, 0.48, 0.256, s * 0.345);
+      pillar(wood5, x, 2.31, 1.55, 0.021, 1.043);
+      for (const s of pair2) gem(s > 0 ? moss2 : "#84c963", x + 0.061 * s, 1.812, 1.55, 0.217, 0.48, 0.256, s * 0.345);
       gem("#c54468", x, 1.575, 1.55, 0.141, 0.233, 0.123);
     }
   }
   for (let j = 0; j < (i === 2 ? 0 : i === 3 ? 2 : 3); j++) {
     const y = 0.425 + j * 0.551;
-    box3(wood2, 0, y, 1.55, 3.696, 0.087, 0.498);
+    box3(wood5, 0, y, 1.55, 3.696, 0.087, 0.498);
     for (let k = -4; k <= 4; k++) {
       const x = k * 0.385;
       if ((k + j + i) % 3) {
         const c = [blue, "#cb3646", "#7257c2"][Math.abs(k + j + i) % 3];
         pillar(c, x, y + 0.19, 1.542, 0.124, 0.266, 0.83);
-        pillar(brass, x, y + 0.341, 1.542, 0.067, 0.081);
+        pillar(brass4, x, y + 0.341, 1.542, 0.067, 0.081);
       } else gem(honey, x, y + 0.232, 1.48, 0.268, 0.42, 0.245);
     }
   }
@@ -33785,14 +36155,14 @@ function canopy(i) {
   const { box: box3, gem, pillar, finish: finish2 } = tools2(), shade2 = [cloth, blue, "#354d87", "#579156"][i] || blue;
   if (i >= 2) {
     const x = i === 2 ? 1.98 : -1.98;
-    box3(timber, x, 2.65, -2.48, 0.142, 0.136, 1.02);
-    pillar(brass, x, 2.26, -2.888, 0.034, 0.824);
-    box3(brass, x, 1.897, -2.89, 0.824, 0.951, 0.116);
+    box3(timber2, x, 2.65, -2.48, 0.142, 0.136, 1.02);
+    pillar(brass4, x, 2.26, -2.888, 0.034, 0.824);
+    box3(brass4, x, 1.897, -2.89, 0.824, 0.951, 0.116);
     box3(shade2, x, 1.897, -2.89, 0.735, 0.863, 0.127);
     if (i === 2) {
       box3(ivory, x, 1.856, -2.974, 0.066, 0.579, 0.054, -0.624);
       gem(honey, x + 0.15, 2.098, -2.976, 0.266, 0.251, 0.145, -0.624);
-      box3(wood2, x - 0.145, 1.688, -2.97, 0.203, 0.136, 0.059, -0.624);
+      box3(wood5, x - 0.145, 1.688, -2.97, 0.203, 0.136, 0.059, -0.624);
     } else {
       box3(ivory, x, 1.897, -2.977, 0.539, 0.146, 0.049);
       box3(ivory, x, 1.897, -2.977, 0.143, 0.568, 0.052);
@@ -33807,13 +36177,13 @@ function canopy(i) {
 }
 function vein(height) {
   const { pillar, gem, finish: finish2 } = tools2();
-  const dark2 = "#564573", violet = "#995bd9", light2 = "#ddacff";
+  const dark3 = "#564573", violet = "#995bd9", light2 = "#ddacff";
   pillar(violet, 0, height * 0.443, 0, 0.652, height * 0.911, 0.848);
   pillar(light2, 0, height - 0.111, 0, 0.551, 0.443, 0.02);
   for (let i = 0; i < 11; i++) {
     const t = i * 0.571, x = Math.sin(t), z = Math.cos(t);
     const h = 0.46 + i % 4 * 0.315;
-    gem(i % 2 ? dark2 : slate2, x * 0.641, 0.058, z * 0.635, 1.339, 0.814 + i % 3 * 0.212, 1.375);
+    gem(i % 2 ? dark3 : slate4, x * 0.641, 0.058, z * 0.635, 1.339, 0.814 + i % 3 * 0.212, 1.375);
     pillar(i % 3 === 2 ? "#4390bf" : violet, x * 0.701, h * 0.556, z * 0.745, 0.231, h, 0.713, -x * 0.321, z * 0.348);
     pillar(i % 3 === 2 ? "#adf8ff" : light2, x * 0.894, h * 1.043 + 0.095, z * 0.95, 0.17, 0.354, 0, -x * 0.321, z * 0.348);
   }
@@ -33830,20 +36200,20 @@ function districtProps(entry3) {
   const matrix = new T7.Matrix4(), color3 = new T7.Color();
   for (const batch2 of entry3.batches?.values() || []) {
     let build3 = function(ids2) {
-      const part3 = new T7.InstancedMesh(g, source.material, ids2.length);
-      part3.castShadow = source.castShadow;
-      part3.receiveShadow = source.receiveShadow;
+      const part8 = new T7.InstancedMesh(g, source.material, ids2.length);
+      part8.castShadow = source.castShadow;
+      part8.receiveShadow = source.receiveShadow;
       ids2.forEach((i, j) => {
         source.getMatrixAt(i, matrix);
-        part3.setMatrixAt(j, matrix);
+        part8.setMatrixAt(j, matrix);
         if (source.instanceColor) {
           source.getColorAt(i, color3);
-          part3.setColorAt(j, color3);
+          part8.setColorAt(j, color3);
         }
       });
-      part3.computeBoundingSphere();
-      district.add(part3);
-      return part3;
+      part8.computeBoundingSphere();
+      district.add(part8);
+      return part8;
     };
     const source = batch2.group;
     if (!source.isInstancedMesh || source.count < 10) continue;
@@ -33928,7 +36298,7 @@ function campArt(entry3, level2, art2) {
       const wall2 = solids.get(id2);
       if (!wall2) continue;
       entry3.replacements?.add(wall2);
-      site(wall2.at, wall2.yaw, 74, () => rampart(wall2));
+      site(wall2.at, wall2.yaw, 74, () => rampart2(wall2));
     }
     for (const b of level2.line?.squad?.redoubts || []) {
       const [x, z] = b.at, y = level2.groundAt(x, z) ?? 0;
@@ -33998,11 +36368,11 @@ function campArt(entry3, level2, art2) {
     }
   }
   for (const [i, id2] of (art2.passages || []).entries()) {
-    const gate = level2.spots.find((p) => p.id === id2);
-    if (gate) {
-      const yaw = Math.atan2(-gate.at[0], -gate.at[2]);
-      site(gate.at, yaw, 83, () => pass(i, false));
-      const beam2 = site(gate.at, yaw, 83, () => pass(i, true));
+    const gate2 = level2.spots.find((p) => p.id === id2);
+    if (gate2) {
+      const yaw = Math.atan2(-gate2.at[0], -gate2.at[2]);
+      site(gate2.at, yaw, 83, () => pass(i, false));
+      const beam2 = site(gate2.at, yaw, 83, () => pass(i, true));
       beam2.overhead = beam2.beam = true;
     }
   }
@@ -34022,10 +36392,10 @@ function campArt(entry3, level2, art2) {
   }
   const town = level2.spots.find((p) => p.ride?.returnFocus)?.ride;
   const update = (eye, dt, feet, top, reduced2, room) => {
-    if (distant && forest.visible) for (const part3 of forest.children) {
-      const { center: center2, radius: radius2 } = part3.boundingSphere, d = Math.hypot(eye.x - center2.x, eye.z - center2.z) - radius2;
-      if (d > 26) part3.geometry = distant;
-      else if (d < 21) part3.geometry = tree.geometry;
+    if (distant && forest.visible) for (const part8 of forest.children) {
+      const { center: center2, radius: radius2 } = part8.boundingSphere, d = Math.hypot(eye.x - center2.x, eye.z - center2.z) - radius2;
+      if (d > 26) part8.geometry = distant;
+      else if (d < 21) part8.geometry = tree.geometry;
     }
     if (sparks) sparks(eye, reduced2 ? 0 : dt);
     const away = town && Math.hypot(feet[0] - town.to[0], feet[2] - town.to[2]) < town.mapRadius;
@@ -34079,7 +36449,7 @@ function campArt(entry3, level2, art2) {
   };
   return update;
 }
-function spoils(kind) {
+function spoils2(kind) {
   const { box: box3, gem, pillar, petal, finish: finish2 } = tools2();
   pillar("#6e4139", 0, -0.231, 0, 0.284, 0.037);
   pillar(honey, 0, -0.206, 0, 0.266, 0.019);
@@ -34087,17 +36457,17 @@ function spoils(kind) {
   if (kind === "gear") {
     box3(ivory, 0, 0.11, 0, 0.105, 0.459, 0.078, 0.66);
     gem(honey, -0.191, 0.37, 0, 0.126, 0.237, 0.104, 0.653);
-    box3(timber, 0.216, -0.19, 0, 0.078, 0.247, 0.091, 0.654);
-    box3(brass, 0.125, -0.069, 0, 0.4, 0.071, 0.115, 0.654);
+    box3(timber2, 0.216, -0.19, 0, 0.078, 0.247, 0.091, 0.654);
+    box3(brass4, 0.125, -0.069, 0, 0.4, 0.071, 0.115, 0.654);
   } else if (kind === "consumable") {
     pillar(cloth, 0, 0, 0, 0.172, 0.248, 0.947);
     pillar(ivory, 0, 0.138, 0, 0.153, 0.094, 0.56);
-    pillar(timber, 0, 0.215, 0, 0.075, 0.099);
+    pillar(timber2, 0, 0.215, 0, 0.075, 0.099);
     box3(honey, 0, 0.01, 0.16, 0.174, 0.047, 0.011);
     box3(honey, 0, 0.01, 0.16, 0.047, 0.174, 0.011);
   } else {
     petal("#bd7136", 0, -0.022, 0, 0.348, 0.322, 0.35);
-    pillar(brass, 0, 0.098, 0, 0.102, 0.049);
+    pillar(brass4, 0, 0.098, 0, 0.102, 0.049);
     pillar("#8b4425", 0, 0.155, 0, 0.086, 0.064, 1.43);
     for (const s of pair2) gem(honey, 0, -0.021, s * 0.167, 0.14, 0.177, 0.033);
     gem(ivory, 0, 0.276, 0, 0.063, 0.159, 0.063);
@@ -34128,17 +36498,17 @@ function embers(entry3, level2) {
   };
 }
 function arrowWard(scene, height) {
-  const { part: part3, gem, finish: finish2 } = tools2();
-  const dark2 = "#285068", edge4 = "#ffd27a", glow = "#81f9fc";
+  const { part: part8, gem, finish: finish2 } = tools2();
+  const dark3 = "#285068", edge4 = "#ffd27a", glow2 = "#81f9fc";
   for (let i = 0; i < 8; i++) {
     const a = i * Math.PI / 4, x = Math.sin(a), z = Math.cos(a);
-    const tile = (col, y, w, h, r) => part3(new T7.BoxGeometry(w, h, 0.065).rotateY(a), col, x * r, y, z * r, 1, 1, 1);
-    tile(dark2, 0, 0.57, 0.62, 1.08);
+    const tile = (col, y, w, h, r) => part8(new T7.BoxGeometry(w, h, 0.065).rotateY(a), col, x * r, y, z * r, 1, 1, 1);
+    tile(dark3, 0, 0.57, 0.62, 1.08);
     tile(edge4, 0.31, 0.61, 0.07, 1.08);
     tile(edge4, -0.31, 0.61, 0.07, 1.08);
-    tile(glow, 0.2, 0.58, 0.04, 1.13);
+    tile(glow2, 0.2, 0.58, 0.04, 1.13);
     gem(edge4, x * 1.14, 0, z * 1.14, 0.285, 0.418, 0.285);
-    gem(glow, x * 1.2, 0, z * 1.2, 0.2, 0.29, 0.2);
+    gem(glow2, x * 1.2, 0, z * 1.2, 0.2, 0.29, 0.2);
   }
   const mat = new T7.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.93, depthWrite: false });
   const mesh = new T7.Mesh(finish2(), mat);
@@ -34166,44 +36536,44 @@ function arrowWard(scene, height) {
 import * as T8 from "three";
 var gold5 = "#ffbd59";
 var cream2 = "#ffecb5";
-var timber2 = "#512937";
+var timber3 = "#512937";
 var cedar = "#984c36";
-var iron3 = "#25314b";
+var iron6 = "#25314b";
 var houses = {
   ranger: ["#147862", "#49b088"],
   keeper: ["#b83554", "#fa785c"],
   smith: ["#234474", "#438099"]
 };
-var both2 = [-1, 1];
+var both3 = [-1, 1];
 function bench(role) {
-  const c = craft(), { box: box3, gem, part: part3 } = c;
+  const c = craft(), { box: box3, gem, part: part8 } = c;
   const [cloth3, bright2] = houses[role];
-  const drum = (color3, x, y, z, r, h, tilt = 0, top = 1) => part3(new T8.CylinderGeometry(top, 1, 1, 10), color3, x, y, z, r, h, r, 0, tilt);
-  const disc = (color3, x, y, z, r) => drum(color3, x, y, z, r, 0.04, Math.PI / 2);
+  const drum3 = (color3, x, y, z, r, h, tilt = 0, top = 1) => part8(new T8.CylinderGeometry(top, 1, 1, 10), color3, x, y, z, r, h, r, 0, tilt);
+  const disc = (color3, x, y, z, r) => drum3(color3, x, y, z, r, 0.04, Math.PI / 2);
   function crest(x, y, z, k) {
-    disc(timber2, x, y, z, k);
+    disc(timber3, x, y, z, k);
     disc(gold5, x, y, z - 0.03, k * 0.94);
     disc(cloth3, x, y, z - 0.06, k * 0.84);
     if (role === "keeper") {
       disc(cream2, x, y - 0.16 * k, z - 0.09, 0.35 * k);
-      for (const s of both2) for (let i = 0; i < 2; i++)
+      for (const s of both3) for (let i = 0; i < 2; i++)
         disc(cream2, x + s * k * (0.17 + i * 0.31), y + k * (0.39 - i * 0.21), z - 0.1, 0.14 * k);
     } else if (role === "ranger") {
       [cream2, cloth3, gold5].forEach((v, i) => disc(v, x, y, z - 0.09 - i * 0.03, k * (0.62 - i * 0.19)));
-      box3(timber2, x - 0.29 * k, y + 0.29 * k, z - 0.2, 0.074 * k, 1.04 * k, 0.07, Math.PI / 4);
+      box3(timber3, x - 0.29 * k, y + 0.29 * k, z - 0.2, 0.074 * k, 1.04 * k, 0.07, Math.PI / 4);
       gem(cream2, x - 0.59 * k, y + 0.59 * k, z - 0.2, 0.27 * k, 0.45 * k, 0.09, Math.PI / 4);
     } else {
-      for (const s of both2) {
+      for (const s of both3) {
         box3(cream2, x + s * 0.08 * k, y + 0.1 * k, z - 0.1, k * 0.13, k * 1.05, 0.07, -s * 0.72);
         box3(gold5, x - s * 0.25 * k, y - 0.29 * k, z - 0.13, k * 0.5, k * 0.11, 0.07, -s * 0.72);
         box3(cedar, x - s * 0.35 * k, y - 0.41 * k, z - 0.12, k * 0.11, k * 0.28, 0.07, -s * 0.72);
       }
     }
   }
-  function planter(x, y, z) {
+  function planter2(x, y, z) {
     box3(cedar, x, y, z, 1.92, 0.32, 0.41);
-    box3(timber2, x, y + 0.16, z, 2, 0.08, 0.47);
-    for (const s of both2) box3(gold5, x + s * 0.74, y, z, 0.069, 0.33, 0.428);
+    box3(timber3, x, y + 0.16, z, 2, 0.08, 0.47);
+    for (const s of both3) box3(gold5, x + s * 0.74, y, z, 0.069, 0.33, 0.428);
     for (let i = -4; i <= 4; i++) {
       const px2 = x + i * 0.2, py = y + 0.25 + 0.035 * Math.sin(i * 4);
       gem(i % 2 ? "#398461" : "#7dab47", px2, py, z, 0.38, 0.47, 0.46, i * 0.69);
@@ -34211,11 +36581,11 @@ function bench(role) {
       if (i % 3 !== 0) gem(i % 2 ? "#ff7451" : "#ffdb87", px2, py + 0.1, z - 0.14, 0.19, 0.22, 0.21, i);
     }
   }
-  return { ...c, cloth: cloth3, bright: bright2, drum, disc, crest, planter };
+  return { ...c, cloth: cloth3, bright: bright2, drum: drum3, disc, crest, planter: planter2 };
 }
 function street(role, doorWidth = 1.8) {
   const edge4 = doorWidth / 2 + 0.13;
-  const { box: box3, gem, cloth: cloth3, bright: bright2, crest, planter, finish: finish2 } = bench(role);
+  const { box: box3, gem, cloth: cloth3, bright: bright2, crest, planter: planter2, finish: finish2 } = bench(role);
   for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
     const stagger = j % 2 && !i ? 0.5 : 1;
     const x = -5.5 + (i + stagger * 0.5 - (j % 2 && i ? 0.5 : 0)) * 1.375;
@@ -34223,8 +36593,8 @@ function street(role, doorWidth = 1.8) {
     box3(shade2, x, 0.078, -1.165 - j * 0.808, 1.375 * stagger - 0.026, 0.012, 0.788);
     if (j % 2 && !i) box3(shade2, 5.156, 0.078, -1.165 - j * 0.808, 0.66, 0.012, 0.788);
   }
-  for (const s of both2) {
-    box3(timber2, s * edge4, 1.33, -0.78, 0.18, 2.66, 0.22);
+  for (const s of both3) {
+    box3(timber3, s * edge4, 1.33, -0.78, 0.18, 2.66, 0.22);
     for (const y of [0.28, 1.83, 2.43]) box3(gold5, s * edge4, y, -0.78, 0.21, 0.095, 0.253);
     box3(cedar, s * 2.66, 2.6, -1.66, 3.41, 0.12, 0.12);
     for (let i = 0; i < 5; i++) {
@@ -34235,26 +36605,26 @@ function street(role, doorWidth = 1.8) {
       gem(i % 2 ? bright2 : gold5, x, 2.4, -1.835, 0.11, 0.14, 0.03);
     }
     crest(s * 2.59, 1.61, -0.985, 0.56);
-    planter(s * 2.64, 0.54, -1);
-    box3(iron3, s * 3.95, 0.37, -0.94, 0.39, 0.56, 0.39);
+    planter2(s * 2.64, 0.54, -1);
+    box3(iron6, s * 3.95, 0.37, -0.94, 0.39, 0.56, 0.39);
     box3(gold5, s * 3.95, 0.65, -0.94, 0.41, 0.081, 0.41);
     box3(gold5, s * 3.95, 2, -0.94, 0.33, 0.081, 0.33);
     box3(cedar, s * 1.44, 2.96, -0.84, 1.55, 0.14, 0.2, -s * 0.43);
     box3(gold5, s * (edge4 - 0.365), 0.204, -0.88, 0.046, 0.02, 0.72);
   }
-  for (let i = 0; i < 4; i++) box3(i % 2 ? cedar : timber2, 0, 0.131 + i * 0.011, -1.28 + i * 0.22, doorWidth - 0.01, 0.053, 0.214);
-  box3(timber2, 0, 3.02, -1, 2.29, 0.74, 0.29);
+  for (let i = 0; i < 4; i++) box3(i % 2 ? cedar : timber3, 0, 0.131 + i * 0.011, -1.28 + i * 0.22, doorWidth - 0.01, 0.053, 0.214);
+  box3(timber3, 0, 3.02, -1, 2.29, 0.74, 0.29);
   box3(cloth3, 0, 3.02, -1.17, 2.08, 0.57, 0.06);
-  for (const s of both2) {
+  for (const s of both3) {
     box3(gold5, 0, 3.02 + s * 0.306, -1.205, 2.17, 0.051, 0.055);
     gem(gold5, s * 1.075, 3.02, -1.22, 0.23, 0.35, 0.12);
   }
   return finish2();
 }
-function interior(role, stock4, drawing2, samples) {
-  const { box: box3, gem, drum, disc, crest, cloth: cloth3, bright: bright2, append, finish: finish2 } = bench(role);
+function interior(role, stock5, drawing2, samples) {
+  const { box: box3, gem, drum: drum3, disc, crest, cloth: cloth3, bright: bright2, append, finish: finish2 } = bench(role);
   function display(slot, x, y, z, size2, turn3 = 0) {
-    const line2 = stock4.get(slot);
+    const line2 = stock5.get(slot);
     if (!line2?.look) return;
     let g = dressPart(drawing2, line2.look);
     if (!g) {
@@ -34270,16 +36640,16 @@ function interior(role, stock4, drawing2, samples) {
     else append(g);
   }
   function flask(x, y, z, color3) {
-    drum(iron3, x, y + 0.025, z, 0.105, 0.05);
-    drum(color3, x, y + 0.135, z, 0.139, 0.194, 0, 0.83);
-    drum(gold5, x, y + 0.235, z, 0.103, 0.055);
-    drum(cream2, x, y + 0.301, z, 0.06, 0.09);
-    drum(cedar, x, y + 0.353, z, 0.056, 0.053);
+    drum3(iron6, x, y + 0.025, z, 0.105, 0.05);
+    drum3(color3, x, y + 0.135, z, 0.139, 0.194, 0, 0.83);
+    drum3(gold5, x, y + 0.235, z, 0.103, 0.055);
+    drum3(cream2, x, y + 0.301, z, 0.06, 0.09);
+    drum3(cedar, x, y + 0.353, z, 0.056, 0.053);
     gem(cream2, x - 0.045, y + 0.16, z - 0.119, 0.03, 0.08, 0.033, -0.33);
   }
   function candle(x, y, z) {
-    drum(gold5, x, y + 0.03, z, 0.128, 0.06);
-    drum(cream2, x, y + 0.144, z, 0.06, 0.209);
+    drum3(gold5, x, y + 0.03, z, 0.128, 0.06);
+    drum3(cream2, x, y + 0.144, z, 0.06, 0.209);
     gem("#ff9e18", x, y + 0.337, z, 0.132, 0.228, 0.125);
     gem("#fffdb1", x, y + 0.316, z - 0.036, 0.063, 0.163, 0.073);
   }
@@ -34287,19 +36657,19 @@ function interior(role, stock4, drawing2, samples) {
     box3(i % 2 ? "#603339" : "#6f3935", i * 0.446, 1.99, 6.26, 0.438, 3.64, 0.13);
     box3(i % 2 ? "#965039" : "#a35e40", i * 0.446, 0.153, 3.15, 0.439, 0.014, 6.42);
   }
-  for (const s of both2) {
-    box3(timber2, s * 2, 2, 6.105, 2.39, 3.45, 0.24);
+  for (const s of both3) {
+    box3(timber3, s * 2, 2, 6.105, 2.39, 3.45, 0.24);
     box3(cloth3, s * 2, 2, 5.97, 2.08, 3.23, 0.05);
-    for (const t of both2) {
+    for (const t of both3) {
       box3(gold5, s * 2 + t * 0.958, 2, 5.92, 0.035, 3.04, 0.05);
       box3(gold5, s * 2, 2 + t * 1.52, 5.92, 1.95, 0.035, 0.05);
       gem(gold5, s * 2 + t * 0.86, 3.39, 5.88, 0.17, 0.18, 0.085);
     }
     if (role === "smith") {
       if (s === 1) display("body", 2, 2.29, 5.65, 2.68);
-      else for (const t of both2) display("weapon", -2, 2.25, 5.75 + t * 0.065, 1.68, t * 0.68);
+      else for (const t of both3) display("weapon", -2, 2.25, 5.75 + t * 0.065, 1.68, t * 0.68);
     } else crest(s * 2, 2.17, 5.8, 0.81);
-    box3(timber2, s * 2, 1.24, 5.83, 2.22, 0.12, 0.49);
+    box3(timber3, s * 2, 1.24, 5.83, 2.22, 0.12, 0.49);
     for (let i = 0; i < 4; i++) flask(s * 2 - 0.74 + i * 0.32, 1.3, 5.75, i % 2 ? bright2 : "#de5749");
     candle(s * 2 + 0.74, 1.3, 5.75);
     for (let j = 0; j < 5; j++) {
@@ -34308,13 +36678,13 @@ function interior(role, stock4, drawing2, samples) {
         for (let i = 0; i < 3; i++) {
           const h = 1.26 + (i === 2 ? 0.139 : 0);
           box3(j === 2 ? "#e5aa4c" : "#96abc7", x + (i === 2 ? 0 : i ? 0.138 : -0.138), h, z, 0.25, 0.13, 0.48);
-          box3(iron3, x + (i === 2 ? 0 : i ? 0.138 : -0.138), h + 0.061, z, 0.131, 0.019, 0.112);
+          box3(iron6, x + (i === 2 ? 0 : i ? 0.138 : -0.138), h + 0.061, z, 0.131, 0.019, 0.112);
         }
-      } else for (const t of both2) flask(x + t * 0.127, 1.19, z + t * 0.109, t === 1 ? bright2 : "#e45838");
+      } else for (const t of both3) flask(x + t * 0.127, 1.19, z + t * 0.109, t === 1 ? bright2 : "#e45838");
     }
     box3(gold5, s * 3.361, 1.12, 3.6, 0.035, 0.061, 4.4);
     for (const h of [0.26, 0.9]) box3(gold5, s * 1.72, h, 2.103, 0.07, 0.08, 0.068);
-    box3(timber2, s * 1.72, 0.58, 2.11, 0.19, 0.83, 0.062);
+    box3(timber3, s * 1.72, 0.58, 2.11, 0.19, 0.83, 0.062);
     box3(gold5, s * 0.703, 0.196, 1.02, 0.027, 0.015, 2.82);
     candle(s * 1.786, 1.12, 2.46);
   }
@@ -34324,14 +36694,14 @@ function interior(role, stock4, drawing2, samples) {
   box3(cloth3, 0, 0.658, 2.052, 1.12, 0.796, 0.029);
   crest(0, 0.623, 2.021, 0.306);
   if (role === "smith") {
-    box3(timber2, -1.1, 1.174, 2.44, 1.08, 0.127, 0.51);
+    box3(timber3, -1.1, 1.174, 2.44, 1.08, 0.127, 0.51);
     box3(gold5, -1.1, 1.237, 2.44, 1.103, 0.019, 0.535);
-    for (const s of both2) box3(gold5, -1.1 + s * 0.31, 1.375, 2.44, 0.048, 0.27, 0.059);
+    for (const s of both3) box3(gold5, -1.1 + s * 0.31, 1.375, 2.44, 0.048, 0.27, 0.059);
     display("weapon", -1.1, 1.503, 2.416, 1.09, 1.44);
-    drum(timber2, -0.125, 1.16, 2.48, 0.216, 0.102);
-    drum(gold5, -0.125, 1.34, 2.48, 0.041, 0.26);
+    drum3(timber3, -0.125, 1.16, 2.48, 0.216, 0.102);
+    drum3(gold5, -0.125, 1.34, 2.48, 0.041, 0.26);
     display("body", -0.125, 1.564, 2.48, 1.26);
-    box3(iron3, 1.452, 1.324, 2.43, 0.296, 0.419, 0.159);
+    box3(iron6, 1.452, 1.324, 2.43, 0.296, 0.419, 0.159);
     display("charm", 1.452, 1.367, 2.319, 1.3);
   } else {
     for (let j = 0; j < 3; j++) flask(-1.334 + j * 0.36, 1.116, 2.39, j === 1 ? bright2 : "#e45336");
@@ -34340,7 +36710,7 @@ function interior(role, stock4, drawing2, samples) {
   return finish2();
 }
 function verge(wall2, centre) {
-  const { part: part3, box: box3, gem, finish: finish2 } = craft();
+  const { part: part8, box: box3, gem, finish: finish2 } = craft();
   const across = wall2.half[0] > wall2.half[2];
   const half = wall2.half[across ? 0 : 2], depth = wall2.half[across ? 2 : 0], h = wall2.half[1] * 2;
   const yaw = across ? wall2.at[2] > centre[2] ? 0 : Math.PI : wall2.at[0] > centre[0] ? Math.PI / 2 : -Math.PI / 2;
@@ -34348,12 +36718,12 @@ function verge(wall2, centre) {
   for (let i = 0; i < n; i++) {
     const x = -half + (i + 0.5) * span;
     box3(i % 2 ? "#b57b61" : "#c88d72", x, h * 0.5, -depth - 0.017, span - 0.02, h, 0.047);
-    for (const dy of [0.25, h - 0.48, h - 0.14]) box3(timber2, x, dy, -depth - 0.067, span, 0.14, 0.139);
-    for (const s of both2) {
+    for (const dy of [0.25, h - 0.48, h - 0.14]) box3(timber3, x, dy, -depth - 0.067, span, 0.14, 0.139);
+    for (const s of both3) {
       box3(cedar, x, h + 0.084, depth * s * 0.71, span, 0.19, depth * 1.94, 0, s * 0.35);
       box3("#804035", x, h - 0.017, depth * s * 1.51, span, 0.111, 0.118);
     }
-    box3(timber2, x - span * 0.5, h * 0.5, -depth - 0.107, 0.21, h + 0.22, 0.24);
+    box3(timber3, x - span * 0.5, h * 0.5, -depth - 0.107, 0.21, h + 0.22, 0.24);
     box3(gold5, x - span * 0.5, h - 0.33, -depth - 0.107, 0.222, 0.086, 0.25);
     const height = h + 1.6 + Math.sin(i * 14) * 1.12;
     for (let j = 0; j < 3; j++) {
@@ -34364,16 +36734,16 @@ function verge(wall2, centre) {
         const angle3 = Math.atan2(p.getX(v), p.getZ(v));
         p.setY(v, p.getY(v) + 0.119 * Math.cos(6 * angle3));
       }
-      part3(fir, ["#214e46", "#286451", "#498355"][j], x, height + j * 1.12, 3 + i % 2, radius2, 3.28, radius2);
+      part8(fir, ["#214e46", "#286451", "#498355"][j], x, height + j * 1.12, 3 + i % 2, radius2, 3.28, radius2);
     }
-    part3(new T8.IcosahedronGeometry(1, 0), "#497b60", x + 1.17, height + 1, 5, 2.11, 1.6, 2.8, i);
+    part8(new T8.IcosahedronGeometry(1, 0), "#497b60", x + 1.17, height + 1, 5, 2.11, 1.6, 2.8, i);
     for (let j = -2; j <= 2; j++) {
       const py = 0.55 + 0.25 * Math.cos((i + j) * 7);
       gem(j % 2 ? "#427951" : "#789548", x + j * span * 0.19, py, -depth - 0.115, 0.95, 1.16, 0.412, 0.34 * j);
       gem(j % 2 ? "#eeaf45" : "#f07d56", x + j * span * 0.19, py + 0.16, -depth - 0.293, 0.173, 0.179, 0.097, 0.45 * j);
     }
   }
-  box3(timber2, 0, h + 0.225, 0, half * 2, 0.15, 0.19);
+  box3(timber3, 0, h + 0.225, 0, half * 2, 0.15, 0.19);
   return finish2().rotateY(yaw);
 }
 function marketArt(entry3, level2, kit2, { stalls, boundaries }, people) {
@@ -34385,16 +36755,16 @@ function marketArt(entry3, level2, kit2, { stalls, boundaries }, people) {
     return null;
   }
   const solids = new Map(level2.solids.map((b) => [b.id, b]));
-  for (const stall of stalls) {
-    const r = level2.rooms.find((r3) => r3.id === stall?.room);
-    const p = level2.spots.find((p2) => p2.id === stall?.person);
+  for (const stall2 of stalls) {
+    const r = level2.rooms.find((r3) => r3.id === stall2?.room);
+    const p = level2.spots.find((p2) => p2.id === stall2?.person);
     if (!r || !p || !Object.hasOwn(houses, p.attire) || r.w !== 9 || r.d !== 7.4) continue;
-    const stock4 = /* @__PURE__ */ new Map();
+    const stock5 = /* @__PURE__ */ new Map();
     for (const line2 of p.shop?.stock || []) {
       const item = level2.items.find((d) => d.id === line2.item);
-      if (item?.kind === "gear") stock4.set(item.slot, { id: item.id, look: lookOf(item, looks4) });
+      if (item?.kind === "gear") stock5.set(item.slot, { id: item.id, look: lookOf(item, looks4) });
     }
-    for (const key of Array.isArray(stall.covers) ? stall.covers : []) {
+    for (const key of Array.isArray(stall2.covers) ? stall2.covers : []) {
       const b = solids.get(key);
       if (b?.shape === "box" && Math.abs(b.at[0] - r.at[0]) < r.w / 2 && Math.abs(b.at[2] - r.at[2]) < r.d / 2)
         entry3.replacements.add(b);
@@ -34426,7 +36796,7 @@ function marketArt(entry3, level2, kit2, { stalls, boundaries }, people) {
       });
     };
     layer(39, () => street(p.attire, r.doorWidth));
-    layer(15, (samples) => interior(p.attire, stock4, kit2.drawing, samples));
+    layer(15, (samples) => interior(p.attire, stock5, kit2.drawing, samples));
   }
   const centre = level2.rooms.find((r) => r.id === stalls[0]?.room)?.at;
   if (centre && Array.isArray(boundaries)) for (const key of boundaries) {
@@ -34469,7 +36839,7 @@ var tau2 = Math.PI * 2;
 function stampMap(kind, surface2 = false) {
   const k = kinds[kind] || kind, key = k + (surface2 ? "-pool" : "-sight");
   if (maps.has(key)) return maps.get(key);
-  const [dark2, mid, light2] = colors[k] || colors.aim;
+  const [dark3, mid, light2] = colors[k] || colors.aim;
   const canvas2 = document.createElement("canvas");
   canvas2.width = canvas2.height = 512;
   const c = canvas2.getContext("2d");
@@ -34497,16 +36867,16 @@ function stampMap(kind, surface2 = false) {
     c.stroke();
   }
   const wash = c.createRadialGradient(0, 0, 0, 0, 0, 256);
-  wash.addColorStop(0, dark2 + (surface2 ? "d5" : "24"));
+  wash.addColorStop(0, dark3 + (surface2 ? "d5" : "24"));
   wash.addColorStop(0.71, mid + (surface2 ? "b5" : "1a"));
-  wash.addColorStop(1, dark2 + (surface2 ? "dc" : "90"));
+  wash.addColorStop(1, dark3 + (surface2 ? "dc" : "90"));
   if (surface2) {
     const shore = [];
     for (let i = 0; i < 180; i++) {
       const t = i * tau2 / 180, r = 244 + 6 * Math.sin(7 * t) + 4 * Math.sin(13 * t + 0.7) + 2 * Math.cos(27 * t);
       shore.push([r * Math.cos(t), r * Math.sin(t)]);
     }
-    path(shore, dark2, 9, wash);
+    path(shore, dark3, 9, wash);
     path(shore, light2 + "ef", 7);
     c.clip();
     if (k === "water" || k === "oil") {
@@ -34520,7 +36890,7 @@ function stampMap(kind, surface2 = false) {
           path([[-28, 31], [23, 20], [42, 27]], null, 0, light2);
           c.restore();
         } else {
-          arc2(x, y, 48, 0.38 * i, 0.38 * i + 4.9, dark2, 32);
+          arc2(x, y, 48, 0.38 * i, 0.38 * i + 4.9, dark3, 32);
           arc2(x, y, 35, 0.38 * i, 0.38 * i + 2.4, light2, 10);
         }
       }
@@ -34551,19 +36921,19 @@ function stampMap(kind, surface2 = false) {
         c.rotate(tau2 / 6);
         if (k === "ice") {
           for (const v of [[[0, 51], [0, 203]], [[-46, 176], [0, 134], [46, 176]], [[-28, 123], [0, 96], [28, 123]]]) {
-            path(v, dark2 + "ac", 15);
+            path(v, dark3 + "ac", 15);
             path(v, light2 + "ed", 7);
           }
-          path([[0, 227], [-13, 195], [0, 170], [13, 195]], dark2, 4, mid);
+          path([[0, 227], [-13, 195], [0, 170], [13, 195]], dark3, 4, mid);
         } else {
-          path([[0, 73], [-36, 147], [-7, 140], [-17, 208], [34, 138], [19, 148]], dark2, 7, mid + "e7");
+          path([[0, 73], [-36, 147], [-7, 140], [-17, 208], [34, 138], [19, 148]], dark3, 7, mid + "e7");
           path([[0, 100], [-8, 161], [14, 132]], null, 0, light2);
         }
       }
     }
     for (let i = 0; i < 8; i++) {
       c.rotate(tau2 / 8);
-      for (const [r, w, ink2] of [[248, 11, dark2], [248, 5, mid], [236, 3, light2], [213, 3, mid]]) {
+      for (const [r, w, ink2] of [[248, 11, dark3], [248, 5, mid], [236, 3, light2], [213, 3, mid]]) {
         arc2(0, 0, r, 0.093, 0.694, ink2, w);
       }
       for (let j = -2; j <= 2; j++) {
@@ -34572,7 +36942,7 @@ function stampMap(kind, surface2 = false) {
         path([[219, 0], [j ? 224 : 231, 0]], light2, 3);
         c.restore();
       }
-      path([[251, 0], [225, 15], [i % 2 ? 204 : 183, 0], [225, -15]], light2, 4, dark2);
+      path([[251, 0], [225, 15], [i % 2 ? 204 : 183, 0], [225, -15]], light2, 4, dark3);
       path([[240, 0], [225, 7], [212, 0], [225, -7]], null, 0, mid);
     }
     const glyphs2 = {
@@ -34582,20 +36952,20 @@ function stampMap(kind, surface2 = false) {
       blocked: [[-44, -60], [0, -17], [44, -60], [60, -44], [17, 0], [60, 44], [44, 60], [0, 17], [-44, 60], [-60, 44], [-17, 0], [-60, -44]]
     };
     if (glyphs2[k]) {
-      path(glyphs2[k], dark2, 16, mid);
+      path(glyphs2[k], dark3, 16, mid);
       path(glyphs2[k], light2, 6, mid);
       if (k === "water") arc2(0, 8, 31, 0.36, 1.64, light2, 7);
     } else if (k === "ice") {
       for (let i = 0; i < 6; i++) {
         c.rotate(tau2 / 6);
         for (const a of [[[0, 0], [0, 73]], [[-21, 54], [0, 32], [21, 54]]]) {
-          path(a, dark2, 15);
+          path(a, dark3, 15);
           path(a, light2, 8);
         }
       }
     } else for (let i = 0; i < 4; i++) {
       c.rotate(tau2 / 4);
-      path([[-28, 85], [0, 55], [28, 85]], dark2, 14);
+      path([[-28, 85], [0, 55], [28, 85]], dark3, 14);
       path([[-28, 85], [0, 55], [28, 85]], light2, 7);
     }
   }
@@ -34645,12 +37015,12 @@ function groundMap(kind) {
   c.lineCap = c.lineJoin = "round";
   let seed = kind === "ice" ? 7 : kind === "fire" ? 19 : 31;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const rim = Array.from({ length: 96 }, (_, i) => {
+  const rim3 = Array.from({ length: 96 }, (_, i) => {
     const a = i * tau2 / 96;
     return 119 + 4 * Math.sin(5 * a + seed) + 3 * Math.sin(11 * a) + (rnd() - 0.5) * 5;
   });
   c.beginPath();
-  rim.forEach((r, i) => c.lineTo(Math.cos(i * tau2 / 96) * r, Math.sin(i * tau2 / 96) * r));
+  rim3.forEach((r, i) => c.lineTo(Math.cos(i * tau2 / 96) * r, Math.sin(i * tau2 / 96) * r));
   c.closePath();
   const wash = c.createRadialGradient(0, 0, 20, 0, 0, 124);
   wash.addColorStop(0, tint + "66");
@@ -34680,7 +37050,7 @@ function groundMap(kind) {
     c.beginPath();
     for (let k = 0; k < 4; k++) {
       const j = (i * 4 + k) % 96;
-      c.lineTo(Math.cos(j * tau2 / 96) * rim[j] * 0.985, Math.sin(j * tau2 / 96) * rim[j] * 0.985);
+      c.lineTo(Math.cos(j * tau2 / 96) * rim3[j] * 0.985, Math.sin(j * tau2 / 96) * rim3[j] * 0.985);
     }
     if (i % 4 !== 3) c.stroke();
   }
@@ -34855,7 +37225,7 @@ function inlay(id2, tier, t = 0.036) {
   for (const y of spot.rings || []) box3(c, 0, y, 0, 0.062, 0.022, 0.062);
   return finish2();
 }
-var glass = new T10.MeshBasicMaterial({ vertexColors: true });
+var glass2 = new T10.MeshBasicMaterial({ vertexColors: true });
 function shineOf(id2, tier, body2) {
   let t = 0.03;
   if (body2) {
@@ -34866,7 +37236,7 @@ function shineOf(id2, tier, body2) {
   }
   const g = inlay(id2, tier, id2 === "staff" ? 0.03 : t);
   if (!g) return null;
-  const m = new T10.Mesh(g, glass);
+  const m = new T10.Mesh(g, glass2);
   m.name = "shine";
   return m;
 }
@@ -34878,12 +37248,12 @@ function boxed(parts) {
 
 // src/act/pixel-art.js
 var worked = /* @__PURE__ */ new WeakMap();
-function gradedBlade(part3, tier) {
-  if (!worked.has(part3)) worked.set(part3, /* @__PURE__ */ new Map());
-  const all = worked.get(part3);
+function gradedBlade(part8, tier) {
+  if (!worked.has(part8)) worked.set(part8, /* @__PURE__ */ new Map());
+  const all = worked.get(part8);
   if (!all.has(tier)) {
-    part3.updateWorldMatrix?.(true, false);
-    const geometry = tempered(part3.geometry, "blade", tier, part3.matrixWorld);
+    part8.updateWorldMatrix?.(true, false);
+    const geometry = tempered(part8.geometry, "blade", tier, part8.matrixWorld);
     all.set(tier, { geometry, shine: shineOf("blade", tier, geometry) });
   }
   return all.get(tier);
@@ -34978,28 +37348,28 @@ function pixelWeapon(rig) {
   const normal = JSON.stringify(LOOKS.blade.parts);
   const pairs = [rig.inHand, rig.onBack].filter(Boolean).map((joint2) => ({ joint: joint2 }));
   let previous, last2, grade;
-  return (part3, weapon) => {
+  return (part8, weapon) => {
     const tier = weapon?.tier;
-    if (part3 === previous && last2 === rig.edge && grade === tier) return;
-    previous = part3;
+    if (part8 === previous && last2 === rig.edge && grade === tier) return;
+    previous = part8;
     last2 = rig.edge;
     grade = tier;
-    const enabled = part3 && weapon?.id === "blade" && weapon.socket === LOOKS.blade.socket && weapon.sheath === LOOKS.blade.sheath && weapon.grip2 === LOOKS.blade.grip2 && JSON.stringify(weapon.parts) === normal;
+    const enabled = part8 && weapon?.id === "blade" && weapon.socket === LOOKS.blade.socket && weapon.sheath === LOOKS.blade.sheath && weapon.grip2 === LOOKS.blade.grip2 && JSON.stringify(weapon.parts) === normal;
     for (const p of pairs) {
       if (p.skin) p.skin.visible = false;
       for (const child of p.joint.children) if (child !== p.skin) child.visible = !enabled;
       if (!enabled) continue;
       if (!p.skin) {
-        p.skin = new T11.Mesh(part3.geometry, new T11.MeshLambertMaterial({ vertexColors: true }));
+        p.skin = new T11.Mesh(part8.geometry, new T11.MeshLambertMaterial({ vertexColors: true }));
         p.skin.name = "pixelBlade";
         p.skin.castShadow = true;
         p.joint.add(p.skin);
       }
-      const own2 = tier != null ? gradedBlade(part3, tier) : null;
-      p.skin.geometry = own2?.geometry || part3.geometry;
+      const own2 = tier != null ? gradedBlade(part8, tier) : null;
+      p.skin.geometry = own2?.geometry || part8.geometry;
       p.skin.clear();
       if (own2?.shine) p.skin.add(own2.shine.clone());
-      const seat = own2 ? new T11.Matrix4() : part3.matrixWorld;
+      const seat = own2 ? new T11.Matrix4() : part8.matrixWorld;
       p.skin.matrixAutoUpdate = false;
       const worn = p.joint.children.find((child) => child !== p.skin);
       if (worn) {
@@ -35011,21 +37381,21 @@ function pixelWeapon(rig) {
   };
 }
 function steppedPart(source) {
-  const shape2 = source.type;
-  const ball = shape2 === "SphereGeometry", cone = shape2 === "ConeGeometry";
-  if (!ball && !cone && shape2 !== "CylinderGeometry") return null;
+  const shape3 = source.type;
+  const ball3 = shape3 === "SphereGeometry", cone = shape3 === "ConeGeometry";
+  if (!ball3 && !cone && shape3 !== "CylinderGeometry") return null;
   const p = source.parameters;
-  const r = ball || cone ? p.radius : Math.max(p.radiusBottom, p.radiusTop);
-  const h = ball ? 2 * r : p.height;
-  const n = r < 0.09 ? 3 : r < 0.19 ? 5 : 9, rows2 = ball ? n : cone ? 6 : 2;
+  const r = ball3 || cone ? p.radius : Math.max(p.radiusBottom, p.radiusTop);
+  const h = ball3 ? 2 * r : p.height;
+  const n = r < 0.09 ? 3 : r < 0.19 ? 5 : 9, rows2 = ball3 ? n : cone ? 6 : 2;
   const vertices = [], indices = [];
   function occupied(x, y, z) {
     if (x < 0 || x >= n || y < 0 || y >= rows2 || z < 0 || z >= n) return false;
     const v = (y + 0.5) / rows2;
-    const radius2 = ball ? Math.sqrt(1 - (2 * v - 1) ** 2) : cone ? 1 - v : (p.radiusBottom * (1 - v) + p.radiusTop * v) / r;
+    const radius2 = ball3 ? Math.sqrt(1 - (2 * v - 1) ** 2) : cone ? 1 - v : (p.radiusBottom * (1 - v) + p.radiusTop * v) / r;
     return (2 * (x + 0.5) / n - 1) ** 2 + (2 * (z + 0.5) / n - 1) ** 2 <= radius2 * radius2;
   }
-  const size2 = [n, rows2, n], scale = [r * 2 / n, h / rows2, r * 2 / n];
+  const size2 = [n, rows2, n], scale3 = [r * 2 / n, h / rows2, r * 2 / n];
   for (let axis = 0; axis < 3; axis++) for (const sign2 of [-1, 1]) {
     const u = (axis + 1) % 3, v = (axis + 2) % 3;
     for (let layer = 0; layer < size2[axis]; layer++) for (let row = 0; row < size2[v]; row++) {
@@ -35047,7 +37417,7 @@ function steppedPart(source) {
         for (const [x, y] of [[start, row], [col, row], [col, row + 1], [start, row + 1]]) {
           p2[u] = x;
           p2[v] = y;
-          vertices.push(...p2.map((f, j) => (f - size2[j] * 0.5) * scale[j]));
+          vertices.push(...p2.map((f, j) => (f - size2[j] * 0.5) * scale3[j]));
         }
         if (sign2 > 0) indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
         else indices.push(i, i + 2, i + 1, i, i + 3, i + 2);
@@ -35077,10 +37447,10 @@ function pixelActors(actors2) {
           const source = mesh.geometry;
           const key = source.type + JSON.stringify(source.parameters);
           if (!shapes2.has(key)) shapes2.set(key, steppedPart(source));
-          const shape2 = shapes2.get(key);
-          if (shape2) {
+          const shape3 = shapes2.get(key);
+          if (shape3) {
             originals.set(mesh, source);
-            mesh.geometry = shape2;
+            mesh.geometry = shape3;
           }
         });
       }
@@ -35241,7 +37611,7 @@ function indexedOutput(depth) {
   });
   return { cells, material: material2, size: size2 };
 }
-function pictureSize(id2, width2, height, low = false, scale = 1, most = 1) {
+function pictureSize(id2, width2, height, low = false, scale3 = 1, most = 1) {
   const cells = id2 === "retro" ? low ? 288 : 360 : id2 === "pixel" ? low ? 360 : 450 : 0, tall = Math.max(height, width2 * 0.55);
   let k;
   if (cells) {
@@ -35249,7 +37619,7 @@ function pictureSize(id2, width2, height, low = false, scale = 1, most = 1) {
     k = cell3 <= 1 ? 1 : 1 / (id2 === "pixel" && whole4 >= 2 ? whole4 : cell3);
   } else {
     const full2 = low ? id2 === "original" ? 900 : 680 : most > 1 ? 2160 : 1600;
-    k = Math.min(Math.max(1, most), Math.max(Math.min(tall * most, full2) * scale, Math.min(full2, 690)) / tall);
+    k = Math.min(Math.max(1, most), Math.max(Math.min(tall * most, full2) * scale3, Math.min(full2, 690)) / tall);
   }
   return { k, w: Math.max(1, Math.round(width2 * k)), h: Math.max(1, Math.round(height * k)) };
 }
@@ -35280,7 +37650,7 @@ function drawingPass(renderer, scene, low, foes, worldText, warm = false) {
   const page = new T12.Mesh(quad2.geometry, new T12.ShaderMaterial({ uniforms: ends, vertexShader, fragmentShader: finish, depthFunc: T12.AlwaysDepth }));
   page.frustumCulled = false;
   last2.add(page);
-  let indexed, prepared, waiting2 = false, lit = false;
+  let indexed, prepared, waiting2 = false, lit2 = false;
   const variants = new T12.Group();
   if (warm) {
     for (const geometry of [new T12.BufferGeometry(), new T12.RingGeometry(0.8, 1, 3)]) {
@@ -35355,15 +37725,15 @@ function drawingPass(renderer, scene, low, foes, worldText, warm = false) {
       overlays.add(actor.bar.mesh);
     },
     /** later: how much larger the page shows the canvas. What that takes from the lines is given back beforehand. */
-    draw(id2, camera, hero, light2 = null, later = 1) {
+    draw(id2, camera, hero2, light2 = null, later = 1) {
       const retro = id2 === "retro", el3 = renderer.domElement;
       const ratio = renderer.getPixelRatio(), usual = Math.min(1, 2 / ratio), most = light2?.target.spare ? Math.max(1, 1.5 / ratio) : usual;
       const { k, w, h } = pictureSize(id2, el3.width, el3.height, low, light2 ? light2.target.scale : 1, most), smooth5 = !celled(id2);
       const filter = light2 ? light2.target.filter : T12.NearestFilter;
       const encoded = !!light2?.target.encoded;
       const worn = encoded && STROKES[id2] && light2.wearing ? { id: id2, text: hand2 + STROKES[id2] } : null, look2 = id2 + (encoded ? "+" : "");
-      if (target.texture.magFilter !== filter || lit !== !!light2) {
-        lit = !!light2;
+      if (target.texture.magFilter !== filter || lit2 !== !!light2) {
+        lit2 = !!light2;
         target.dispose();
         Object.assign(target.texture, { magFilter: filter, minFilter: filter });
       }
@@ -35389,10 +37759,10 @@ function drawingPass(renderer, scene, low, foes, worldText, warm = false) {
         ends.later.value = later;
         if (worn) worn.line = uniforms.line.value;
       }
-      uniforms.focus.value = camera.position.distanceTo(hero.root.position);
+      uniforms.focus.value = camera.position.distanceTo(hero2.root.position);
       if (retro) uniforms.palette.value ??= indexedPalette();
-      if ((warm || light2) && prepared !== look2 + lit) {
-        prepared = look2 + lit;
+      if ((warm || light2) && prepared !== look2 + lit2) {
+        prepared = look2 + lit2;
         prepare2(camera, light2, worn);
       }
       if (waiting2) return;
@@ -35422,7 +37792,7 @@ function drawingPass(renderer, scene, low, foes, worldText, warm = false) {
         renderer.autoClear = false;
         if (overlays.children.some((m) => m.visible)) renderer.render(overlays, camera);
         const { calls, triangles } = renderer.info.render;
-        Object.assign(sample3, { calls, triangles, width: w, height: h, fine: !smooth5 ? 1 : Math.min(1, k / pictureSize(id2, el3.width, el3.height, low, 1, usual).k), articulated: hero.root.visible });
+        Object.assign(sample3, { calls, triangles, width: w, height: h, fine: !smooth5 ? 1 : Math.min(1, k / pictureSize(id2, el3.width, el3.height, low, 1, usual).k), articulated: hero2.root.visible });
       } finally {
         renderer.autoClear = auto2;
         renderer.info.autoReset = reset;
@@ -35670,16 +38040,16 @@ var shown2 = `
 function unlit(m, U, book) {
   if (book.has(m)) return;
   remember(m, book);
-  const before = m.onBeforeCompile, key = m.customProgramCacheKey(), glow = m.blending === T13.AdditiveBlending;
+  const before = m.onBeforeCompile, key = m.customProgramCacheKey(), glow2 = m.blending === T13.AdditiveBlending;
   m.onBeforeCompile = function(s, r) {
     before.call(this, s, r);
     s.uniforms.lkShown = U.lkShown;
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>" + shown2).replace("#include <opaque_fragment>", `outgoingLight=lkShow(outgoingLight)${glow ? "*.55" : ""};
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>" + shown2).replace("#include <opaque_fragment>", `outgoingLight=lkShow(outgoingLight)${glow2 ? "*.55" : ""};
         ${m.isPointsMaterial ? "diffuseColor.a*=smoothstep(.5,.12,length(gl_PointCoord-.5));" : ""}
         #include <opaque_fragment>`);
   };
   if (m.transparent && m.side === T13.DoubleSide && !m.depthWrite) m.forceSinglePass = true;
-  m.customProgramCacheKey = () => key + "|light" + glow;
+  m.customProgramCacheKey = () => key + "|light" + glow2;
   m.needsUpdate = true;
   book.bind(m, { lkShown: U.lkShown });
 }
@@ -35709,11 +38079,11 @@ function adopt(m, U, book) {
     float f=.04+.96*pow(1.-max(0.,dot(n,e)),5.), g=pow(max(0.,dot(r,lkSun)),240.)*2.4; g=mix(g,smoothstep(.3,.5,g),lkCrisp);
     b=mix(b*(lkSunCol*(.4+.4*s)+lkSky*.9),lkSkyAt(r),f*.55)+lkSunCol*min(1.,g)*s*1.4;`;
   const ground2 = normal === "norm" && U.lkTilt ? `vec4 tl=texture2D(lkTilt,((lkCell>0.?lkCellAt(${at3}):${at3}).xz-lkArea.xy)*lkArea.zw); vec3 n=tl.xyz; n.xz=n.xz*2.-1.; n=normalize(n); if(lkOpenOn>.5) lkOpen=tl.a;` : `vec3 n=normalize(${normal}); lkOpen=lkOpenAt(${at3},1.);`;
-  const lit = water2 ? pond : normal ? `${ground2} if(!gl_FrontFacing&&${box3})n=-n; b=lkLight(b,n,${at3},0.,0.,1.);` : at3 ? `b*=lkSunCol*(.2+.6*lkShade(${at3},vec3(0.,1.,0.),0.))+lkSky*.9;` : "b*=lkSunCol*.6+lkSky*.9;";
+  const lit2 = water2 ? pond : normal ? `${ground2} if(!gl_FrontFacing&&${box3})n=-n; b=lkLight(b,n,${at3},0.,0.,1.);` : at3 ? `b*=lkSunCol*(.2+.6*lkShade(${at3},vec3(0.,1.,0.),0.))+lkSky*.9;` : "b*=lkSunCol*.6+lkSky*.9;";
   const linear = /colorspace_fragment|sRGBTransferEOTF|linearToOutputTexel/.test(src) ? "" : "b=sRGBTransferEOTF(vec4(b,1.)).rgb;";
   m.fragmentShader = paint2.replace("void main()", `${air}${cast}${light}
 void lkPaint()`) + `
-    void main(){ lkPaint(); vec3 b=gl_FragColor.rgb; ${linear} { ${lit} } gl_FragColor.rgb=${at3 ? `lkHaze(b,${at3})` : "b"}; }`;
+    void main(){ lkPaint(); vec3 b=gl_FragColor.rgb; ${linear} { ${lit2} } gl_FragColor.rgb=${at3 ? `lkHaze(b,${at3})` : "b"}; }`;
   m.needsUpdate = true;
   book.bind(m);
 }
@@ -35738,13 +38108,13 @@ function simple(m, painted2 = null) {
   return !!m && !Array.isArray(m) && LIT.some((k) => m[k]) && m.visible && !m.transparent && m.opacity === 1 && !m.alphaTest && m.side === T14.FrontSide && !m.flatShading && !m.wireframe && m.depthTest && m.depthWrite && m.colorWrite && !painted2?.has(m) && !MAPS.some((k) => m[k]);
 }
 var whole3 = (g) => !!g?.attributes.position && !!g.attributes.normal && g.drawRange.start === 0 && g.drawRange.count === Infinity && !g.morphAttributes.position;
-function weave(parts, base2 = 0) {
+function weave(parts, base3 = 0) {
   let corners = 0, faces = 0;
   for (const { geo } of parts) {
     corners += geo.attributes.position.count;
     faces += geo.index ? geo.index.count : geo.attributes.position.count;
   }
-  const at3 = new Float32Array(corners * 3), normal = new Float32Array(corners * 3), color3 = new Float32Array(corners * 3).fill(1), part3 = new Uint16Array(corners);
+  const at3 = new Float32Array(corners * 3), normal = new Float32Array(corners * 3), color3 = new Float32Array(corners * 3).fill(1), part8 = new Uint16Array(corners);
   const index = corners > 65535 ? new Uint32Array(faces) : new Uint16Array(faces);
   let v = 0, i = 0;
   const copy = (from, to) => {
@@ -35761,7 +38131,7 @@ function weave(parts, base2 = 0) {
     copy(position, at3);
     copy(slope, normal);
     if (mat.vertexColors && dye) copy(dye, color3);
-    part3.fill(base2 + n, v, v + count3);
+    part8.fill(base3 + n, v, v + count3);
     for (let k = 0; k < total2; k++) {
       const j = flip && k % 3 ? 3 - k % 3 + k - k % 3 : k;
       index[i + k] = v + (I ? I.getX(j) : j);
@@ -35773,7 +38143,7 @@ function weave(parts, base2 = 0) {
   g.setAttribute("position", new T14.BufferAttribute(at3, 3));
   g.setAttribute("normal", new T14.BufferAttribute(normal, 3));
   g.setAttribute("color", new T14.BufferAttribute(color3, 3));
-  g.setAttribute("part", new T14.BufferAttribute(part3, 1));
+  g.setAttribute("part", new T14.BufferAttribute(part8, 1));
   g.setIndex(new T14.BufferAttribute(index, 1));
   return g;
 }
@@ -35796,18 +38166,18 @@ function crowd(scene, { painted: painted2 = null, least = 2, builds = 3 } = {}) 
   group.name = "crowd";
   group.visible = false;
   scene.add(group);
-  const skin = new T14.MeshLambertMaterial({ vertexColors: true }), dark2 = new T14.MeshDepthMaterial({ colorWrite: false });
+  const skin = new T14.MeshLambertMaterial({ vertexColors: true }), dark3 = new T14.MeshDepthMaterial({ colorWrite: false });
   skin.onBeforeCompile = (s) => {
     s.uniforms.lkParts = table;
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>" + read2 + " varying vec3 lkHot;").replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\n" + turn2).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + place).replace("#include <color_vertex>", "#include <color_vertex>\nvColor.rgb*=lkPart(3).rgb; lkHot=lkPart(4).rgb;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 lkHot;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=lkHot;");
   };
   skin.customProgramCacheKey = () => "crowd";
-  dark2.onBeforeCompile = (s) => {
+  dark3.onBeforeCompile = (s) => {
     s.uniforms.lkParts = table;
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>" + read2).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + place);
   };
-  dark2.customProgramCacheKey = () => "crowd-shadow";
+  dark3.customProgramCacheKey = () => "crowd-shadow";
   function room(count3) {
     const taken = [...bodies.values()].filter((b) => b.count).sort((a, b) => a.base - b.base);
     let at3 = 0;
@@ -35850,12 +38220,12 @@ function crowd(scene, { painted: painted2 = null, least = 2, builds = 3 } = {}) 
     b.mesh?.geometry.dispose();
     bodies.delete(root2);
   }
-  const ball = new T14.Sphere();
+  const ball3 = new T14.Sphere();
   function write(b) {
-    const { base: base2, parts, mesh } = b, eye = b.root.matrixWorld.elements, c = mesh.boundingSphere.center.set(eye[12], eye[13], eye[14]);
+    const { base: base3, parts, mesh } = b, eye = b.root.matrixWorld.elements, c = mesh.boundingSphere.center.set(eye[12], eye[13], eye[14]);
     let far = 0;
     for (let i = 0; i < n; i++) {
-      const { o, shown: shown3 } = found[i], k = base2 + i, e = o.matrixWorld.elements, m = o.material;
+      const { o, shown: shown3 } = found[i], k = base3 + i, e = o.matrixWorld.elements, m = o.material;
       let w = (Math.floor(k / WIDE) * WIDE + k % WIDE) * TEXELS * 4;
       if (!shown3) {
         data.fill(0, w, w + 12);
@@ -35869,8 +38239,8 @@ function crowd(scene, { painted: painted2 = null, least = 2, builds = 3 } = {}) 
       }
       const g = parts[i].geo;
       if (!g.boundingSphere) g.computeBoundingSphere();
-      ball.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
-      far = Math.max(far, ball.center.distanceTo(c) + ball.radius);
+      ball3.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+      far = Math.max(far, ball3.center.distanceTo(c) + ball3.radius);
       data[w] = m.color.r;
       data[w + 1] = m.color.g;
       data[w + 2] = m.color.b;
@@ -35886,7 +38256,7 @@ function crowd(scene, { painted: painted2 = null, least = 2, builds = 3 } = {}) 
   return {
     group,
     skin,
-    dark: dark2,
+    dark: dark3,
     sample: sample3,
     table,
     /** Look at the bodies as they stand now. World matrices must be up to date. */
@@ -35912,7 +38282,7 @@ function crowd(scene, { painted: painted2 = null, least = 2, builds = 3 } = {}) 
           if (!b) {
             b = { root: root2, base: 0, count: 0, parts, mesh: new T14.Mesh(void 0, skin) };
             bodies.set(root2, b);
-            Object.assign(b.mesh, { name: "crowd", customDepthMaterial: dark2, castShadow: true, matrixAutoUpdate: false, boundingSphere: new T14.Sphere() });
+            Object.assign(b.mesh, { name: "crowd", customDepthMaterial: dark3, castShadow: true, matrixAutoUpdate: false, boundingSphere: new T14.Sphere() });
             group.add(b.mesh);
           }
           if (b.count !== n) {
@@ -35951,7 +38321,7 @@ function crowd(scene, { painted: painted2 = null, least = 2, builds = 3 } = {}) 
       for (const [root2, b] of bodies) drop(root2, b);
       group.removeFromParent();
       skin.dispose();
-      dark2.dispose();
+      dark3.dispose();
       table.value.dispose();
       active = [];
     }
@@ -35979,18 +38349,18 @@ function gritPicture(n = GRAIN) {
     out[at3] = Math.round(out[at3] + (to - out[at3]) * k);
   };
   for (let i = 0; i < 46; i++) {
-    const a = 0.55 + (r() - 0.5) * 0.8, long = 0.14 + 0.24 * r(), wide = 0.025 + 0.04 * r(), bend = (r() - 0.5) * 1.6, to = i % 2 ? 235 : 20;
-    splat(r() * TILE, r() * TILE, Math.cos(a), Math.sin(a), long, wide + Math.abs(bend) * long * long, (m, q2) => {
-      q2 = (q2 + bend * m * m) / wide;
+    const a = 0.55 + (r() - 0.5) * 0.8, long = 0.14 + 0.24 * r(), wide = 0.025 + 0.04 * r(), bend2 = (r() - 0.5) * 1.6, to = i % 2 ? 235 : 20;
+    splat(r() * TILE, r() * TILE, Math.cos(a), Math.sin(a), long, wide + Math.abs(bend2) * long * long, (m, q2) => {
+      q2 = (q2 + bend2 * m * m) / wide;
       m /= long;
       return (1 - m * m - q2 * q2) * 2.4;
     }, (at3, k) => mix4(at3 + 2, to, k));
   }
   for (let i = 0; i < 1150; i++) {
-    const a = r() * 6.28, long = 0.055 + 0.045 * r(), wide = 8e-3 + 7e-3 * r(), bend = (r() - 0.5) * 5, to = r() > 0.42 ? 255 : 0;
-    splat(r() * TILE, r() * TILE, Math.cos(a), Math.sin(a), long, wide + Math.abs(bend) * long * long, (m, q2) => {
+    const a = r() * 6.28, long = 0.055 + 0.045 * r(), wide = 8e-3 + 7e-3 * r(), bend2 = (r() - 0.5) * 5, to = r() > 0.42 ? 255 : 0;
+    splat(r() * TILE, r() * TILE, Math.cos(a), Math.sin(a), long, wide + Math.abs(bend2) * long * long, (m, q2) => {
       const t = m / long;
-      return (wide * (1 - t * t) - Math.abs(q2 + bend * m * m)) * per + 0.5;
+      return (wide * (1 - t * t) - Math.abs(q2 + bend2 * m * m)) * per + 0.5;
     }, (at3, k) => mix4(at3 + 3, to, k));
   }
   let x = 0, y = 0;
@@ -36068,7 +38438,7 @@ function softPicture(n = WEFT) {
   }
   return all;
 }
-var made;
+var made2;
 var soft;
 function softMap() {
   if (soft) return soft;
@@ -36083,14 +38453,14 @@ function softMap() {
   return soft;
 }
 function gritMap() {
-  if (made) return made;
-  made = new T15.DataTexture(gritPicture(), GRAIN, GRAIN);
-  made.wrapS = made.wrapT = T15.RepeatWrapping;
-  made.magFilter = T15.LinearFilter;
-  made.minFilter = T15.LinearMipmapNearestFilter;
-  made.generateMipmaps = true;
-  made.needsUpdate = true;
-  return made;
+  if (made2) return made2;
+  made2 = new T15.DataTexture(gritPicture(), GRAIN, GRAIN);
+  made2.wrapS = made2.wrapT = T15.RepeatWrapping;
+  made2.magFilter = T15.LinearFilter;
+  made2.minFilter = T15.LinearMipmapNearestFilter;
+  made2.generateMipmaps = true;
+  made2.needsUpdate = true;
+  return made2;
 }
 
 // src/act/ground-paint.js
@@ -36392,9 +38762,9 @@ import * as T16 from "three";
 var step2 = T16.MathUtils.smoothstep;
 var smooth3 = step2;
 var lcg2 = (s) => () => (s = s * 48271 % 2147483647) / 2147483647;
-function growth2(level2, t, hearth, N2) {
+function growth2(level2, t, hearth2, N2) {
   const W3 = (t.nx - 1) * t.cell, D = (t.nz - 1) * t.cell, taken = new Float32Array(N2 * N2);
-  const block = (x, z, r, r22 = r) => {
+  const block6 = (x, z, r, r22 = r) => {
     const a = (x - t.x0) / W3 * N2, b = (z - t.z0) / D * N2, p = r / W3 * N2, s = r22 / D * N2;
     for (let j = Math.max(0, b - s | 0); j <= Math.min(N2 - 1, b + s + 1 | 0); j++)
       for (let i = Math.max(0, a - p | 0); i <= Math.min(N2 - 1, a + p + 1 | 0); i++) {
@@ -36404,14 +38774,14 @@ function growth2(level2, t, hearth, N2) {
   };
   for (const p of level2.props || []) {
     const k = p.kind === "tree" ? 0.2 : 0.62;
-    block(p.at[0], p.at[2], k * p.size[0], k * p.size[2]);
+    block6(p.at[0], p.at[2], k * p.size[0], k * p.size[2]);
   }
   for (const s of level2.solids) if (s.shape !== "mesh" && s.at) {
     const r = s.r || (s.half ? Math.hypot(s.half[0], s.half[2]) * 0.8 : 0);
-    if (r && r < 9) block(s.at[0], s.at[2], r + 0.15);
+    if (r && r < 9) block6(s.at[0], s.at[2], r + 0.15);
   }
-  for (const r of level2.rooms || []) block(r.at[0], r.at[2], r.w * 0.72, r.d * 0.72);
-  if (hearth) block(hearth[0], hearth[1], 7.6);
+  for (const r of level2.rooms || []) block6(r.at[0], r.at[2], r.w * 0.72, r.d * 0.72);
+  if (hearth2) block6(hearth2[0], hearth2[1], 7.6);
   const wet = (level2.waters || []).filter((w) => !w.tide), half = new Uint16Array(N2 * N2 * 4), F = T16.DataUtils.toHalfFloat, H3 = new Float32Array(N2 * N2);
   const X3 = (i) => t.x0 + (i + 0.5) / N2 * W3, Z = (j) => t.z0 + (j + 0.5) / N2 * D, snow = t.snowLine ?? 1e4;
   for (let j = 0; j < N2; j++) for (let i = 0; i < N2; i++) H3[j * N2 + i] = t.heightAt(X3(i), Z(j));
@@ -36445,11 +38815,11 @@ function standable(half, N2, turf = null, M = 0) {
     const o = (j * N2 / M | 0) * N2 + (i * N2 / M | 0), v = Math.ceil(turf[j * M + i] * 255);
     if (v > green[o]) green[o] = Math.min(255, v);
   }
-  const a = spread(open, N2), b = turf ? spread(green, N2) : green;
+  const a = spread2(open, N2), b = turf ? spread2(green, N2) : green;
   for (let o = 0; o < N2 * N2; o++) if (!a[o]) b[o] = 0;
   return b;
 }
-function spread(a, N2) {
+function spread2(a, N2) {
   const out = new Uint8Array(N2 * N2);
   for (let j = 0; j < N2; j++) for (let i = 0; i < N2; i++) {
     let m = 0;
@@ -36486,7 +38856,7 @@ function inSight(seeds, count3, reach, ex, ez, field3, planes, slack, out, fine 
   return n / 4;
 }
 function skylight(level2, H3, N2, W3, D, t) {
-  const top = Float32Array.from(H3), roof = new Float32Array(N2 * N2), out = new Float32Array(N2 * N2), dx = W3 / N2, dz = D / N2;
+  const top = Float32Array.from(H3), roof2 = new Float32Array(N2 * N2), out = new Float32Array(N2 * N2), dx = W3 / N2, dz = D / N2;
   const over = (x, z, a, b, put) => {
     const u = (x - t.x0) / dx - 0.5, v = (z - t.z0) / dz - 0.5, p = a / dx, s = b / dz;
     for (let j = Math.max(0, Math.ceil(v - s)); j <= Math.min(N2 - 1, v + s); j++) for (let i = Math.max(0, Math.ceil(u - p)); i <= Math.min(N2 - 1, u + p); i++) put(j * N2 + i, (i - u) / p, (j - v) / s);
@@ -36494,7 +38864,7 @@ function skylight(level2, H3, N2, W3, D, t) {
   for (const p of level2.props || []) {
     const [x, y, z] = p.at, [w, h, d] = p.size;
     if (p.kind === "tree") over(x, z, w * 0.62, d * 0.62, (o, a, b) => {
-      roof[o] = Math.max(roof[o], 1 - smooth3(Math.hypot(a, b), 0.35, 1));
+      roof2[o] = Math.max(roof2[o], 1 - smooth3(Math.hypot(a, b), 0.35, 1));
     });
     else if (w && d) over(x, z, w / 2, d / 2, (o) => {
       top[o] = Math.max(top[o], Math.min(y + h, H3[o] + 5));
@@ -36503,7 +38873,7 @@ function skylight(level2, H3, N2, W3, D, t) {
   for (const s of level2.solids || []) if (s.at && !s.prop && s.shape !== "mesh") {
     const a = s.r || s.half?.[0], b = s.r || s.half?.[2], h = s.h || s.half?.[1] * 2;
     if (a && b && h && a < 12 && b < 12) over(s.at[0], s.at[2], a, b, (o) => {
-      if (s.at[1] - H3[o] > 1.4) roof[o] = Math.max(roof[o], 0.7);
+      if (s.at[1] - H3[o] > 1.4) roof2[o] = Math.max(roof2[o], 0.7);
       else top[o] = Math.max(top[o], Math.min(s.at[1] + h, H3[o] + 5));
     });
   }
@@ -36523,25 +38893,25 @@ function skylight(level2, H3, N2, W3, D, t) {
       }
       sum += rise2 / Math.sqrt(1 + rise2 * rise2);
     }
-    out[o] = Math.max(0, 1 - sum / 8 * 1.25) * (1 - 0.55 * roof[o]);
+    out[o] = Math.max(0, 1 - sum / 8 * 1.25) * (1 - 0.55 * roof2[o]);
   }
   return out;
 }
 function lightField({ level: level2, U, book, scene, renderer, tier }) {
-  const t = (level2.terrains || [])[0], guard2 = level2.line?.guard?.at, hearth = guard2 && [guard2[0], guard2.at(-1)];
+  const t = (level2.terrains || [])[0], guard2 = level2.line?.guard?.at, hearth2 = guard2 && [guard2[0], guard2.at(-1)];
   U.lkOpenOn = { value: 0 };
   if (!t) {
     const none = new T16.DataTexture(new Uint8Array([128, 255, 128, 255]), 1, 1);
     none.needsUpdate = true;
     Object.assign(U, { lkMap: { value: none }, lkTilt: { value: none }, lkArea: { value: new T16.Vector4() } });
-    return { hearth, t, owns: () => false, dye() {
+    return { hearth: hearth2, t, owns: () => false, dye() {
     }, comb() {
     }, show() {
     }, release() {
       none.dispose();
     } };
   }
-  const g = growth2(level2, t, hearth, tier.map), own2 = [g.map, g.tilt], dyes = /* @__PURE__ */ new Map(), eye = new T16.OrthographicCamera();
+  const g = growth2(level2, t, hearth2, tier.map), own2 = [g.map, g.tilt], dyes = /* @__PURE__ */ new Map(), eye = new T16.OrthographicCamera();
   const bare2 = standable(g.map.image.data, tier.map), sight = { area: g.area, high: g.high, N: tier.map, stands: bare2 }, lens2 = new T16.Matrix4(), asked = new Float64Array(20), planes = new Float64Array(16), SLACK = 0.6;
   let fresh2 = true;
   const W3 = 1 / g.area.z, D = 1 / g.area.w;
@@ -36612,67 +38982,67 @@ function lightField({ level: level2, U, book, scene, renderer, tier }) {
     own2.push(geo, m);
     return mesh;
   }
-  async function look2(made2) {
+  async function look2(made3) {
     const n = tier.dye, half = new Uint16Array(n * n * 4);
-    made2.asked = true;
+    made3.asked = true;
     try {
-      await renderer.readRenderTargetPixelsAsync(made2.target, 0, 0, n, n, half);
+      await renderer.readRenderTargetPixelsAsync(made3.target, 0, 0, n, n, half);
     } catch {
       return;
     }
-    if (!made2.asked || !dyes.size) return;
+    if (!made3.asked || !dyes.size) return;
     const turf2 = new Float32Array(n * n);
     for (let i = 0; i < turf2.length; i++) turf2[i] = T16.DataUtils.fromHalfFloat(half[i * 4 + 3]);
-    made2.stands = standable(g.map.image.data, tier.map, turf2, n);
-    if (U.lkDye.value === made2.target.texture) {
-      sight.stands = made2.stands;
+    made3.stands = standable(g.map.image.data, tier.map, turf2, n);
+    if (U.lkDye.value === made3.target.texture) {
+      sight.stands = made3.stands;
       fresh2 = true;
     }
   }
   return {
-    hearth,
+    hearth: hearth2,
     t,
     owns: (m) => stands.some((o) => o.material === m),
     /** A picture of the bare ground from above, once per ground material: works for any drawing that can paint a ground. */
     dye(mesh, make) {
       const m = mesh.material;
-      let made2 = dyes.get(m);
-      if (!made2) dyes.set(m, made2 = { done: /* @__PURE__ */ new Set(), stands: null, asked: false, target: new T16.WebGLRenderTarget(tier.dye, tier.dye, { type: T16.HalfFloatType, magFilter: T16.LinearFilter, minFilter: T16.LinearFilter }), paint: make() });
-      if (U.lkDye.value !== made2.target.texture) {
-        U.lkDye.value = made2.target.texture;
-        sight.stands = made2.stands || bare2;
+      let made3 = dyes.get(m);
+      if (!made3) dyes.set(m, made3 = { done: /* @__PURE__ */ new Set(), stands: null, asked: false, target: new T16.WebGLRenderTarget(tier.dye, tier.dye, { type: T16.HalfFloatType, magFilter: T16.LinearFilter, minFilter: T16.LinearFilter }), paint: make() });
+      if (U.lkDye.value !== made3.target.texture) {
+        U.lkDye.value = made3.target.texture;
+        sight.stands = made3.stands || bare2;
         fresh2 = true;
       }
-      if (made2.done.has(mesh)) return;
-      const board2 = new T16.Scene(), sheet2 = new T16.Mesh(mesh.geometry, made2.paint), auto2 = renderer.autoClear;
+      if (made3.done.has(mesh)) return;
+      const board2 = new T16.Scene(), sheet2 = new T16.Mesh(mesh.geometry, made3.paint), auto2 = renderer.autoClear;
       mesh.updateWorldMatrix(true, false);
       sheet2.matrixAutoUpdate = false;
       sheet2.matrix.copy(mesh.matrixWorld);
       sheet2.frustumCulled = false;
       board2.add(sheet2);
-      renderer.autoClear = !made2.done.size;
-      renderer.setRenderTarget(made2.target);
+      renderer.autoClear = !made3.done.size;
+      renderer.setRenderTarget(made3.target);
       try {
         renderer.render(board2, eye);
       } finally {
         renderer.setRenderTarget(null);
         renderer.autoClear = auto2;
       }
-      made2.done.add(mesh);
-      made2.stands = null;
-      made2.asked = false;
+      made3.done.add(mesh);
+      made3.stands = null;
+      made3.asked = false;
     },
     /** How the blades of this drawing grow. */
-    comb({ high, wide, lean, thick, clump, foot, tip }) {
+    comb({ high, wide, lean, thick, clump, foot, tip: tip2 }) {
       U.lkBlades.value.set(high, wide, lean, thick);
-      U.lkTuft.value.set(clump, foot, tip);
+      U.lkTuft.value.set(clump, foot, tip2);
     },
     /** k: how much of it a slow device keeps. Only what the lens can see is handed to the card; asked again once it has moved. */
     show(on2, k, camera, feet, ahead2) {
       const now = on2 && !!U.lkDye.value;
       for (const o of stands) o.visible = now;
       if (!now) return;
-      for (const made2 of dyes.values()) if (made2.target.texture === U.lkDye.value && !made2.asked) look2(made2);
+      for (const made3 of dyes.values()) if (made3.target.texture === U.lkDye.value && !made3.asked) look2(made3);
       const e = camera.matrixWorld.elements, q2 = camera.projectionMatrix.elements, p = camera.position, was = asked;
       const moved = Math.hypot(p.x - was[0], p.y - was[1], p.z - was[2]) > SLACK * 0.4 || Math.hypot(feet[0] - was[3], feet[2] - was[4]) > SLACK * 0.4 || Math.hypot(e[8] - was[5], e[9] - was[6], e[10] - was[7]) > SLACK / 60 || Math.abs(e[1] - was[8]) > SLACK / 60;
       if (!fresh2 && !moved && k === was[9] && q2[0] === was[10] && q2[5] === was[11]) return;
@@ -36684,8 +39054,8 @@ function lightField({ level: level2, U, book, scene, renderer, tier }) {
         planes.set([a / l, b / l, c / l, (m[15] + f * m[12 + r]) / l], i * 4);
       }
       for (const o of stands) {
-        const { seed, reach, fine } = o.userData, at3 = o.geometry.attributes.lkSeed, by = reach * (fine ? 0.8 : 0.5);
-        const n = o.geometry.instanceCount = inSight(seed, seed.length / 4 * k | 0, reach, (fine ? p.x : feet[0]) + ahead2.x * by, (fine ? p.z : feet[2]) + ahead2.y * by, sight, planes, SLACK, at3.array, fine);
+        const { seed, reach, fine } = o.userData, at3 = o.geometry.attributes.lkSeed, by2 = reach * (fine ? 0.8 : 0.5);
+        const n = o.geometry.instanceCount = inSight(seed, seed.length / 4 * k | 0, reach, (fine ? p.x : feet[0]) + ahead2.x * by2, (fine ? p.z : feet[2]) + ahead2.y * by2, sight, planes, SLACK, at3.array, fine);
         at3.clearUpdateRanges();
         at3.addUpdateRange(0, n * 4);
         at3.needsUpdate = true;
@@ -36721,7 +39091,7 @@ var BASE2 = {
   tint: {}
   // multiplies a light of the hour: { zenith: [r, g, b] }
 };
-var HANDS = {
+var HANDS2 = {
   original: {},
   cel: {
     edge: [-0.03, 0.05, 1],
@@ -36837,7 +39207,7 @@ var AIR2 = {
   }
 };
 var merge2 = (a, b) => ({ ...a, ...b, lens: { ...a.lens, ...b?.lens }, tint: { ...a.tint, ...b?.tint } });
-var handOf = (id2, own2) => merge2(merge2(BASE2, HANDS[id2]), own2);
+var handOf = (id2, own2) => merge2(merge2(BASE2, HANDS2[id2]), own2);
 
 // src/act/sky.js
 import * as T17 from "three";
@@ -36850,21 +39220,21 @@ function puffs(near4, seed = near4 ? 5 : 11) {
   const put = (a, y, R, z, up) => {
     if (y + R > -0.02) out.push([a, y, R, z, up]);
   };
-  const grow2 = (a, y, R, z, base2, tall, deep) => {
-    put(a, y, R, z, (y - base2) / tall);
-    if (!deep) return;
-    const n = deep > 1 ? 7 : 5;
+  const grow2 = (a, y, R, z, base3, tall, deep3) => {
+    put(a, y, R, z, (y - base3) / tall);
+    if (!deep3) return;
+    const n = deep3 > 1 ? 7 : 5;
     for (let i = 0; i < n; i++) {
       const t = (-0.12 + 1.24 * (i + 0.15 + 0.7 * r()) / n) * Math.PI, k = 0.34 + 0.24 * r();
-      grow2(a + Math.cos(t) * R * 0.86, y + Math.sin(t) * R * 0.8, R * k, z + 0.02 + 0.05 * r(), base2, tall, deep - 1);
+      grow2(a + Math.cos(t) * R * 0.86, y + Math.sin(t) * R * 0.8, R * k, z + 0.02 + 0.05 * r(), base3, tall, deep3 - 1);
     }
   };
   if (near4) {
     for (const [at3, big] of TOWERS) {
-      const wide = 0.2 + 0.3 * big, tall = 0.08 + 0.27 * big, base2 = -0.05 + 0.02 * r();
+      const wide = 0.2 + 0.3 * big, tall = 0.08 + 0.27 * big, base3 = -0.05 + 0.02 * r();
       for (let i = 0; i < 11; i++) {
         const x = (i + 0.5) / 11 * 2 - 1 + (r() - 0.5) * 0.12, hill = Math.pow(Math.max(0, 1 - Math.abs(x) ** 1.7), 0.8), R = tall * (0.2 + 0.2 * r()) * (0.55 + 0.6 * hill);
-        for (let k = 0, y = base2; k < 4 && y < base2 + tall * hill; k++, y += R * (0.8 + 0.4 * r())) grow2(at3 + x * wide + (r() - 0.5) * R, y, R * (1 - 0.13 * k), 0.35 * (y - base2) / tall + 0.1 * r(), base2, tall, 2);
+        for (let k = 0, y = base3; k < 4 && y < base3 + tall * hill; k++, y += R * (0.8 + 0.4 * r())) grow2(at3 + x * wide + (r() - 0.5) * R, y, R * (1 - 0.13 * k), 0.35 * (y - base3) / tall + 0.1 * r(), base3, tall, 2);
       }
     }
   } else for (let i = 0; i < 90; i++) {
@@ -36927,7 +39297,7 @@ function drawSky(renderer, small = false) {
   });
   const inside2 = rt(W3, H3);
   draw(inside2, [mesh(near4, reach(0)), mesh(far, reach(1))], 0);
-  const ball = new T17.ShaderMaterial({
+  const ball3 = new T17.ShaderMaterial({
     uniforms: { room: { value: 4e-3 } },
     vertexShader: vertexShader2,
     depthTest: true,
@@ -36935,17 +39305,17 @@ function drawSky(renderer, small = false) {
     fragmentShader: `varying vec2 q; varying vec3 k; void main(){ vec2 v=q/k.x; float r=length(v); if(r>1.+.004/k.x) discard; v/=max(1.,r); vec3 n=vec3(v,sqrt(max(0.,1.-dot(v,v))));
       gl_FragColor=vec4(clamp(.06+.52*max(0.,dot(n,vec3(0.,.86,.5)))+.42*clamp(k.z,0.,1.),0.,1.),n.x*.5+.5,0.,1.); gl_FragDepth=clamp(.5+k.y*.4-n.z*k.x*.5,0.,1.); }`
   });
-  const deep = small ? {} : { type: T17.HalfFloatType }, lit = rt(W3, H3, { depthBuffer: true, ...deep });
-  draw(lit, [mesh(near4, ball)], new T17.Color(0.5, 0.5, 0.5));
-  const keep2 = { magFilter: T17.LinearFilter, minFilter: T17.LinearMipmapLinearFilter, generateMipmaps: true, depthBuffer: false };
-  const ring2 = new T17.WebGLRenderTarget(W3, H3, { ...keep2, ...deep, minFilter: T17.LinearMipmapNearestFilter, wrapS: T17.RepeatWrapping }), sheet2 = new T17.WebGLRenderTarget(S, S, { ...keep2, wrapS: T17.RepeatWrapping, wrapT: T17.RepeatWrapping });
+  const deep3 = small ? {} : { type: T17.HalfFloatType }, lit2 = rt(W3, H3, { depthBuffer: true, ...deep3 });
+  draw(lit2, [mesh(near4, ball3)], new T17.Color(0.5, 0.5, 0.5));
+  const keep3 = { magFilter: T17.LinearFilter, minFilter: T17.LinearMipmapLinearFilter, generateMipmaps: true, depthBuffer: false };
+  const ring2 = new T17.WebGLRenderTarget(W3, H3, { ...keep3, ...deep3, minFilter: T17.LinearMipmapNearestFilter, wrapS: T17.RepeatWrapping }), sheet2 = new T17.WebGLRenderTarget(S, S, { ...keep3, wrapS: T17.RepeatWrapping, wrapT: T17.RepeatWrapping });
   const page = (target, uniforms, fragmentShader2) => {
     const geo = new T17.PlaneGeometry(2, 2), m = new T17.ShaderMaterial({ uniforms, vertexShader: flat3, fragmentShader: fragmentShader2, depthTest: false, depthWrite: false }), q2 = new T17.Mesh(geo, m);
     q2.frustumCulled = false;
     own2.push(geo, m);
     draw(target, [q2], 0);
   };
-  page(ring2, { a: { value: inside2.texture }, b: { value: lit.texture } }, `varying vec2 u; uniform sampler2D a,b; void main(){ vec2 f=texture2D(a,u).rg, l=vec2(0.); float w=0.;
+  page(ring2, { a: { value: inside2.texture }, b: { value: lit2.texture } }, `varying vec2 u; uniform sampler2D a,b; void main(){ vec2 f=texture2D(a,u).rg, l=vec2(0.); float w=0.;
     // Where one ball meets the next a hair of light is left over: brushed out here, once, so that the edges between tones stay clean.
     for(int y=-4;y<=4;y++) for(int x=-4;x<=4;x++){ float k=exp(-float(x*x+y*y)*.11); l+=texture2D(b,u+vec2(x,y)*1.5/vec2(${W3}.,${H3}.)).rg*k; w+=k; } gl_FragColor=vec4(f.x,l/w,f.y); }`);
   page(sheet2, {}, `varying vec2 u;
@@ -37249,10 +39619,10 @@ function lightPass(renderer, scene, { level: level2, sun, low = false, lamps = [
   let main;
   const shade2 = rt({ type: T18.HalfFloatType, format: T18.RGFormat }), shaft = rt(), calm2 = rt(), focus = rt({ type: T18.HalfFloatType }), blurred = rt({ type: T18.HalfFloatType }), mips = Array.from({ length: size2.mips }, () => rt()), ups = mips.slice(1).map(() => rt());
   const P = { src: v(null), add: v(null), dep: v(null), px: vec3(0, 0), nf: vec3(0, 0), proj: vec3(0, 0), wide: vec3(0, 0), at: vec3(0, 0, 0), ao: v(null), ray: v(null), ray2: v(null), f: vec3(0, 0, 0, 0), g: vec3(1, 1, 0, 1), k: vec3(0, 0, 0, 0), tint: v(new T18.Color()), grain: v(0), rim: vec3(0, 0) };
-  const pass2 = (text, deep, worn = "") => new T18.ShaderMaterial({
+  const pass2 = (text, deep3, worn = "") => new T18.ShaderMaterial({
     uniforms: P,
-    depthTest: deep,
-    depthWrite: deep,
+    depthTest: deep3,
+    depthWrite: deep3,
     depthFunc: T18.AlwaysDepth,
     vertexShader: "varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}",
     fragmentShader: `varying vec2 u; uniform sampler2D src,add,dep,ao,ray,ray2; uniform vec2 px,nf,proj,wide,rim; uniform vec3 at,tint; uniform vec4 g,k,f; uniform float grain;
@@ -37312,8 +39682,8 @@ function lightPass(renderer, scene, { level: level2, sun, low = false, lamps = [
     U.lkShown.value = 1;
     for (const l of U.lkLamps.value) l.w = 0;
   }
-  let hour = null, frame3 = 0, keep2 = 12, now = null;
-  function light2(camera, feet, clock, fromAbove, watch) {
+  let hour = null, frame3 = 0, keep3 = 12, now = null;
+  function light2(camera, feet, clock2, fromAbove, watch) {
     const w = clamp2(Math.max(hour ?? watch, hours.least), 0, 2), i = Math.min(1, Math.floor(w)), f = Math.min(1, w - i), A = hours[i], B = hours[i + 1], mix4 = (n) => lerp3(A[n], B[n], f);
     for (const n in LIGHTS) U[n].value.copy(A[LIGHTS[n]]).lerp(c3.copy(B[LIGHTS[n]]), f);
     const sky32 = land?.heaven, calendar = sky32?.heaven.value, live = calendar?.w && hour == null;
@@ -37340,18 +39710,18 @@ function lightPass(renderer, scene, { level: level2, sun, low = false, lamps = [
     U.lkHorizon.value.lerp(c3, 0.5 * cloud);
     const fall = mix4("fall");
     U.lkAir.value.set(mix4("haze") * (1 + 1.5 * mist + 0.5 * cloud) * Math.exp(-Math.max(0, camera.position.y - feet[1] + 1) * fall), fall, feet[1] - 1, 1);
-    U.lkTime.value = clock;
+    U.lkTime.value = clock2;
     U.lkNight.value = Math.max(0, w - 1);
     U.lkFar.value = fromAbove ? Math.max(0, camera.position.y - feet[1] - 6) : 0;
     P.g.value.w = mix4("lift");
     U.lkShown.value = 1 / P.g.value.w;
     U.lkFill.value.copy(U.lkSky.value).lerp(U.lkSunCol.value, 0.25).multiplyScalar(hand3.fill * (1 + 0.5 * Math.min(1, w) + 5 * U.lkNight.value));
     P.tint.value.copy(U.lkSky.value);
-    const { hearth, t } = field3, dusk = Math.min(1, w);
-    if (hearth && t) U.lkFire.value.set(hearth[0], t.heightAt(...hearth) + 1.5, hearth[1], (0.16 + 0.5 * dusk + 0.5 * U.lkNight.value) * (0.93 + 0.07 * Math.sin(clock * 9.3) * Math.sin(clock * 5.1)));
-    const by = (l) => Math.hypot(l.x - feet[0], l.z - feet[2]), lit = dusk > 0.2 ? lamps.filter((l) => l.w > 0 && !(hearth && Math.hypot(l.x - hearth[0], l.z - hearth[1]) < 2)).sort((a, b) => by(a) - by(b)) : [], edge4 = Math.min(26, lit[4] ? by(lit[4]) : 26);
+    const { hearth: hearth2, t } = field3, dusk = Math.min(1, w);
+    if (hearth2 && t) U.lkFire.value.set(hearth2[0], t.heightAt(...hearth2) + 1.5, hearth2[1], (0.16 + 0.5 * dusk + 0.5 * U.lkNight.value) * (0.93 + 0.07 * Math.sin(clock2 * 9.3) * Math.sin(clock2 * 5.1)));
+    const by2 = (l) => Math.hypot(l.x - feet[0], l.z - feet[2]), lit2 = dusk > 0.2 ? lamps.filter((l) => l.w > 0 && !(hearth2 && Math.hypot(l.x - hearth2[0], l.z - hearth2[1]) < 2)).sort((a, b) => by2(a) - by2(b)) : [], edge4 = Math.min(26, lit2[4] ? by2(lit2[4]) : 26);
     U.lkLamps.value.forEach((l, j) => {
-      if (lit[j]) l.copy(lit[j]).setW(dusk * (1 - smooth4(by(lit[j]), edge4 * 0.7, edge4)));
+      if (lit2[j]) l.copy(lit2[j]).setW(dusk * (1 - smooth4(by2(lit2[j]), edge4 * 0.7, edge4)));
       else l.w = 0;
     });
   }
@@ -37384,8 +39754,8 @@ function lightPass(renderer, scene, { level: level2, sun, low = false, lamps = [
       const d = Math.hypot(p.x - camera.position.x, p.y - camera.position.y, p.z - camera.position.z);
       if (d < near4 + 32) far = Math.max(far, d + 3);
     }
-    keep2 += (far - keep2) * (far > keep2 ? 1 : Math.min(1, dt * 1.5));
-    P.f.value.set(keep2, keep2 + 48, near4 * 0.22, fromAbove ? 0 : hand3.lens.blur);
+    keep3 += (far - keep3) * (far > keep3 ? 1 : Math.min(1, dt * 1.5));
+    P.f.value.set(keep3, keep3 + 48, near4 * 0.22, fromAbove ? 0 : hand3.lens.blur);
   }
   return {
     sample: sample3,
@@ -37408,12 +39778,12 @@ function lightPass(renderer, scene, { level: level2, sun, low = false, lamps = [
       hour = h;
     },
     /** Before the frame: choose the hand, dress what is new, set the light. */
-    frame({ id: id2, camera, land: next2, feet, dt, clock, fromAbove, watch, load: load2 }) {
+    frame({ id: id2, camera, land: next2, feet, dt, clock: clock2, fromAbove, watch, load: load2 }) {
       frame3++;
       now = { feet, fromAbove };
       choose(id2, next2?.edition);
       dress(next2);
-      light2(camera, feet, clock, fromAbove, watch);
+      light2(camera, feet, clock2, fromAbove, watch);
       pace.tick(load2?.gap ?? dt, load2);
       if (U.lkFeet) {
         U.lkFeet.value.fromArray(feet);
@@ -37471,10 +39841,10 @@ function lightPass(renderer, scene, { level: level2, sun, low = false, lamps = [
         scene.matrixWorldAutoUpdate = auto2;
       }
       const src = main.texture;
-      const dark2 = L.ao && contact2 && !now.fromAbove, rays = shafts && L.rays && P.at.value.z > 0.02;
+      const dark3 = L.ao && contact2 && !now.fromAbove, rays = shafts && L.rays && P.at.value.z > 0.02;
       if (!soft2) P.f.value.w = 0;
-      P.k.value.set(dark2 ? L.ao : 0, L.bloom, rays ? L.rays : 0, L.split);
-      if (dark2) blit(passes.ao, shade2, src, W3, H3);
+      P.k.value.set(dark3 ? L.ao : 0, L.bloom, rays ? L.rays : 0, L.split);
+      if (dark3) blit(passes.ao, shade2, src, W3, H3);
       blit(passes.first, mips[0], src, W3, H3);
       for (let j = 1; j < mips.length; j++) blit(passes.down, mips[j], mips[j - 1].texture, mips[j - 1].width, mips[j - 1].height);
       let from = mips.at(-1);
@@ -37501,7 +39871,7 @@ function lightPass(renderer, scene, { level: level2, sun, low = false, lamps = [
       if (worn) P.rim.value.set(worn.line / W3, worn.line / H3);
       blit(worn ? cladIn(worn) : passes.end, target, src, hw, hh);
       P.ao.value = P.ray.value = P.ray2.value = P.src.value = null;
-      Object.assign(sample3, { step: pace.step, keep: keep2 });
+      Object.assign(sample3, { step: pace.step, keep: keep3 });
       return worn ? main.depthTexture : null;
     },
     rest,
@@ -37535,12 +39905,12 @@ function gearModel(L, drawing2, blade = null, rest = null) {
     } };
   }
   const worked2 = L.tier != null && tierable(L.id);
-  const add5 = (geometry, shine, keep2) => {
+  const add5 = (geometry, shine, keep3) => {
     g.add(new T19.Mesh(geometry, mat));
-    if (!keep2) own2.push(geometry);
+    if (!keep3) own2.push(geometry);
     if (shine) {
       g.add(shine);
-      if (!keep2) own2.push(shine.geometry);
+      if (!keep3) own2.push(shine.geometry);
     }
   };
   if (L.id === "blade" && blade && !L.color) {
@@ -37561,7 +39931,7 @@ function gearModel(L, drawing2, blade = null, rest = null) {
     add5(geometry, shine);
   }
   if (L.string) {
-    const [tip, back3] = L.string, cord = new T19.CylinderGeometry(7e-3, 7e-3, tip * 2, 4).rotateX(Math.PI / 2).translate(0, back3, 0), m = new T19.Mesh(cord, new T19.MeshBasicMaterial({ color: "#f6e6c0" }));
+    const [tip2, back3] = L.string, cord = new T19.CylinderGeometry(7e-3, 7e-3, tip2 * 2, 4).rotateX(Math.PI / 2).translate(0, back3, 0), m = new T19.Mesh(cord, new T19.MeshBasicMaterial({ color: "#f6e6c0" }));
     g.add(m);
     own2.push(cord);
   }
@@ -37577,10 +39947,10 @@ function createWeaponStage(renderer, rest = null) {
   spin2.add(seat);
   const cam2 = new T19.OrthographicCamera(-1, 1, 1, -1, 0.05, 20);
   cam2.position.set(0, 0, 8);
-  const key = new T19.DirectionalLight("#fff3da", 2.5), rim = new T19.DirectionalLight("#bfe6ff", 1.7);
+  const key = new T19.DirectionalLight("#fff3da", 2.5), rim3 = new T19.DirectionalLight("#bfe6ff", 1.7);
   key.position.set(-3, 5, 5);
-  rim.position.set(4, -1, -2);
-  scene.add(key, rim, new T19.HemisphereLight("#ffffff", "#8f86b8", 1.5));
+  rim3.position.set(4, -1, -2);
+  scene.add(key, rim3, new T19.HemisphereLight("#ffffff", "#8f86b8", 1.5));
   let model = null, was = "", kitWas = null;
   const size2 = new T19.Vector3(), box3 = new T19.Box3(), targets = /* @__PURE__ */ new Map();
   function put(L, kit2) {
@@ -37672,10 +40042,10 @@ function modelPreview(renderer, low) {
   const cam2 = new T20.OrthographicCamera(-1, 1, 1, -1, 0.01, 18);
   cam2.position.set(0, 0.48, 5);
   cam2.lookAt(0, 0, 0);
-  const sun = new T20.DirectionalLight(16773072, 1.95), rim = new T20.DirectionalLight(13171711, 2.6);
+  const sun = new T20.DirectionalLight(16773072, 1.95), rim3 = new T20.DirectionalLight(13171711, 2.6);
   sun.position.set(-3, 5, 4);
-  rim.position.set(2, 1, -4);
-  scene.add(pivot, sun, rim, new T20.HemisphereLight(16775920, 11787763, 2.1));
+  rim3.position.set(2, 1, -4);
+  scene.add(pivot, sun, rim3, new T20.HemisphereLight(16775920, 11787763, 2.1));
   const targets = /* @__PURE__ */ new Map();
   let current, surface2, model, wings, lastDrawing;
   function select(actor) {
@@ -37754,7 +40124,7 @@ var BODY2 = "#eeeeee";
 var DARK3 = "#3a3f45";
 var LIMB = "#d9dde2";
 var GRIP = { axis: [0, 0, 1], along: 0.085, length: 0.9 };
-function createRig(lib2, { color: color3 = BODY2, scale = 1, weapon = null, shield = false } = {}) {
+function createRig(lib2, { color: color3 = BODY2, scale: scale3 = 1, weapon = null, shield: shield2 = false } = {}) {
   const root2 = new THREE2.Group();
   const bones = lib2.bones.map((b) => {
     const o = new THREE2.Object3D();
@@ -37774,7 +40144,7 @@ function createRig(lib2, { color: color3 = BODY2, scale = 1, weapon = null, shie
     mats.push(m);
     return m;
   };
-  function seg(bone2, a, b, w, d, c, { grow0 = 0, grow1 = 0, front = fwd } = {}) {
+  function seg(bone4, a, b, w, d, c, { grow0 = 0, grow1 = 0, front = fwd } = {}) {
     const dir = new THREE2.Vector3().subVectors(b, a);
     const len2 = dir.length();
     dir.normalize();
@@ -37786,18 +40156,18 @@ function createRig(lib2, { color: color3 = BODY2, scale = 1, weapon = null, shie
     const mid = a.clone().addScaledVector(dir, (len2 + grow1 - grow0) / 2);
     m.setPosition(mid);
     const mesh = new THREE2.Mesh(new THREE2.BoxGeometry(w, len2 + grow0 + grow1, d), material2(c));
-    attach(bone2, mesh, m);
+    attach(bone4, mesh, m);
     return mesh;
   }
-  function attach(bone2, obj, m) {
-    const local = new THREE2.Matrix4().copy(bone2.matrixWorld).invert().multiply(m);
+  function attach(bone4, obj, m) {
+    const local = new THREE2.Matrix4().copy(bone4.matrixWorld).invert().multiply(m);
     local.decompose(obj.position, obj.quaternion, obj.scale);
-    bone2.add(obj);
+    bone4.add(obj);
   }
-  const box3 = (bone2, center2, size2, c) => {
+  const box3 = (bone4, center2, size2, c) => {
     const m = new THREE2.Matrix4().setPosition(center2);
     const mesh = new THREE2.Mesh(new THREE2.BoxGeometry(...size2), material2(c));
-    attach(bone2, mesh, m);
+    attach(bone4, mesh, m);
     return mesh;
   };
   const P = {};
@@ -37820,10 +40190,10 @@ function createRig(lib2, { color: color3 = BODY2, scale = 1, weapon = null, shie
     seg(B(`thigh_${s}`), P[`thigh_${s}`], P[`calf_${s}`], 0.14, 0.14, LIMB, { grow0: 0.03 });
     seg(B(`calf_${s}`), P[`calf_${s}`], P[`foot_${s}`], 0.12, 0.12, LIMB);
     const heel = new THREE2.Vector3(P[`foot_${s}`].x, 0.035, P[`foot_${s}`].z - 0.06);
-    const ball = new THREE2.Vector3(P[`ball_${s}`].x, 0.035, P[`ball_${s}`].z);
+    const ball3 = new THREE2.Vector3(P[`ball_${s}`].x, 0.035, P[`ball_${s}`].z);
     const toe = new THREE2.Vector3(P[`ball_${s}`].x, 0.03, P[`ball_${s}`].z + 0.07);
-    box3(B(`foot_${s}`), heel.clone().lerp(ball, 0.5), [0.11, 0.07, ball.z - heel.z], DARK3);
-    box3(B(`ball_${s}`), ball.clone().lerp(toe, 0.5).setY(0.03), [0.105, 0.06, toe.z - ball.z], DARK3);
+    box3(B(`foot_${s}`), heel.clone().lerp(ball3, 0.5), [0.11, 0.07, ball3.z - heel.z], DARK3);
+    box3(B(`ball_${s}`), ball3.clone().lerp(toe, 0.5).setY(0.03), [0.105, 0.06, toe.z - ball3.z], DARK3);
   }
   const bodyMeshes = [];
   root2.traverse((o) => {
@@ -37849,34 +40219,34 @@ function createRig(lib2, { color: color3 = BODY2, scale = 1, weapon = null, shie
       mat.vertexColors = true;
       return new THREE2.Mesh(art2.finish(), mat);
     };
-    const wood3 = "#673523", brass2 = "#efac4e", hide2 = "#553134", scarf = "#95392a";
+    const wood6 = "#673523", brass5 = "#efac4e", hide2 = "#553134", scarf = "#95392a";
     const arc2 = craft();
     arc2.box(hide2, 0, 0, 0, 0.062, 0.08, 0.34);
     for (const s of [-1, 1]) {
-      arc2.box(wood3, 0, -0.034, s * 0.26, 0.056, 0.065, 0.31, 0, s * 0.26);
-      arc2.box(brass2, 0, -9e-3, s * 0.149, 0.065, 0.085, 0.049);
-      arc2.box(wood3, 0, -0.135, s * 0.495, 0.047, 0.054, 0.266, 0, s * 0.57);
-      arc2.box(brass2, 0, -0.19, s * 0.62, 0.046, 0.046, 0.091, 0, -s * 0.25);
+      arc2.box(wood6, 0, -0.034, s * 0.26, 0.056, 0.065, 0.31, 0, s * 0.26);
+      arc2.box(brass5, 0, -9e-3, s * 0.149, 0.065, 0.085, 0.049);
+      arc2.box(wood6, 0, -0.135, s * 0.495, 0.047, 0.054, 0.266, 0, s * 0.57);
+      arc2.box(brass5, 0, -0.19, s * 0.62, 0.046, 0.046, 0.091, 0, -s * 0.25);
     }
     arc2.box("#ffdcb0", 0, -0.183, 0, 0.013, 0.013, 1.25);
-    const bow2 = batch2(arc2);
-    bow2.position.set(0, GRIP.along, 0);
-    B("hand_l").add(bow2);
+    const bow3 = batch2(arc2);
+    bow3.position.set(0, GRIP.along, 0);
+    B("hand_l").add(bow3);
     const hood = craft();
     hood.petal(hide2, 0, 0.123, -0.025, 0.366, 0.373, 0.361);
     hood.petal(color3, 0, 0.224, 0.018, 0.398, 0.206, 0.412);
     hood.box(scarf, 0, 0.069, 0.118, 0.263, 0.125, 0.153);
-    hood.box(brass2, 0, 0.225, 0.202, 0.053, 0.059, 0.04, 0.76);
-    hood.gem(brass2, 0.125, 0.308, -0.098, 0.092, 0.295, 0.12, -0.27, 0.35);
+    hood.box(brass5, 0, 0.225, 0.202, 0.053, 0.059, 0.04, 0.76);
+    hood.gem(brass5, 0.125, 0.308, -0.098, 0.092, 0.295, 0.12, -0.27, 0.35);
     attach(B("Head"), batch2(hood), new THREE2.Matrix4().setPosition(P.Head));
     const pack2 = craft();
     pack2.box(hide2, 0.13, 0.02, -0.19, 0.149, 0.53, 0.12, -0.44);
     for (let i = 0; i < 3; i++) {
-      pack2.box(wood3, 0.215 + i * 0.048, 0.265, -0.192, 0.024, 0.273, 0.023, -0.44);
+      pack2.box(wood6, 0.215 + i * 0.048, 0.265, -0.192, 0.024, 0.273, 0.023, -0.44);
       pack2.gem("#ffd882", 0.263 + i * 0.048, 0.363, -0.192, 0.05, 0.127, 0.044, -0.44);
     }
-    pack2.box(wood3, 0, 0.032, 0.124, 0.069, 0.483, 0.049, 0.76);
-    pack2.box(brass2, 0, 0.038, 0.157, 0.068, 0.069, 0.034, 0.74);
+    pack2.box(wood6, 0, 0.032, 0.124, 0.069, 0.483, 0.049, 0.76);
+    pack2.box(brass5, 0, 0.038, 0.157, 0.068, 0.069, 0.034, 0.74);
     pack2.box(scarf, 0, 0.162, 0, 0.407, 0.075, 0.276);
     attach(B("spine_03"), batch2(pack2), new THREE2.Matrix4().setPosition(P.spine_03));
   } else if (weapon === "pistol") {
@@ -37890,20 +40260,20 @@ function createRig(lib2, { color: color3 = BODY2, scale = 1, weapon = null, shie
     inHand.quaternion.setFromUnitVectors(new THREE2.Vector3(0, 1, 0), new THREE2.Vector3(...GRIP.axis));
     B("hand_r").add(inHand);
   } else if (weapon === "gun") {
-    const gun = new THREE2.Group();
-    gun.add(new THREE2.Mesh(new THREE2.BoxGeometry(0.05, 0.05, 1.25), material2("#4a4f55")));
-    const stock4 = new THREE2.Mesh(new THREE2.BoxGeometry(0.07, 0.12, 0.35), material2("#6b4a2f"));
-    stock4.position.set(0, -0.03, -0.5);
-    gun.add(stock4);
-    gun.position.set(0, GRIP.along, 0.25);
-    B("hand_r").add(gun);
+    const gun2 = new THREE2.Group();
+    gun2.add(new THREE2.Mesh(new THREE2.BoxGeometry(0.05, 0.05, 1.25), material2("#4a4f55")));
+    const stock5 = new THREE2.Mesh(new THREE2.BoxGeometry(0.07, 0.12, 0.35), material2("#6b4a2f"));
+    stock5.position.set(0, -0.03, -0.5);
+    gun2.add(stock5);
+    gun2.position.set(0, GRIP.along, 0.25);
+    B("hand_r").add(gun2);
   }
-  if (shield) {
+  if (shield2) {
     const sh = new THREE2.Mesh(new THREE2.BoxGeometry(0.62, 0.7, 0.06), material2("#7d6a4c"));
     sh.position.set(0.08, GRIP.along, 0.12);
     B("hand_l").add(sh);
   }
-  root2.scale.setScalar(scale);
+  root2.scale.setScalar(scale3);
   const edge4 = weapon === "blade" ? [[0, 0.12, 0], [0, 0.12 + GRIP.length, 0]] : null;
   return { root: root2, bones, B, mats, bodyMeshes, inHand, onBack, rest: P, edge: edge4 };
 }
@@ -37943,9 +40313,9 @@ var THIGH = 0.42;
 var SHIN = 0.42;
 var FOOT = 0.07;
 var FIT_POSES = /* @__PURE__ */ new Set(["idle", "walk", "run", "sprint", "skid", "push", "land", "landHard", "crouch", "crouchWalk", "slide"]);
-function createMannequin({ color: color3 = BODY3, scale = 1, weapon = null } = {}) {
+function createMannequin({ color: color3 = BODY3, scale: scale3 = 1, weapon = null } = {}) {
   const root2 = new THREE3.Group();
-  root2.scale.setScalar(scale);
+  root2.scale.setScalar(scale3);
   const body2 = joint(root2, 0, HIPS, 0);
   const pelvis = joint(body2, 0, 0, 0);
   pelvis.add(box2(0.32, 0.16, 0.2, LIMB2));
@@ -38641,17 +41011,17 @@ function restPose(lib2, out = newPose(lib2.B)) {
 }
 function nlerpInto(out, o, a, ao, b, bo, u) {
   let bx = b[bo];
-  let by = b[bo + 1];
+  let by2 = b[bo + 1];
   let bz = b[bo + 2];
   let bw = b[bo + 3];
-  if (a[ao] * bx + a[ao + 1] * by + a[ao + 2] * bz + a[ao + 3] * bw < 0) {
+  if (a[ao] * bx + a[ao + 1] * by2 + a[ao + 2] * bz + a[ao + 3] * bw < 0) {
     bx = -bx;
-    by = -by;
+    by2 = -by2;
     bz = -bz;
     bw = -bw;
   }
   const x = a[ao] + (bx - a[ao]) * u;
-  const y = a[ao + 1] + (by - a[ao + 1]) * u;
+  const y = a[ao + 1] + (by2 - a[ao + 1]) * u;
   const z = a[ao + 2] + (bz - a[ao + 2]) * u;
   const w = a[ao + 3] + (bw - a[ao + 3]) * u;
   const l = Math.hypot(x, y, z, w) || 1;
@@ -38741,7 +41111,7 @@ var UP = new THREE4.Vector3(0, 1, 0);
 var WATERLINE = 1.3;
 function createFigure(lib2, opts = {}) {
   const rig = createRig(lib2, opts);
-  const scale = opts.scale || 1;
+  const scale3 = opts.scale || 1;
   const n = lib2.B;
   const I = lib2.index;
   const PEL = I.pelvis;
@@ -38957,7 +41327,7 @@ function createFigure(lib2, opts = {}) {
     if (t > c.dur && r) return sample2(clip2(r), t - c.dur, p);
     return sample2(c, t, p);
   }
-  function base2(anim, dt, p) {
+  function base3(anim, dt, p) {
     const pose = anim.pose;
     const sp = anim.speed || 0;
     const f = anim.fight;
@@ -39433,17 +41803,17 @@ function createFigure(lib2, opts = {}) {
       const sole = Math.min(Wp[fi].y - FOOT_REST_H, Wp[I[`ball_${s}`]].y - BALL_REST_H);
       const contact2 = clamp3(1 - sole / 0.1, 0, 1);
       if (on2) {
-        const fx = Wp[fi].x * scale;
-        const fz = Wp[fi].z * scale;
-        const g = env.ground(px2 + fx * cy + fz * sy, pz - fx * sy + fz * cy, py + 0.7 * scale);
+        const fx = Wp[fi].x * scale3;
+        const fz = Wp[fi].z * scale3;
+        const g = env.ground(px2 + fx * cy + fz * sy, pz - fx * sy + fz * cy, py + 0.7 * scale3);
         if (g) {
           n2 = [g.n[0] * cy - g.n[2] * sy, g.n[1], g.n[0] * sy + g.n[2] * cy];
-          off2 = (g.y - py) / scale + FOOT_REST_H * (1 / Math.max(0.5, n2[1]) - 1) * contact2;
+          off2 = (g.y - py) / scale3 + FOOT_REST_H * (1 / Math.max(0.5, n2[1]) - 1) * contact2;
           if (contact2 < 1) {
-            const bx = Wp[I[`ball_${s}`]].x * scale;
-            const bz = (Wp[I[`ball_${s}`]].z + 0.07) * scale;
-            const gb = env.ground(px2 + bx * cy + bz * sy, pz - bx * sy + bz * cy, py + 0.7 * scale);
-            if (gb && gb.y > g.y) off2 += (gb.y - g.y) / scale * (1 - contact2);
+            const bx = Wp[I[`ball_${s}`]].x * scale3;
+            const bz = (Wp[I[`ball_${s}`]].z + 0.07) * scale3;
+            const gb = env.ground(px2 + bx * cy + bz * sy, pz - bx * sy + bz * cy, py + 0.7 * scale3);
+            if (gb && gb.y > g.y) off2 += (gb.y - g.y) / scale3 * (1 - contact2);
           }
           off2 = clamp3(off2, -0.6, 0.6);
         }
@@ -39574,8 +41944,8 @@ function createFigure(lib2, opts = {}) {
   const BUSY = /* @__PURE__ */ new Set(["hang", "shimmy", "climb", "climbIdle", "climbUp", "swim", "dive", "pull", "push", "ledge"]);
   function twoHands(anim, p, dt) {
     const fp = anim.fight?.pose;
-    const both3 = rig.hold ? !!fp && anim.fight.form !== "throw" : true;
-    const want = rig.grip2 > 0 && both3 && anim.armed !== false && !BUSY.has(anim.pose) && !["roll", "down", "stagger", "gone"].includes(fp) ? 1 : 0;
+    const both4 = rig.hold ? !!fp && anim.fight.form !== "throw" : true;
+    const want = rig.grip2 > 0 && both4 && anim.armed !== false && !BUSY.has(anim.pose) && !["roll", "down", "stagger", "gone"].includes(fp) ? 1 : 0;
     st.two = (st.two || 0) + (want - (st.two || 0)) * (1 - Math.exp(-dt * (rig.hold ? 20 : 12)));
     if (st.two < 0.02) return;
     fk(p);
@@ -39637,7 +42007,7 @@ function createFigure(lib2, opts = {}) {
       st.keyT += dt;
       man2.update(anim, dt, null);
       fromMannequin(procPose);
-      let key = base2(anim, dt, a1);
+      let key = base3(anim, dt, a1);
       copyPose(out, a1);
       if (rig.bow && anim.fight?.form !== "bow") rig.bow(0, false);
       const fk2 = fight(anim, out, dt);
@@ -39833,11 +42203,11 @@ function createHealthBar(f, hover = 0, cap = Infinity, footing = false) {
     const now = footingOf(f);
     under.visible = !!now;
     if (!now) return;
-    const thin = Math.max(Math.round(h * 0.6), 3 * dpr), rim = Math.min(edge4, dpr);
+    const thin = Math.max(Math.round(h * 0.6), 3 * dpr), rim3 = Math.min(edge4, dpr);
     under.scale.y = thin / h;
     under.position.y = -(h + thin) / 2 / h;
     tint.set(FOOTING[now.tone]);
-    level2.set(edge4 / w, rim / thin, (edge4 + Math.round(inside2 * now.left)) / w);
+    level2.set(edge4 / w, rim3 / thin, (edge4 + Math.round(inside2 * now.left)) / w);
   }
   return { mesh, rect, update, bind(actor) {
     f = actor;
@@ -39961,7 +42331,7 @@ function createStones(scene, groundAt3) {
   const shadow2 = new T22.MeshBasicMaterial({ color: "#1f1321", opacity: 0.4, transparent: true, depthWrite: false }), disc = new T22.CircleGeometry(0.5, 14).rotateX(-Math.PI / 2);
   const clod = new T22.BoxGeometry(0.24, 0.2, 0.24), earth2 = { stone: new T22.MeshLambertMaterial({ color: "#8a6a4b" }), fire: new T22.MeshBasicMaterial({ color: "#ffb54a" }) };
   const flying = /* @__PURE__ */ new Map(), bursts = [], idle = [];
-  let marks2 = [];
+  let marks3 = [];
   function burst(m) {
     const g = new T22.Group(), kind = m.stone?.look === "fire" ? "fire" : "stone", own2 = m.stone?.color;
     const ring2 = new T22.Mesh(new T22.RingGeometry(0.86, 1, 36).rotateX(-Math.PI / 2), new T22.MeshBasicMaterial({ color: own2 || (kind === "fire" ? "#ffb352" : "#f1ddb2"), transparent: true, depthWrite: false, side: T22.DoubleSide }));
@@ -39981,14 +42351,14 @@ function createStones(scene, groundAt3) {
       return flying.size + bursts.length;
     },
     paint(now, dt, reduced2 = false) {
-      for (const m of marks2) if (!now.includes(m) && m.landed) burst(m);
+      for (const m of marks3) if (!now.includes(m) && m.landed) burst(m);
       for (const [m, o] of flying) if (!now.includes(m)) {
         o.stone.visible = o.shade.visible = false;
         idle.push(o);
         flying.delete(m);
       }
-      marks2 = now.filter((m) => m.spare);
-      for (const m of marks2) {
+      marks3 = now.filter((m) => m.spare);
+      for (const m of marks3) {
         if (!m.stone) continue;
         let o = flying.get(m);
         if (!o) {
@@ -40035,14 +42405,14 @@ import * as THREE7 from "three";
 // src/act/blade-track.js
 import { Vector3 as Vector314 } from "three";
 function bladeEnds(parts) {
-  let tip, base2 = Infinity;
+  let tip2, base3 = Infinity;
   for (const { at: at3, size: size2 } of parts) {
     const y = at3[1] + size2[1] / 2;
     if (y < 0.22) continue;
-    if (!tip || y > tip[1]) tip = [at3[0], y, at3[2]];
-    base2 = Math.min(base2, Math.max(0.1, at3[1] - size2[1] / 2));
+    if (!tip2 || y > tip2[1]) tip2 = [at3[0], y, at3[2]];
+    base3 = Math.min(base3, Math.max(0.1, at3[1] - size2[1] / 2));
   }
-  return tip ? [[0, base2, 0], tip] : null;
+  return tip2 ? [[0, base3, 0], tip2] : null;
 }
 function bladeTrack(reduced2) {
   let hand3, edge4, swing, now = 0, samples = [];
@@ -40058,12 +42428,12 @@ function bladeTrack(reduced2) {
     }
     if (!mesh?.visible || !rig.root.visible || !edge4 || action?.kind !== "swing" || action.spec.shot) return null;
     mesh.updateWorldMatrix(true, false);
-    const [root2, tip] = edge4.map((p) => v.fromArray(p).applyMatrix4(mesh.matrixWorld).toArray());
+    const [root2, tip2] = edge4.map((p) => v.fromArray(p).applyMatrix4(mesh.matrixWorld).toArray());
     const last2 = samples.at(-1);
-    const distance6 = last2 ? previous.fromArray(last2.tip).distanceTo(v.fromArray(tip)) : 0;
+    const distance6 = last2 ? previous.fromArray(last2.tip).distanceTo(v.fromArray(tip2)) : 0;
     if (distance6 > 2.8 || last2 && now - last2.time > 0.21) samples.length = 0;
     const speed = dt > 0 ? Math.min(1, distance6 / (dt * 9)) : 0;
-    if (!samples.length || distance6 > 2e-3) samples.push({ root: root2, tip, time: now, speed });
+    if (!samples.length || distance6 > 2e-3) samples.push({ root: root2, tip: tip2, time: now, speed });
     const life3 = reduced2 || phase === "recover" ? 0.045 : 0.065 + 0.085 * speed;
     while (samples.length > 2 && (samples.length > 14 || now - samples[0].time > life3)) samples.shift();
     return { samples, life: life3, now, speed };
@@ -40084,9 +42454,9 @@ function contactPoint(edge4, feet, radius2, height, attacker) {
 // src/act/gear.js
 function dressFigure(rig, sockets = SOCKETS.biped) {
   const P = rig.rest;
-  const place3 = (bone2, m) => {
+  const place3 = (bone4, m) => {
     const g = new THREE7.Group();
-    const b = rig.B(bone2);
+    const b = rig.B(bone4);
     const local = new THREE7.Matrix4().copy(b.matrixWorld).invert().multiply(m);
     local.decompose(g.position, g.quaternion, g.scale);
     b.add(g);
@@ -40176,18 +42546,18 @@ function dressFigure(rig, sockets = SOCKETS.biped) {
     return g;
   };
   const on2 = {};
-  function stringed(bow2, [tip, back4]) {
-    const cord = mat("#f2dfb8"), wood3 = mat("#c98b4a"), iron5 = mat("#dfe9ee");
+  function stringed(bow3, [tip2, back4]) {
+    const cord = mat("#f2dfb8"), wood6 = mat("#c98b4a"), iron8 = mat("#dfe9ee");
     const thin = () => {
       const m = new THREE7.Mesh(new THREE7.BoxGeometry(0.012, 0.012, 1), cord);
-      bow2.add(m);
+      bow3.add(m);
       return m;
     };
     const up = thin(), low = thin(), arrow = new THREE7.Group();
-    bow2.add(arrow);
-    const shaft = new THREE7.Mesh(new THREE7.BoxGeometry(0.018, 0.74, 0.018), wood3);
+    bow3.add(arrow);
+    const shaft = new THREE7.Mesh(new THREE7.BoxGeometry(0.018, 0.74, 0.018), wood6);
     shaft.position.y = 0.37;
-    const head = new THREE7.Mesh(new THREE7.OctahedronGeometry(0.045).scale(0.7, 1.6, 0.7), iron5);
+    const head = new THREE7.Mesh(new THREE7.OctahedronGeometry(0.045).scale(0.7, 1.6, 0.7), iron8);
     head.position.y = 0.77;
     const vane = new THREE7.Mesh(new THREE7.BoxGeometry(0.07, 0.13, 0.012), cord);
     vane.position.y = 0.1;
@@ -40202,8 +42572,8 @@ function dressFigure(rig, sockets = SOCKETS.biped) {
     };
     const set = (pull, laid) => {
       const y2 = back4 - 0.4 * pull;
-      lay2(up, tip, y2);
-      lay2(low, -tip, y2);
+      lay2(up, tip2, y2);
+      lay2(low, -tip2, y2);
       arrow.visible = laid;
       arrow.position.y = y2;
       return -y2;
@@ -40271,14 +42641,14 @@ function dressFigure(rig, sockets = SOCKETS.biped) {
 import * as THREE8 from "three";
 var LOOKING = /* @__PURE__ */ new Set(["look", "check", "search"]);
 var TAU2 = Math.PI * 2;
-function createQuad(body2, { color: color3 = "#8a6b4a", scale = 1 } = {}) {
+function createQuad(body2, { color: color3 = "#8a6b4a", scale: scale3 = 1 } = {}) {
   const sz = body2.size;
   const S = sz.shoulder;
   const L = sz.length;
   const W3 = sz.width || L * 0.3;
   const root2 = new THREE8.Group();
   const inner = new THREE8.Group();
-  inner.scale.setScalar(scale);
+  inner.scale.setScalar(scale3);
   root2.add(inner);
   const mats = [];
   const mat = (c) => {
@@ -40287,8 +42657,8 @@ function createQuad(body2, { color: color3 = "#8a6b4a", scale = 1 } = {}) {
     return m;
   };
   const main = mat(color3);
-  const dark2 = mat("#3a3f45");
-  const pale = mat(new THREE8.Color(color3).lerp(new THREE8.Color("#ffffff"), 0.25));
+  const dark3 = mat("#3a3f45");
+  const pale4 = mat(new THREE8.Color(color3).lerp(new THREE8.Color("#ffffff"), 0.25));
   const box3 = (parent2, w, h, d, m, x = 0, y = 0, z = 0) => {
     const b = new THREE8.Mesh(new THREE8.BoxGeometry(w, h, d), m);
     b.position.set(x, y, z);
@@ -40307,27 +42677,27 @@ function createQuad(body2, { color: color3 = "#8a6b4a", scale = 1 } = {}) {
   const hipsJ = joint2(inner, 0, S, -L * 0.36);
   const trunk = joint2(hipsJ, 0, 0, L * 0.36);
   box3(trunk, W3, S * 0.42, L, main, 0, 0.02, 0);
-  box3(trunk, W3 * 0.8, S * 0.1, L * 0.7, pale, 0, -S * 0.2, 0.02);
+  box3(trunk, W3 * 0.8, S * 0.1, L * 0.7, pale4, 0, -S * 0.2, 0.02);
   const legs = {};
   for (const [id2, x, z] of [["lh", W3 * 0.36, -L * 0.36], ["rh", -W3 * 0.36, -L * 0.36], ["lf", W3 * 0.36, L * 0.36], ["rf", -W3 * 0.36, L * 0.36]]) {
     const hip = joint2(trunk, x, -S * 0.08, z);
     box3(hip, W3 * 0.3, up, W3 * 0.34, main, 0, -up / 2, 0);
     const knee = joint2(hip, 0, -up, 0);
     box3(knee, W3 * 0.22, low, W3 * 0.24, main, 0, -low / 2, 0);
-    box3(knee, W3 * 0.28, 0.04, W3 * 0.36, dark2, 0, -low + 0.02, 0.02);
+    box3(knee, W3 * 0.28, 0.04, W3 * 0.36, dark3, 0, -low + 0.02, 0.02);
     legs[id2] = { hip, knee, front: id2.endsWith("f"), left: id2.startsWith("l") };
   }
   const neck = joint2(trunk, 0, S * 0.12, L * 0.48);
   box3(neck, W3 * 0.5, S * 0.42, W3 * 0.5, main, 0, S * 0.16, 0.02);
   const head = joint2(neck, 0, S * 0.36, 0.04);
   box3(head, W3 * 0.62, S * 0.3, L * 0.3, main, 0, 0.02, 0.06);
-  const snout = box3(head, W3 * 0.36, S * 0.14, L * 0.2, pale, 0, -0.02, L * 0.27);
-  box3(head, W3 * 0.16, S * 0.08, 0.04, dark2, 0, 0.02, L * 0.37);
+  const snout = box3(head, W3 * 0.36, S * 0.14, L * 0.2, pale4, 0, -0.02, L * 0.27);
+  box3(head, W3 * 0.16, S * 0.08, 0.04, dark3, 0, 0.02, L * 0.37);
   const jaw = joint2(head, 0, -S * 0.1, L * 0.18);
-  box3(jaw, W3 * 0.3, S * 0.05, L * 0.2, pale, 0, -0.01, L * 0.08);
+  box3(jaw, W3 * 0.3, S * 0.05, L * 0.2, pale4, 0, -0.01, L * 0.08);
   const ears = [W3 * 0.22, -W3 * 0.22].map((x) => {
     const e = joint2(head, x, S * 0.17, -0.02);
-    box3(e, W3 * 0.14, S * 0.18, 0.04, dark2, 0, S * 0.08, 0);
+    box3(e, W3 * 0.14, S * 0.18, 0.04, dark3, 0, S * 0.08, 0);
     return e;
   });
   const tail = joint2(trunk, 0, S * 0.12, -L * 0.5);
@@ -40534,7 +42904,7 @@ function createQuad(body2, { color: color3 = "#8a6b4a", scale = 1 } = {}) {
 
 // src/act/host-art.js
 import * as T23 from "three";
-var iron4 = "#292c44";
+var iron7 = "#292c44";
 var steel = "#586581";
 var edge2 = "#a5bbca";
 var bright = "#ffdfa0";
@@ -40543,19 +42913,19 @@ var wine = "#79233b";
 var red2 = "#d54436";
 var cream3 = "#fff2cd";
 var black2 = "#211a30";
-var oak2 = "#7e4233";
+var oak3 = "#7e4233";
 var leather = "#492a31";
 var ruby2 = "#ff542c";
-var sides2 = [-1, 1];
+var sides4 = [-1, 1];
 var pi = Math.PI;
-var stock2 = /* @__PURE__ */ new Map();
+var stock3 = /* @__PURE__ */ new Map();
 function mount(parent2, key, mat, draw, x = 0, y = 0, z = 0) {
-  if (!stock2.has(key)) {
+  if (!stock3.has(key)) {
     const c = kit(craft());
     draw(c);
-    stock2.set(key, c.finish());
+    stock3.set(key, c.finish());
   }
-  const mesh = new T23.Mesh(stock2.get(key), mat);
+  const mesh = new T23.Mesh(stock3.get(key), mat);
   mesh.position.set(x, y, z);
   parent2.add(mesh);
   return mesh;
@@ -40569,60 +42939,60 @@ function kit(c) {
 function emblem(c, x, y, z, k) {
   c.gem(gold6, x, y, z, 0.28 * k, 0.57 * k, 0.095 * k);
   c.gem(cream3, x, y + 0.034 * k, z + 0.03 * k, 0.128 * k, 0.3 * k, 0.08 * k);
-  for (const s of sides2) {
+  for (const s of sides4) {
     c.gem(gold6, x + s * 0.16 * k, y + 0.05 * k, z, 0.102 * k, 0.4 * k, 0.072 * k, -s * 0.88);
     c.gem(bright, x + s * 0.215 * k, y + 0.18 * k, z, 0.089 * k, 0.23 * k, 0.06 * k, -s * 0.96);
   }
 }
 function cuirass(c, id2, offset, sleeves = true) {
-  const crown = id2 === "king", leader = id2 === "standard" || crown, heavy2 = id2 === "pavise" || crown, chest = heavy2 ? 0.79 : 0.636, trim = leader ? gold6 : edge2, mail = leader ? wine : steel;
+  const crown = id2 === "king", leader = id2 === "standard" || crown, heavy2 = id2 === "pavise" || crown, chest = heavy2 ? 0.79 : 0.636, trim2 = leader ? gold6 : edge2, mail = leader ? wine : steel;
   const y = offset;
-  c.drum(iron4, 0, y + 0.94, 0, chest * 0.96, 0.54, 0.54);
-  for (let i = 0; i < 3; i++) c.drum(i % 2 ? iron4 : mail, 0, y + 0.717 + i * 0.09, 0, chest * (1.14 - 0.074 * i), 0.142, 0.608 - i * 0.027);
+  c.drum(iron7, 0, y + 0.94, 0, chest * 0.96, 0.54, 0.54);
+  for (let i = 0; i < 3; i++) c.drum(i % 2 ? iron7 : mail, 0, y + 0.717 + i * 0.09, 0, chest * (1.14 - 0.074 * i), 0.142, 0.608 - i * 0.027);
   c.box(red2, 0, y + 0.8, 0.271, 0.232, 0.35, 0.067);
   c.gem(bright, 0, y + 0.735, 0.317, 0.084, 0.139, 0.032);
   c.drum(leather, 0, y + 0.989, 0, chest, 0.158, 0.582);
-  c.box(trim, 0, y + 0.98, 0.305, 0.178, 0.134, 0.054);
+  c.box(trim2, 0, y + 0.98, 0.305, 0.178, 0.134, 0.054);
   c.box(leather, 0, y + 0.98, 0.338, 0.112, 0.067, 0.027);
-  c.drum(iron4, 0, y + 1.254, 0, chest, 0.46, 0.58, pi);
+  c.drum(iron7, 0, y + 1.254, 0, chest, 0.46, 0.58, pi);
   c.petal(mail, 0, y + 1.286, 0.035, chest * 1.09, 0.443, 0.618);
-  for (const s of sides2) {
-    c.box(trim, s * 0.143, y + 1.186, 0.319, 0.312, 0.045, 0.042, s * 0.37);
+  for (const s of sides4) {
+    c.box(trim2, s * 0.143, y + 1.186, 0.319, 0.312, 0.045, 0.042, s * 0.37);
     if (sleeves) {
-      c.drum(iron4, s * chest * 0.609, y + 1.129, 0.027, 0.257, 0.435, 0.278, -s * 0.132, -0.24);
+      c.drum(iron7, s * chest * 0.609, y + 1.129, 0.027, 0.257, 0.435, 0.278, -s * 0.132, -0.24);
       c.petal(leather, s * chest * 0.655, y + 0.94, 0.118, 0.237, 0.284, 0.254);
     }
     for (let i = 0; i < 3; i++) {
       const x = s * (chest * 0.55 + i * 0.041);
-      c.drum(i === 1 ? trim : mail, x, y + 1.45 - i * 0.082, 0, (heavy2 ? 0.486 : 0.382) - i * 0.024, 0.153, 0.504 - i * 0.034, s * 0.28);
+      c.drum(i === 1 ? trim2 : mail, x, y + 1.45 - i * 0.082, 0, (heavy2 ? 0.486 : 0.382) - i * 0.024, 0.153, 0.504 - i * 0.034, s * 0.28);
     }
-    c.gem(trim, s * chest * 0.63, y + 1.417, 0.238, 0.094, 0.102, 0.051);
+    c.gem(trim2, s * chest * 0.63, y + 1.417, 0.238, 0.094, 0.102, 0.051);
     c.gem(wine, s * 0.17, y + 1.04, -0.324, 0.582, 1.23, 0.189, s * 0.104, 0.24);
     if (heavy2) c.cone(gold6, s * chest * 0.72, y + 1.571, -0.06, 0.159, 0.353, 0.149, -s * 0.36, -0.19);
   }
-  c.gem(trim, 0, y + 1.315, 0.358, 0.179, 0.224, 0.054);
+  c.gem(trim2, 0, y + 1.315, 0.358, 0.179, 0.224, 0.054);
   c.gem(red2, 0, y + 1.315, 0.382, 0.092, 0.115, 0.032);
   c.drum(wine, 0, y + 1.473, 0, 0.64, 0.16, 0.601);
   c.drum(red2, 0, y + 1.524, 0, 0.61, 0.093, 0.598);
   const top = y + 1.74;
   c.petal(black2, 0, top, 0, 0.557, 0.539, 0.523);
-  c.petal(leader ? iron4 : steel, 0, top + 0.084, -0.019, 0.6, 0.486, 0.584);
-  c.drum(trim, 0, top + 0.069, 3e-3, 0.634, 0.068, 0.644);
+  c.petal(leader ? iron7 : steel, 0, top + 0.084, -0.019, 0.6, 0.486, 0.584);
+  c.drum(trim2, 0, top + 0.069, 3e-3, 0.634, 0.068, 0.644);
   c.box(black2, 0, top - 9e-3, 0.245, 0.427, 0.136, 0.085);
-  for (const s of sides2) {
+  for (const s of sides4) {
     c.box(bright, s * 0.116, top - 7e-3, 0.291, 0.132, 0.037, 0.027, s * 0.124);
     c.gem(mail, s * 0.203, top - 0.086, 0.134, 0.205, 0.375, 0.291, s * 0.304);
-    c.drum(trim, s * 0.283, top - 7e-3, 3e-3, 0.106, 0.066, 0.106, pi / 2);
-    c.gem(trim, s * 0.134, top + 0.06, 0.287, 0.302, 0.081, 0.061, s * 0.212);
+    c.drum(trim2, s * 0.283, top - 7e-3, 3e-3, 0.106, 0.066, 0.106, pi / 2);
+    c.gem(trim2, s * 0.134, top + 0.06, 0.287, 0.302, 0.081, 0.061, s * 0.212);
     if (crown) c.cone(gold6, s * 0.207, top + 0.264, 0.019, 0.177, 0.529, 0.165, -s * 0.47);
   }
-  c.gem(trim, 0, top - 0.013, 0.293, 0.081, 0.302, 0.089);
-  c.gem(iron4, 0, top - 0.13, 0.205, 0.307, 0.235, 0.201);
+  c.gem(trim2, 0, top - 0.013, 0.293, 0.081, 0.302, 0.089);
+  c.gem(iron7, 0, top - 0.13, 0.205, 0.307, 0.235, 0.201);
   if (id2 === "shooter") {
     c.cone(wine, 0, top + 0.222, -0.01, 0.984, 0.301, 0.984);
     c.drum(gold6, 0, top + 0.095, 0, 0.96, 0.047, 0.96);
   } else {
-    c.gem(trim, 0, top + 0.269, 0.025, 0.163, 0.133, 0.22);
+    c.gem(trim2, 0, top + 0.269, 0.025, 0.163, 0.133, 0.22);
     for (let i = 0; i < (leader ? 5 : 3); i++) c.petal(
       i === 0 ? ruby2 : red2,
       0,
@@ -40637,7 +43007,7 @@ function cuirass(c, id2, offset, sleeves = true) {
   }
 }
 function standard(c) {
-  c.drum(oak2, 0, 0, 0, 0.062, 2.62, 0.062);
+  c.drum(oak3, 0, 0, 0, 0.062, 2.62, 0.062);
   c.cone(bright, 0, 1.404, 0, 0.148, 0.38, 0.148);
   c.box(gold6, 0, 1.18, 0, 0.88, 0.064, 0.077);
   for (let i = 0; i < 7; i++) {
@@ -40646,25 +43016,25 @@ function standard(c) {
     c.box(gold6, x, 1.19 - h, 0.012, 0.097, 0.05, 0.066);
   }
   emblem(c, 0, 0.859, 0.038, 0.828);
-  for (const s of sides2) c.gem(bright, s * 0.43, 1.184, 0, 0.102, 0.144, 0.092);
+  for (const s of sides4) c.gem(bright, s * 0.43, 1.184, 0, 0.102, 0.144, 0.092);
 }
 function pavise(c) {
   for (let i = -4; i <= 4; i++) {
     const d = Math.abs(i), z = -0.014 * d * d, h = 1.49 - 0.093 * d;
-    c.box(iron4, i * 0.119, 9e-3, z, 0.128, h, 0.168);
+    c.box(iron7, i * 0.119, 9e-3, z, 0.128, h, 0.168);
     c.box(d === 4 ? gold6 : wine, i * 0.119, 0.025, z + 0.093, 0.123, h - 0.119, 0.066);
-    for (const s of sides2) c.box(edge2, i * 0.119, 5e-3 + s * h * 0.487, z + 0.083, 0.138, 0.074, 0.079);
+    for (const s of sides4) c.box(edge2, i * 0.119, 5e-3 + s * h * 0.487, z + 0.083, 0.138, 0.074, 0.079);
   }
   c.box(gold6, 0, 0, 0.147, 0.05, 1.31, 0.065);
-  c.gem(iron4, 0, 0.082, 0.166, 0.9, 0.96, 0.138);
+  c.gem(iron7, 0, 0.082, 0.166, 0.9, 0.96, 0.138);
   emblem(c, 0, 0.07, 0.25, 1.08);
-  for (const s of sides2) for (const y of [-0.381, 0, 0.381]) c.petal(bright, s * 0.473, y, -0.081, 0.075, 0.074, 0.083);
+  for (const s of sides4) for (const y of [-0.381, 0, 0.381]) c.petal(bright, s * 0.473, y, -0.081, 0.075, 0.074, 0.083);
 }
-function pole(c, axe) {
-  c.drum(oak2, 0, 0, 0, 0.086, axe ? 1.4 : 3.5, 0.086);
-  for (const y of axe ? [0.344, 0.603, -0.647] : [1.623, 0.32, -1.6]) c.drum(gold6, 0, y, 0, 0.115, 0.084, 0.115);
-  if (axe) {
-    c.box(iron4, 0.127, 0.496, 0, 0.473, 0.224, 0.112);
+function pole(c, axe2) {
+  c.drum(oak3, 0, 0, 0, 0.086, axe2 ? 1.4 : 3.5, 0.086);
+  for (const y of axe2 ? [0.344, 0.603, -0.647] : [1.623, 0.32, -1.6]) c.drum(gold6, 0, y, 0, 0.115, 0.084, 0.115);
+  if (axe2) {
+    c.box(iron7, 0.127, 0.496, 0, 0.473, 0.224, 0.112);
     c.gem(steel, 0.311, 0.48, 0, 0.42, 0.612, 0.202);
     c.box(edge2, 0.461, 0.48, 0, 0.106, 0.464, 0.094);
     c.cone(edge2, 0, 0.785, 0, 0.152, 0.307, 0.133);
@@ -40674,12 +43044,12 @@ function pole(c, axe) {
     c.gem(red2, 0.033, 1.121, -0.069, 0.179, 0.802, 0.114, 0.169);
   }
 }
-function bow(c, big) {
+function bow2(c, big) {
   const w = big ? 1 : 0.485;
-  c.box(oak2, 0, 0, 0, 0.219 * w, 0.227 * w, 2.28 * w);
+  c.box(oak3, 0, 0, 0, 0.219 * w, 0.227 * w, 2.28 * w);
   c.box(gold6, 0, 0.095 * w, 0, 0.128 * w, 0.065 * w, 2.21 * w);
-  for (const s of sides2) {
-    c.box(iron4, s * 0.466 * w, 3e-3, 0.47 * w, 0.987 * w, 0.176 * w, 0.24 * w);
+  for (const s of sides4) {
+    c.box(iron7, s * 0.466 * w, 3e-3, 0.47 * w, 0.987 * w, 0.176 * w, 0.24 * w);
     c.box(gold6, s * 0.573 * w, 0.102 * w, 0.47 * w, 0.167 * w, 0.075 * w, 0.272 * w);
     c.box(steel, s * 1.072 * w, 0, 0.313 * w, 0.345 * w, 0.144 * w, 0.222 * w);
     c.box(gold6, s * 1.224 * w, 0, 0.135 * w, 0.119 * w, 0.122 * w, 0.32 * w);
@@ -40688,16 +43058,16 @@ function bow(c, big) {
   }
 }
 function cart(c, crew = true) {
-  c.box(iron4, 0, 0.486, 0, 1.75, 0.193, 0.244);
-  for (const s of sides2) {
-    c.box(oak2, s * 0.404, 0.738, 0, 0.208, 0.289, 1.98);
+  c.box(iron7, 0, 0.486, 0, 1.75, 0.193, 0.244);
+  for (const s of sides4) {
+    c.box(oak3, s * 0.404, 0.738, 0, 0.208, 0.289, 1.98);
     c.box(gold6, s * 0.409, 0.766, 0.79, 0.246, 0.333, 0.115);
     c.box(wine, s * 0.39, 0.81, -0.381, 0.365, 0.422, 0.806);
     for (let i = 0; i < 3; i++) c.box(gold6, s * 0.576, 0.829, -0.69 + i * 0.27, 0.04, 0.124, 0.112);
-    c.box(iron4, s * 0.292, 1.005, 0.079, 0.149, 0.62, 0.27, s * 0.23);
+    c.box(iron7, s * 0.292, 1.005, 0.079, 0.149, 0.62, 0.27, s * 0.23);
   }
   for (const z of [-0.812, 0.24, 0.677]) c.box(leather, 0, 0.703, z, 1.22, 0.174, 0.178);
-  c.drum(iron4, 0, 1.183, 0, 0.92, 0.266, 0.876);
+  c.drum(iron7, 0, 1.183, 0, 0.92, 0.266, 0.876);
   c.drum(gold6, 0, 1.247, 0, 0.967, 0.052, 0.902);
   if (crew) {
     c.petal(wine, 0, 1.041, -1.134, 0.69, 0.796, 0.516);
@@ -40706,29 +43076,29 @@ function cart(c, crew = true) {
     c.petal(steel, 0, 1.58, -1.156, 0.583, 0.384, 0.596);
     c.drum(gold6, 0, 1.519, -1.141, 0.582, 0.052, 0.593);
     c.gem(red2, 0, 1.779, -1.193, 0.134, 0.294, 0.359, 0, -0.473);
-    for (const s of sides2) {
-      c.petal(iron4, s * 0.365, 1.181, -1.051, 0.266, 0.391, 0.413);
+    for (const s of sides4) {
+      c.petal(iron7, s * 0.365, 1.181, -1.051, 0.266, 0.391, 0.413);
       c.box(leather, s * 0.416, 1.072, -0.918, 0.169, 0.172, 0.438, 0, -0.216);
       c.box(bright, s * 0.091, 1.464, -0.916, 0.127, 0.044, 0.042);
     }
   }
   c.drum(steel, 0, 1.014, -0.812, 0.187, 1.29, 0.188, pi / 2);
   for (let i = -2; i <= 2; i++) c.drum(cream3, i * 0.079, 1.014, -0.812, 0.229, 0.042, 0.229, pi / 2);
-  for (const s of sides2) {
+  for (const s of sides4) {
     c.box(gold6, s * 0.609, 1.064, -0.814, 0.083, 0.448, 0.082);
     c.gem(ruby2, s * 0.543, 0.917, 0.99, 0.183, 0.261, 0.142);
   }
 }
 function frame(c, winch2 = true) {
-  c.box(iron4, 0, 0.486, 0, 1.85, 0.193, 0.244);
-  for (const s of sides2) {
-    c.box(oak2, s * 0.5, 0.7, 0, 0.22, 0.27, 2.5);
+  c.box(iron7, 0, 0.486, 0, 1.85, 0.193, 0.244);
+  for (const s of sides4) {
+    c.box(oak3, s * 0.5, 0.7, 0, 0.22, 0.27, 2.5);
     c.box(gold6, s * 0.5, 0.72, 1.13, 0.27, 0.33, 0.14);
     c.box(gold6, s * 0.5, 0.72, -1.13, 0.27, 0.33, 0.14);
-    c.box(oak2, s * 0.5, 1.32, -0.32, 0.17, 1.42, 0.19, 0);
+    c.box(oak3, s * 0.5, 1.32, -0.32, 0.17, 1.42, 0.19, 0);
     c.box(leather, s * 0.5, 1.32, 0.36, 0.17, 1.42, 0.19, 0);
     c.box(wine, s * 0.5, 1.02, 0.02, 0.1, 0.42, 0.62);
-    c.box(iron4, s * 0.5, 1.94, 0.03, 0.3, 0.27, 0.88);
+    c.box(iron7, s * 0.5, 1.94, 0.03, 0.3, 0.27, 0.88);
     c.gem(bright, s * 0.68, 1.94, 0.05, 0.12, 0.22, 0.22);
   }
   for (const z of [-1.02, -0.2, 0.92]) c.box(leather, 0, 0.72, z, 1.2, 0.16, 0.2);
@@ -40737,43 +43107,43 @@ function frame(c, winch2 = true) {
 }
 function beam(c) {
   c.drum(gold6, 0, 0, 0, 0.2, 1.12, 0.2, pi / 2);
-  c.box(oak2, 0, 0, -0.9, 0.19, 0.22, 2.5);
+  c.box(oak3, 0, 0, -0.9, 0.19, 0.22, 2.5);
   for (const z of [-0.4, -1, -1.6]) c.box(gold6, 0, 0, z, 0.23, 0.26, 0.09);
-  c.box(iron4, 0, 0.06, -2.06, 0.62, 0.13, 0.6);
-  for (const s of sides2) c.box(iron4, s * 0.29, 0.16, -2.06, 0.07, 0.2, 0.6);
+  c.box(iron7, 0, 0.06, -2.06, 0.62, 0.13, 0.6);
+  for (const s of sides4) c.box(iron7, s * 0.29, 0.16, -2.06, 0.07, 0.2, 0.6);
   c.box(wine, 0, -0.06, 0.7, 0.86, 0.74, 0.58);
   c.box(gold6, 0, 0.33, 0.7, 0.94, 0.1, 0.66);
   c.gem(red2, 0, -0.06, 1.01, 0.3, 0.42, 0.09);
 }
 function wheel(c) {
-  c.ring(iron4, 0, 0, 0, 0.446, 0.078);
+  c.ring(iron7, 0, 0, 0, 0.446, 0.078);
   c.ring(gold6, 0, 0, 0.047, 0.421, 0.031);
   c.drum(leather, 0, 0, 0, 0.312, 0.221, 0.312, 0, pi / 2);
   c.drum(gold6, 0, 0, 0.104, 0.176, 0.115, 0.176, 0, pi / 2);
-  for (let i = 0; i < 4; i++) c.box(oak2, 0, 0, 0, 0.09, 0.878, 0.074, i * pi / 4);
+  for (let i = 0; i < 4; i++) c.box(oak3, 0, 0, 0, 0.09, 0.878, 0.074, i * pi / 4);
 }
-function horse(c) {
+function horse2(c) {
   const coat = "#63333a";
   c.petal(coat, 0, 1.011, 0, 0.884, 0.831, 1.942);
   c.petal(wine, 0, 1.163, -0.103, 0.946, 0.691, 1.462);
-  c.petal(iron4, 0, 1.312, -0.096, 0.719, 0.523, 0.91);
+  c.petal(iron7, 0, 1.312, -0.096, 0.719, 0.523, 0.91);
   c.petal(coat, 0, 1.42, 0.698, 0.601, 1.186, 0.688, 0, 0.479);
   c.petal(black2, 0, 1.56, 0.553, 0.324, 1.097, 0.53, 0, 0.513);
   c.petal(coat, 0, 1.78, 1.017, 0.56, 0.611, 0.828, 0, 0.395);
   c.petal(black2, 0, 1.6, 1.343, 0.43, 0.368, 0.457);
-  c.petal(iron4, 0, 1.928, 1.091, 0.613, 0.436, 0.683, 0, 0.341);
+  c.petal(iron7, 0, 1.928, 1.091, 0.613, 0.436, 0.683, 0, 0.341);
   c.gem(gold6, 0, 1.948, 1.304, 0.221, 0.486, 0.231, 0, -0.56);
   c.gem(red2, 0, 2.18, 0.933, 0.149, 0.547, 0.276, 0, -0.436);
   c.petal(black2, 0, 0.934, -1.046, 0.264, 1.035, 0.381, 0, 0.496);
-  for (const s of sides2) {
+  for (const s of sides4) {
     c.cone(coat, s * 0.187, 2.076, 0.844, 0.157, 0.373, 0.128, -s * 0.24);
     c.petal(black2, s * 0.25, 1.809, 1.184, 0.087, 0.114, 0.105);
     c.petal(bright, s * 0.27, 1.828, 1.207, 0.043, 0.056, 0.041);
-    c.petal(iron4, s * 0.293, 1.193, 0.594, 0.383, 0.621, 0.576, 0, 0.428);
+    c.petal(iron7, s * 0.293, 1.193, 0.594, 0.383, 0.621, 0.576, 0, 0.428);
     c.gem(gold6, s * 0.433, 1.229, 0.616, 0.174, 0.458, 0.272);
     c.box(gold6, s * 0.436, 1.002, -0.123, 0.052, 0.08, 1.292);
     c.box(leather, s * 0.305, 1.594, 0.821, 0.037, 0.038, 1.14, 0, 0.107);
-    c.box(iron4, s * 0.434, 1.253, -0.077, 0.196, 0.507, 0.289, 0, -0.231);
+    c.box(iron7, s * 0.434, 1.253, -0.077, 0.196, 0.507, 0.289, 0, -0.231);
     c.box(black2, s * 0.437, 1.007, 0.038, 0.198, 0.164, 0.433);
   }
 }
@@ -40787,11 +43157,11 @@ function sword(c) {
 function quarrel(c) {
   c.box(black2, 0, 0.186, 0.163, 0.09, 0.104, 1.948);
   c.gem(bright, 0, 0.186, 1.242, 0.25, 0.205, 0.517);
-  for (const s of sides2) c.gem(red2, s * 0.067, 0.178, -0.736, 0.134, 0.158, 0.526);
+  for (const s of sides4) c.gem(red2, s * 0.067, 0.178, -0.736, 0.134, 0.158, 0.526);
 }
 function armour(id2, rest, piece) {
   const M = (x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new T23.Matrix4().compose(new T23.Vector3(x, y, z), new T23.Quaternion().setFromEuler(new T23.Euler(rx, ry, rz)), new T23.Vector3(sx, sy, sz));
-  const put = (bone2, matrix, draw) => piece(bone2, matrix, (c) => draw(kit(c)));
+  const put = (bone4, matrix, draw) => piece(bone4, matrix, (c) => draw(kit(c)));
   const crew = id2 === "engine" || id2 === "mortar", slim = 0.88;
   put((x, y) => y > 1.53 ? "Head" : y > 1.12 ? "spine_03" : y > 0.95 ? "spine_01" : "pelvis", M(0, 0, 0, 0, 0, 0, slim, 1, slim), (c) => cuirass(c, crew ? "crew" : id2, 0, false));
   for (const [k, s] of [["l", 1], ["r", -1]]) {
@@ -40800,7 +43170,7 @@ function armour(id2, rest, piece) {
       return m;
     };
     put("upperarm_" + k, along2(J("upperarm"), J("lowerarm"), 1.05, 0.82), (c) => {
-      c.drum(iron4, 0, -0.17, 0, 0.242, 0.37, 0.25);
+      c.drum(iron7, 0, -0.17, 0, 0.242, 0.37, 0.25);
       c.drum(steel, 0, -0.225, 0, 0.265, 0.108, 0.27);
       c.petal(black2, 0, -0.34, 0, 0.238, 0.22, 0.24);
     });
@@ -40810,7 +43180,7 @@ function armour(id2, rest, piece) {
     });
     put("hand_" + k, M(J("hand").x + s * 0.07, J("hand").y, J("hand").z), (c) => c.petal(leather, 0, 0, 0, 0.2, 0.19, 0.2));
     const hip = J("thigh").x + s * 0.03;
-    put("thigh_" + k, M(hip, 0, 0), (c) => c.drum(iron4, 0, 0.72, 0, 0.225, 0.44, 0.245));
+    put("thigh_" + k, M(hip, 0, 0), (c) => c.drum(iron7, 0, 0.72, 0, 0.225, 0.44, 0.245));
     put("calf_" + k, M(J("calf").x + s * 0.01, 0, 0), (c) => {
       c.gem(steel, 0, 0.53, 0.06, 0.24, 0.25, 0.2);
       c.drum(steel, 0, 0.31, -0.01, 0.235, 0.4, 0.25);
@@ -40818,7 +43188,7 @@ function armour(id2, rest, piece) {
     });
     put("foot_" + k, M(J("foot").x + s * 0.01, 0, 0), (c) => {
       c.box(black2, 0, 0.075, 0.03, 0.225, 0.15, 0.36);
-      c.petal(iron4, 0, 0.14, 0.07, 0.225, 0.19, 0.28);
+      c.petal(iron7, 0, 0.14, 0.07, 0.225, 0.19, 0.28);
     });
   }
   if (id2 === "standard" || id2 === "king") {
@@ -40828,13 +43198,13 @@ function armour(id2, rest, piece) {
   if (id2 === "pavise") put("tool", M(0, 0, 0, 0, 0, 0, 0.94), pavise);
   if (id2 === "sapper") put("tool", M(0, 0.12, 0, 0, -pi / 2, 0), (c) => pole(c, true));
   if (id2 === "shooter") {
-    put("tool", M(), (c) => bow(c, false));
+    put("tool", M(), (c) => bow2(c, false));
     put("bolt", M(0, 0, 0, 0, 0, 0, 0.485), quarrel);
   }
   if (id2 === "engine") {
     put("bed", M(), (c) => cart(c, false));
     put("gun", M(), (c) => {
-      bow(c, true);
+      bow2(c, true);
       c.drum(leather, 0, 0.02, -1.12, 0.07, 0.72, 0.07, pi / 2);
     });
     put("bolt", M(), quarrel);
@@ -40847,7 +43217,7 @@ function armour(id2, rest, piece) {
     put("winch", M(), (c) => {
       c.drum(steel, 0, 0, 0, 0.18, 1, 0.18, pi / 2);
       for (let i = -2; i <= 2; i++) c.drum(cream3, i * 0.09, 0, 0, 0.23, 0.05, 0.23, pi / 2);
-      for (const s of sides2) {
+      for (const s of sides4) {
         c.box(gold6, s * 0.52, 0, 0, 0.06, 0.5, 0.08);
         c.drum(leather, s * 0.42, s * 0.2, 0, 0.06, 0.22, 0.06, pi / 2);
       }
@@ -40857,7 +43227,7 @@ function armour(id2, rest, piece) {
   if (id2 === "lancer") {
     put("tool", M(0, 0.55, 0), (c) => pole(c, false));
     const from = (x, y, z, a) => M(x, y, z, a).invert();
-    const parts = (c) => horse(c), pick = (bone2, test2, matrix) => put((x, y, z) => test2(x, y, z) ? bone2 : null, matrix, parts);
+    const parts = (c) => horse2(c), pick = (bone4, test2, matrix) => put((x, y, z) => test2(x, y, z) ? bone4 : null, matrix, parts);
     const neck = (x, y, z) => z > 0.52 && y > 1.35, tail = (x, y, z) => z < -1;
     pick("neck", neck, from(0, 1.32, 0.58, 0.62));
     pick("tail", tail, from(0, 1.28, -0.78, 0.25));
@@ -40865,7 +43235,7 @@ function armour(id2, rest, piece) {
     for (const k of ["fl", "fr", "bl", "br"]) {
       put(k, M(), (c) => c.petal("#63333a", 0, -0.2, 0, 0.28, 0.68, 0.36));
       put(k + "2", M(0, 0.346, 0), (c) => {
-        c.drum(iron4, 0, -0.4, 0, 0.195, 0.5, 0.2);
+        c.drum(iron7, 0, -0.4, 0, 0.195, 0.5, 0.2);
         c.drum(gold6, 0, -0.479, 0, 0.211, 0.088, 0.211);
         c.drum(black2, 0, -0.75, 0.014, 0.245, 0.17, 0.273);
       });
@@ -40879,25 +43249,25 @@ var species3 = {
   vixen: ["#72bde6", "#afedff", "#326aab", "#fff8ea"]
 };
 var furWhite = "#ffffff";
-function seedOwl({ root: root2, piece, tip, dark: dark2, light: light2 }) {
+function seedOwl({ root: root2, piece, tip: tip2, dark: dark3, light: light2 }) {
   const body2 = piece(root2, "seed", (c) => {
     c.petal(furWhite, 0, 0, 0, 0.77, 0.79, 0.683);
-    for (const s of sides2) c.petal(furWhite, s * 0.196, 0.344, -0.062, 0.205, 0.485, 0.169, -s * 0.896, -0.525);
+    for (const s of sides4) c.petal(furWhite, s * 0.196, 0.344, -0.062, 0.205, 0.485, 0.169, -s * 0.896, -0.525);
   }, 0, 0.55, 0, true);
   piece(body2, "plumage", (c) => {
     c.petal(light2, 0, -0.158, 0.119, 0.615, 0.468, 0.505);
-    for (const s of sides2) {
+    for (const s of sides4) {
       const x = 0.173 * s;
-      c.petal(dark2, x, 0.049, 0.211, 0.457, 0.433, 0.218, -s * 0.132);
+      c.petal(dark3, x, 0.049, 0.211, 0.457, 0.433, 0.218, -s * 0.132);
       c.petal(light2, x, 0.072, 0.249, 0.395, 0.396, 0.208);
       c.petal("#9c522c", x, 0.083, 0.315, 0.221, 0.262, 0.121);
       c.petal(black2, x, 0.086, 0.337, 0.18, 0.22, 0.104);
       c.petal("#fffdf5", x - 0.029, 0.126, 0.387, 0.069, 0.076, 0.027);
       c.petal("#f38157", x + s * 0.067, -0.041, 0.315, 0.117, 0.049, 0.042, -s * 0.182);
-      c.petal(tip, s * 0.225, 0.399, -0.021, 0.112, 0.373, 0.088, -s * 0.896, -0.525);
+      c.petal(tip2, s * 0.225, 0.399, -0.021, 0.112, 0.373, 0.088, -s * 0.896, -0.525);
       c.petal(gold6, s * 0.107, -0.37, 0.094, 0.127, 0.114, 0.175);
-      c.gem(dark2, s * 0.073, -0.21, 0.359, 0.153, 0.064, 0.034, -s * 0.43);
-      c.petal(tip, s * 0.13, -0.178, -0.218, 0.217, 0.492, 0.189, s * 0.317, 0.471);
+      c.gem(dark3, s * 0.073, -0.21, 0.359, 0.153, 0.064, 0.034, -s * 0.43);
+      c.petal(tip2, s * 0.13, -0.178, -0.218, 0.217, 0.492, 0.189, s * 0.317, 0.471);
     }
     c.gem("#ffac37", 0, 0.011, 0.377, 0.137, 0.192, 0.13);
     c.gem(gold6, 0, -0.265, 0.344, 0.093, 0.12, 0.034);
@@ -40907,10 +43277,10 @@ function seedOwl({ root: root2, piece, tip, dark: dark2, light: light2 }) {
     }
     c.petal(bright, 0, 0.345, 0.21, 0.148, 0.151, 0.09);
   });
-  const wings = sides2.map((s) => piece(body2, "leaf" + s, (c) => {
+  const wings = sides4.map((s) => piece(body2, "leaf" + s, (c) => {
     for (let i = 0; i < 4; i++) {
       const n = 1 - i * 0.12;
-      c.petal([tip, "#70b24c", dark2, tip][i], s * (0.247 * n), 0.082 - i * 0.058, -i * 0.096, 0.7 * n, 0.13, 0.225, s * (0.38 - i * 0.13), -0.298);
+      c.petal([tip2, "#70b24c", dark3, tip2][i], s * (0.247 * n), 0.082 - i * 0.058, -i * 0.096, 0.7 * n, 0.13, 0.225, s * (0.38 - i * 0.13), -0.298);
     }
     c.petal(gold6, s * 0.069, 0.042, 0.018, 0.202, 0.124, 0.19);
   }, s * 0.291, 0.046, 8e-3));
@@ -40918,10 +43288,10 @@ function seedOwl({ root: root2, piece, tip, dark: dark2, light: light2 }) {
     body2.position.y = 0.55 + (reduced2 ? 0 : Math.sin(t * 5.4) * 0.054);
     body2.rotation.z = reduced2 ? 0 : Math.sin(t * 1.85) * 0.098;
     body2.rotation.x = stun ? 0.47 : walk * 0.193 + beat2 * 0.046;
-    wings.forEach((v, i) => v.rotation.z = sides2[i] * (reduced2 ? 0.24 : 0.18 + 0.52 * Math.sin(t * (walk > 0.2 ? 13 : 8))));
+    wings.forEach((v, i) => v.rotation.z = sides4[i] * (reduced2 ? 0.24 : 0.18 + 0.52 * Math.sin(t * (walk > 0.2 ? 13 : 8))));
   };
 }
-function moonHart({ root: root2, piece, tip, dark: dark2, light: light2 }) {
+function moonHart({ root: root2, piece, tip: tip2, dark: dark3, light: light2 }) {
   const body2 = piece(root2, "fawn", (c) => {
     c.petal(furWhite, 0, 0, 0, 0.46, 0.447, 0.936);
     c.petal(furWhite, 0, 0.19, 0.277, 0.316, 0.786, 0.353, 0, 0.364);
@@ -40931,21 +43301,21 @@ function moonHart({ root: root2, piece, tip, dark: dark2, light: light2 }) {
     c.petal(light2, 0, 0.148, 0.386, 0.235, 0.658, 0.197, 0, 0.278);
     c.drum(gold6, 0, 0.219, 0.309, 0.34, 0.064, 0.426, 0, 0.308);
     c.gem("#78f2ff", 0, 0.137, 0.517, 0.109, 0.186, 0.087);
-    for (const s of sides2) {
+    for (const s of sides4) {
       for (let i = 0; i < 5; i++) c.petal(light2, s * (0.207 - i * 9e-3), 0.06 + 0.056 * (i % 2), -0.037 - i * 0.079, 0.047, 0.064, 0.073);
-      for (let i = 0; i < 4; i++) c.gem(i % 2 ? tip : light2, s * 0.08, 0.368 - i * 0.102, 0.157 - i * 0.09, 0.135, 0.41, 0.269, -s * 0.234, 0.805);
+      for (let i = 0; i < 4; i++) c.gem(i % 2 ? tip2 : light2, s * 0.08, 0.368 - i * 0.102, 0.157 - i * 0.09, 0.135, 0.41, 0.269, -s * 0.234, 0.805);
     }
   });
   const head = piece(body2, "crown", (c) => {
     c.petal(light2, 0, 0, 0, 0.408, 0.384, 0.439);
     c.petal(light2, 0, -0.107, 0.145, 0.239, 0.207, 0.315, 0, 0.43);
-    c.petal(dark2, 0, -0.143, 0.278, 0.123, 0.079, 0.097);
+    c.petal(dark3, 0, -0.143, 0.278, 0.123, 0.079, 0.097);
     c.gem(gold6, 0, 0.137, 0.177, 0.136, 0.198, 0.077);
     c.gem("#70ddeb", 0, 0.138, 0.208, 0.072, 0.124, 0.066);
-    for (const s of sides2) {
-      c.petal(dark2, s * 0.244, 0.122, -0.042, 0.133, 0.421, 0.125, -1.08 * s, -0.174);
-      c.petal(tip, s * 0.246, 0.123, -0.014, 0.091, 0.337, 0.122, -1.08 * s, -0.174);
-      c.petal(dark2, s * 0.13, 0, 0.14, 0.125, 0.149, 0.084, -s * 0.38);
+    for (const s of sides4) {
+      c.petal(dark3, s * 0.244, 0.122, -0.042, 0.133, 0.421, 0.125, -1.08 * s, -0.174);
+      c.petal(tip2, s * 0.246, 0.123, -0.014, 0.091, 0.337, 0.122, -1.08 * s, -0.174);
+      c.petal(dark3, s * 0.13, 0, 0.14, 0.125, 0.149, 0.084, -s * 0.38);
       c.petal(black2, s * 0.128, 7e-3, 0.158, 0.087, 0.114, 0.085, -s * 0.36);
       c.petal(cream3, s * 0.117, 0.039, 0.194, 0.035, 0.045, 0.026);
       c.petal("#d695ae", s * 0.149, -0.055, 0.116, 0.085, 0.046, 0.042);
@@ -40957,16 +43327,16 @@ function moonHart({ root: root2, piece, tip, dark: dark2, light: light2 }) {
     c.ring(gold6, 0, 0.345, -0.248, 0.281, 0.021, 0, 0.44);
   }, 0, 0.511, 0.398);
   const legs = [], veils = [];
-  for (const s of sides2) {
+  for (const s of sides4) {
     for (const z of [-0.283, 0.263]) legs.push(piece(body2, "hoof", (c) => {
-      c.drum(dark2, 0, -0.117, 0, 0.084, 0.315, 0.11, pi, -0.26);
-      c.drum(tip, 0, -0.29, -0.016, 0.075, 0.223, 0.077, 0, 0.36);
+      c.drum(dark3, 0, -0.117, 0, 0.084, 0.315, 0.11, pi, -0.26);
+      c.drum(tip2, 0, -0.29, -0.016, 0.075, 0.223, 0.077, 0, 0.36);
       c.drum(gold6, 0, -0.392, -0.055, 0.107, 0.054, 0.094);
-      c.gem(dark2, 0, -0.44, -0.059, 0.112, 0.157, 0.12, 0, 0.35);
+      c.gem(dark3, 0, -0.44, -0.059, 0.112, 0.157, 0.12, 0, 0.35);
     }, s * 0.127, 6e-3, z));
     veils.push(piece(body2, "veil" + s, (c) => {
       for (let i = 0; i < 3; i++) {
-        c.petal([light2, tip, "#8a6bd5"][i], s * (0.195 - 0.032 * i), 0.071 - i * 0.072, -0.339, 0.165, 0.115, 0.989 - 0.133 * i, s * 0.238, 0.136 - i * 0.197);
+        c.petal([light2, tip2, "#8a6bd5"][i], s * (0.195 - 0.032 * i), 0.071 - i * 0.072, -0.339, 0.165, 0.115, 0.989 - 0.133 * i, s * 0.238, 0.136 - i * 0.197);
       }
       c.gem("#8dfaff", s * 0.21, 0.146, -0.841, 0.082, 0.128, 0.234);
     }, s * 0.14, 0.106, -0.221));
@@ -40978,43 +43348,43 @@ function moonHart({ root: root2, piece, tip, dark: dark2, light: light2 }) {
     head.rotation.y = reduced2 ? 0 : Math.sin(t * 1.6) * 0.161;
     legs.forEach((l, i) => l.rotation.x = 0.391 + beat2 * 0.136 + (i % 2 ? -0.14 : 0.174) + walk * (0.38 + 0.24 * Math.sin(t * 5 + i * pi / 2)));
     veils.forEach((v, i) => {
-      v.rotation.y = sides2[i] * (0.15 + 0.089 * beat2);
+      v.rotation.y = sides4[i] * (0.15 + 0.089 * beat2);
       v.rotation.x = 0.155 * Math.sin(t * 4.4 + i);
     });
   };
 }
-function geode({ root: root2, piece, tip, dark: dark2, light: light2 }) {
+function geode({ root: root2, piece, tip: tip2, dark: dark3, light: light2 }) {
   const body2 = piece(root2, "boulder", (c) => {
     c.drum(furWhite, 0, 0, 0, 0.963, 0.576, 0.768, pi);
-    for (const s of sides2) c.gem(furWhite, s * 0.277, 0.125, -0.197, 0.539, 0.712, 0.633, -s * 0.35);
+    for (const s of sides4) c.gem(furWhite, s * 0.277, 0.125, -0.197, 0.539, 0.712, 0.633, -s * 0.35);
   }, 0, 0.592, -0.045, true);
   const face = piece(body2, "mask", (c) => {
-    c.drum(dark2, 0, -0.221, 0, 0.831, 0.111, 0.891);
+    c.drum(dark3, 0, -0.221, 0, 0.831, 0.111, 0.891);
     c.drum("#46303a", 0, 0.222, 0, 0.777, 0.237, 0.718);
     c.drum("#955440", 0, 0.383, -0.016, 0.876, 0.134, 0.773);
-    c.drum(tip, 0, 0.45, -0.016, 0.615, 0.06, 0.557);
+    c.drum(tip2, 0, 0.45, -0.016, 0.615, 0.06, 0.557);
     c.gem("#ff9138", 0, 0.526, -0.022, 0.326, 0.38, 0.335);
-    c.box(dark2, 0, 0.063, 0.333, 0.609, 0.296, 0.178);
+    c.box(dark3, 0, 0.063, 0.333, 0.609, 0.296, 0.178);
     c.box("#291e31", 0, 0.078, 0.414, 0.502, 0.166, 0.085);
-    for (const s of sides2) {
+    for (const s of sides4) {
       c.box("#fc9320", s * 0.127, 0.081, 0.464, 0.104, 0.127, 0.031, -s * 0.195);
       c.gem("#fffcd0", s * 0.127, 0.087, 0.477, 0.068, 0.121, 0.028);
       c.box("#c1774a", s * 0.194, 0.212, 0.361, 0.384, 0.123, 0.222, s * 0.23);
       c.gem("#7e3931", s * 0.279, -0.096, 0.304, 0.268, 0.306, 0.183, -s * 0.4);
       c.gem("#ff9030", s * 0.223, 0.341, -0.284, 0.274, 0.56, 0.299, -s * 0.307, -0.264);
-      c.drum(dark2, s * 0.21, -0.335, 0.045, 0.278, 0.24, 0.292);
+      c.drum(dark3, s * 0.21, -0.335, 0.045, 0.278, 0.24, 0.292);
       c.drum("#553039", s * 0.21, -0.44, 0.098, 0.341, 0.152, 0.425);
     }
     c.gem(gold6, 0, -0.151, 0.411, 0.237, 0.252, 0.081);
     c.gem(light2, 0, -0.149, 0.461, 0.116, 0.144, 0.037);
   });
-  const arms = sides2.map((s) => piece(body2, "gauntlet" + s, (c) => {
-    c.gem(dark2, 0, 0.01, 0, 0.504, 0.483, 0.581);
+  const arms = sides4.map((s) => piece(body2, "gauntlet" + s, (c) => {
+    c.gem(dark3, 0, 0.01, 0, 0.504, 0.483, 0.581);
     c.drum("#743e38", 0, -0.181, 0.023, 0.275, 0.272, 0.322);
     c.drum(bright, 0, -0.242, 0.049, 0.39, 0.063, 0.372);
     c.drum("#b2553a", 0, -0.372, 0.091, 0.492, 0.258, 0.491, pi);
-    for (let i = -1; i <= 1; i++) c.box(dark2, i * 0.125, -0.394, 0.294, 0.108, 0.191, 0.121);
-    for (let i = 0; i < 3; i++) c.gem(i === 1 ? tip : gold6, s * (0.106 - i * 0.069), 0.169, -0.148 + i * 0.131, 0.219, i === 1 ? 0.51 : 0.338, 0.238, -s * 0.4);
+    for (let i = -1; i <= 1; i++) c.box(dark3, i * 0.125, -0.394, 0.294, 0.108, 0.191, 0.121);
+    for (let i = 0; i < 3; i++) c.gem(i === 1 ? tip2 : gold6, s * (0.106 - i * 0.069), 0.169, -0.148 + i * 0.131, 0.219, i === 1 ? 0.51 : 0.338, 0.238, -s * 0.4);
   }, s * 0.476, 0.132, 0.045));
   return ({ beat: beat2, walk, stride: stride2, reduced: reduced2, stun }) => {
     const swing = Math.sin(stride2 * 0.78) * walk;
@@ -41023,12 +43393,12 @@ function geode({ root: root2, piece, tip, dark: dark2, light: light2 }) {
     face.position.y = 0.012 * beat2;
     face.rotation.x = stun ? 0.29 : 0.024 * beat2;
     arms.forEach((a, i) => {
-      a.rotation.x = -0.138 + sides2[i] * swing * 0.617;
-      a.rotation.z = sides2[i] * (0.103 + 0.043 * beat2);
+      a.rotation.x = -0.138 + sides4[i] * swing * 0.617;
+      a.rotation.z = sides4[i] * (0.103 + 0.043 * beat2);
     });
   };
 }
-function frostFox({ root: root2, piece, tip, dark: dark2, light: light2 }) {
+function frostFox({ root: root2, piece, tip: tip2, dark: dark3, light: light2 }) {
   const trunk = piece(root2, "fur", (c) => {
     c.petal(furWhite, 0, 0, 0, 0.658, 0.631, 0.955);
     c.petal(furWhite, 0, 0.089, 0.193, 0.58, 0.616, 0.536, 0, 0.25);
@@ -41036,8 +43406,8 @@ function frostFox({ root: root2, piece, tip, dark: dark2, light: light2 }) {
   piece(trunk, "collar", (c) => {
     c.petal(light2, 0, -0.094, 0.145, 0.533, 0.516, 0.725);
     c.petal(light2, 0, 0.051, 0.324, 0.561, 0.498, 0.424);
-    for (const s of sides2) for (let i = 0; i < 3; i++) c.gem(
-      i === 0 ? light2 : tip,
+    for (const s of sides4) for (let i = 0; i < 3; i++) c.gem(
+      i === 0 ? light2 : tip2,
       s * (0.132 + 0.058 * i),
       -0.062 + i * 0.067,
       0.33 - i * 0.073,
@@ -41047,13 +43417,13 @@ function frostFox({ root: root2, piece, tip, dark: dark2, light: light2 }) {
       s * (0.297 + i * 0.18),
       -0.164
     );
-    c.drum(dark2, 0, 0.066, 0.274, 0.637, 0.119, 0.476, 0, -0.118);
+    c.drum(dark3, 0, 0.066, 0.274, 0.637, 0.119, 0.476, 0, -0.118);
     c.gem(gold6, 0, -0.029, 0.526, 0.214, 0.263, 0.096);
-    c.gem(tip, 0, -0.022, 0.567, 0.114, 0.154, 0.065);
+    c.gem(tip2, 0, -0.022, 0.567, 0.114, 0.154, 0.065);
   });
   const head = piece(trunk, "head", (c) => {
     c.petal(furWhite, 0, 0, 0, 0.724, 0.638, 0.635);
-    for (const s of sides2) {
+    for (const s of sides4) {
       c.cone(furWhite, s * 0.252, 0.313, -0.058, 0.318, 0.571, 0.227, -s * 0.385, -0.123);
       c.gem(furWhite, s * 0.304, -0.057, 0.043, 0.354, 0.272, 0.324, s * 0.287);
     }
@@ -41061,12 +43431,12 @@ function frostFox({ root: root2, piece, tip, dark: dark2, light: light2 }) {
   piece(head, "mask", (c) => {
     c.petal(light2, 0, -0.112, 0.109, 0.619, 0.352, 0.443);
     c.petal(light2, 0, -0.079, 0.286, 0.297, 0.223, 0.237);
-    for (const s of sides2) {
+    for (const s of sides4) {
       const x = s * 0.166;
       c.petal(light2, x, 9e-3, 0.196, 0.234, 0.249, 0.177, -s * 0.257);
-      c.petal(dark2, x, 0.023, 0.264, 0.162, 0.197, 0.101, -s * 0.165);
+      c.petal(dark3, x, 0.023, 0.264, 0.162, 0.197, 0.101, -s * 0.165);
       c.petal(black2, x, 0.021, 0.278, 0.135, 0.164, 0.099, -s * 0.122);
-      c.petal(tip, x, -0.014, 0.323, 0.081, 0.05, 0.025, -s * 0.168);
+      c.petal(tip2, x, -0.014, 0.323, 0.081, 0.05, 0.025, -s * 0.168);
       c.petal(furWhite, x - 0.021, 0.062, 0.317, 0.057, 0.061, 0.039);
       c.petal("#f08c79", s * 0.228, -0.066, 0.254, 0.096, 0.044, 0.046, -s * 0.182);
       c.gem(light2, x, 0.156, 0.237, 0.106, 0.057, 0.073, -s * 0.329);
@@ -41074,21 +43444,21 @@ function frostFox({ root: root2, piece, tip, dark: dark2, light: light2 }) {
       c.gem(light2, s * 0.269, -0.046, 0.131, 0.286, 0.161, 0.182, s * 0.365);
     }
     c.petal(black2, 0, -0.061, 0.397, 0.107, 0.068, 0.061);
-    c.gem(tip, 0, 0.184, 0.271, 0.113, 0.178, 0.037);
+    c.gem(tip2, 0, 0.184, 0.271, 0.113, 0.178, 0.037);
   });
   const tail = piece(trunk, "tail", (c) => {
     for (const s of [-1, 0, 1]) {
       const x = s * 0.173;
-      c.petal(dark2, x, 0.102, -0.232, 0.272, 0.275, 0.637, s * 0.323, 0.457);
-      c.petal(tip, x * 1.62, 0.213, -0.385, 0.265, 0.28, 0.513, s * 0.241, 0.668);
+      c.petal(dark3, x, 0.102, -0.232, 0.272, 0.275, 0.637, s * 0.323, 0.457);
+      c.petal(tip2, x * 1.62, 0.213, -0.385, 0.265, 0.28, 0.513, s * 0.241, 0.668);
       c.gem(light2, x * 1.82, 0.329, -0.481, 0.221, 0.236, 0.479, s * 0.283, 0.986);
     }
   }, 0, 0.025, -0.373);
   const feet = [];
-  for (const s of sides2) for (const z of [-0.26, 0.23]) feet.push(piece(trunk, "paw", (c) => {
-    c.petal(dark2, 0, -0.085, 0, 0.182, 0.337, 0.198);
+  for (const s of sides4) for (const z of [-0.26, 0.23]) feet.push(piece(trunk, "paw", (c) => {
+    c.petal(dark3, 0, -0.085, 0, 0.182, 0.337, 0.198);
     c.petal(light2, 0, -0.232, 0.041, 0.201, 0.156, 0.239);
-    for (const side4 of sides2) c.gem(dark2, side4 * 0.047, -0.235, 0.15, 0.052, 0.054, 0.093);
+    for (const side4 of sides4) c.gem(dark3, side4 * 0.047, -0.235, 0.15, 0.052, 0.054, 0.093);
   }, s * 0.175, -0.197, z));
   return ({ t, beat: beat2, walk, stride: stride2, reduced: reduced2, stun }) => {
     trunk.position.y = 0.536 + (reduced2 ? 0 : beat2 * 0.018 + walk * Math.abs(Math.sin(stride2)) * 0.052);
@@ -41102,12 +43472,12 @@ function frostFox({ root: root2, piece, tip, dark: dark2, light: light2 }) {
 }
 var shapes = { sprout: seedOwl, hart: moonHart, cairn: geode, vixen: frostFox };
 function familiar(actor) {
-  const { m, body: body2 } = actor, k = body2.familiar, [base2, tip, dark2, light2] = species3[k];
+  const { m, body: body2 } = actor, k = body2.familiar, [base3, tip2, dark3, light2] = species3[k];
   const paint2 = new T23.MeshLambertMaterial({ vertexColors: true });
-  const fur = new T23.MeshLambertMaterial({ vertexColors: true, color: base2 });
+  const fur = new T23.MeshLambertMaterial({ vertexColors: true, color: base3 });
   m.rig.mats.push(paint2, fur);
   const piece = (socket, name2, draw, x = 0, y = 0, z = 0, dye = false) => mount(socket, k + "/" + name2, dye ? fur : paint2, draw, x, y, z);
-  const animate = shapes[k]({ root: m.rig.lift, piece, tip, dark: dark2, light: light2 });
+  const animate = shapes[k]({ root: m.rig.lift, piece, tip: tip2, dark: dark3, light: light2 });
   let t = 0, stride2 = 0;
   return (dt, reduced2) => {
     const f = actor.f;
@@ -41143,7 +43513,7 @@ var SOLDIERS = {
   king: { name: "\u94C1\u68D8\u738B", b: 1.42, helm: "crown" }
 };
 var HELM = { plume: 0.1, pot: 0.05, point: 0.12, cap: 0.03, brim: 0.05, hood: 0.04, crown: 0.14 };
-var PROPS4 = {
+var PROPS5 = {
   standard: ["tool", "flag"],
   king: ["tool", "flag", "cape"],
   pavise: ["tool"],
@@ -41157,7 +43527,7 @@ var GROUND2 = /* @__PURE__ */ new Set(["bed", "gun", "winch", "trunk", "neck", "
 function builder(slot) {
   const pos = [], nor = [], col = [], idx = [], m = new THREE9.Matrix4(), q2 = new THREE9.Quaternion(), e = new THREE9.Euler();
   const v = new THREE9.Vector3(), a32 = new THREE9.Vector3(), b3 = new THREE9.Vector3(), up = new THREE9.Vector3(0, 1, 0), one = new THREE9.Vector3(1, 1, 1);
-  function put(bone2, geo, matrix, color3) {
+  function put(bone4, geo, matrix, color3) {
     const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, N2 = g.attributes.normal, c = new THREE9.Color(color3), n3 = new THREE9.Matrix3().getNormalMatrix(matrix);
     for (let i = 0; i < P.count; i++) {
       v.fromBufferAttribute(P, i).applyMatrix4(matrix);
@@ -41165,35 +43535,35 @@ function builder(slot) {
       v.fromBufferAttribute(N2, i).applyMatrix3(n3).normalize();
       nor.push(v.x, v.y, v.z);
       col.push(c.r, c.g, c.b);
-      idx.push(slot(bone2), 0, 0, 0);
+      idx.push(slot(bone4), 0, 0, 0);
     }
   }
   const at3 = (p, r = [0, 0, 0], s = one) => m.compose(v.set(...p), q2.setFromEuler(e.set(...r)), s);
   return {
-    box: (bone2, p, size2, color3, r) => put(bone2, new THREE9.BoxGeometry(...size2), at3(p, r), color3),
-    ball: (bone2, p, size2, color3, r) => put(bone2, new THREE9.SphereGeometry(0.5, 12, 8), at3(p, r, new THREE9.Vector3(...size2)), color3),
-    cone: (bone2, p, r0, r12, h, color3, r, sides3 = 10) => put(bone2, new THREE9.CylinderGeometry(r12, r0, h, sides3), at3(p, r), color3),
-    ring: (bone2, p, r0, t, color3, r) => put(bone2, new THREE9.TorusGeometry(r0, t, 6, 18), at3(p, r), color3),
+    box: (bone4, p, size2, color3, r) => put(bone4, new THREE9.BoxGeometry(...size2), at3(p, r), color3),
+    ball: (bone4, p, size2, color3, r) => put(bone4, new THREE9.SphereGeometry(0.5, 12, 8), at3(p, r, new THREE9.Vector3(...size2)), color3),
+    cone: (bone4, p, r0, r12, h, color3, r, sides5 = 10) => put(bone4, new THREE9.CylinderGeometry(r12, r0, h, sides5), at3(p, r), color3),
+    ring: (bone4, p, r0, t, color3, r) => put(bone4, new THREE9.TorusGeometry(r0, t, 6, 18), at3(p, r), color3),
     // a costume's piece (host-art.js armour): parts as craft() takes them, each with the bone it goes with, faceted
-    piece(bone2, matrix, draw) {
-      const part3 = (geo, color3, x, y, z, w, h, d, angle3 = 0, tilt = 0) => {
-        const on2 = typeof bone2 === "function" ? bone2(x, y, z) : bone2;
+    piece(bone4, matrix, draw) {
+      const part8 = (geo, color3, x, y, z, w, h, d, angle3 = 0, tilt = 0) => {
+        const on2 = typeof bone4 === "function" ? bone4(x, y, z) : bone4;
         if (!on2) return;
         geo.scale(w, h, d).rotateX(tilt).rotateZ(angle3).translate(x, y, z).applyMatrix4(matrix);
         const g = geo.index ? geo.toNonIndexed() : geo;
         g.computeVertexNormals();
         put(on2, g, new THREE9.Matrix4(), color3);
       };
-      draw({ part: part3, box: (...a) => part3(new THREE9.BoxGeometry(), ...a), gem: (...a) => part3(new THREE9.OctahedronGeometry(0.5), ...a), petal: (...a) => part3(new THREE9.SphereGeometry(0.5, 8, 5), ...a) });
+      draw({ part: part8, box: (...a) => part8(new THREE9.BoxGeometry(), ...a), gem: (...a) => part8(new THREE9.OctahedronGeometry(0.5), ...a), petal: (...a) => part8(new THREE9.SphereGeometry(0.5, 8, 5), ...a) });
     },
     // from a to b, r0 thick there and r1 here; deep: how deep for its width
-    limb(bone2, a, b, r0, r12, color3, deep = 1) {
+    limb(bone4, a, b, r0, r12, color3, deep3 = 1) {
       a32.set(...a);
       b3.set(...b);
       const d = b3.clone().sub(a32), len2 = d.length();
       q2.setFromUnitVectors(up, d.normalize());
-      const M = new THREE9.Matrix4().compose(a32.add(b3).multiplyScalar(0.5), q2, new THREE9.Vector3(1, 1, deep));
-      put(bone2, new THREE9.CylinderGeometry(r12, r0, len2, 9), M, color3);
+      const M = new THREE9.Matrix4().compose(a32.add(b3).multiplyScalar(0.5), q2, new THREE9.Vector3(1, 1, deep3));
+      put(bone4, new THREE9.CylinderGeometry(r12, r0, len2, 9), M, color3);
     },
     done() {
       const g = new THREE9.BufferGeometry();
@@ -41309,28 +43679,28 @@ function shapesOf(id2, kind, R, slot, color3, dress) {
     o.box("tool", [0, 0.62, -0.09], [0.09, 0.13, 0.13], METAL);
     o.box("spine_03", [0, 1.3, -0.19], [0.36, 0.4, 0.12], WOOD3);
   }
-  const bow2 = (bone2, w) => {
-    o.box(bone2, [0, 0, 0], [0.07 * w, 0.1 * w, 1 * w], WOOD3);
+  const bow3 = (bone4, w) => {
+    o.box(bone4, [0, 0, 0], [0.07 * w, 0.1 * w, 1 * w], WOOD3);
     for (const x of SIDES) {
-      o.limb(bone2, [0, 0.02 * w, 0.42 * w], [x * 0.5 * w, 0.02 * w, 0.24 * w], 0.03 * w, 0.018 * w, color3);
-      o.limb(bone2, [x * 0.49 * w, 0.02 * w, 0.24 * w], [0, 0.05 * w, -0.12 * w], 6e-3 * w, 6e-3 * w, DARK5);
+      o.limb(bone4, [0, 0.02 * w, 0.42 * w], [x * 0.5 * w, 0.02 * w, 0.24 * w], 0.03 * w, 0.018 * w, color3);
+      o.limb(bone4, [x * 0.49 * w, 0.02 * w, 0.24 * w], [0, 0.05 * w, -0.12 * w], 6e-3 * w, 6e-3 * w, DARK5);
     }
-    o.box(bone2, [0, 0.02 * w, 0.43 * w], [0.12 * w, 0.12 * w, 0.1 * w], METAL);
+    o.box(bone4, [0, 0.02 * w, 0.43 * w], [0.12 * w, 0.12 * w, 0.1 * w], METAL);
   };
   const quarrel2 = (w) => {
     o.limb("bolt", [0, 0.075 * w, -0.12 * w], [0, 0.075 * w, 0.5 * w], 0.014 * w, 0.014 * w, DARK5);
     o.cone("bolt", [0, 0.075 * w, 0.56 * w], 0.035 * w, 0, 0.13 * w, METAL, [PI2 / 2, 0, 0], 5);
   };
   if (id2 === "shooter") {
-    bow2("tool", 0.92);
+    bow3("tool", 0.92);
     quarrel2(0.92);
     o.box("tool", [0, -0.09, -0.22], [0.04, 0.12, 0.05], DARK5);
     o.cone("pelvis", [-0.2, 0.92, -0.03], 0.06, 0.07, 0.3, WOOD3, [0.25, 0, 0]);
   }
-  const wheel3 = (bone2, r) => {
-    o.ring(bone2, [0, 0, 0], r - 0.05, 0.05, WOOD3, [0, PI2 / 2, 0]);
-    o.cone(bone2, [0, 0, 0], 0.1, 0.1, 0.15, METAL, [0, 0, PI2 / 2]);
-    for (let i = 0; i < 3; i++) o.box(bone2, [0, 0, 0], [0.05, 2 * r - 0.1, 0.06], WOOD3, [i * PI2 / 3, 0, 0]);
+  const wheel3 = (bone4, r) => {
+    o.ring(bone4, [0, 0, 0], r - 0.05, 0.05, WOOD3, [0, PI2 / 2, 0]);
+    o.cone(bone4, [0, 0, 0], 0.1, 0.1, 0.15, METAL, [0, 0, PI2 / 2]);
+    for (let i = 0; i < 3; i++) o.box(bone4, [0, 0, 0], [0.05, 2 * r - 0.1, 0.06], WOOD3, [i * PI2 / 3, 0, 0]);
   };
   if (id2 === "engine") {
     for (const x of SIDES) {
@@ -41340,7 +43710,7 @@ function shapesOf(id2, kind, R, slot, color3, dress) {
     o.box("bed", [0, 0.46, 0.1], [1.3, 0.1, 0.12], METAL);
     for (const z of [-0.68, 0.1, 0.66]) o.box("bed", [0, 0.56, z], [0.6, 0.12, 0.12], WOOD3);
     o.box("bed", [0, 0.8, 0.6], [0.86, 0.5, 0.06], color3, [-0.2, 0, 0]);
-    bow2("gun", 1.75);
+    bow3("gun", 1.75);
     quarrel2(1.75);
     o.limb("gun", [0, -0.02, -0.8], [0, 0, -1], 0.035, 0.035, METAL);
     o.limb("gun", [-0.3, 0, -0.98], [0.3, 0, -0.98], 0.025, 0.025, DARK5);
@@ -41401,14 +43771,14 @@ function shapesOf(id2, kind, R, slot, color3, dress) {
   return o.done();
 }
 var FAR = [18, 34];
-var stock3 = /* @__PURE__ */ new Map();
-function createSoldier(lib2, id2, { color: color3 = "#8a94a0", scale = 1, height = 1.86, states, dress = null } = {}) {
+var stock4 = /* @__PURE__ */ new Map();
+function createSoldier(lib2, id2, { color: color3 = "#8a94a0", scale: scale3 = 1, height = 1.86, states, dress = null } = {}) {
   const kind = SOLDIERS[id2];
   if (!kind) throw new Error(`unknown soldier ${id2}`);
   const size2 = kind.tall ? kind.tall / SKULL : height / (SKULL + HELM[kind.helm]);
   const root2 = new THREE9.Group(), whole4 = new THREE9.Group(), ground2 = new THREE9.Group();
   root2.add(whole4);
-  whole4.scale.setScalar(scale);
+  whole4.scale.setScalar(scale3);
   whole4.add(ground2);
   const st = { t: 0, travel: 0, stroke: 0, screen: 0, brace: 0, rush: 0, stride: 0, hold: 1, fall: 0, wind: 0 };
   let motion = null, moved = 0, dtNow = 0;
@@ -41424,7 +43794,7 @@ function createSoldier(lib2, id2, { color: color3 = "#8a94a0", scale = 1, height
   rig.mats.length = 0;
   rig.bodyMeshes.length = 0;
   const props2 = {}, bones = [...rig.bones], slots = { ...lib2.index };
-  for (const name2 of PROPS4[id2]) {
+  for (const name2 of PROPS5[id2]) {
     const j = props2[name2] = new THREE9.Object3D();
     j.name = name2;
     slots[name2] = bones.length;
@@ -41464,13 +43834,13 @@ function createSoldier(lib2, id2, { color: color3 = "#8a94a0", scale = 1, height
     rig.B("spine_03").add(props2.cape);
   }
   const key = [id2, dress ? "dressed" : color3].join("/");
-  if (!stock3.has(key)) stock3.set(key, shapesOf(id2, kind, rig.rest, (b) => slots[b], color3, dress));
+  if (!stock4.has(key)) stock4.set(key, shapesOf(id2, kind, rig.rest, (b) => slots[b], color3, dress));
   const mat = new THREE9.MeshLambertMaterial({ vertexColors: true });
   rig.mats.push(mat);
   rig.root.updateMatrixWorld(true);
   const home2 = rig.root.matrixWorld.clone().invert();
   const inverses = bones.map((b, i) => i < lib2.B ? home2.clone().multiply(b.matrixWorld).invert() : new THREE9.Matrix4());
-  const mesh = new THREE9.SkinnedMesh(stock3.get(key), mat);
+  const mesh = new THREE9.SkinnedMesh(stock4.get(key), mat);
   mesh.name = "soldier-" + id2;
   mesh.bind(new THREE9.Skeleton(bones, inverses), new THREE9.Matrix4());
   mesh.boundingSphere = new THREE9.Sphere(new THREE9.Vector3(0, 1.4, 0), 3.4);
@@ -41617,7 +43987,7 @@ function createSoldier(lib2, id2, { color: color3 = "#8a94a0", scale = 1, height
       }
     }
   }
-  function horse2(dt, v0) {
+  function horse3(dt, v0) {
     const T35 = props2.trunk, run3 = clamp4((v0 - 3.5) / 4, 0, 1), ph = st.travel * (2.5 - 1.05 * run3), s = st.stride;
     T35.position.set(0, 1.12 + s * (0.03 + 0.05 * run3) * Math.sin(ph * 2 * (1 - 0.5 * run3)), 0);
     T35.rotation.x = 0.07 * run3 * Math.sin(ph) - 0.04 * st.rush + 0.09 * Math.max(0, -st.stroke);
@@ -41631,7 +44001,7 @@ function createSoldier(lib2, id2, { color: color3 = "#8a94a0", scale = 1, height
     });
   }
   const plain2 = { fight: null };
-  let afar = 0, idle = 0, owed = 0, was, tintK = 0, lit = false;
+  let afar = 0, idle = 0, owed = 0, was, tintK = 0, lit2 = false;
   const tintC = new THREE9.Color();
   return {
     root: root2,
@@ -41647,9 +44017,9 @@ function createSoldier(lib2, id2, { color: color3 = "#8a94a0", scale = 1, height
     // stirred by its captain it glows a little, whenever nothing else is to be told
     tint(hex2, k) {
       const stirred = !k && !!props2.flag && !!motion?.inspired;
-      if (k === tintK && !k && stirred === lit) return;
+      if (k === tintK && !k && stirred === lit2) return;
       tintK = k;
-      lit = stirred;
+      lit2 = stirred;
       mat.emissive.copy(tintC.set(stirred ? "#692e0a" : hex2)).multiplyScalar(stirred ? 1 : k);
     },
     reset() {
@@ -41681,7 +44051,7 @@ function createSoldier(lib2, id2, { color: color3 = "#8a94a0", scale = 1, height
       st.hold = to(st.hold, down ? 0 : 1, down ? 9 : 5);
       st.fall = to(st.fall, down ? 1 : 0, 5);
       if (kind.seat) {
-        horse2(dt, v0);
+        horse3(dt, v0);
         whole4.rotation.z = 1.35 * st.fall;
         whole4.position.y = 0.28 * st.fall;
       }
@@ -41689,13 +44059,13 @@ function createSoldier(lib2, id2, { color: color3 = "#8a94a0", scale = 1, height
         ground2.rotation.z = 0.3 * st.fall;
         ground2.position.y = -0.12 * st.fall;
         const r = id2 === "engine" ? 0.513 : 0.44;
-        for (const n of PROPS4[id2]) if (n[0] === "w" && n.length === 2) props2[n].rotation.x = st.travel / r;
+        for (const n of PROPS5[id2]) if (n[0] === "w" && n.length === 2) props2[n].rotation.x = st.travel / r;
       }
       const own2 = anim.fight && !["hurt", "stagger", "parried", "knock", "down"].includes(f);
       const a = Object.assign(plain2, anim, { armed: false, fight: own2 || kind.seat && down ? null : anim.fight }, kind.seat ? { speed: 0, pose: "idle" } : null);
       let g = env.ground ? env : null;
       if (g && kind.back) {
-        const y = env.yaw || 0, d = kind.back * scale;
+        const y = env.yaw || 0, d = kind.back * scale3;
         g = { ...env, pos: [env.pos[0] - Math.sin(y) * d, env.pos[1], env.pos[2] - Math.cos(y) * d] };
       }
       fig.update(a, dt, kind.seat ? null : g);
@@ -41754,15 +44124,15 @@ var STANDS = 1.775;
 var scaleOf = (who) => who === "hero" ? 1 : FOLK[who].h / (STANDS + CROWN2 * ((FOLK[who].head || 1) - 1) - 0.1 * (FOLK[who].stoop || 0));
 var nameAt = (who) => FOLK[who].h + 0.5;
 var CROWN2 = 0.26;
-function fitOf(who, bone2) {
-  const { broad = 1, deep = broad, belly = 1, arm = 1, leg = 1, head = 1 } = FOLK[who];
-  if (bone2 === "Head") return [head, head, head];
-  if (/^(upper|lower)arm/.test(bone2)) return [1, arm, arm];
-  if (/^hand/.test(bone2)) return [1, Math.sqrt(arm), Math.sqrt(arm)];
-  if (/^(thigh|calf)/.test(bone2)) return [leg, 1, leg];
-  if (/^(foot|ball)/.test(bone2)) return [Math.sqrt(leg), 1, 1];
-  if (bone2 === "spine_01" || bone2 === "pelvis") return [broad * belly, 1, deep * belly];
-  return [broad, 1, deep];
+function fitOf(who, bone4) {
+  const { broad = 1, deep: deep3 = broad, belly = 1, arm = 1, leg = 1, head = 1 } = FOLK[who];
+  if (bone4 === "Head") return [head, head, head];
+  if (/^(upper|lower)arm/.test(bone4)) return [1, arm, arm];
+  if (/^hand/.test(bone4)) return [1, Math.sqrt(arm), Math.sqrt(arm)];
+  if (/^(thigh|calf)/.test(bone4)) return [leg, 1, leg];
+  if (/^(foot|ball)/.test(bone4)) return [Math.sqrt(leg), 1, 1];
+  if (bone4 === "spine_01" || bone4 === "pelvis") return [broad * belly, 1, deep3 * belly];
+  return [broad, 1, deep3];
 }
 var PALE = "#eeeeee";
 var LIMB4 = "#d9dde2";
@@ -41772,11 +44142,11 @@ var cut3 = /* @__PURE__ */ new Map();
 function folkCut(who, rest) {
   if (cut3.has(who)) return cut3.get(who);
   const F = FOLK[who], out = {};
-  const make = (bone2, draw) => {
+  const make = (bone4, draw) => {
     const c = craft(), tube = (color3, x, y, z, a, b, h, d = 1, roll = 0, tilt = 0) => c.part(new T24.CylinderGeometry(a, b, h, 10), color3, x, y, z, 1, 1, d, roll, tilt);
     draw({ ...c, tube });
-    out[bone2] = c.finish().scale(...fitOf(who, bone2));
-    out[bone2].computeVertexNormals();
+    out[bone4] = c.finish().scale(...fitOf(who, bone4));
+    out[bone4].computeVertexNormals();
   };
   make("Head", ({ box: box3, petal, tube }) => {
     petal(PALE, 0, 0.085, 5e-3, 0.35, 0.36, 0.35);
@@ -41856,14 +44226,14 @@ function embody(fig, who) {
     m.geometry.dispose();
   }
   rig.bodyMeshes.length = 0;
-  for (const [name2, bone2] of bones) {
+  for (const [name2, bone4] of bones) {
     const m = new T24.Mesh(parts[name2], mat);
     m.castShadow = m.receiveShadow = true;
-    bone2.matrixWorld.clone().invert().multiply(home2).multiply(new T24.Matrix4().setPosition(rig.rest[name2])).decompose(m.position, m.quaternion, m.scale);
-    bone2.add(m);
+    bone4.matrixWorld.clone().invert().multiply(home2).multiply(new T24.Matrix4().setPosition(rig.rest[name2])).decompose(m.position, m.quaternion, m.scale);
+    bone4.add(m);
     rig.bodyMeshes.push(m);
   }
-  return { who, fit: (bone2) => new T24.Matrix4().makeScale(...fitOf(who, bone2)) };
+  return { who, fit: (bone4) => new T24.Matrix4().makeScale(...fitOf(who, bone4)) };
 }
 var X = new T24.Vector3(1, 0, 0);
 var q = new T24.Quaternion();
@@ -42013,7 +44383,7 @@ function createWaysView(scene) {
     clod: new T25.BoxGeometry(0.3, 0.24, 0.3)
   };
   const m4 = new T25.Matrix4(), p = new T25.Vector3(), q2 = new T25.Quaternion(), q22 = new T25.Quaternion(), sc = new T25.Vector3(), a = new T25.Vector3(), b = new T25.Vector3(), tint = new T25.Color();
-  const sets = Object.fromEntries(Object.entries(solids).map(([k, g]) => {
+  const sets2 = Object.fromEntries(Object.entries(solids).map(([k, g]) => {
     const mesh = new T25.InstancedMesh(g, new T25.MeshBasicMaterial({ side: T25.DoubleSide }), MOST2);
     mesh.setColorAt(0, tint.set("#fff"));
     mesh.count = 0;
@@ -42024,7 +44394,7 @@ function createWaysView(scene) {
     return [k, mesh];
   }));
   function put(k, at3, size2, color3, light2 = 0, turn3 = q2.identity()) {
-    const s = sets[k];
+    const s = sets2[k];
     if (s.count >= MOST2) return;
     const [x, y, z] = typeof size2 === "number" ? [size2, size2, size2] : size2;
     if (!(x > 4e-3)) return;
@@ -42176,9 +44546,9 @@ function createWaysView(scene) {
   };
   let drawn2 = false;
   return {
-    sets,
+    sets: sets2,
     begin() {
-      if (drawn2) for (const s of Object.values(sets)) s.count = 0;
+      if (drawn2) for (const s of Object.values(sets2)) s.count = 0;
       drawn2 = false;
     },
     add(s) {
@@ -42187,7 +44557,7 @@ function createWaysView(scene) {
     },
     end() {
       if (drawn2) {
-        for (const s of Object.values(sets)) if (s.count) {
+        for (const s of Object.values(sets2)) if (s.count) {
           s.instanceMatrix.needsUpdate = true;
           s.instanceColor.needsUpdate = true;
         }
@@ -42214,7 +44584,7 @@ var paint = {
 };
 function cargoMesh(g, s, material2) {
   const water2 = s.fill === "water", tone2 = water2 ? "#238bb6" : "#c75018", light2 = water2 ? "#aaf6ff" : "#ffd270";
-  const { box: box3, gem, part: part3, finish: finish2 } = craft();
+  const { box: box3, gem, part: part8, finish: finish2 } = craft();
   if (!s.fill) {
     box3("#4a525d", 0, 0.45, 0, 0.96, 0.84, 0.96);
     for (let i = -1; i <= 1; i++) {
@@ -42241,19 +44611,19 @@ function cargoMesh(g, s, material2) {
       gem(light2, side4 * 0.501, 0.504, 0, 0.074, 0.39, 0.26);
       for (const x of [-0.424, 0.424]) box3("#854129", x, 0.474, side4 * 0.48, 0.092, 0.625, 0.043);
     }
-    part3(new T26.CylinderGeometry(0.22, 0.22, 0.06, 8), tone2, 0, 0.977, 0, 1, 1, 1);
+    part8(new T26.CylinderGeometry(0.22, 0.22, 0.06, 8), tone2, 0, 0.977, 0, 1, 1, 1);
     gem(light2, 0, 1.011, 0, 0.245, 0.025, 0.32);
   }
   const dressed2 = new T26.Mesh(finish2(), material2);
-  const base2 = new T26.Mesh(new T26.BoxGeometry(), new T26.MeshLambertMaterial({ color: s.fill ? tone2 : "#717e92" }));
-  base2.position.y = 0.5;
-  g.add(dressed2, base2);
+  const base3 = new T26.Mesh(new T26.BoxGeometry(), new T26.MeshLambertMaterial({ color: s.fill ? tone2 : "#717e92" }));
+  base3.position.y = 0.5;
+  g.add(dressed2, base3);
   g.scale.set(...s.half.map((v) => v * 2));
-  base2.castShadow = dressed2.castShadow = true;
+  base3.castShadow = dressed2.castShadow = true;
   return (s2, styled) => {
     g.position.fromArray(s2.at);
     g.rotation.y = s2.yaw;
-    base2.visible = !styled;
+    base3.visible = !styled;
     dressed2.visible = styled;
   };
 }
@@ -42264,7 +44634,7 @@ function surfaceMesh(g) {
     g.add(m);
     return m;
   }
-  const pool2 = plane(new T26.RingGeometry(0, 1, 36, 5), 2), rim = plane(new T26.RingGeometry(0.953, 1, 36), 3);
+  const pool2 = plane(new T26.RingGeometry(0, 1, 36, 5), 2), rim3 = plane(new T26.RingGeometry(0.953, 1, 36), 3);
   const fire2 = craft(), ice3 = craft(), mist = craft();
   for (let i = 0; i < 15; i++) {
     const a = i * 2.4, r = 0.9 * Math.sqrt(i / 15), x = r * Math.sin(a), z = r * Math.cos(a);
@@ -42310,12 +44680,12 @@ function surfaceMesh(g) {
   const bolt = new T26.Mesh(fork.finish(), new T26.MeshBasicMaterial({ color: "#f6e8ff" }));
   g.add(bolt);
   let last2;
-  return (s, clock, painted2 = false) => {
+  return (s, clock2, painted2 = false) => {
     if (last2 !== s.at) {
       last2 = s.at;
       g.position.fromArray(s.at);
       g.scale.set(s.r, 1, s.r);
-      for (const m of [pool2, rim]) {
+      for (const m of [pool2, rim3]) {
         const p = m.geometry.attributes.position;
         for (let i = 0; i < p.count; i++) {
           const y = s.sample(s.at[0] + p.getX(i) * s.r, s.at[2] + p.getZ(i) * s.r);
@@ -42332,17 +44702,17 @@ function surfaceMesh(g) {
     pool2.material.map = map;
     pool2.material.color.set(painted2 ? "#ffffff" : s.charge ? "#9a67fb" : fill);
     pool2.material.opacity = (painted2 ? fog ? 0.46 : 0.95 : fog ? 0.16 : ice4 ? 0.43 : hot2 ? 0.45 : 0.49) * fade;
-    rim.visible = !painted2;
-    rim.material.color.set(s.charge ? "#f5e6ff" : edge4);
-    rim.material.opacity = fade * (0.43 + 0.55 * s.left / s.life);
+    rim3.visible = !painted2;
+    rim3.material.color.set(s.charge ? "#f5e6ff" : edge4);
+    rim3.material.opacity = fade * (0.43 + 0.55 * s.left / s.life);
     bolt.visible = !!s.charge && s.root !== false;
     if (bolt.visible) bolt.scale.y = Math.min(1, s.charge * 4);
     shards.visible = hot2 || fog || ice4;
     if (shards.visible) {
       shards.geometry = ice4 ? facets.ice : fog ? facets.steam : facets.fire;
       shards.material.opacity = fade * (fog ? 0.36 : ice4 ? 0.85 : 0.93);
-      shards.scale.y = ice4 ? 1 : fog ? 0.96 : (s.kind === "blaze" ? 1.27 : 0.8) + 0.14 * Math.sin(clock * 9);
-      shards.position.y = fog ? 0.37 + Math.sin(clock * 2) * 0.21 : 0.036;
+      shards.scale.y = ice4 ? 1 : fog ? 0.96 : (s.kind === "blaze" ? 1.27 : 0.8) + 0.14 * Math.sin(clock2 * 9);
+      shards.position.y = fog ? 0.37 + Math.sin(clock2 * 2) * 0.21 : 0.036;
     }
   };
 }
@@ -42350,9 +44720,9 @@ function surfaceMesh(g) {
 // src/act/outing-art.js
 import * as T27 from "three";
 function fieldSign(model, aim = model === "ore") {
-  const [kind, part3] = model.split("-");
+  const [kind, part8] = model.split("-");
   const { box: box3, gem, petal, finish: finish2, part: add5 } = craft();
-  const dark2 = "#443147", pine2 = "#167369", leaf3 = "#65b970", amber = "#ffad26", light2 = "#fff2ad", plank = "#ac6434", rock = "#535674", gold9 = "#ffda53", ice3 = "#65ebef", pink = "#e35365";
+  const dark3 = "#443147", pine4 = "#167369", leaf3 = "#65b970", amber3 = "#ffad26", light2 = "#fff2ad", plank = "#ac6434", rock = "#535674", gold9 = "#ffda53", ice3 = "#65ebef", pink = "#e35365";
   const ring2 = (radius2, y, color3) => add5(new T27.TorusGeometry(radius2, 0.034, 4, 24).rotateX(Math.PI / 2), color3, 0, y, 0, 1, 1, 1);
   const radial2 = (color3, r, h, w, len2, n, offset = 0) => {
     for (let i = 0; i < n; i++) {
@@ -42369,51 +44739,51 @@ function fieldSign(model, aim = model === "ore") {
       );
     }
   };
-  const sides3 = [-1, 1];
-  if (part3 === "den") {
+  const sides5 = [-1, 1];
+  if (part8 === "den") {
     if (kind === "bloom") {
       for (let i = 0; i < 11; i++) {
         const a = i * 0.389 - 1.945, x = 1.96 * Math.sin(a), z = -1.96 * Math.cos(a), h = 1.1 + 0.34 * Math.cos(i * 2);
-        gem(i % 2 ? pine2 : leaf3, x, 0.3, z, 1.32, h + 0.75, 1.28);
-        gem(i % 2 ? pink : amber, x, h, z, 0.32, 0.48, 0.32);
+        gem(i % 2 ? pine4 : leaf3, x, 0.3, z, 1.32, h + 0.75, 1.28);
+        gem(i % 2 ? pink : amber3, x, h, z, 0.32, 0.48, 0.32);
         gem(leaf3, x * 0.84, h - 0.4, z, 0.57, 1.27, 0.37, a * 0.45);
       }
-      radial2(pine2, 1, 0.09, 1.04, 2.5, 9);
+      radial2(pine4, 1, 0.09, 1.04, 2.5, 9);
       radial2("#91c457", 0.96, 0.14, 0.78, 1.6, 9, 0.35);
     } else {
       const mine = kind === "ore";
-      for (const s of sides3) {
+      for (const s of sides5) {
         if (mine) {
           gem(rock, s * 1.57, 0.3, -0.75, 1.66, 4.26, 2.08);
           gem("#484665", s * 0.92, 1.58, -1.4, 2.53, 2.76, 1.73);
           for (let i = 0; i < 3; i++) gem(i % 2 ? ice3 : "#597caf", s * (1.23 + i * 0.24), 0.43, -0.1 - i * 0.2, 0.52, 1.45 - i * 0.26, 0.61, -0.26 * s);
         } else {
-          for (let i = 0; i < 4; i++) box3(i % 2 ? pine2 : leaf3, s * 0.89, 1.35 + i * 0.26, -0.58, 2.5, 0.19, 2 - i * 0.13, -s * 0.51);
+          for (let i = 0; i < 4; i++) box3(i % 2 ? pine4 : leaf3, s * 0.89, 1.35 + i * 0.26, -0.58, 2.5, 0.19, 2 - i * 0.13, -s * 0.51);
           box3(plank, s * 1.42, 0.34, -0.33, 0.26, 0.25, 1.79);
         }
         box3(plank, s * 1.12, 1.02, -0.31, 0.18, 2.38, 0.19);
-        for (const y of [0.29, 1.97, 2.12]) box3(dark2, s * 1.12, y, -0.31, 0.21, 0.065, 0.215);
+        for (const y of [0.29, 1.97, 2.12]) box3(dark3, s * 1.12, y, -0.31, 0.21, 0.065, 0.215);
         box3(plank, s * 0.89, 1.83, -0.29, 0.13, 0.89, 0.136, -s * 0.76);
       }
       box3(plank, 0, 2.26, -0.38, 2.85, 0.21, 0.42);
-      box3(dark2, 0, 2.04, -0.24, 0.036, 0.37, 0.045);
-      gem(mine ? ice3 : amber, 0, 1.86, -0.24, 0.32, 0.45, 0.32);
+      box3(dark3, 0, 2.04, -0.24, 0.036, 0.37, 0.045);
+      gem(mine ? ice3 : amber3, 0, 1.86, -0.24, 0.32, 0.45, 0.32);
       for (let i = 0; i < 5; i++) box3(i % 2 ? plank : "#734238", 0, 0.056, -0.86 + i * 0.34, 2.24, 0.115, 0.33);
     }
-  } else if (part3 === "prize") {
+  } else if (part8 === "prize") {
     ring2(1, 0.18, gold9);
     if (kind === "bloom") {
       radial2(pink, 0.49, 0.39, 0.66, 0.91, 9);
       radial2("#ffc1ae", 0.3, 0.51, 0.51, 0.74, 8);
       for (let i = 0; i < 5; i++) petal("#be3051", Math.sin(i * 2) * 0.26, 0.73 + i * 0.032, Math.cos(i * 2) * 0.25, 0.42, 0.48, 0.42);
     } else {
-      box3(dark2, 0, 0.44, 0, 1.16, 0.53, 0.81);
+      box3(dark3, 0, 0.44, 0, 1.16, 0.53, 0.81);
       for (let i = 0; i < 4; i++) box3(plank, 0, 0.27 + i * 0.133, 0.42, 1.1, 0.102, 0.04);
-      for (const s of sides3) {
-        box3(amber, s * 0.43, 0.46, 0, 0.09, 0.58, 0.9);
+      for (const s of sides5) {
+        box3(amber3, s * 0.43, 0.46, 0, 0.09, 0.58, 0.9);
         if (kind === "tracks") box3(plank, s * 0.65, 0.71, 0, 0.056, 1.48, 0.06, -s * 0.35);
       }
-      for (let i = -1; i < 2; i++) gem(kind === "ore" ? amber : leaf3, i * 0.25, 0.78, 0, 0.39, 0.84 - 0.21 * Math.abs(i), 0.43, -i * 0.33);
+      for (let i = -1; i < 2; i++) gem(kind === "ore" ? amber3 : leaf3, i * 0.25, 0.78, 0, 0.39, 0.84 - 0.21 * Math.abs(i), 0.43, -i * 0.33);
       if (kind === "tracks") {
         box3(light2, 0, 0.89, 0.28, 0.52, 0.67, 0.1, 0.18);
         gem(pink, 0, 0.88, 0.34, 0.25, 0.27, 0.08);
@@ -42421,32 +44791,32 @@ function fieldSign(model, aim = model === "ore") {
     }
   } else if (kind === "bloom") {
     ring2(1.58, 0.115, gold9);
-    radial2(pine2, 0.88, 0.1, 0.89, 2, 10);
+    radial2(pine4, 0.88, 0.1, 0.89, 2, 10);
     radial2("#ff7371", 0.76, 0.24, 0.69, 1.39, 10, 0.24);
     radial2("#ffb09c", 0.59, 0.31, 0.57, 1.14, 10);
-    petal(amber, 0, 0.39, 0, 1, 0.52, 1);
+    petal(amber3, 0, 0.39, 0, 1, 0.52, 1);
     for (let i = 0; i < 7; i++) gem(light2, Math.sin(i * 0.898) * 0.33, 0.63, Math.cos(i * 0.898) * 0.33, 0.115, 0.21, 0.115);
   } else if (kind === "ore") {
-    for (const s of sides3) {
+    for (const s of sides5) {
       gem(rock, s * 0.59, 0.28, 0.01, 0.92, 1.32, 1.3);
       gem("#217fa6", s * 0.64, 0.89, -0.24, 0.58, 2.23, 0.62, -s * 0.34);
       gem(ice3, s * 0.76, 0.61, 0.24, 0.31, 1.44, 0.37, -s * 0.57);
     }
     gem("#703530", 0, 1.2, 0, 1.52, 2.16, 1.51);
-    gem(amber, 0, 1.27, 0, 1.67, 1.89, 1.68);
+    gem(amber3, 0, 1.27, 0, 1.67, 1.89, 1.68);
     gem(light2, 0, 1.28, 0, 1.8, 1.38, 1.75);
   } else {
     for (let i = -1; i < 3; i++) {
       const x = i % 2 === 0 ? 0.22 : -0.22, z = i * 0.77;
-      petal(amber, x, 0.12, z, 0.29, 0.14, 0.44);
+      petal(amber3, x, 0.12, z, 0.29, 0.14, 0.44);
       for (let j = -1; j < 2; j++) gem(light2, x + j * 0.13, 0.14, z + 0.24 - 0.048 * Math.abs(j), 0.126, 0.15, 0.19);
     }
   }
   if (aim && kind !== "ore") gem(gold9, 0, 1.24, 0, 0.49, 0.76, 0.44);
   const g = new T27.Group();
   g.add(new T27.Mesh(finish2(), new T27.MeshLambertMaterial({ vertexColors: true })));
-  if (part3 !== "den") {
-    const h = aim ? 1.24 : part3 ? 1.42 : 0.71;
+  if (part8 !== "den") {
+    const h = aim ? 1.24 : part8 ? 1.42 : 0.71;
     const halo = new T27.Mesh(
       new T27.TorusGeometry(aim ? 0.89 : 0.29, 0.05, 4, 24),
       new T27.MeshBasicMaterial({ color: light2 })
@@ -42483,84 +44853,84 @@ function tailorFor(job) {
 var cut4 = { tamer: "ranger", hawker: "trader", herbal: "keeper" };
 function garment(name2, drawing2, who) {
   const job = cut4[who] || who;
-  const { part: part3, petal, gem, box: box3, finish: finish2 } = craft();
-  const { dark: dark2, light: light2, metal: gold9, gem: jewel } = artSet(drawing2) || artSet("cel");
+  const { part: part8, petal, gem, box: box3, finish: finish2 } = craft();
+  const { dark: dark3, light: light2, metal: gold9, gem: jewel } = artSet(drawing2) || artSet("cel");
   const keeper = job === "keeper", smith = job === "smith", driver = job === "driver", ranger = job === "ranger", trader = job === "trader";
-  const [coat, trim, skin, hair2] = jobs[who], sides3 = [-1, 1];
+  const [coat, trim2, skin, hair2] = jobs[who], sides5 = [-1, 1];
   const pixel = drawing2 === "pixel" || drawing2 === "retro", hard = drawing2 === "ink";
-  const round4 = pixel ? box3 : petal;
-  const band = (color3, x, y, z, a, b, h, d = 1, roll = 0) => part3(new T28.CylinderGeometry(a, b, h, pixel ? 6 : hard ? 8 : 14), color3, x, y, z, 1, 1, d, roll);
+  const round5 = pixel ? box3 : petal;
+  const band = (color3, x, y, z, a, b, h, d = 1, roll = 0) => part8(new T28.CylinderGeometry(a, b, h, pixel ? 6 : hard ? 8 : 14), color3, x, y, z, 1, 1, d, roll);
   const strap = "#622f25";
   if (name2 === "Head") {
     const width2 = smith ? 0.443 : driver ? 0.401 : 0.372;
-    round4(skin, 0, 0.117, 0.029, width2, 0.379, 0.354);
-    round4(hair2, 0, 0.191, -0.04, width2 + 0.065, pixel ? 0.289 : 0.38, 0.389);
-    for (const s of sides3) {
-      round4(skin, s * width2 * 0.5, 0.09, 0.01, 0.068, 0.102, 0.071);
-      round4(dark2, s * 0.076, 0.103, 0.196, smith ? 0.047 : 0.039, keeper ? 0.075 : smith ? 0.035 : 0.055, 0.021);
-      round4(light2, s * 0.076 - 6e-3, 0.116, 0.209, 0.014, 0.019, 9e-3);
+    round5(skin, 0, 0.117, 0.029, width2, 0.379, 0.354);
+    round5(hair2, 0, 0.191, -0.04, width2 + 0.065, pixel ? 0.289 : 0.38, 0.389);
+    for (const s of sides5) {
+      round5(skin, s * width2 * 0.5, 0.09, 0.01, 0.068, 0.102, 0.071);
+      round5(dark3, s * 0.076, 0.103, 0.196, smith ? 0.047 : 0.039, keeper ? 0.075 : smith ? 0.035 : 0.055, 0.021);
+      round5(light2, s * 0.076 - 6e-3, 0.116, 0.209, 0.014, 0.019, 9e-3);
       box3(hair2, s * 0.078, 0.156, 0.19, 0.075, smith ? 0.024 : 0.013, 0.022, s * (smith ? 0.24 : keeper ? -0.13 : 0.09));
-      if (keeper || driver) round4("#db7958", s * 0.122, 0.061, 0.159, 0.058, 0.027, 0.027);
+      if (keeper || driver) round5("#db7958", s * 0.122, 0.061, 0.159, 0.058, 0.027, 0.027);
       if (trader || keeper) gem(gold9, s * 0.213, 0.022, 0.05, 0.046, 0.114, 0.043);
-      if (!smith) round4(hair2, s * 0.178, 0.165, 0.064, 0.066, 0.224, 0.132, -0.17 * s);
+      if (!smith) round5(hair2, s * 0.178, 0.165, 0.064, 0.066, 0.224, 0.132, -0.17 * s);
     }
-    for (const s of sides3) box3("#87382c", s * 0.016, 0.018, 0.181, 0.034, 0.012, 0.016, (keeper || driver ? 0.32 : smith ? -0.19 : 0) * s);
-    for (let i = -2; i <= 2; i++) round4(hair2, i * 0.071, 0.247 + (pixel ? 2e-3 : 0.026) * Math.abs(i), 0.118, 0.115, pixel ? 0.123 : 0.19, 0.146, 0.24);
+    for (const s of sides5) box3("#87382c", s * 0.016, 0.018, 0.181, 0.034, 0.012, 0.016, (keeper || driver ? 0.32 : smith ? -0.19 : 0) * s);
+    for (let i = -2; i <= 2; i++) round5(hair2, i * 0.071, 0.247 + (pixel ? 2e-3 : 0.026) * Math.abs(i), 0.118, 0.115, pixel ? 0.123 : 0.19, 0.146, 0.24);
     if (driver) {
       band(coat, 0, 0.306, 0, 0.171, 0.244, 0.147);
       band(strap, 0, 0.249, 8e-3, 0.244, 0.25, 0.046);
-      round4(strap, 0, 0.219, 0.204, 0.41, 0.037, 0.237);
-      for (const s of sides3) {
-        round4(light2, s * 0.205, 0.093, -0.018, 0.113, 0.265, 0.184);
-        round4(gold9, s * 0.099, 0.296, 0.222, 0.174, 0.133, 0.064);
-        round4(dark2, s * 0.099, 0.296, 0.243, 0.144, 0.105, 0.063);
+      round5(strap, 0, 0.219, 0.204, 0.41, 0.037, 0.237);
+      for (const s of sides5) {
+        round5(light2, s * 0.205, 0.093, -0.018, 0.113, 0.265, 0.184);
+        round5(gold9, s * 0.099, 0.296, 0.222, 0.174, 0.133, 0.064);
+        round5(dark3, s * 0.099, 0.296, 0.243, 0.144, 0.105, 0.063);
         box3(jewel, s * 0.099, 0.321, 0.278, 0.069, 0.015, 0.012, 0.17);
       }
     } else if (ranger) {
       band(coat, 0, 0.277, -0.05, 0.146, 0.282, 0.194, 0.99, -0.2);
       band(coat, 0, 0.238, 0.041, 0.27, 0.342, 0.047, 0.88, -0.154);
-      band(trim, 0, 0.284, 0, 0.219, 0.252, 0.054, 0.99, -0.154);
+      band(trim2, 0, 0.284, 0, 0.219, 0.252, 0.054, 0.99, -0.154);
       gem(light2, 0.263, 0.424, -5e-3, 0.099, 0.396, 0.087, -0.62);
       gem(gold9, 0.161, 0.262, 0.203, 0.083, 0.125, 0.054);
-      for (let i = 0; i < 5; i++) round4(hair2, -0.197 + i * 0.015, 0.102 - i * 0.084, -0.125, 0.137 - i * 0.011, 0.144, 0.123);
+      for (let i = 0; i < 5; i++) round5(hair2, -0.197 + i * 0.015, 0.102 - i * 0.084, -0.125, 0.137 - i * 0.011, 0.144, 0.123);
     } else if (keeper) {
-      for (const s of sides3) {
-        round4(hair2, s * 0.199, 0.28, -0.086, 0.25, 0.235, 0.236);
-        round4(trim, s * 0.19, 0.303, 0.011, 0.162, 0.109, 0.075, s * 0.49);
-        round4(light2, s * 0.21, 0.276, 0.052, 0.077, 0.088, 0.055);
-        gem(trim, s * 0.235, 0.098, -0.135, 0.091, 0.41, 0.046, s * 0.19);
+      for (const s of sides5) {
+        round5(hair2, s * 0.199, 0.28, -0.086, 0.25, 0.235, 0.236);
+        round5(trim2, s * 0.19, 0.303, 0.011, 0.162, 0.109, 0.075, s * 0.49);
+        round5(light2, s * 0.21, 0.276, 0.052, 0.077, 0.088, 0.055);
+        gem(trim2, s * 0.235, 0.098, -0.135, 0.091, 0.41, 0.046, s * 0.19);
       }
       band(coat, 0, 0.321, -0.022, 0.179, 0.209, 0.039);
     } else if (smith) {
-      for (const s of sides3) {
-        round4(hair2, s * 0.109, 0.021, 0.104, 0.181, 0.194, 0.165, -s * 0.53);
-        round4("#7d4230", s * 0.059, 0.04, 0.189, 0.141, 0.067, 0.068, -s * 0.32);
+      for (const s of sides5) {
+        round5(hair2, s * 0.109, 0.021, 0.104, 0.181, 0.194, 0.165, -s * 0.53);
+        round5("#7d4230", s * 0.059, 0.04, 0.189, 0.141, 0.067, 0.068, -s * 0.32);
       }
       gem(hair2, 0, -0.038, 0.13, 0.332, 0.29, 0.156);
-      band(dark2, 0, 0.255, -0.023, 0.241, 0.241, 0.087);
+      band(dark3, 0, 0.255, -0.023, 0.241, 0.241, 0.087);
       box3(gold9, 0, 0.261, 0.209, 0.351, 0.127, 0.042);
       box3("#3d4962", 0, 0.261, 0.24, 0.319, 0.099, 0.032);
-      for (const s of sides3) box3(light2, s * 0.084, 0.261, 0.26, 0.014, 0.087, 0.01, -0.51);
+      for (const s of sides5) box3(light2, s * 0.084, 0.261, 0.26, 0.014, 0.087, 0.01, -0.51);
     } else {
-      band(trim, 0, 0.275, 0, 0.186, 0.273, 0.162);
+      band(trim2, 0, 0.275, 0, 0.186, 0.273, 0.162);
       band("#eaae46", 0, 0.34, 0, 0.059, 0.411, 0.228, 1, 0.085);
       band(strap, 0, 0.228, 0, 0.413, 0.43, 0.037, 1, 0.085);
-      for (const s of sides3) {
+      for (const s of sides5) {
         gem(gold9, s * 0.31, 0.126, 0.023, 0.048, 0.233, 0.054);
-        round4(trim, s * 0.31, 0.036, 0.022, 0.066, 0.109, 0.06);
+        round5(trim2, s * 0.31, 0.036, 0.022, 0.066, 0.109, 0.06);
       }
       gem(jewel, 0, 0.27, 0.307, 0.102, 0.15, 0.091);
     }
   } else if (name2 === "neck_01") {
     band(skin, 0, 0, 0, 0.108, 0.11, 0.163);
-    band(trim, 0, -0.055, 0, 0.188, 0.251, 0.086, 0.856);
+    band(trim2, 0, -0.055, 0, 0.188, 0.251, 0.086, 0.856);
     if (!smith) gem(gold9, 0, -0.093, 0.215, 0.102, 0.142, 0.05);
   } else if (name2 === "spine_03") {
     const w = smith ? 0.268 : trader ? 0.236 : 0.207;
     band(coat, 0, -0.017, 0, w, 0.185, 0.385, 0.82);
     if (smith || keeper) {
       box3(keeper ? light2 : strap, 0, -0.085, 0.159, 0.257, 0.281, 0.068);
-      for (const s of sides3) box3(trim, 0.109 * s, 0.071, 0.162, 0.048, 0.231, 0.042, -s * 0.32);
+      for (const s of sides5) box3(trim2, 0.109 * s, 0.071, 0.162, 0.048, 0.231, 0.042, -s * 0.32);
       if (keeper) {
         petal(coat, 0, -0.096, 0.202, 0.081, 0.069, 0.021);
         for (let i = -1; i <= 1; i++) petal(coat, 0.043 * i, -0.039 - Math.abs(i) * 0.017, 0.2, 0.03, 0.037, 0.02);
@@ -42580,23 +44950,23 @@ function garment(name2, drawing2, who) {
         }
       } else {
         box3(strap, 0, -0.05, -0.215, 0.392, 0.397, 0.189);
-        band(driver ? light2 : trim, 0, 0.158, -0.242, 0.1, 0.1, 0.562, 1, 1.57);
-        for (const s of sides3) band(strap, s * 0.159, 0.158, -0.242, 0.109, 0.109, 0.04, 1, 1.57);
-        if (trader) for (const s of sides3) petal(jewel, s * 0.213, -0.09, -0.213, 0.11, 0.225, 0.128);
+        band(driver ? light2 : trim2, 0, 0.158, -0.242, 0.1, 0.1, 0.562, 1, 1.57);
+        for (const s of sides5) band(strap, s * 0.159, 0.158, -0.242, 0.109, 0.109, 0.04, 1, 1.57);
+        if (trader) for (const s of sides5) petal(jewel, s * 0.213, -0.09, -0.213, 0.11, 0.225, 0.128);
       }
     }
   } else if (name2 === "spine_01") {
     const skirt = keeper || trader, hem = skirt ? 0.328 : 0.237, h = skirt ? 0.475 : 0.362;
     band(coat, 0, 0.109 - h / 2, 0.015, 0.18, hem, h, 0.85);
-    band(trim, 0, 0.116 - h, 0.015, hem, hem + 8e-3, 0.034, 0.85);
+    band(trim2, 0, 0.116 - h, 0.015, hem, hem + 8e-3, 0.034, 0.85);
     band(strap, 0, 0.016, 0.014, 0.212, 0.226, 0.087, 0.866);
     box3(gold9, 0, 0.014, 0.21, 0.114, 0.079, 0.032);
     box3(keeper ? light2 : strap, -0.211, -0.078, 0.069, 0.1, 0.153, 0.182);
   } else if (name2.startsWith("upperarm_") || name2.startsWith("lowerarm_")) {
     const s = name2.endsWith("_l") ? 1 : -1;
     if (name2.startsWith("upper")) {
-      round4(smith ? skin : coat, s * 0.127, 0, 0, 0.381, smith ? 0.259 : 0.209, 0.212);
-      band(smith ? dark2 : trim, s * 0.196, 0, 0, 0.109, 0.108, 0.059, 1, 1.57);
+      round5(smith ? skin : coat, s * 0.127, 0, 0, 0.381, smith ? 0.259 : 0.209, 0.212);
+      band(smith ? dark3 : trim2, s * 0.196, 0, 0, 0.109, 0.108, 0.059, 1, 1.57);
     } else {
       band(smith ? skin : keeper ? light2 : coat, s * 0.121, 0, 0, 0.078, 0.082, 0.278, 1, 1.57);
       band(strap, s * 0.205, 0, 0, 0.092, 0.086, 0.109, 1, 1.57);
@@ -42623,8 +44993,8 @@ async function replaceSlot(entry3, slot, load2) {
   if (!batch2) return false;
   const { scene, bounds: bounds2 } = await load2("assets/kit-" + slot + ".glb");
   if (!bounds2.min.every((v, i) => Number.isFinite(v) && Number.isFinite(bounds2.max[i]) && bounds2.max[i] > v)) return false;
-  const { scale, offset } = fitModel(bounds2, size2);
-  const fit = new T29.Matrix4().makeScale(...scale).setPosition(...offset);
+  const { scale: scale3, offset } = fitModel(bounds2, size2);
+  const fit = new T29.Matrix4().makeScale(...scale3).setPosition(...offset);
   scene.updateMatrixWorld(true);
   const layer = new T29.Group();
   scene.traverseVisible((mesh) => {
@@ -42742,13 +45112,13 @@ function costume(rig, resident = false, tailor = null, fit = null) {
       }
       const mat = paints2.get(key);
       layers.set(key, transforms.map(([b, local]) => {
-        const part3 = resident && kit2["resident_" + b.name] || cut5[b.name];
-        const custom = outfit?.cut(b.name, part3) || tailor?.(b.name, kit2.drawing);
-        const m = new T29.Mesh(custom || part3.geometry, mat);
+        const part8 = resident && kit2["resident_" + b.name] || cut5[b.name];
+        const custom = outfit?.cut(b.name, part8) || tailor?.(b.name, kit2.drawing);
+        const m = new T29.Mesh(custom || part8.geometry, mat);
         m.castShadow = m.receiveShadow = true;
         m.matrixAutoUpdate = false;
         if (custom) m.matrix.copy(local);
-        else m.matrix.multiplyMatrices(local, part3.matrixWorld);
+        else m.matrix.multiplyMatrices(local, part8.matrixWorld);
         b.add(m);
         return m;
       }));
@@ -42763,14 +45133,14 @@ function costume(rig, resident = false, tailor = null, fit = null) {
 function furnish(entry3, kit2, level2, pieces2) {
   const batches = /* @__PURE__ */ new Map(), roofs = /* @__PURE__ */ new Map(), xf = new T29.Object3D();
   const mat = kit2.drawing ? toon(kit2.drawing) : new T29.MeshLambertMaterial({ vertexColors: true });
-  function place3(part3, [x, y, z], sx, sy, sz, yaw = 0) {
-    if (!part3) return;
+  function place3(part8, [x, y, z], sx, sy, sz, yaw = 0) {
+    if (!part8) return;
     xf.position.set(x, y, z);
     xf.rotation.y = yaw;
     xf.scale.set(sx, sy, sz);
     xf.updateMatrix();
-    if (!batches.has(part3)) batches.set(part3, []);
-    batches.get(part3).push(xf.matrix.clone());
+    if (!batches.has(part8)) batches.set(part8, []);
+    batches.get(part8).push(xf.matrix.clone());
   }
   const winter = level2.theme?.weather === "snow", rotors = /* @__PURE__ */ new Map();
   const byId = new Map(level2.solids.map((s) => [s.id, s]));
@@ -42799,13 +45169,13 @@ function furnish(entry3, kit2, level2, pieces2) {
     } else if (p.kind === "fence" && kit2.rail) {
       place3(kit2.rail, p.at, w / 4, h, d / 0.15, yaw);
     } else if (p.kind === "crates" && kit2.crate) {
-      for (const part3 of p.parts) {
-        const s = byId.get(part3);
+      for (const part8 of p.parts) {
+        const s = byId.get(part8);
         place3(kit2.crate, s.at, ...s.half.map((a) => a * 2), s.yaw);
       }
     } else if ((p.kind === "barrels" || p.kind === "barrel") && kit2.cask) {
-      for (const part3 of p.parts) {
-        const s = byId.get(part3);
+      for (const part8 of p.parts) {
+        const s = byId.get(part8);
         place3(kit2.cask, s.at, s.r * 2, s.h, s.r * 2);
       }
     } else continue;
@@ -42847,13 +45217,13 @@ function furnish(entry3, kit2, level2, pieces2) {
       const m = new T29.Mesh(kit2.eaves.geometry, surface2);
       m.castShadow = m.receiveShadow = true;
       m.material.transparent = true;
-      xf.position.fromArray(roof.at);
-      xf.rotation.y = roof.yaw;
+      xf.position.fromArray(roof2.at);
+      xf.rotation.y = roof2.yaw;
       xf.scale.set(room.w / 6, Math.min(room.d / 4, 1.1), room.d / 4);
       xf.updateMatrix();
       m.matrixAutoUpdate = false;
       m.matrix.multiplyMatrices(xf.matrix, kit2.eaves.matrixWorld);
-      roofs.set(roof.id, m);
+      roofs.set(roof2.id, m);
       root2.add(m);
       if (kit2.pinwheel) {
         const pivot = new T29.Group();
@@ -42867,13 +45237,13 @@ function furnish(entry3, kit2, level2, pieces2) {
         mount2.matrix.copy(xf.matrix);
         mount2.add(pivot);
         root2.add(mount2);
-        rotors.set(roof.id, { pivot, m });
+        rotors.set(roof2.id, { pivot, m });
       }
     };
-    const [roof, ridge2] = room.roof.map((id2) => byId.get(id2));
-    if (!roof || roof.fn !== "roof" || roof.shape !== "box" || ridge2?.fn !== "roof") continue;
+    const [roof2, ridge2] = room.roof.map((id2) => byId.get(id2));
+    if (!roof2 || roof2.fn !== "roof" || roof2.shape !== "box" || ridge2?.fn !== "roof") continue;
     if (kit2.eaves) {
-      entry3.replacements.add(roof);
+      entry3.replacements.add(roof2);
       entry3.replacements.add(ridge2);
     }
     const walls = [];
@@ -42890,7 +45260,7 @@ function furnish(entry3, kit2, level2, pieces2) {
       const radius2 = Math.hypot(room.w, room.d) * 0.5 + 1;
       let root2;
       houses2.push((eye, enter, exit) => {
-        const d = Math.hypot(eye.x - roof.at[0], eye.z - roof.at[2]) - radius2;
+        const d = Math.hypot(eye.x - roof2.at[0], eye.z - roof2.at[2]) - radius2;
         if (!root2 && d < enter) {
           root2 = new T29.Group();
           mountHouse(root2);
@@ -42898,9 +45268,9 @@ function furnish(entry3, kit2, level2, pieces2) {
         } else if (root2 && d >= exit) {
           root2.removeFromParent();
           for (const m of root2.children) if (m.isInstancedMesh) m.dispose();
-          if (roofs.has(roof.id)) roofMaterials.push(roofs.get(roof.id).material);
-          roofs.delete(roof.id);
-          rotors.delete(roof.id);
+          if (roofs.has(roof2.id)) roofMaterials.push(roofs.get(roof2.id).material);
+          roofs.delete(roof2.id);
+          rotors.delete(roof2.id);
           root2 = null;
         }
       });
@@ -42917,10 +45287,10 @@ function furnish(entry3, kit2, level2, pieces2) {
     }
   };
   entry3.batches = /* @__PURE__ */ new Map();
-  for (const [part3, mats] of batches) {
-    const group = new T29.InstancedMesh(part3.geometry, mat, mats.length);
-    if (level2.theme?.weather === "snow" && [kit2.broadleaf, kit2.maple, kit2.snowPine].includes(part3) && part3.geometry.attributes.color) {
-      group.geometry = part3.geometry.clone();
+  for (const [part8, mats] of batches) {
+    const group = new T29.InstancedMesh(part8.geometry, mat, mats.length);
+    if (level2.theme?.weather === "snow" && [kit2.broadleaf, kit2.maple, kit2.snowPine].includes(part8) && part8.geometry.attributes.color) {
+      group.geometry = part8.geometry.clone();
       const { color: color3, normal } = group.geometry.attributes;
       for (let i = 0; i < color3.count; i++) {
         if (color3.getY(i) < color3.getX(i) * 0.92) continue;
@@ -42929,20 +45299,20 @@ function furnish(entry3, kit2, level2, pieces2) {
       }
     }
     group.castShadow = group.receiveShadow = true;
-    if (part3 === kit2.thicket) {
+    if (part8 === kit2.thicket) {
       group.material = new T29.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.45, depthWrite: false });
       group.castShadow = false;
     }
-    mats.forEach((m, i) => group.setMatrixAt(i, m.clone().multiply(part3.matrixWorld)));
-    entry3.batches.set(part3, { group, transforms: mats });
+    mats.forEach((m, i) => group.setMatrixAt(i, m.clone().multiply(part8.matrixWorld)));
+    entry3.batches.set(part8, { group, transforms: mats });
     entry3.root.add(group);
   }
   entry3.fade = (id2, alpha) => {
-    const roof = roofs.get(id2);
-    if (!roof) return;
-    roof.material.opacity = alpha;
-    roof.material.depthWrite = alpha > 0.98;
-    roof.visible = alpha > 0.02;
+    const roof2 = roofs.get(id2);
+    if (!roof2) return;
+    roof2.material.opacity = alpha;
+    roof2.material.depthWrite = alpha > 0.98;
+    roof2.visible = alpha > 0.02;
   };
 }
 
@@ -42990,49 +45360,49 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
   const noMat = flat5(COLORS2.no);
   const Y = new THREE11.Vector3(0, 1, 0);
   const finish2 = new THREE11.MeshLambertMaterial({ vertexColors: true });
-  function mount2(g, part3) {
+  function mount2(g, part8) {
     const slot = g.userData;
-    if (slot.trimPart === part3) return;
-    if (slot.ornament) slot.ornament.visible = !!part3;
-    if (part3) {
-      slot.ornament ??= new THREE11.Mesh(part3.geometry, finish2);
-      slot.ornament.geometry = part3.geometry;
+    if (slot.trimPart === part8) return;
+    if (slot.ornament) slot.ornament.visible = !!part8;
+    if (part8) {
+      slot.ornament ??= new THREE11.Mesh(part8.geometry, finish2);
+      slot.ornament.geometry = part8.geometry;
       slot.ornament.matrixAutoUpdate = false;
-      slot.ornament.matrix.copy(part3.matrixWorld);
+      slot.ornament.matrix.copy(part8.matrixWorld);
       if (!slot.ornament.parent) g.add(slot.ornament);
     }
-    slot.trimPart = part3;
+    slot.trimPart = part8;
   }
   function headwear(rig, job) {
-    const hat = new THREE11.Group(), bone2 = rig.B("Head");
-    hat.applyMatrix4(bone2.matrixWorld.clone().invert().multiply(new THREE11.Matrix4().setPosition(rig.rest.Head)));
-    bone2.add(hat);
+    const hat = new THREE11.Group(), bone4 = rig.B("Head");
+    hat.applyMatrix4(bone4.matrixWorld.clone().invert().multiply(new THREE11.Matrix4().setPosition(rig.rest.Head)));
+    bone4.add(hat);
     const add5 = (geo, color3, x, y, z) => {
       const m = new THREE11.Mesh(geo, flat5(color3));
       m.position.set(x, y, z);
       hat.add(m);
       return m;
     };
-    const brass2 = "#ffc158";
+    const brass5 = "#ffc158";
     if (job === "smith") {
       for (const dx of [-0.092, 0.092]) {
-        add5(new THREE11.TorusGeometry(0.081, 0.023, 6, 12), brass2, dx, 0.253, 0.26);
+        add5(new THREE11.TorusGeometry(0.081, 0.023, 6, 12), brass5, dx, 0.253, 0.26);
         add5(new THREE11.CircleGeometry(0.078, 12), "#235266", dx, 0.253, 0.259);
       }
       add5(new THREE11.BoxGeometry(0.41, 0.05, 0.08), "#4c312d", 0, 0.253, 0.2);
       add5(new THREE11.CylinderGeometry(0.204, 0.269, 0.111, 12), "#80312c", 0, 0.328, -0.016);
-      add5(new THREE11.CylinderGeometry(0.265, 0.27, 0.022, 12), brass2, 0, 0.285, -0.016);
+      add5(new THREE11.CylinderGeometry(0.265, 0.27, 0.022, 12), brass5, 0, 0.285, -0.016);
     } else if (job === "keeper" || job === "herbal") {
       for (const side4 of [-1, 1]) {
         add5(new THREE11.ConeGeometry(0.095, 0.21, 7), "#e16451", side4 * 0.145, 0.367, 0).rotation.z = -side4 * 0.3;
-        add5(new THREE11.SphereGeometry(0.064, 8, 6), brass2, side4 * 0.18, 0.188, 0.06);
+        add5(new THREE11.SphereGeometry(0.064, 8, 6), brass5, side4 * 0.18, 0.188, 0.06);
       }
     } else {
       const green = job === "ranger" || job === "tamer";
       const cloth3 = { ranger: "#205450", tamer: "#8a5a2c", hawker: "#2a4a8a" }[job] || "#ac5435";
       add5(new THREE11.CylinderGeometry(0.305, 0.316, 0.046, 14), cloth3, 0, 0.265, 0.024);
       add5(new THREE11.CylinderGeometry(0.142, 0.222, 0.157, 14), cloth3, 0, 0.344, 0.014);
-      add5(new THREE11.CylinderGeometry(0.208, 0.222, 0.036, 14), brass2, 0, 0.31, 0.014);
+      add5(new THREE11.CylinderGeometry(0.208, 0.222, 0.036, 14), brass5, 0, 0.31, 0.014);
       if (green) add5(new THREE11.SphereGeometry(0.088, 7, 6), "#b1efa0", 0.215, 0.398, 0).scale.set(0.47, 1.47, 0.35);
     }
     return hat;
@@ -43057,10 +45427,10 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
       const basin = new THREE11.Mesh(new THREE11.CylinderGeometry(0.84, 0.4, 0.53, 8), flat5("#ad6136"));
       basin.position.y = 0.765;
       g.add(basin);
-      const rim = new THREE11.Mesh(new THREE11.TorusGeometry(0.78, 0.088, 6, 16), flat5("#ffca66"));
-      rim.rotation.x = Math.PI / 2;
-      rim.position.y = 1.04;
-      g.add(rim);
+      const rim3 = new THREE11.Mesh(new THREE11.TorusGeometry(0.78, 0.088, 6, 16), flat5("#ffca66"));
+      rim3.rotation.x = Math.PI / 2;
+      rim3.position.y = 1.04;
+      g.add(rim3);
       const fire2 = new THREE11.Mesh(new THREE11.OctahedronGeometry(0.61), new THREE11.MeshBasicMaterial({ color: "#ff9a38" }));
       fire2.position.y = 1.55;
       g.add(fire2);
@@ -43070,7 +45440,7 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
       const spark = new THREE11.Mesh(new THREE11.OctahedronGeometry(0.23), new THREE11.MeshBasicMaterial({ color: "#6df9fa" }));
       spark.position.y = 2.75;
       g.add(spark);
-      Object.assign(g.userData, { basin, rim, fire: fire2, heart, spark });
+      Object.assign(g.userData, { basin, rim: rim3, fire: fire2, heart, spark });
       if (trails?.frontier) {
         const cage = new THREE11.Mesh(signalLamp(), new THREE11.MeshLambertMaterial({ vertexColors: true }));
         const wick = hearthFire(), halo = fireGlow();
@@ -43094,16 +45464,16 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
       g.userData.ring = ring2;
     } else if (s.type === "bond" || s.type === "cast") {
       const m = new THREE11.MeshBasicMaterial({ color: s.color, transparent: true, opacity: 0.88, depthWrite: false });
-      const rim = new THREE11.Mesh(new THREE11.TorusGeometry(1, 0.055, 6, 36), m);
-      rim.rotation.x = -Math.PI / 2;
-      g.add(rim);
+      const rim3 = new THREE11.Mesh(new THREE11.TorusGeometry(1, 0.055, 6, 36), m);
+      rim3.rotation.x = -Math.PI / 2;
+      g.add(rim3);
       const mote = new THREE11.Mesh(new THREE11.OctahedronGeometry(0.16), m);
       g.add(mote);
-      Object.assign(g.userData, { m, rim, mote });
+      Object.assign(g.userData, { m, rim: rim3, mote });
     } else if (s.type === "mark") {
-      const ball = new THREE11.Mesh(new THREE11.SphereGeometry(0.16, 12, 8), hotMat);
-      g.add(ball);
-      g.userData.ball = ball;
+      const ball3 = new THREE11.Mesh(new THREE11.SphereGeometry(0.16, 12, 8), hotMat);
+      g.add(ball3);
+      g.userData.ball = ball3;
     } else if (s.type === "gull") {
       const white2 = flat5("#eef0f2");
       g.add(new THREE11.Mesh(new THREE11.BoxGeometry(0.16, 0.14, 0.42), white2));
@@ -43146,13 +45516,13 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
     } else if (s.type === "altar") {
       const on2 = flat5(COLORS2.altar);
       const off = flat5(COLORS2.altarOff);
-      const block = new THREE11.Mesh(new THREE11.BoxGeometry(...s.size), on2);
-      block.position.y = s.size[1] / 2;
-      g.add(block);
+      const block6 = new THREE11.Mesh(new THREE11.BoxGeometry(...s.size), on2);
+      block6.position.y = s.size[1] / 2;
+      g.add(block6);
       const top = new THREE11.Mesh(new THREE11.BoxGeometry(0.4, 0.4, 0.4), on2);
       top.position.y = s.size[1] + 0.45;
       g.add(top);
-      Object.assign(g.userData, { top, block, on: on2, off });
+      Object.assign(g.userData, { top, block: block6, on: on2, off });
     } else if (s.type === "plume") {
       const m = new THREE11.MeshBasicMaterial({ vertexColors: true, color: s.color, transparent: true, depthWrite: false, fog: false, side: THREE11.DoubleSide, blending: THREE11.NormalBlending });
       for (const [r, a] of [[0.95, 0.34], [0.36, 0.62]]) {
@@ -43176,8 +45546,8 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
         b.position.fromArray(p.at);
         m.add(b);
       }
-      const tip = Math.max(...L.parts.map((p) => p.at[1] + p.size[1] / 2));
-      m.position.y = -tip + 0.3;
+      const tip2 = Math.max(...L.parts.map((p) => p.at[1] + p.size[1] / 2));
+      m.position.y = -tip2 + 0.3;
       const lean = new THREE11.Group();
       lean.add(m);
       lean.rotation.set(Math.PI - 0.34, 0, 0.16);
@@ -43336,11 +45706,11 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
           m.renderOrder = order;
           pin.add(m);
         };
-        const rim = new THREE11.Shape();
-        rim.absarc(0, 0, 0.79, 0, Math.PI * 2, false);
+        const rim3 = new THREE11.Shape();
+        rim3.absarc(0, 0, 0.79, 0, Math.PI * 2, false);
         const hole = new THREE11.Path();
         hole.absarc(0, 0, 0.69, 0, Math.PI * 2, true);
-        rim.holes.push(hole);
+        rim3.holes.push(hole);
         const plus = new THREE11.Shape([
           [-1, -4],
           [1, -4],
@@ -43356,7 +45726,7 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
           [-1, -1]
         ].map(([x, y]) => new THREE11.Vector2(x * 0.095, y * 0.095)));
         layer(new THREE11.CircleGeometry(0.8, 24), "#092d34", 0.76, 12);
-        layer(new THREE11.ShapeGeometry([rim, plus]), "#ffdfa1", 0.98, 13);
+        layer(new THREE11.ShapeGeometry([rim3, plus]), "#ffdfa1", 0.98, 13);
         g.add(pin);
       }
     } else if (s.type === "parts") {
@@ -43378,12 +45748,12 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
         g.userData.detailed = !!fort;
         if (s.ranged && t.aims.length) {
           const pos = t.aims[0].geometry.getAttribute("position");
-          const tip = new THREE11.Box3();
+          const tip2 = new THREE11.Box3();
           let front = -Infinity;
           for (let i = 0; i < pos.count; i++) front = Math.max(front, pos.getZ(i));
           for (let i = 0; i < pos.count; i++) if (pos.getZ(i) > front - 0.02)
-            tip.expandByPoint(new THREE11.Vector3().fromBufferAttribute(pos, i));
-          g.userData.tip = tip.getCenter(new THREE11.Vector3());
+            tip2.expandByPoint(new THREE11.Vector3().fromBufferAttribute(pos, i));
+          g.userData.tip = tip2.getCenter(new THREE11.Vector3());
           if (fort && s.muzzle && !s.hire) g.userData.winch = winch(t.aims[0], s);
         }
       }
@@ -43415,13 +45785,13 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
       }
     } else if (s.type === "gate") {
       const G = s.gate;
-      const stone = flat5(COLORS2.stone);
+      const stone2 = flat5(COLORS2.stone);
       for (const k of [-1, 1]) {
-        const post = new THREE11.Mesh(new THREE11.BoxGeometry(G.post, G.h + 0.4, G.deep + 0.2), stone);
+        const post = new THREE11.Mesh(new THREE11.BoxGeometry(G.post, G.h + 0.4, G.deep + 0.2), stone2);
         post.position.set(k * (G.w + G.post) / 2, (G.h + 0.4) / 2, 0);
         g.add(post);
       }
-      const top = new THREE11.Mesh(new THREE11.BoxGeometry(G.w + 2 * G.post, 0.4, G.deep + 0.2), stone);
+      const top = new THREE11.Mesh(new THREE11.BoxGeometry(G.w + 2 * G.post, 0.4, G.deep + 0.2), stone2);
       top.position.y = G.h + 0.2;
       g.add(top);
       const wall2 = new THREE11.Mesh(new THREE11.BoxGeometry(G.w, G.h, 0.1), flat5(COLORS2.gateShut));
@@ -43431,7 +45801,7 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
     }
     return g;
   }
-  let clock = 0;
+  let clock2 = 0;
   const ray = new THREE11.Ray();
   const hit = new THREE11.Vector3();
   function structureOpacity(g, feet, eye) {
@@ -43451,7 +45821,7 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
     const fixed = ["ore", "berry", "gold"].includes(s.form);
     const key = fixed ? s.form + (s.spent ? ":spent" : s.left ? ":" + s.left : ":ripe") : s.kind || "material";
     let bin = piles.get(key);
-    if (!bin) piles.set(key, bin = { geometry: fixed ? harvest(s.form, s.spent, s.left) : spoils(key), groups: [], count: 0 });
+    if (!bin) piles.set(key, bin = { geometry: fixed ? harvest(s.form, s.spent, s.left) : spoils2(key), groups: [], count: 0 });
     let group = bin.groups[Math.floor(bin.count++ / 32)];
     if (!group) {
       group = new THREE11.InstancedMesh(bin.geometry, finish2, 32);
@@ -43463,12 +45833,12 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
     }
     propPose.position.fromArray(s.at);
     if (!fixed) propPose.position.y += 0.263;
-    propPose.rotation.y = fixed || reduced2 ? 0 : clock * 0.78;
+    propPose.rotation.y = fixed || reduced2 ? 0 : clock2 * 0.78;
     propPose.updateMatrix();
     group.setMatrixAt(group.count++, propPose.matrix);
   }
   const walls = /* @__PURE__ */ new Map(), tint = new THREE11.Color(), hurtAt = /* @__PURE__ */ new Map();
-  function rampart2(s) {
+  function rampart3(s) {
     let bin = walls.get(s.parts);
     if (!bin) walls.set(s.parts, bin = { geometry: watchTower(s.parts, finish2).root.children[0].geometry, mesh: null, n: 0, size: 0 });
     if (bin.n >= bin.size) {
@@ -43496,8 +45866,8 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
     const w = s.wear;
     tint.setRGB(s.hit ? 1.5 : 1 - 0.3 * w, s.hit ? 0.75 : 1 - 0.55 * w, s.hit ? 0.7 : 1 - 0.6 * w);
     bin.mesh.setColorAt(bin.n++, tint);
-    if (s.hit && debris && clock - (hurtAt.get(s.id) ?? -9) > 0.4) {
-      hurtAt.set(s.id, clock);
+    if (s.hit && debris && clock2 - (hurtAt.get(s.id) ?? -9) > 0.4) {
+      hurtAt.set(s.id, clock2);
       debris.burst(s.at, 0.8, "wood");
     }
   }
@@ -43550,7 +45920,7 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
     }
   }
   function update(feet, eye = null, dt = 0, fromAbove = false, camera = null, reduced2 = false, defending = false, accents = true) {
-    clock += dt;
+    clock2 += dt;
     for (const bin of piles.values()) {
       bin.count = 0;
       for (const group of bin.groups) group.count = 0;
@@ -43562,7 +45932,7 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
     const seen = /* @__PURE__ */ new Set();
     ways?.begin();
     sources.length = 0;
-    let hearth;
+    let hearth2;
     for (const m of list4) {
       for (const s of m.shapes()) {
         if (s.type === "way") {
@@ -43572,7 +45942,7 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
         const id2 = `${m.id}:${s.id}`;
         seen.add(id2);
         if (s.type === "rampart") {
-          rampart2(s);
+          rampart3(s);
           continue;
         }
         if (s.type === "lattice") {
@@ -43607,35 +45977,35 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
         if (!g.parent) scene.add(g);
         g.visible = true;
         if (s.type === "cargo") g.userData.cargo(s, packs);
-        else if (s.type === "surface") g.userData.pool(s, reduced2 ? 0 : clock, !!trails?.frontier && styled());
+        else if (s.type === "surface") g.userData.pool(s, reduced2 ? 0 : clock2, !!trails?.frontier && styled());
         else if (s.type === "fieldSign") {
           g.position.fromArray(s.at);
           g.rotation.y = s.aim && eye ? Math.atan2(eye.x - s.at[0], eye.z - s.at[2]) : s.yaw;
           const pulse2 = g.children[0].userData.pulse;
           if (pulse2) {
-            const k = Math.sin(4 * clock);
+            const k = Math.sin(4 * clock2);
             pulse2.halo.position.y = pulse2.h + 0.09 * k;
             pulse2.halo.scale.setScalar(1 + 0.13 * k);
           }
         } else if (s.type === "beacon") {
           g.position.set(...s.at);
-          const { basin, rim, cage, fire: fire2, heart, spark, wick, halo } = g.userData;
+          const { basin, rim: rim3, cage, fire: fire2, heart, spark, wick, halo } = g.userData;
           g.scale.setScalar(s.resting ? 0.36 : 1);
           spark.visible = !s.resting;
           const lantern = cage && styled();
           if (cage) cage.visible = lantern;
-          basin.visible = rim.visible = !lantern;
+          basin.visible = rim3.visible = !lantern;
           fire2.visible = heart.visible = s.lit;
           if (wick) wick.mesh.visible = halo.visible = !!lantern && s.lit;
           if (lantern) {
             fire2.visible = heart.visible = false;
             if (s.lit) {
-              wick.step(reduced2 ? 0 : clock, 1);
+              wick.step(reduced2 ? 0 : clock2, 1);
               if (eye) halo.lookAt(eye);
             }
             spark.position.y = s.lit ? 0.853 : 1.336;
             spark.scale.setScalar(s.lit ? 0.27 : 1.136);
-            spark.rotation.y = reduced2 ? 0 : clock;
+            spark.rotation.y = reduced2 ? 0 : clock2;
             continue;
           }
           fire2.position.y = 1.55;
@@ -43643,10 +46013,10 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
           fire2.scale.setScalar(1);
           heart.scale.setScalar(1);
           spark.scale.setScalar(1);
-          fire2.scale.y = 1.54 + 0.23 * Math.sin(clock * 7);
-          heart.scale.y = 1.64 + 0.27 * Math.sin(clock * 11);
-          spark.position.y = (s.lit ? 2.84 : 1.71) + 0.106 * Math.sin(clock * 2);
-          spark.rotation.y = clock;
+          fire2.scale.y = 1.54 + 0.23 * Math.sin(clock2 * 7);
+          heart.scale.y = 1.64 + 0.27 * Math.sin(clock2 * 11);
+          spark.position.y = (s.lit ? 2.84 : 1.71) + 0.106 * Math.sin(clock2 * 2);
+          spark.rotation.y = clock2;
           spark.scale.y = 1.84;
         } else if (s.type === "ring") {
           g.position.set(...s.at);
@@ -43654,35 +46024,35 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
           g.userData.ring.material = s.hot ? hotMat : ringMat;
           g.userData.ring.rotation.y += s.hot ? 0.04 : 0;
         } else if (s.type === "bond") {
-          const { m: m2, rim, mote } = g.userData;
+          const { m: m2, rim: rim3, mote } = g.userData;
           m2.color.set(s.color);
           g.position.set(...s.at);
-          rim.position.y = 0.08;
-          rim.scale.setScalar(s.stationed ? 0.96 : 0.58);
-          mote.position.y = 1.65 + (reduced2 ? 0 : 0.08 * Math.sin(clock * 4));
+          rim3.position.y = 0.08;
+          rim3.scale.setScalar(s.stationed ? 0.96 : 0.58);
+          mote.position.y = 1.65 + (reduced2 ? 0 : 0.08 * Math.sin(clock2 * 4));
           if (!reduced2) mote.rotation.y += dt * 2.5;
           mote.visible = s.stationed && !fromAbove;
           if (s.stationed) {
             m2.color.set("#69ffca");
-            rim.scale.setScalar(0.87);
+            rim3.scale.setScalar(0.87);
           }
         } else if (s.type === "cast") {
-          const { m: m2, rim, mote } = g.userData, fade = Math.min(1, s.t / 0.26);
+          const { m: m2, rim: rim3, mote } = g.userData, fade = Math.min(1, s.t / 0.26);
           m2.color.set(s.color);
           m2.opacity = 0.85 * Math.sqrt(fade);
           mote.position.fromArray(s.at);
           mote.position.y += 0.42;
           mote.scale.setScalar(1 + fade);
-          rim.position.fromArray(s.to);
-          rim.position.y -= 0.2;
-          rim.scale.setScalar(s.radius * (reduced2 ? 0.88 : 1 - 0.7 * fade * fade));
+          rim3.position.fromArray(s.to);
+          rim3.position.y -= 0.2;
+          rim3.scale.setScalar(s.radius * (reduced2 ? 0.88 : 1 - 0.7 * fade * fade));
         } else if (s.type === "mark") {
           g.position.set(...s.at);
           g.userData.ball.material = s.ok ? hotMat : noMat;
         } else if (s.type === "gull") {
           g.position.set(s.at[0], s.at[1] + 0.12, s.at[2]);
           g.rotation.y = s.yaw || 0;
-          const a = s.flap ? Math.sin(clock * 14 + s.at[0]) * 0.7 : -0.15;
+          const a = s.flap ? Math.sin(clock2 * 14 + s.at[0]) * 0.7 : -0.15;
           g.userData.wings[0].rotation.z = -a;
           g.userData.wings[1].rotation.z = a;
         } else if (s.type === "puff") {
@@ -43701,15 +46071,15 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
         } else if (s.type === "altar") {
           g.position.set(...s.at);
           g.rotation.y = s.yaw || 0;
-          const lit = s.state !== "locked" && s.state !== "spent";
+          const lit2 = s.state !== "locked" && s.state !== "spent";
           const u = g.userData;
-          u.block.material = u.top.material = lit ? u.on : u.off;
+          u.block.material = u.top.material = lit2 ? u.on : u.off;
           u.top.visible = s.state !== "spent";
-          u.top.rotation.y += s.open ? 0.08 : lit ? 0.01 : 0;
+          u.top.rotation.y += s.open ? 0.08 : lit2 ? 0.01 : 0;
         } else if (s.type === "plume") {
           g.position.set(...s.at);
           g.visible = !fromAbove && !defending && s.fade > 0.02;
-          g.userData.shaft.opacity = s.fade * (reduced2 ? 0.9 : 0.84 + 0.12 * Math.sin(clock * 1.7 + s.at[0]));
+          g.userData.shaft.opacity = s.fade * (reduced2 ? 0.9 : 0.84 + 0.12 * Math.sin(clock2 * 1.7 + s.at[0]));
         } else if (g.userData.nuggets) {
           g.position.set(...s.at);
           g.userData.nuggets.forEach((n, i) => {
@@ -43717,7 +46087,7 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
           });
         } else if (s.type === "stuck") g.position.set(...s.at);
         else if (s.type === "pickup") {
-          g.position.set(s.at[0], s.at[1] + 0.35 + 0.08 * Math.sin(clock * 3 + s.at[0]), s.at[2]);
+          g.position.set(s.at[0], s.at[1] + 0.35 + 0.08 * Math.sin(clock2 * 3 + s.at[0]), s.at[2]);
           g.rotation.y += dt * 2;
         } else if (s.type === "chest") {
           g.position.set(...s.at);
@@ -43727,13 +46097,13 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
           h.rotation.x += (want - h.rotation.x) * Math.min(1, dt * 6);
           if (styled() && !g.userData.trim) {
             const [w, high, d] = s.size;
-            const trim = [];
-            const brass2 = flat5("#e8ad52");
+            const trim2 = [];
+            const brass5 = flat5("#e8ad52");
             const band = (parent2, x, y, width2, height, depth) => {
-              const bar = new THREE11.Mesh(new THREE11.BoxGeometry(width2, height, depth), brass2);
+              const bar = new THREE11.Mesh(new THREE11.BoxGeometry(width2, height, depth), brass5);
               bar.position.set(x, y, parent2 === h ? d / 2 : 0);
               parent2.add(bar);
-              trim.push(bar);
+              trim2.push(bar);
             };
             for (const side4 of [-1, 1]) {
               band(g, side4 * w * 0.37, high * 0.35, w * 0.078, high * 0.7, d + 0.03);
@@ -43741,19 +46111,19 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
             }
             band(g, 0, high * 0.58, w * 0.18, high * 0.22, d + 0.05);
             band(h, 0, high * 0.02, w + 0.02, high * 0.05, d + 0.03);
-            g.userData.trim = trim;
+            g.userData.trim = trim2;
           }
           const pack2 = kit2();
           const dressed2 = !!(pack2?.trunk && pack2?.lid);
           if (dressed2 && g.userData.skin !== pack2) {
             g.userData.skin = pack2;
             for (const piece of g.userData.carved || []) piece.removeFromParent();
-            const brass2 = finish2;
-            g.userData.carved = [pack2.trunk, pack2.lid].map((part3, i) => {
-              const m2 = new THREE11.Mesh(part3.geometry, brass2);
+            const brass5 = finish2;
+            g.userData.carved = [pack2.trunk, pack2.lid].map((part8, i) => {
+              const m2 = new THREE11.Mesh(part8.geometry, brass5);
               m2.matrixAutoUpdate = false;
               m2.castShadow = m2.receiveShadow = true;
-              m2.matrix.makeScale(...s.size).multiply(part3.matrixWorld);
+              m2.matrix.makeScale(...s.size).multiply(part8.matrixWorld);
               (i ? h : g).add(m2);
               return m2;
             });
@@ -43774,7 +46144,7 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
           if (s.spiked) g.userData.top.material = g.userData.spiked;
         } else if (s.type === "keg") {
           g.position.set(...s.at);
-          g.userData.fuse.visible = Math.sin(clock * 20) > -0.3;
+          g.userData.fuse.visible = Math.sin(clock2 * 20) > -0.3;
         } else if (s.type === "post") {
           if (s.guide === false || trails && !fromAbove && Math.hypot(s.at[0] - feet[0], s.at[2] - feet[2]) > 2.1) {
             g.visible = false;
@@ -43790,7 +46160,7 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
           }
           mount2(g, (trails?.frontier || g.userData.pin) && fromAbove ? null : kit2()?.pad);
           g.position.set(...s.at);
-          const k = trails?.frontier && fromAbove ? 0.75 : 1 + 0.06 * Math.sin(clock * 3);
+          const k = trails?.frontier && fromAbove ? 0.75 : 1 + 0.06 * Math.sin(clock2 * 3);
           g.userData.ring.scale.set(k, k, k);
         } else if (s.type === "parts") {
           const u = g.userData;
@@ -43799,8 +46169,8 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
           const opacity = eye && !fromAbove ? structureOpacity(g, feet, eye) : 1;
           const pack2 = kit2();
           if (m.id === "line") {
-            const base2 = trails ? null : s.id === "guard" && u.thing.flames.length ? pack2?.brazier : u.thing.aims.length && !s.hire ? pack2?.bastion : null;
-            mount2(g, opacity < 1 ? null : base2);
+            const base3 = trails ? null : s.id === "guard" && u.thing.flames.length ? pack2?.brazier : u.thing.aims.length && !s.hire ? pack2?.bastion : null;
+            mount2(g, opacity < 1 ? null : base3);
           }
           u.signal?.(s.crewed, opacity);
           if (opacity !== (u.opacity ?? 1)) {
@@ -43845,22 +46215,22 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
             u.fire.mesh.visible = u.halo.visible = show3;
             if (show3 && eye) {
               u.halo.lookAt(eye);
-              u.halo.material.opacity = (0.31 + (reduced2 ? 0 : 0.036 * Math.sin(clock * 7))) * (0.55 + 0.45 * s.hp / s.hpMax);
+              u.halo.material.opacity = (0.31 + (reduced2 ? 0 : 0.036 * Math.sin(clock2 * 7))) * (0.55 + 0.45 * s.hp / s.hpMax);
             }
             for (const f of u.thing.flames) f.visible = !show3;
-            if (show3) u.fire.step(reduced2 ? 0 : clock, s.hp / s.hpMax);
+            if (show3) u.fire.step(reduced2 ? 0 : clock2, s.hp / s.hpMax);
           }
           for (const f of u.thing.flames) {
-            const k = 0.85 + 0.25 * Math.sin(clock * 17 + f.id) * Math.sin(clock * 7.3);
+            const k = 0.85 + 0.25 * Math.sin(clock2 * 17 + f.id) * Math.sin(clock2 * 7.3);
             f.scale.set(1, k, 1);
           }
           if (s.lit && lamps.length) sources.push(s.at);
-          if (u.fire) hearth = s.at;
-          if (u.light) u.light.intensity = 2 + 0.5 * Math.sin(clock * 11);
+          if (u.fire) hearth2 = s.at;
+          if (u.light) u.light.intensity = 2 + 0.5 * Math.sin(clock2 * 11);
           for (const m2 of u.thing.mats) m2.emissive?.setRGB(s.hit ? 0.8 : 0, 0, 0);
           if (accents && s.glow && !s.hit && !reduced2) for (const arm of u.thing.aims) {
-            const glow = (arm.material || arm.children[0]?.material)?.emissive;
-            glow?.set(s.pierced ? "#68deff" : "#ffb333").multiplyScalar(s.glow * 0.95);
+            const glow2 = (arm.material || arm.children[0]?.material)?.emissive;
+            glow2?.set(s.pierced ? "#68deff" : "#ffb333").multiplyScalar(s.glow * 0.95);
           }
           u.bar.visible = s.hp != null && s.hp < s.hpMax && opacity === 1 && (!defending || !trails || s.id === "guard" || s.recent || s.hp <= s.hpMax * 0.35 || Math.hypot(s.at[0] - feet[0], s.at[2] - feet[2]) < 3);
           if (u.bar.visible) {
@@ -43913,7 +46283,7 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
             if (trails) g.userData.label.visible = !fromAbove && !defending && eye.distanceTo(g.position) > 2.3 && eye.distanceTo(g.position) < 18;
           }
           const pose = s.doing === "walk" ? s.carry ? "carry" : s.speed > 2.5 ? "run" : "walk" : s.doing === "work" ? "work" : s.doing === "sit" ? s.talking ? "sitTalk" : "sit" : s.reply ? s.reply : s.talking || s.doing === "talk" ? "talk" : "idle";
-          g.userData.fig?.update({ pose, speed: (s.speed || 0) / (g.userData.size || 1), t: clock, acc: 0, turn: 0, armed: false }, dt, null);
+          g.userData.fig?.update({ pose, speed: (s.speed || 0) / (g.userData.size || 1), t: clock2, acc: 0, turn: 0, armed: false }, dt, null);
         }
       }
     }
@@ -43923,8 +46293,8 @@ function addModMeshes(scene, mods2, mat, { lib: lib2 = null, ground: ground2 = n
       if (sources.length > lamps.length) sources.sort((a, b) => distance6(a) - distance6(b));
       for (const [i, lamp] of lamps.entries()) {
         const at3 = sources[i];
-        const fire2 = at3 && trails.frontier && styled() && at3 === hearth;
-        lamp.intensity = at3 ? (fire2 ? 15 : 2) + (reduced2 ? 0 : Math.sin(clock * 11) * (fire2 ? 1.3 : 0.5)) : 0;
+        const fire2 = at3 && trails.frontier && styled() && at3 === hearth2;
+        lamp.intensity = at3 ? (fire2 ? 15 : 2) + (reduced2 ? 0 : Math.sin(clock2 * 11) * (fire2 ? 1.3 : 0.5)) : 0;
         if (at3) lamp.position.set(at3[0], at3[1] + 1.4, at3[2]);
       }
     }
@@ -44000,15 +46370,15 @@ function scenery(level2, theme, snow, pieces2, kit2) {
     cone(x, y, z, w * 0.095, h * 0.62, d * 0.095, 0.6, "#674734");
     for (let j = 0; j < 4; j++) {
       const size2 = (0.51 - j * 0.089) * (0.92 + 0.08 * rnd());
-      const base2 = y + h * (0.32 + j * 0.148);
-      const peak = j === 3 ? y + h : base2 + h * 0.29;
-      cone(x, base2, z, w * size2, peak - base2, d * size2, 0, theme.trees[j], 10, 0.06 * h);
+      const base3 = y + h * (0.32 + j * 0.148);
+      const peak = j === 3 ? y + h : base3 + h * 0.29;
+      cone(x, base3, z, w * size2, peak - base3, d * size2, 0, theme.trees[j], 10, 0.06 * h);
       if (snow) cone(
         x,
-        base2 + h * 0.045,
+        base3 + h * 0.045,
         z,
         w * size2 * 0.91,
-        peak - base2 - h * 0.045,
+        peak - base3 - h * 0.045,
         d * size2 * 0.91,
         0,
         j < 2 ? "#bccbe6" : "#fbf2fc",
@@ -44188,16 +46558,16 @@ var cloth2 = /* @__PURE__ */ new Map();
 function uniformCut(id2, rest) {
   const key = id2 + ":" + rest.Head.toArray().map((v) => v.toFixed(3));
   if (cloth2.has(key)) return cloth2.get(key);
-  const made2 = {};
-  armour(id2, rest, (bone2, matrix, draw) => {
+  const made3 = {};
+  armour(id2, rest, (bone4, matrix, draw) => {
     const c = craft();
     draw(c);
     const g = c.finish().applyMatrix4(matrix), p = g.attributes.position, q2 = g.attributes.color;
     for (let i = 0; i < p.count; i += 3) {
       const mid = [0, 1, 2].map((a) => (p.getComponent(i, a) + p.getComponent(i + 1, a) + p.getComponent(i + 2, a)) / 3);
-      const b = typeof bone2 === "function" ? bone2(...mid) : bone2;
+      const b = typeof bone4 === "function" ? bone4(...mid) : bone4;
       if (!rest[b]) continue;
-      const o = made2[b] ??= { p: [], c: [] };
+      const o = made3[b] ??= { p: [], c: [] };
       for (let k = i; k < i + 3; k++) {
         o.p.push(p.getX(k) - rest[b].x, p.getY(k) - rest[b].y, p.getZ(k) - rest[b].z);
         o.c.push(q2.getX(k), q2.getY(k), q2.getZ(k));
@@ -44205,7 +46575,7 @@ function uniformCut(id2, rest) {
     }
     g.dispose();
   });
-  const out = Object.fromEntries(Object.entries(made2).map(([b, o]) => {
+  const out = Object.fromEntries(Object.entries(made3).map(([b, o]) => {
     const g = new T30.BufferGeometry();
     g.setAttribute("position", new T30.Float32BufferAttribute(o.p, 3));
     g.setAttribute("color", new T30.Float32BufferAttribute(o.c, 3));
@@ -44223,13 +46593,13 @@ function suit(rig, id2) {
   const home2 = rig.root.matrixWorld.clone();
   const worn = [];
   for (const [name2, g] of Object.entries(cut5)) {
-    const bone2 = bones.get(name2) || rig.B(name2);
-    if (!bone2) continue;
+    const bone4 = bones.get(name2) || rig.B(name2);
+    if (!bone4) continue;
     const m = new T30.Mesh(g, mat);
     m.castShadow = m.receiveShadow = true;
     m.matrixAutoUpdate = false;
-    m.matrix.copy(bone2.matrixWorld).invert().multiply(home2).multiply(new T30.Matrix4().setPosition(rig.rest[name2]));
-    bone2.add(m);
+    m.matrix.copy(bone4.matrixWorld).invert().multiply(home2).multiply(new T30.Matrix4().setPosition(rig.rest[name2]));
+    bone4.add(m);
     worn.push(m);
   }
   for (const m of rig.bodyMeshes) m.visible = false;
@@ -44289,7 +46659,7 @@ function dressUp(rig, { stand = false } = {}) {
     /** Puts the choice on in this drawing. Gives how its gear is fitted (gear.js), or null while there is no person to dress. */
     wear(kit2, person, choice2 = own2) {
       const plain2 = !stand && outfitKey(choice2) === outfitKey(own2);
-      const mat = change2(kit2, person, plain2 ? null : { id: outfitKey(choice2) + (stand ? ":stand" : ""), cut: (bone2, part3) => cutOf2(choice2, bone2, part3, stand) });
+      const mat = change2(kit2, person, plain2 ? null : { id: outfitKey(choice2) + (stand ? ":stand" : ""), cut: (bone4, part8) => cutOf2(choice2, bone4, part8, stand) });
       paint2 = mat || null;
       key = mat ? outfitKey(choice2) : "";
       hangCape(mat && choice2.body, mat);
@@ -44601,9 +46971,9 @@ function flowerField(entry3, low, load2) {
         const h = data[offset + 5], seed = data[offset + 6];
         const style = current.length > 1 && Math.sin(1.72 * z + x) + seed > 1.1 ? 1 : 0;
         const group = current[style];
-        const shape2 = group[Math.floor(seed * group.length) % group.length];
-        const height = h * (shape2.geometry.attributes.color ? 1.02 : 1.93);
-        shape2.site.setXYZW(shape2.geometry.instanceCount++, x, y + h * 0.11, z, height * amount2);
+        const shape3 = group[Math.floor(seed * group.length) % group.length];
+        const height = h * (shape3.geometry.attributes.color ? 1.02 : 1.93);
+        shape3.site.setXYZW(shape3.geometry.instanceCount++, x, y + h * 0.11, z, height * amount2);
         data[offset + 3] = -data[offset + 3] - 0.5 * amount2;
       }
       for (const { mesh, geometry, faces, site } of batches) {
@@ -45232,7 +47602,7 @@ function valley(entry3, kit2, level2, pieces2, grounds2, sun, low, edition) {
 
 // src/act/artactors.js
 import * as THREE13 from "three";
-var round2 = (a, b, h) => new THREE13.CylinderGeometry(a, b, h, 12);
+var round3 = (a, b, h) => new THREE13.CylinderGeometry(a, b, h, 12);
 var wool = () => new THREE13.SphereGeometry(1, 12, 8);
 function add2(parent2, geometry, color3, x, y, z) {
   const m = new THREE13.Mesh(geometry, new THREE13.MeshLambertMaterial({ color: color3, flatShading: true }));
@@ -45242,17 +47612,17 @@ function add2(parent2, geometry, color3, x, y, z) {
 }
 function traveller(rig) {
   const bind = (name2) => {
-    const bone2 = rig.B(name2);
-    const matrix = bone2.matrixWorld.clone().invert().multiply(new THREE13.Matrix4().setPosition(rig.rest[name2]));
+    const bone4 = rig.B(name2);
+    const matrix = bone4.matrixWorld.clone().invert().multiply(new THREE13.Matrix4().setPosition(rig.rest[name2]));
     const joint2 = new THREE13.Group();
     matrix.decompose(joint2.position, joint2.quaternion, joint2.scale);
     return () => {
-      bone2.add(joint2);
+      bone4.add(joint2);
       return joint2;
     };
   };
   const head = bind("Head"), spine = bind("spine_03"), neck = bind("neck_01");
-  const base2 = rig.mats.map((m) => [m, m.color.clone()]);
+  const base3 = rig.mats.map((m) => [m, m.color.clone()]);
   let clothing;
   function make() {
     const face = head(), chest = spine(), collar = neck();
@@ -45262,20 +47632,20 @@ function traveller(rig) {
       const braid = add2(face, wool(), "#542e26", side4 * 0.108, 0.055, -0.084);
       braid.scale.set(0.058, 0.108, 0.07);
     }
-    const brim = add2(face, round2(0.28, 0.32, 0.045), "#493239", 0, 0.216, 0);
+    const brim = add2(face, round3(0.28, 0.32, 0.045), "#493239", 0, 0.216, 0);
     brim.rotation.z = -0.08;
-    const cap = add2(face, round2(0.132, 0.213, 0.155), "#ba6f35", 0, 0.298, 0);
-    add2(face, round2(0.204, 0.216, 0.034), "#4b3735", 0, 0.249, 0);
+    const cap = add2(face, round3(0.132, 0.213, 0.155), "#ba6f35", 0, 0.298, 0);
+    add2(face, round3(0.204, 0.216, 0.034), "#4b3735", 0, 0.249, 0);
     const pin = add2(face, wool(), "#fbc861", -0.19, 0.267, -0.048);
     pin.scale.set(0.035, 0.043, 0.032);
     const feather = add2(face, wool(), "#fff3ca", -0.19, 0.344, -0.09);
     feather.scale.set(0.026, 0.122, 0.04);
     feather.rotation.x = -0.55;
     feather.rotation.z = 0.39;
-    const poncho = add2(chest, round2(0.176, 0.294, 0.37), "#257364", 0, 0, -0.019);
+    const poncho = add2(chest, round3(0.176, 0.294, 0.37), "#257364", 0, 0, -0.019);
     poncho.scale.z = 0.72;
-    add2(chest, round2(0.29, 0.302, 0.034), "#eeb458", 0, -0.186, -0.019).scale.z = 0.72;
-    const scarf = add2(collar, round2(0.185, 0.217, 0.106), "#dc4b2c", 0, 0, 0);
+    add2(chest, round3(0.29, 0.302, 0.034), "#eeb458", 0, -0.186, -0.019).scale.z = 0.72;
+    const scarf = add2(collar, round3(0.185, 0.217, 0.106), "#dc4b2c", 0, 0, 0);
     const tail = add2(collar, new THREE13.BoxGeometry(0.092, 0.32, 0.036), "#dc4b2c", -0.09, -0.122, -0.212);
     tail.rotation.x = 0.16;
     tail.rotation.z = -0.27;
@@ -45291,7 +47661,7 @@ function traveller(rig) {
   return (s) => {
     if (s) clothing ??= make();
     clothing?.(s);
-    base2.forEach(([m, original]) => {
+    base3.forEach(([m, original]) => {
       m.color.copy(original);
       if (s && original.getHex() === 15658734) m.color.set(s.coat);
       if (s && original.getHex() === 14278114) m.color.set("#5b4650");
@@ -45314,8 +47684,8 @@ function plumage(actor) {
   }
   const bell = add2(crest, wool(), "#ffb530", 0, r * 0.45, r * 0.91);
   bell.scale.setScalar(r * 0.204);
-  add2(crest, round2(r * 0.2, r * 0.2, r * 0.049), "#ffe499", 0, r * 0.44, r * 0.91);
-  const scarf = add2(layer, round2(r * 1.03, r * 0.92, r * 0.25), "#ee6938", 0, r * 0.59, 0);
+  add2(crest, round3(r * 0.2, r * 0.2, r * 0.049), "#ffe499", 0, r * 0.44, r * 0.91);
+  const scarf = add2(layer, round3(r * 1.03, r * 0.92, r * 0.25), "#ee6938", 0, r * 0.59, 0);
   const tail = add2(layer, wool(), "#ee6938", r * 0.6, r * 0.43, r * 0.52);
   tail.scale.set(r * 0.19, r * 0.5, r * 0.12);
   tail.rotation.z = 0.54;
@@ -45327,8 +47697,8 @@ function plumage(actor) {
   }
   const diadem = new THREE13.Group();
   crest.add(diadem);
-  const sail = add2(diadem, round2(0.43 * r, 0.61 * r, 0.25 * r), "#fff5cf", 0, 2.13 * r, 0);
-  const brim = add2(diadem, round2(0.68 * r, 0.7 * r, 0.056 * r), "#162e56", 0, 2.04 * r, 0);
+  const sail = add2(diadem, round3(0.43 * r, 0.61 * r, 0.25 * r), "#fff5cf", 0, 2.13 * r, 0);
+  const brim = add2(diadem, round3(0.68 * r, 0.7 * r, 0.056 * r), "#162e56", 0, 2.04 * r, 0);
   const gem = add2(diadem, new THREE13.OctahedronGeometry(0.17 * r), "#ff7f36", 0, 2.16 * r, 0.51 * r);
   const hoop = add2(diadem, new THREE13.TorusGeometry(r * 0.59, r * 0.043, 5, 22), "#ffe5a9", 0, 2.49 * r, 0);
   hoop.rotation.x = Math.PI * 0.44;
@@ -45380,22 +47750,22 @@ function softBody(actor) {
     if (box3?.type !== "BoxGeometry" || m.userData.role || !actor.m.rig.mats.includes(m.material)) return;
     const { width: width2, height, depth } = box3.parameters;
     if (Math.min(width2, height, depth) < actor.body.collider.radius * 0.77) return;
-    const shape2 = new THREE13.SphereGeometry(1, 16, 10);
-    const pos = shape2.attributes.position;
+    const shape3 = new THREE13.SphereGeometry(1, 16, 10);
+    const pos = shape3.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const f = (n) => Math.sign(n) * Math.abs(n) ** 0.72;
       pos.setXYZ(i, f(pos.getX(i)) * width2 / 2, f(pos.getY(i)) * height / 2, f(pos.getZ(i)) * depth / 2);
     }
-    shape2.computeVertexNormals();
-    replacements.push({ m, box: box3, shape: shape2 });
+    shape3.computeVertexNormals();
+    replacements.push({ m, box: box3, shape: shape3 });
   });
   return (on2) => {
-    for (const { m, box: box3, shape: shape2 } of replacements) m.geometry = on2 ? shape2 : box3;
+    for (const { m, box: box3, shape: shape3 } of replacements) m.geometry = on2 ? shape3 : box3;
   };
 }
-function companions(actors2, mods2, scene, makeLabel, play) {
+function companions2(actors2, mods2, scene, makeLabel, play) {
   let pets3 = mods2.find((m) => m.id === "pets");
-  let catching = mods2.find((m) => m.id === "catch");
+  let catching2 = mods2.find((m) => m.id === "catch");
   if (!pets3) return null;
   const views = [];
   function add5(actor) {
@@ -45427,7 +47797,7 @@ function companions(actors2, mods2, scene, makeLabel, play) {
     add: add5,
     rebind(mods3) {
       pets3 = mods3.find((m) => m.id === "pets");
-      catching = mods3.find((m) => m.id === "catch");
+      catching2 = mods3.find((m) => m.id === "catch");
       for (const v of views) {
         badge2(v, null);
         v.state = null;
@@ -45451,7 +47821,7 @@ function companions(actors2, mods2, scene, makeLabel, play) {
     },
     frame(t, dt, camera, above2, defending = false, focus = null) {
       if (!theme) return;
-      const candidate = catching?.candidate();
+      const candidate = catching2?.candidate();
       for (const v of views) {
         const { f, m, bar } = v.actor;
         const state = m.root.visible ? pets3.presentation(f) : null;
@@ -45716,9 +48086,9 @@ function labelSprite(text, { detail = "", accent = "#ffe297" } = {}) {
   const projected = new THREE14.Vector3();
   s.onBeforeRender = function(_, scene, camera) {
     projected.setFromMatrixPosition(this.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
-    const scale = camera.projectionMatrix.elements[0] / Math.max(0.01, -projected.z);
-    const x = projected.x * scale;
-    const span = this.scale.x * scale;
+    const scale3 = camera.projectionMatrix.elements[0] / Math.max(0.01, -projected.z);
+    const x = projected.x * scale3;
+    const span = this.scale.x * scale3;
     const bias = THREE14.MathUtils.clamp(0.5, 1 - (0.97 - x) / span, (x + 0.97) / span);
     this.center.x = THREE14.MathUtils.clamp(bias, 0, 1);
   };
@@ -45729,10 +48099,10 @@ function residentLabel(text) {
   return labelSprite(name2, { detail: role.join(" \xB7 "), accent: "#afffe5" });
 }
 function fitLabel(label, eye, at3 = label.position) {
-  const base2 = label.userData.scale || (label.userData.scale = label.scale.clone());
+  const base3 = label.userData.scale || (label.userData.scale = label.scale.clone());
   const distance6 = eye.distanceTo(at3);
   const k = Math.min(1, Math.max(0.2, distance6 / 9));
-  label.scale.set(base2.x * k, base2.y * k, 1);
+  label.scale.set(base3.x * k, base3.y * k, 1);
 }
 function makePortrait(renderer, lib2, states) {
   const width2 = 216, height = 288;
@@ -45792,11 +48162,11 @@ function makePortrait(renderer, lib2, states) {
     canvas2.getContext("2d").putImageData(image, 0, 0);
   };
 }
-function watchLighting(scene, ambient, sun, glow) {
-  const dusk = new THREE14.Color("#f39b77"), dark2 = new THREE14.Color("#36496f");
+function watchLighting(scene, ambient, sun, glow2) {
+  const dusk = new THREE14.Color("#f39b77"), dark3 = new THREE14.Color("#36496f");
   const gold9 = new THREE14.Color("#ffc385"), blue2 = new THREE14.Color("#a4c1fe");
   const red3 = new THREE14.Color("#995d85"), indigo = new THREE14.Color("#141f4c");
-  let amount2 = 0, last2, base2;
+  let amount2 = 0, last2, base3;
   const above2 = { sun: new THREE14.Vector3(), moon: new THREE14.Vector3(), aurora: 0, cloud: 0, mist: 0, rain: 0, live: 0 }, goal = new THREE14.Vector3();
   function lift(land, now, dt) {
     const k = above2.live === now.live ? 1 - Math.exp(-dt * 1.7) : 1;
@@ -45811,9 +48181,9 @@ function watchLighting(scene, ambient, sun, glow) {
   const step3 = (hour, land, dt, now) => {
     lift(land, now, dt);
     const own2 = land?.watch ? null : land?.sky?.material.uniforms, sky3 = own2?.hi ? own2 : null;
-    if (!base2 || last2 !== land || sky3 && !base2.hi) {
+    if (!base3 || last2 !== land || sky3 && !base3.hi) {
       last2 = land;
-      base2 = {
+      base3 = {
         power: sun.intensity,
         light: sun.color.clone(),
         tint: SKY.tint.value.clone(),
@@ -45826,18 +48196,18 @@ function watchLighting(scene, ambient, sun, glow) {
     amount2 += (target - amount2) * (1 - Math.exp(-dt * 1.7));
     const a = Math.min(1, amount2), b = Math.max(0, amount2 - 1);
     SKY.day.value = 1 - a * 0.14 - b * 0.24;
-    SKY.tint.value.copy(base2.tint).lerp(gold9, a * 0.6).lerp(blue2, b);
-    SKY.fogColor.value.copy(base2.fog).lerp(dusk, a).lerp(dark2, b);
+    SKY.tint.value.copy(base3.tint).lerp(gold9, a * 0.6).lerp(blue2, b);
+    SKY.fogColor.value.copy(base3.fog).lerp(dusk, a).lerp(dark3, b);
     scene.background.copy(SKY.fogColor.value);
     scene.fog?.color.copy(scene.background);
-    sun.color.copy(base2.light).lerp(gold9, a).lerp(blue2, b);
-    sun.intensity = base2.power * (1 - amount2 * 0.32) * (1 - 0.22 * above2.cloud);
+    sun.color.copy(base3.light).lerp(gold9, a).lerp(blue2, b);
+    sun.intensity = base3.power * (1 - amount2 * 0.32) * (1 - 0.22 * above2.cloud);
     if (land?.watch) land.watch.value = amount2;
     ambient.intensity = 2.2 - amount2 * 0.5;
-    glow.intensity = amount2 * 4;
+    glow2.intensity = amount2 * 4;
     if (sky3) {
-      sky3.lo.value.copy(base2.lo).lerp(dusk, a).lerp(dark2, b);
-      sky3.hi.value.copy(base2.hi).lerp(red3, a).lerp(indigo, b);
+      sky3.lo.value.copy(base3.lo).lerp(dusk, a).lerp(dark3, b);
+      sky3.hi.value.copy(base3.hi).lerp(red3, a).lerp(indigo, b);
       sky3.twilight.value = b;
     }
     return amount2 > 0.4;
@@ -45932,10 +48302,10 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
   sun.shadow.normalBias = 0.017;
   sun.shadow.bias = -3e-4;
   scene.add(sun.target);
-  const glow = new THREE14.PointLight("#ffb35c", night ? 6 : 0, 14, 1.6);
-  scene.add(glow);
+  const glow2 = new THREE14.PointLight("#ffb35c", night ? 6 : 0, 14, 1.6);
+  scene.add(glow2);
   let lampT = 0;
-  const watchLight = watch && watchLighting(scene, ambient, sun, glow);
+  const watchLight = watch && watchLighting(scene, ambient, sun, glow2);
   let shower = null;
   const markMeshes = [], dangerSigns = [], blows = comingBlows(scene), coming = /* @__PURE__ */ new Map();
   let pickSpan = null;
@@ -46183,7 +48553,7 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
   const bodies = bodiesOf(level2.bodies);
   const debris = stream && fragments(scene);
   const updateMods = addModMeshes(scene, mods2, mat, { lib: lib2, trails, debris, ground: level2.groundAt, states: bodies.man.states, styled: () => SKY.styled.value, kit: () => land?.kit, folk: level2.folk });
-  let clock = 0;
+  let clock2 = 0;
   const worldText = new THREE14.Group();
   scene.add(worldText);
   const labels = new THREE14.Group(), postNames = [];
@@ -46199,10 +48569,10 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
     if (FOLK[l.attire]) s.position.y += nameAt(l.attire) - 2.25;
     labels.add(s);
   }
-  const hero = createFigure(lib2, { weapon: combat ? "blade" : null, states: bodies.man.states });
-  scene.add(hero.root);
-  if (level2.folk) embody(hero, "hero");
-  const dress = combat && worn ? dressFigure(hero.rig) : null;
+  const hero2 = createFigure(lib2, { weapon: combat ? "blade" : null, states: bodies.man.states });
+  scene.add(hero2.root);
+  if (level2.folk) embody(hero2, "hero");
+  const dress = combat && worn ? dressFigure(hero2.rig) : null;
   let portrait = null, preview = null, weaponStage = null;
   const fortIcons2 = /* @__PURE__ */ new WeakMap();
   const iconMaterial = new THREE14.MeshLambertMaterial({ vertexColors: true });
@@ -46248,9 +48618,9 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
     v.pigments ??= v.m.rig.mats.map((m) => m.color.clone());
     const ink2 = v.dye && new THREE14.Color(v.dye);
     v.m.rig.mats.forEach((m, i) => {
-      const base2 = v.pigments[i];
-      m.color.copy(base2);
-      if (ink2 && Math.max(base2.r, base2.g, base2.b) - Math.min(base2.r, base2.g, base2.b) > 0.075)
+      const base3 = v.pigments[i];
+      m.color.copy(base3);
+      if (ink2 && Math.max(base3.r, base3.g, base3.b) - Math.min(base3.r, base3.g, base3.b) > 0.075)
         m.color.lerp(ink2, 0.78);
     });
   }
@@ -46332,13 +48702,13 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
       camera.updateProjectionMatrix();
     }
   }
-  const dressHero = traveller(hero.rig);
-  const clothes = dressUp(hero.rig);
+  const dressHero = traveller(hero2.rig);
+  const clothes = dressUp(hero2.rig);
   const stands = level2.rack && clothesStands(scene, level2, () => createFigure(lib2, { weapon: null, states: bodies.man.states }));
   let wearing = tidyOutfit(null);
   const seen = (looks4, on2 = wearing) => looks4?.body && on2.body !== "own" ? { ...looks4, body: void 0 } : looks4;
   let fitGear;
-  const blade = dress && pixelWeapon(hero.rig);
+  const blade = dress && pixelWeapon(hero2.rig);
   const actorArt = pixelActors(foes);
   const wardrobe2 = actorWardrobe(foes);
   const packs = /* @__PURE__ */ new Map();
@@ -46348,24 +48718,24 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
   let technique = "original", display, voice, lighting = false, light2 = null;
   const worked2 = gpuClock(renderer.getContext()), card = cardOf(renderer.getContext());
   const fitted = /* @__PURE__ */ new WeakMap();
-  function planted(base2) {
-    if (!fitted.has(base2)) {
-      const kit2 = { ...base2 };
+  function planted(base3) {
+    if (!fitted.has(base3)) {
+      const kit2 = { ...base3 };
       if (kit2.broadleaf) {
         kit2.broadleaf = new THREE14.Mesh(hug(baked(kit2.broadleaf)), kit2.broadleaf.material);
         kit2.broadleaf.updateMatrixWorld();
       }
-      fitted.set(base2, kit2);
+      fitted.set(base3, kit2);
     }
-    return fitted.get(base2);
+    return fitted.get(base3);
   }
-  function combine(base2, edition) {
+  function combine(base3, edition) {
     const record2 = sketches.get(technique);
-    if (!base2) return base2;
-    const kit2 = planted(base2);
+    if (!base3) return base3;
+    const kit2 = planted(base3);
     if (!record2?.parts) return kit2;
-    if (!record2.kits.has(base2)) record2.kits.set(base2, { ...kit2, ...record2.parts, ...edition ? { broadleaf: kit2.broadleaf, broadleaf_far: null, maple: kit2.maple } : {}, drawing: technique });
-    return record2.kits.get(base2);
+    if (!record2.kits.has(base3)) record2.kits.set(base3, { ...kit2, ...record2.parts, ...edition ? { broadleaf: kit2.broadleaf, broadleaf_far: null, maple: kit2.maple } : {}, drawing: technique });
+    return record2.kits.get(base3);
   }
   const original = { tint: SKY.tint.value.clone(), near: SKY.fogNear.value, far: SKY.fogFar.value, sun: sun.color.clone() };
   let art2 = appearance("plain"), land = null, team = null;
@@ -46407,15 +48777,15 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
     const until = performance.now() + PORTRAIT_MS;
     const { height } = f.ch.T, [x, y, z] = f.ch.feet;
     const reach = Math.max(2.55, height * 2.65);
-    const round4 = new THREE14.Sphere(new THREE14.Vector3(x, y + height * 0.67, z), reach + 1), sphere = new THREE14.Sphere();
+    const round5 = new THREE14.Sphere(new THREE14.Vector3(x, y + height * 0.67, z), reach + 1), sphere = new THREE14.Sphere();
     const near4 = (o) => {
       const own2 = o.isInstancedMesh || o.isBatchedMesh || o.isSkinnedMesh ? o : o.geometry;
       if (!own2.boundingSphere) own2.computeBoundingSphere();
       if (!own2.boundingSphere || own2.boundingSphere.radius < 0) return false;
-      return round4.intersectsSphere(sphere.copy(own2.boundingSphere).applyMatrix4(o.matrixWorld));
+      return round5.intersectsSphere(sphere.copy(own2.boundingSphere).applyMatrix4(o.matrixWorld));
     };
     const target = [x, y + height * 0.67, z];
-    const bodies2 = /* @__PURE__ */ new Set([hero.root, labels, land?.sky, ...foes.map((v) => v.m.root)]);
+    const bodies2 = /* @__PURE__ */ new Set([hero2.root, labels, land?.sky, ...foes.map((v) => v.m.root)]);
     const drawn2 = [], ray = new THREE14.Raycaster(), at3 = new THREE14.Vector3(), eye = new THREE14.Vector3();
     const gather = (o) => {
       if (!o.visible || bodies2.has(o)) return;
@@ -46497,7 +48867,7 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
         v.bar.bind(v.f);
       }
       defender?.bind(combat.hero);
-      if (!stays) hero.reset?.();
+      if (!stays) hero2.reset?.();
       heroHitT = 0;
     },
     residency() {
@@ -46519,11 +48889,11 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
     impactBody(id2) {
       const v = foes.find(({ f }) => f.id === id2);
       if (!v || v.away) return null;
-      const { position, scale } = v.m.root, { radius: radius2, height } = v.f.ch.T;
-      return { feet: position.toArray(), radius: radius2 * scale.x, height: height * scale.y };
+      const { position, scale: scale3 } = v.m.root, { radius: radius2, height } = v.f.ch.T;
+      return { feet: position.toArray(), radius: radius2 * scale3.x, height: height * scale3.y };
     },
     get drawing() {
-      const finish2 = hero.rig.inHand?.children.find((c) => c.visible);
+      const finish2 = hero2.rig.inHand?.children.find((c) => c.visible);
       const skin = finish2?.userData.finish || (finish2?.name === "pixelBlade" ? land?.kit?.drawing : null);
       return {
         ...display?.sample,
@@ -46556,7 +48926,7 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
     /** The last picture, to be drawn again without some of its things (checkup.js). The game must stand still until undo(). */
     trial() {
       if (!again2) throw new Error("\u8FD8\u6CA1\u753B\u8FC7\u4E00\u5F20");
-      const gl = renderer.getContext(), out = leaveOut(renderer, () => ({ scene, sky: land?.sky, people: /* @__PURE__ */ new Set([hero.root, ...foes.map((v) => v.m.root)]) })), dot2 = new Uint8Array(4), ratio2 = renderer.getPixelRatio(), still3 = again2;
+      const gl = renderer.getContext(), out = leaveOut(renderer, () => ({ scene, sky: land?.sky, people: /* @__PURE__ */ new Set([hero2.root, ...foes.map((v) => v.m.root)]) })), dot2 = new Uint8Array(4), ratio2 = renderer.getPixelRatio(), still3 = again2;
       return {
         draw(kinds2) {
           out.set(kinds2);
@@ -46608,10 +48978,10 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
         ...art2.world?.pack ? { pack: land?.kit ? "ready" : packs.get(art2.world)?.state } : {}
       };
     },
-    setPresentation(style, keep2, play = () => {
+    setPresentation(style, keep3, play = () => {
     }) {
       voice = play;
-      const next2 = appearance(style, keep2);
+      const next2 = appearance(style, keep3);
       const s = next2.world;
       if (s?.pack && !packs.has(s)) {
         const record2 = { state: "loading" };
@@ -46752,7 +49122,7 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
       fitGear = equipped || void 0;
       stands?.paint(kit2, person.parts);
       dressHero(equipped ? null : s);
-      team ??= companions(foes, mods2, worldText, labelSprite, play);
+      team ??= companions2(foes, mods2, worldText, labelSprite, play);
       styleActors(kit2, next2);
       if (land !== prior) {
         document.body.dataset.drawn = kit2?.drawing || "original";
@@ -46804,7 +49174,7 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
     },
     /** One piece of gear by itself, in small pixels (weapon-stage.js): look from looks.js, tier its grade. */
     piece: (out, look2, how) => {
-      weaponStage ??= createWeaponStage(renderer, hero.rig.rest);
+      weaponStage ??= createWeaponStage(renderer, hero2.rig.rest);
       return weaponStage(out, look2, land?.kit, how);
     },
     fit: dress ? (out, looks4, back3, weapon, outfit = null) => {
@@ -46883,17 +49253,17 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
       if (p?.span) {
         if (pickRing) pickRing.visible = false;
         if (!pickSpan) {
-          const shape2 = new THREE14.Shape();
-          shape2.moveTo(-0.5, -0.5);
-          shape2.lineTo(-0.5, 0.5);
-          shape2.lineTo(0.5, 0.5);
-          shape2.lineTo(0.5, -0.5);
-          shape2.lineTo(0.24, -0.5);
-          shape2.lineTo(0, -1.5);
-          shape2.lineTo(-0.24, -0.5);
-          shape2.closePath();
+          const shape3 = new THREE14.Shape();
+          shape3.moveTo(-0.5, -0.5);
+          shape3.lineTo(-0.5, 0.5);
+          shape3.lineTo(0.5, 0.5);
+          shape3.lineTo(0.5, -0.5);
+          shape3.lineTo(0.24, -0.5);
+          shape3.lineTo(0, -1.5);
+          shape3.lineTo(-0.24, -0.5);
+          shape3.closePath();
           pickSpan = new THREE14.Mesh(
-            new THREE14.ShapeGeometry(shape2).rotateX(-Math.PI / 2),
+            new THREE14.ShapeGeometry(shape3).rotateX(-Math.PI / 2),
             new THREE14.MeshBasicMaterial({ transparent: true, opacity: 0.8, depthWrite: false, depthTest: false, side: THREE14.DoubleSide })
           );
           pickSpan.renderOrder = 16;
@@ -46951,9 +49321,9 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
           continue;
         }
         if (!assetsOn) return n;
-        const { scale, offset } = fitModel(md.bounds, a.size, a.fit);
+        const { scale: scale3, offset } = fitModel(md.bounds, a.size, a.fit);
         const inner = md.scene.clone(true);
-        inner.scale.set(...scale);
+        inner.scale.set(...scale3);
         inner.position.set(...offset);
         const g = new THREE14.Group();
         g.add(inner);
@@ -46982,8 +49352,8 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
     render(ch2, cam2, dt, { staging, feet = ch2.feet, soldier = null, attacking = false, fromAbove = false, roaming = false, phys: phys2 = null, feetOf = null, events = null, roll = 0, flash = 0, room = null, roofTime = 0.35, performanceCues: performanceCues2, arrival, sheet: sheet2, site, trace: trace2, load: load2 = null } = {}) {
       resize();
       if (camera.view?.enabled) camera.clearViewOffset();
-      clock += dt;
-      updateWaves(clock);
+      clock2 += dt;
+      updateWaves(clock2);
       const lens2 = level2.line?.squad?.camera;
       const aspect = Math.max(0, Math.min(1, (1 - camera.aspect) * 2));
       const fov = !fromAbove && lens2?.fov ? lens2.fov + ((lens2.portraitFov || lens2.fov) - lens2.fov) * aspect : 62;
@@ -47008,8 +49378,8 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
         fitLabel(l, camera.position);
       }
       for (const w of sways) {
-        w.m.rotation.x = 0.18 * Math.sin(clock * 2.1 + w.k) - 0.08;
-        w.m.rotation.z = 0.06 * Math.sin(clock * 3.3 + w.k);
+        w.m.rotation.x = 0.18 * Math.sin(clock2 * 2.1 + w.k) - 0.08;
+        w.m.rotation.z = 0.06 * Math.sin(clock2 * 3.3 + w.k);
       }
       for (const r of level2.rooms || []) {
         const want = r === room ? 1 : 0;
@@ -47049,7 +49419,7 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
         for (let i = 0; i < flakes.N; i++) {
           const o = i * 3;
           p[o + 1] -= 1.6 * dt;
-          p[o] += Math.sin(clock * 0.7 + i) * 0.3 * dt;
+          p[o] += Math.sin(clock2 * 0.7 + i) * 0.3 * dt;
           if (p[o + 1] < -4) {
             p[o] = (Math.random() - 0.5) * 44;
             p[o + 1] = 18 + Math.random() * 4;
@@ -47072,16 +49442,16 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
         lampT = 0.5;
         feedLamps(feet);
         const l = lampsAll.reduce((b, x) => !b || Math.hypot(x.at[0] - feet[0], x.at[2] - feet[2]) < Math.hypot(b.at[0] - feet[0], b.at[2] - feet[2]) ? x : b, null);
-        if (l) glow.position.set(l.at[0], l.at[1], l.at[2]);
+        if (l) glow2.position.set(l.at[0], l.at[1], l.at[2]);
       }
-      updateMechs?.(clock);
+      updateMechs?.(clock2);
       updateWaters();
       movers.forEach(({ mv, m }, i) => {
         const p = phys2?.movers[i]?.pos || mv.at;
         m.position.set(p[0], p[1] + mv.half[1], p[2]);
       });
-      hero.root.position.set(feet[0], feet[1], feet[2]);
-      hero.root.rotation.y = ch2.yaw;
+      hero2.root.position.set(feet[0], feet[1], feet[2]);
+      hero2.root.rotation.y = ch2.yaw;
       const ground2 = phys2 ? (x, z, fromY) => {
         const h = phys2.ray([x, fromY, z], [0, -1, 0], 2.5, ch2.collider);
         return h ? { y: h.point[1], n: h.normal } : null;
@@ -47091,10 +49461,10 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
         dress.wear(looks4, land?.kit?.drawing, fitGear);
         blade(land?.kit?.pixelBlade, looks4.weapon);
       }
-      hero.update(ch2.anim, dt, { pos: feet, yaw: ch2.yaw, ground: ground2 });
+      hero2.update(ch2.anim, dt, { pos: feet, yaw: ch2.yaw, ground: ground2 });
       clothes.step(dt);
       stands?.step(dt, feet);
-      hero.root.visible = !!soldier || !cam2.tooClose;
+      hero2.root.visible = !!soldier || !cam2.tooClose;
       if (combat) {
         const inbound = fromAbove ? [] : combat.incoming?.() || [];
         coming.clear();
@@ -47123,7 +49493,7 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
           if (v) v.hitT = 0.18;
         }
         heroHitT = Math.max(0, heroHitT - dt);
-        hero.tint(...cue(combat.hero, heroHitT));
+        hero2.tint(...cue(combat.hero, heroHitT));
         const ground22 = phys2 ? (fch) => (x, z, fromY) => {
           const h = phys2.ray([x, fromY, z], [0, -1, 0], 2.5, fch.collider);
           return h ? { y: h.point[1], n: h.normal } : null;
@@ -47165,9 +49535,9 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
         paintArrows(combat.arrows, fromAbove);
         blows.paint(inbound, feet);
         stones.paint(combat.marks || [], dt, performanceCues2?.reduced);
-        const marks2 = combat.marks || [];
+        const marks3 = combat.marks || [];
         for (const sign2 of dangerSigns) sign2.visible = false;
-        marks2.forEach((mk, i) => {
+        marks3.forEach((mk, i) => {
           const k = 1 - Math.max(0, mk.t) / (mk.blow.delay || 1);
           if (stream && SKY.styled.value) {
             if (markMeshes[i]) markMeshes[i].visible = false;
@@ -47191,7 +49561,7 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
           m.scale.setScalar(mk.r * (0.35 + 0.65 * k));
           m.material.opacity = 0.4 + 0.5 * k;
         });
-        for (let i = marks2.length; i < markMeshes.length; i++) if (markMeshes[i]) markMeshes[i].visible = false;
+        for (let i = marks3.length; i < markMeshes.length; i++) if (markMeshes[i]) markMeshes[i].visible = false;
       }
       const below = Number.isFinite(ch2.below) ? ch2.below : 1e9;
       blob.visible = below < 30 && ch2.mode !== "swim";
@@ -47220,12 +49590,12 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
             else if (standsBetween(closeUp.eye, closeUp.target, v.f.ch.feet, v.f.ch.T.radius))
               v.m.root.visible = v.shadow.visible = false;
           }
-          hero.root.visible = blob.visible = false;
+          hero2.root.visible = blob.visible = false;
         }
       } else closeUp = null;
-      if (watch?.spectating) hero.root.visible = blob.visible = false;
+      if (watch?.spectating) hero2.root.visible = blob.visible = false;
       if (roll) camera.rotateZ(roll);
-      performanceCues2?.draw(dt, camera, hero.rig, roaming, arrival, fromAbove);
+      performanceCues2?.draw(dt, camera, hero2.rig, roaming, arrival, fromAbove);
       camera.updateMatrixWorld();
       if (arrival) {
         const { w, h } = frameBox();
@@ -47300,8 +49670,8 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
       if (defender) {
         defender.mesh.visible = false;
         if (attacking && combat.hero.hp > 0) {
-          defender.update(hero.root.position, camera, canvas2, renderer.getPixelRatio(), true);
-          if (!fromAbove && defender.mesh.visible && barOccluded(phys2, barEye, hero.root.position, ch2.T.height))
+          defender.update(hero2.root.position, camera, canvas2, renderer.getPixelRatio(), true);
+          if (!fromAbove && defender.mesh.visible && barOccluded(phys2, barEye, hero2.root.position, ch2.T.height))
             defender.mesh.visible = false;
         }
       }
@@ -47319,7 +49689,7 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
         lockMark.scale.setScalar(radius2 / 0.13);
         lockMark.rotation.y = combat.time * 3;
       }
-      team?.frame(clock, dt, camera, fromAbove, defending, focus);
+      team?.frame(clock2, dt, camera, fromAbove, defending, focus);
       if (drawing2 || lighting) {
         finest = !celled(drawing2) || smoothCanvas || light2?.step > 1 ? 2 : 3;
         display ??= drawingPass(renderer, scene, low, foes, worldText, stream && !!level2.line);
@@ -47331,15 +49701,15 @@ function createView(canvas2, level2, { combat = null, lib: lib2, mechs = null, m
           actors: () => foes.filter((v) => !v.away && !v.f.gone && !v.f.dormant && v.m.root.visible).map((v) => v.m.root.position),
           bodies: () => {
             crowdRoots.length = 1;
-            crowdRoots[0] = hero.root;
+            crowdRoots[0] = hero2.root;
             for (const v of foes) if (!v.away) crowdRoots.push(v.m.root);
             return crowdRoots;
           }
         });
         const picture = (dt2, load3) => {
-          const lit = light2?.frame({ id: drawing2 || "original", camera, land, feet, dt: dt2, clock, fromAbove, watch: land?.watch?.value || 0, load: load3 });
+          const lit2 = light2?.frame({ id: drawing2 || "original", camera, land, feet, dt: dt2, clock: clock2, fromAbove, watch: land?.watch?.value || 0, load: load3 });
           try {
-            display.draw(drawing2 || "original", camera, hero, lit, (devicePixelRatio || 1) / renderer.getPixelRatio());
+            display.draw(drawing2 || "original", camera, hero2, lit2, (devicePixelRatio || 1) / renderer.getPixelRatio());
           } finally {
             light2?.rest();
           }
@@ -48060,7 +50430,7 @@ function createFeelPanel({ T: T35, C: C2, B = { ...COMBAT }, bar, onOpen }) {
   const g = canvas2.getContext("2d");
   const span = 4;
   const samples = [];
-  let clock = 0;
+  let clock2 = 0;
   function draw() {
     const W3 = canvas2.width;
     const H3 = canvas2.height;
@@ -48081,7 +50451,7 @@ function createFeelPanel({ T: T35, C: C2, B = { ...COMBAT }, bar, onOpen }) {
       g.lineWidth = 3;
       g.beginPath();
       samples.forEach((s, i) => {
-        const x = W3 - (clock - s.t) / span * W3;
+        const x = W3 - (clock2 - s.t) / span * W3;
         const y = H3 - 4 - Math.min(max, f(s)) / max * (H3 - 8);
         if (i) g.lineTo(x, y);
         else g.moveTo(x, y);
@@ -48105,9 +50475,9 @@ function createFeelPanel({ T: T35, C: C2, B = { ...COMBAT }, bar, onOpen }) {
     },
     /** One frame of the hero's motion, for the trace. */
     sample(dt, ch2) {
-      clock += dt;
-      samples.push({ t: clock, v: ch2.anim.speed, h: ch2.grounded || !Number.isFinite(ch2.below) ? 0 : ch2.below });
-      while (samples.length && clock - samples[0].t > span) samples.shift();
+      clock2 += dt;
+      samples.push({ t: clock2, v: ch2.anim.speed, h: ch2.grounded || !Number.isFinite(ch2.below) ? 0 : ch2.below });
+      while (samples.length && clock2 - samples[0].t > span) samples.shift();
       if (!panel2.hidden) draw();
     }
   };
@@ -48205,27 +50575,27 @@ function addAt(obj, path, key, text) {
 }
 
 // src/act/console.js
-var KEY3 = "glf-console";
+var KEY4 = "glf-console";
 function consoleOn({ search = "", hash: hash3 = "", build: build3 = null, debug = false, store: store2 = null } = {}) {
   const q2 = new URLSearchParams(search);
   const said = q2.has("console") ? q2.get("console") : /(^|[#&])console(=1)?($|&)/.test(hash3) ? "1" : null;
   if (said === "0" || said === "off") {
     try {
-      store2?.removeItem(KEY3);
+      store2?.removeItem(KEY4);
     } catch {
     }
     return false;
   }
   if (said !== null) {
     try {
-      store2?.setItem(KEY3, "1");
+      store2?.setItem(KEY4, "1");
     } catch {
     }
     return true;
   }
   let kept = false;
   try {
-    kept = store2?.getItem(KEY3) === "1";
+    kept = store2?.getItem(KEY4) === "1";
   } catch {
   }
   return kept || !build3 || !!debug;
@@ -48303,7 +50673,7 @@ function createConsole({ sources, actions = [], onOpen = null, onClose = null, e
   const list4 = el3("div", "console-list", panel2);
   const add5 = el3("div", "console-add", panel2);
   let cur = sources[0]?.id;
-  let shape2 = "";
+  let shape3 = "";
   let t = 0;
   const note = (msg, bad = false) => {
     say2.textContent = msg || "";
@@ -48317,7 +50687,7 @@ function createConsole({ sources, actions = [], onOpen = null, onClose = null, e
       b.onclick = (e) => {
         e.stopPropagation();
         cur = s.id;
-        shape2 = "";
+        shape3 = "";
         drawTabs();
         draw();
       };
@@ -48362,8 +50732,8 @@ function createConsole({ sources, actions = [], onOpen = null, onClose = null, e
     const s = src();
     const rs = sourceRows(s, find2.value);
     const sh = rs.map((r) => pathText(r.path) + r.kind).join("|");
-    if (force || sh !== shape2) {
-      shape2 = sh;
+    if (force || sh !== shape3) {
+      shape3 = sh;
       list4.innerHTML = "";
       if (!rs.length) el3("div", "console-empty", list4, find2.value ? "\u6CA1\u627E\u5230" : "\u8FD9\u4E00\u7EC4\u73B0\u5728\u662F\u7A7A\u7684");
       for (const r of rs) {
@@ -49104,7 +51474,7 @@ var KINDS3 = [
 var DEAD2 = 0.35;
 var REACH_PX = 140;
 var weaponOf = (d) => d?.fight?.weapon || "blade";
-function barsOf(w, weapons = WEAPONS) {
+function barsOf(w, weapons2 = WEAPONS) {
   const first2 = (x) => x.combo?.[0] || {};
   const dmg2 = (x) => first2(x).shot?.dmg ?? first2(x).dmg ?? 0;
   const reach = (x) => x.aim?.lock ?? x.aim?.range ?? x.cast?.range ?? x.throw?.range ?? x.reach ?? 0;
@@ -49113,7 +51483,7 @@ function barsOf(w, weapons = WEAPONS) {
     const t = (b.windup || 0) + (b.active || 0) + (b.recover || 0);
     return t ? 1 / t : 0;
   };
-  const list4 = Object.values(weapons).filter((x) => x.combo);
+  const list4 = Object.values(weapons2).filter((x) => x.combo);
   const top = (f) => Math.max(...list4.map(f), 1e-6);
   const r = (v, m) => +Math.min(1, Math.sqrt(v / m)).toFixed(2);
   const reloads = list4.filter((x) => x.reload).map((x) => x.reload);
@@ -49124,14 +51494,14 @@ function barsOf(w, weapons = WEAPONS) {
     { id: "reload", name: "\u88C5\u5F39", v: w.reload ? +Math.min(1, Math.min(...reloads) / w.reload).toFixed(2) : null }
   ];
 }
-function wheelOf(world2, weapons = WEAPONS) {
+function wheelOf(world2, weapons2 = WEAPONS) {
   const { bag, equip, items } = world2;
   const worn = equip.slots.weapon;
   const ids2 = [...worn ? [worn] : [], ...bag.slots.filter((x) => x.n > 0 && x.item !== worn && items.get(x.item)?.kind === "gear" && items.get(x.item).slot === "weapon").map((x) => x.item)];
   const entry3 = (id2) => {
     const d = items.get(id2);
-    const w = weapons[weaponOf(d)] || weapons.blade;
-    return { kind: "weapon", item: id2, name: d.name, weapon: weaponOf(d), worn: id2 === worn, bars: barsOf(w, weapons), w };
+    const w = weapons2[weaponOf(d)] || weapons2.blade;
+    return { kind: "weapon", item: id2, name: d.name, weapon: weaponOf(d), worn: id2 === worn, bars: barsOf(w, weapons2), w };
   };
   const all = [...new Set(ids2)].map(entry3);
   const slots = KINDS3.map((k) => ({ id: k.id, name: k.name, entries: all.filter((e) => k.of(e.w)).map(({ w, ...e }) => e) }));
@@ -49183,7 +51553,7 @@ function createWheel() {
       at3 = slotAt(p[0], p[1], ring2.slots.length);
     },
     /** Points straight at slot i (a tap on it); again on the slot already picked goes round it. */
-    point(i, { round: round4 = true } = {}) {
+    point(i, { round: round5 = true } = {}) {
       if (!ring2) return;
       if (i < 0) {
         at3 = -1;
@@ -49191,7 +51561,7 @@ function createWheel() {
         return;
       }
       if (i === at3) {
-        if (round4) w.cycle(1);
+        if (round5) w.cycle(1);
         return;
       }
       at3 = i;
@@ -49218,11 +51588,11 @@ function createWheel() {
   };
   return w;
 }
-function applyChoice(c, { world: world2, hero }) {
+function applyChoice(c, { world: world2, hero: hero2 }) {
   if (!c) return null;
   if (c.kind === "away") {
-    if (hero?.armed) {
-      hero.armed = false;
+    if (hero2?.armed) {
+      hero2.armed = false;
       return "\u6536\u8D77\u6B66\u5668";
     }
     return null;
@@ -49230,9 +51600,9 @@ function applyChoice(c, { world: world2, hero }) {
   if (c.kind === "use") return world2.bag.use(c.item) ? `\u7528\u4E86${c.name}` : `\u73B0\u5728\u7528\u4E0D\u4E86${c.name}`;
   if (c.kind === "weapon") {
     if (!c.worn && !world2.equip.put(c.item)) return `\u62FF\u4E0D\u8D77${c.name}`;
-    if (hero) {
-      hero.armed = true;
-      hero.calmT = 0;
+    if (hero2) {
+      hero2.armed = true;
+      hero2.calmT = 0;
     }
     return c.worn ? null : `\u62FF\u8D77${c.name}`;
   }
@@ -49298,7 +51668,7 @@ function createWheelView({ items, onTap = () => {
 }
 
 // src/act/wardrobe.js
-var round3 = (v, n = 1) => +(+v).toFixed(n);
+var round4 = (v, n = 1) => +(+v).toFixed(n);
 var first = (w) => w?.combo?.[0] || {};
 var plainOf2 = (id2) => first(WEAPONS[id2]).shot?.dmg ?? first(WEAPONS[id2]).dmg ?? 0;
 var shoots = (id2) => !!first(WEAPONS[id2]).shot;
@@ -49314,9 +51684,9 @@ function powerOf(v) {
 var MAIN = ["attack", "hpMax", "staminaMax", "run"];
 var FEEL = /* @__PURE__ */ new Set(["turnRun", "turnStill", "airAccel"]);
 var LESS = /* @__PURE__ */ new Set(["castCost", "stealth"]);
-var show2 = (k, v) => MAIN.includes(k) ? k === "run" || k === "attack" ? round3(v) : Math.round(v) : k === "patrols" || k === "airJumps" || k === "hookAir" ? round3(v) : Math.round(v * 100) + "%";
+var show2 = (k, v) => MAIN.includes(k) ? k === "run" || k === "attack" ? round4(v) : Math.round(v) : k === "patrols" || k === "airJumps" || k === "hookAir" ? round4(v) : Math.round(v * 100) + "%";
 var LABEL = { attack: "\u4F24\u5BB3", hpMax: "\u751F\u547D", staminaMax: "\u4F53\u529B", run: "\u8DD1\u901F" };
-function statRows({ list: list4, base: base2, now, next: next2 = null }) {
+function statRows({ list: list4, base: base3, now, next: next2 = null }) {
   const get = (v, k) => k === "attack" ? attackOf(v) : v.fight[k] ?? v.move[k];
   const share = (k) => k in MOVE && !MAIN.includes(k) ? (v) => get(v, k) / (MOVE[k] || 1) : (v) => get(v, k);
   const feeds = (k) => k === "attack" ? ["dmgMul", ...shoots(now.weapon) ? ["rangedMul"] : [], ...now.weapon === "staff" ? ["elementMul"] : []] : [k];
@@ -49325,14 +51695,14 @@ function statRows({ list: list4, base: base2, now, next: next2 = null }) {
   const used = feeds("attack");
   const keys3 = [...MAIN, ...[...touched].filter((k) => !MAIN.includes(k) && k !== "dmgMul" && !used.includes(k) && !FEEL.has(k) && NAMES2[k] && (k in now.fight || k in now.move))];
   return keys3.map((k) => {
-    const of = share(k), v = of(now), was = k === "attack" ? plainOf2(now.weapon) : of(base2), then = next2 ? of(next2) : v, from = /* @__PURE__ */ new Map();
+    const of = share(k), v = of(now), was = k === "attack" ? plainOf2(now.weapon) : of(base3), then = next2 ? of(next2) : v, from = /* @__PURE__ */ new Map();
     for (const m of list4) for (const id2 of feeds(k)) {
       const op = m.fight?.[id2] ?? m.move?.[id2];
       if (op == null || id2 === "weapon") continue;
       const name2 = m.from === "grow" ? "\u7B49\u7EA7" : m.id === "forge:weapon" ? "\u953B\u9020" : m.name, had = from.get(name2), s = String(op);
-      from.set(name2, had && had[0] === s[0] && s[0] !== "=" ? s[0] + round3(s[0] === "x" ? had.slice(1) * s.slice(1) : +had.slice(1) + +s.slice(1), 3) : s);
+      from.set(name2, had && had[0] === s[0] && s[0] !== "=" ? s[0] + round4(s[0] === "x" ? had.slice(1) * s.slice(1) : +had.slice(1) + +s.slice(1), 3) : s);
     }
-    const said = show2(k, v), plus = show2(k, v) === show2(k, was) ? "" : MAIN.includes(k) ? (v > was ? "+" : "") + round3(v - was) : "";
+    const said = show2(k, v), plus = show2(k, v) === show2(k, was) ? "" : MAIN.includes(k) ? (v > was ? "+" : "") + round4(v - was) : "";
     return {
       id: k,
       name: LABEL[k] || NAMES2[k],
@@ -49340,7 +51710,7 @@ function statRows({ list: list4, base: base2, now, next: next2 = null }) {
       plus,
       next: show2(k, then) === said ? null : show2(k, then),
       better: LESS.has(k) ? then < v : then > v,
-      from: [...from.size && MAIN.includes(k) ? [{ name: k === "attack" ? WEAPONS[now.weapon]?.name || "\u7A7A\u624B" : "\u57FA\u7840", op: show2(k, was) }] : [], ...[...from].map(([name2, op]) => ({ name: name2, op: op[0] === "x" ? (op.slice(1) >= 1 ? "+" : "") + Math.round((op.slice(1) - 1) * 100) + "%" : op[0] === "=" ? op.slice(1) : "+" + round3(op.slice(1)) }))]
+      from: [...from.size && MAIN.includes(k) ? [{ name: k === "attack" ? WEAPONS[now.weapon]?.name || "\u7A7A\u624B" : "\u57FA\u7840", op: show2(k, was) }] : [], ...[...from].map(([name2, op]) => ({ name: name2, op: op[0] === "x" ? (op.slice(1) >= 1 ? "+" : "") + Math.round((op.slice(1) - 1) * 100) + "%" : op[0] === "=" ? op.slice(1) : "+" + round4(op.slice(1)) }))]
     };
   });
 }
@@ -49348,12 +51718,12 @@ function outfitValues(world2, d = null) {
   const M = world2.modifiers, list4 = M.list;
   return { list: list4, base: M.preview([]), now: M.preview(list4), next: d?.kind === "gear" && world2.equip.slots[d.slot] !== d.id ? world2.equip.preview(d) : null };
 }
-function createWardrobe({ world: world2, hero, slots, names: names4, esc: esc5, portrait = null, piece = null, tryOn = null, tryLook = null, grade = () => null, progress: progress2 = null, sound = () => {
+function createWardrobe({ world: world2, hero: hero2, slots, names: names4, esc: esc5, portrait = null, piece = null, tryOn = null, tryLook = null, grade = () => null, progress: progress2 = null, sound = () => {
 }, reduced: reduced2 = false }) {
   const { equip, items } = world2, worn = (s) => equip.slots[s] ? items.get(equip.slots[s]) : null;
   const tintOf = (d) => grade(d)?.color || (/^#[0-9a-f]{6}$/i.test(d?.look?.tint?.[1]) ? d.look.tint[1] : "#9fc6d0");
   const thumbs = /* @__PURE__ */ new Map();
-  let yaw = 0.35, spin2 = 0, gem = 0.5, shown3 = null, power = 0, wasWorn = null, box3 = null, cell3 = null, raf = 0, last2 = 0, lit = -9, open = null, lastPaint = 0;
+  let yaw = 0.35, spin2 = 0, gem = 0.5, shown3 = null, power = 0, wasWorn = null, box3 = null, cell3 = null, raf = 0, last2 = 0, lit2 = -9, open = null, lastPaint = 0;
   const now = () => performance.now() / 1e3;
   const picked2 = (c) => c?.item && items.get(c.item)?.kind === "gear" ? items.get(c.item) : null;
   const pips = (g) => g ? `<u class="pips">${'<i class="on"></i>'.repeat(g.t)}${"<i></i>".repeat(Math.max(0, g.of - g.t))}</u>` : "";
@@ -49421,7 +51791,7 @@ function createWardrobe({ world: world2, hero, slots, names: names4, esc: esc5, 
     power = powerOf(outfitValues(world2).now);
     const sig = JSON.stringify([equip.slots, world2.state.attire]);
     if (wasWorn != null && sig !== wasWorn) {
-      lit = now();
+      lit2 = now();
       spin2 = reduced2 ? 0 : 1;
       sound("dress", { up: power >= (shown3 ?? power) });
     }
@@ -49458,7 +51828,7 @@ function createWardrobe({ world: world2, hero, slots, names: names4, esc: esc5, 
       const n = box3.querySelector(".might strong");
       if (n) n.textContent = shown3;
     }
-    box3.querySelector(".doll")?.classList.toggle("lit", t - lit < 0.8);
+    box3.querySelector(".doll")?.classList.toggle("lit", t - lit2 < 0.8);
     if (spin2 > 0 || !reduced2) paint2(spin2 > 0);
   }
   return {
@@ -49845,10 +52215,10 @@ function gearBars(d, now, current, preview) {
 var figure = (names4) => `<svg viewBox="0 0 120 210" class="fig"><circle cx="60" cy="24" r="14"/><rect x="40" y="42" width="40" height="66" rx="9"/><rect x="24" y="46" width="13" height="58" rx="6"/><rect x="83" y="46" width="13" height="58" rx="6"/><rect x="42" y="110" width="15" height="80" rx="7"/><rect x="63" y="110" width="15" height="80" rx="7"/>
   <line x1="89" y1="104" x2="104" y2="128"/><line x1="60" y1="74" x2="104" y2="76"/><line x1="60" y1="40" x2="104" y2="24"/></svg>
   <div class="tags"><span style="top:4%">${esc4(names4.charm || "\u9970\u54C1\uFF1A\u7A7A")}</span><span style="top:30%">${esc4(names4.body || "\u8EAB\u4E0A\uFF1A\u7A7A")}</span><span style="top:56%">${esc4(names4.weapon || "\u6B66\u5668\uFF1A\u7A7A\u624B")}</span></div>`;
-function bagPanel(world2, { used = /* @__PURE__ */ new Set(), classes = BAG_CLASSES, hero = null, portrait = null, progress: progress2 = null, ...stage } = {}) {
+function bagPanel(world2, { used = /* @__PURE__ */ new Set(), classes = BAG_CLASSES, hero: hero2 = null, portrait = null, progress: progress2 = null, ...stage } = {}) {
   const { bag, equip, items } = world2;
   const SLOTS4 = SLOTS2.filter((s) => s !== "off" || [...items.values()].some((d) => d.slot === "off"));
-  const pages = hero && classes === BAG_CLASSES ? classes.flatMap((c) => {
+  const pages = hero2 && classes === BAG_CLASSES ? classes.flatMap((c) => {
     if (c.id === "clothes") return [{ id: "charms", name: "\u9970\u54C1", match: { kind: "gear", slot: "charm" } }, c];
     return [c.id === "potions" ? { ...c, name: "\u6D88\u8017\u54C1" } : c];
   }) : classes;
@@ -49874,7 +52244,7 @@ function bagPanel(world2, { used = /* @__PURE__ */ new Set(), classes = BAG_CLAS
   const MAX = 4;
   const worn = (slot) => equip.slots[slot] ? items.get(equip.slots[slot]) : null;
   const kits = [];
-  if (hero) {
+  if (hero2) {
     for (const q2 of world2.quests?.defs?.values() || []) if (q2.auto && q2.set) {
       const d = items.get(q2.reward[0].give);
       let k = kits.find((x) => x.set.id === q2.set);
@@ -49884,16 +52254,16 @@ function bagPanel(world2, { used = /* @__PURE__ */ new Set(), classes = BAG_CLAS
   }
   const has = (p) => bag.count(p.d.id) > 0 || equip.slots[p.d.slot] === p.d.id;
   const left = (p) => world2.quests.stateOf(p.q.id) === "done" ? "\uFF08\u5DF2\u5356\u6216\u4E22\u4E86\uFF09" : Math.min(world2.state.quests[p.q.id]?.counts?.[p.q.goal.count] || 0, p.q.goal.n) + "/" + p.q.goal.n;
-  const moves2 = () => stage.chains?.() || null;
+  const moves3 = () => stage.chains?.() || null;
   const ladder = (c) => {
-    const m = moves2();
+    const m = moves3();
     if (!m?.ladder?.length) return "";
     const cls = (x) => (x.chain && x.chain === c?.chain ? " at" : "") + (x.lit ? "" : " off");
     return `<div class="moves"><small>${esc4(m.weapon)}\u3000${m.turns ? "\u70B9\u653B\u51FB\u662F\u8F7B\u62DB\uFF0C\u780D\u5230\u7B2C\u51E0\u4E0B\u6309\u683C\u6321\u952E\uFF08\u53F3\u952E\uFF09\u5C31\u53D8\u6210\u90A3\u4E00\u62DB" : "\u70B9\u662F\u8F7B\u62DB\uFF0C\u6700\u540E\u4E00\u4E0B\u6309\u4F4F\u518D\u677E\u624B\u662F\u6536\u62DB"}</small>
       ${m.ladder.map((x, i) => `<p><i>${i + 1}</i><b>\u70B9<span>${esc4(x.tap)}</span></b><q></q><b class="end${cls(x)}">${m.turns ? "\u53D8\u62DB" : "\u6309\u4F4F"}<span>${esc4(x.lit ? x.hold : m.ladder[0].hold)}</span></b></p>`).join("")}
       <small>\u5F53\u65F6\u5728\u505A\u4EC0\u4E48\uFF0C\u8FD9\u4E00\u4E0B\u5C31\u6362\u4E2A\u6837\u5B50\uFF0C\u7167\u6837\u7B97\u4E00\u4E0B</small><div>${m.openers.map((x) => `<b class="${cls(x).trim()}">${esc4(x.when)}<span>${esc4(x.lit ? x.name : "\u672A\u70B9\u4EAE")}</span></b>`).join("")}</div></div>`;
   };
-  const room = hero && world2.modifiers ? createWardrobe({ world: world2, hero, slots: SLOTS4, names: SLOT_NAMES, esc: esc4, portrait, progress: progress2, ...stage }) : null;
+  const room = hero2 && world2.modifiers ? createWardrobe({ world: world2, hero: hero2, slots: SLOTS4, names: SLOT_NAMES, esc: esc4, portrait, progress: progress2, ...stage }) : null;
   const slotCell = (slot, fresh2 = false) => {
     const id2 = equip.slots[slot], n = fits3(slot).length;
     return id2 ? { name: items.get(id2).name, sub: [SLOT_NAMES[slot], gist(items.get(id2))].filter(Boolean).join(" \xB7 "), slot, item: id2, worn: true, ...fresh2 === true && { fresh: fresh2 }, ...room && { tint: room.tint(items.get(id2)) } } : { name: "\u7A7A", sub: SLOT_NAMES[slot] + (n ? ` \xB7 \u80CC\u5305\u91CC\u6709 ${n} \u4EF6\u80FD\u7A7F` : ""), slot, empty: true };
@@ -49909,19 +52279,19 @@ function bagPanel(world2, { used = /* @__PURE__ */ new Set(), classes = BAG_CLAS
   const drawn2 = (d) => room && d?.kind === "gear" ? room.icon(d) : itemIcon(d);
   return {
     title: "\u80CC\u5305",
-    loadout: !!hero,
+    loadout: !!hero2,
     showcase: room?.showcase,
     mounted: room?.mounted,
     tapStat: room?.tapStat,
     slotCell,
-    icon: hero ? (c) => c.chain || c.look ? "" : c.kit ? drawn2(c.kit.pieces[0].d) : c.item || c.slot ? drawn2(items.get(c.item) || c) : "" : null,
+    icon: hero2 ? (c) => c.chain || c.look ? "" : c.kit ? drawn2(c.kit.pieces[0].d) : c.item || c.slot ? drawn2(items.get(c.item) || c) : "" : null,
     info: () => `\u94B1 ${world2.state.wallet.gold}\u3000\u80CC\u5305 ${bag.slots.length}/${bag.size} \u683C`,
-    tabs: () => [...hero ? [{ id: "all", name: "\u5168\u90E8" }] : [], { id: "worn", name: hero ? "\u7A7F\u6234" : "\u8EAB\u4E0A" }, ...kits.length ? [{ id: "sets", name: "\u5957\u88C5" }] : [], ...stage.attire ? [{ id: "looks", name: "\u5916\u89C2" }] : [], ...moves2() ? [{ id: "chains", name: "\u8FDE\u62DB", n: moves2().points }] : [], ...pages.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
+    tabs: () => [...hero2 ? [{ id: "all", name: "\u5168\u90E8" }] : [], { id: "worn", name: hero2 ? "\u7A7F\u6234" : "\u8EAB\u4E0A" }, ...kits.length ? [{ id: "sets", name: "\u5957\u88C5" }] : [], ...stage.attire ? [{ id: "looks", name: "\u5916\u89C2" }] : [], ...moves3() ? [{ id: "chains", name: "\u8FDE\u62DB", n: moves3().points }] : [], ...pages.map((c) => ({ id: c.id, name: c.name, n: bag.slots.filter((x) => classOf(x.item)?.id === c.id).length })).filter((t) => t.n)],
     aside: (tab, c) => tab === "chains" && ladder(c) || (room ? room.aside(tab, c) : tab === "worn" ? figure(Object.fromEntries(SLOTS4.map((sl) => [sl, worn(sl) ? `${SLOT_NAMES[sl]}\uFF1A${worn(sl).name}` : null]))) : ""),
     sections: (tab) => {
       if (tab === "looks") return lookRows();
       if (tab === "chains") {
-        const m = moves2();
+        const m = moves3();
         return [{ title: m.all ? "\u4E00\u5F00\u59CB\u5C31\u5168\u4F1A\uFF0C\u9760\u7EC3\u719F" : m.points ? `\u6709 ${m.points} \u70B9\u62DB\u5F0F\u70B9\uFF0C\u5347\u4E00\u7EA7\u5F97\u4E00\u70B9` : "\u5347\u4E00\u7EA7\u5F97\u4E00\u70B9\u62DB\u5F0F\u70B9", kind: "list", cells: m.list.map((x) => ({ chain: x.id, item: "chain:" + x.id, name: x.name, sub: x.how.join(" \u2192 "), ...x.lit ? { worn: true, slot: "chain", tint: "#f3c65c" } : {} })) }];
       }
       if (tab === "sets") return [{ title: "\u505A\u5230\u5C31\u5230\u624B\uFF0C\u7A7F\u9F50\u4E24\u4EF6\u6709\u52A0\u6210", kind: "list", cells: kits.map((k) => {
@@ -49947,7 +52317,7 @@ function bagPanel(world2, { used = /* @__PURE__ */ new Set(), classes = BAG_CLAS
         };
       }
       if (c.chain) {
-        const m = moves2(), x = m.list.find((q2) => q2.id === c.chain);
+        const m = moves3(), x = m.list.find((q2) => q2.id === c.chain);
         return {
           name: x.name,
           lines: [x.how.join(" \u2192 "), x.about, x.own ? `\u624B\u4E0A\u7684${m.weapon}\uFF1A${x.own}` : `\u624B\u4E0A\u7684${m.weapon}\u7528\u4E0D\u4E86\u8FD9\u62DB`, x.lit ? m.all ? "" : "\u5DF2\u70B9\u4EAE\uFF0C\u4E00\u76F4\u4F1A" : m.points ? "" : "\u8FD8\u6CA1\u6709\u62DB\u5F0F\u70B9\uFF0C\u5347\u4E00\u7EA7\u5F97\u4E00\u70B9"],
@@ -49973,24 +52343,24 @@ function bagPanel(world2, { used = /* @__PURE__ */ new Set(), classes = BAG_CLAS
       const d = items.get(c.item);
       if (c.worn) {
         const swap = (c.fresh ? [] : [...new Set(fits3(c.slot))]).slice(0, MAX - 1).map((id2) => ({ id: `wear:${id2}`, label: `\u6362\u4E0A${items.get(id2).name}` }));
-        const total2 = hero && { fight: hero, move: hero.ch?.T };
-        return { name: d.name, bars: gearBars(d, void 0, hero, total2).filter((b) => !room || b.v != null), lines: lines(d), actions: [...swap, { id: "off", label: "\u8131\u4E0B" }] };
+        const total2 = hero2 && { fight: hero2, move: hero2.ch?.T };
+        return { name: d.name, bars: gearBars(d, void 0, hero2, total2).filter((b) => !room || b.v != null), lines: lines(d), actions: [...swap, { id: "off", label: "\u8131\u4E0B" }] };
       }
       const acts = [];
       let bars = null;
       if (d.kind === "gear") {
         const old = worn(d.slot);
-        const select = room ? { look: d.slot, fresh: true } : hero && (old ? { item: old.id } : { tab: "worn", slot: d.slot });
+        const select = room ? { look: d.slot, fresh: true } : hero2 && (old ? { item: old.id } : { tab: "worn", slot: d.slot });
         acts.push({ id: "wear", label: old ? room ? "\u6362\u4E0A" : `\u6362\u4E0A\uFF08\u6362\u4E0B${old.name}\uFF09` : "\u7A7F\u4E0A", ...select ? { select } : {} });
-        bars = gearBars(d, old, hero, hero && equip.preview?.(d));
+        bars = gearBars(d, old, hero2, hero2 && equip.preview?.(d));
         if (room) bars = bars.filter((b) => b.v != null);
       }
       if (d.kind === "consumable") {
-        const full2 = hero && hero.hp >= hero.hpMax && d.use?.length && d.use.every((e) => e.heal > 0);
-        acts.push({ id: "use", label: hero ? "\u4F7F\u7528" : "\u7528", ...full2 ? { confirm: `\u751F\u547D\u5DF2\u6EE1\uFF0C\u65E0\u6CD5\u518D\u56DE\u8840\u3002\u4ECD\u8981\u7528\u6389\u4E00\u4EFD${d.name}\u5417\uFF1F` } : {} });
+        const full2 = hero2 && hero2.hp >= hero2.hpMax && d.use?.length && d.use.every((e) => e.heal > 0);
+        acts.push({ id: "use", label: hero2 ? "\u4F7F\u7528" : "\u7528", ...full2 ? { confirm: `\u751F\u547D\u5DF2\u6EE1\uFF0C\u65E0\u6CD5\u518D\u56DE\u8840\u3002\u4ECD\u8981\u7528\u6389\u4E00\u4EFD${d.name}\u5417\uFF1F` } : {} });
       }
       if (d.kind !== "quest" && d.kind !== "relic") acts.push({ id: "drop", label: "\u6254", confirm: `\u6254\u6389${d.name}${c.n > 1 ? ` \xD7${c.n}` : ""}\uFF1F\u4F1A\u6254\u5728\u811A\u8FB9\uFF0C\u8D70\u5F00\u518D\u56DE\u6765\u80FD\u6361\u8D77` });
-      const vs = d.kind === "gear" && worn(d.slot) ? hero ? null : `\u6BD4\u8EAB\u4E0A\u7684${worn(d.slot).name}\uFF1A\u7EFF\u7684\u662F\u5F3A\u4E86\uFF0C\u7EA2\u7684\u662F\u5F31\u4E86` : null;
+      const vs = d.kind === "gear" && worn(d.slot) ? hero2 ? null : `\u6BD4\u8EAB\u4E0A\u7684${worn(d.slot).name}\uFF1A\u7EFF\u7684\u662F\u5F3A\u4E86\uFF0C\u7EA2\u7684\u662F\u5F31\u4E86` : null;
       return { name: d.name, bars, lines: d.kind === "quest" ? [...lines(d), "\u4EFB\u52A1\u8981\u7528\uFF0C\u6254\u4E0D\u6389"] : [...lines(d), vs], actions: acts };
     },
     act(c, id2) {
@@ -50001,20 +52371,20 @@ function bagPanel(world2, { used = /* @__PURE__ */ new Set(), classes = BAG_CLAS
       if (id2 === "light") {
         const why = stage.light(c.chain);
         if (!why) stage.sound?.("levelup");
-        return why || `\u4F1A\u4E86\u300C${moves2().list.find((x) => x.id === c.chain).name}\u300D`;
+        return why || `\u4F1A\u4E86\u300C${moves3().list.find((x) => x.id === c.chain).name}\u300D`;
       }
       if (id2 === "kit") return c.kit.pieces.filter(has).every((p) => equip.slots[p.d.slot] === p.d.id || equip.put(p.d.id)) ? "\u5DF2\u7A7F\u4E0A" + c.kit.set.name : "\u80CC\u5305\u6EE1\u4E86\uFF0C\u6362\u4E0D\u4E0B\u6765";
       if (id2.startsWith("wear:")) {
         const it = id2.slice(5), name2 = items.get(it)?.name || it;
-        return equip.put(it) ? hero ? `\u5DF2\u6362\u4E0A${name2}` : "" : `\u7A7F\u4E0D\u4E0A${name2}`;
+        return equip.put(it) ? hero2 ? `\u5DF2\u6362\u4E0A${name2}` : "" : `\u7A7F\u4E0D\u4E0A${name2}`;
       }
       const d = items.get(c.item);
-      if (id2 === "off") return equip.off(c.slot) ? hero ? `${d.name}\u5DF2\u653E\u56DE\u80CC\u5305` : "" : "\u80CC\u5305\u6EE1\u4E86\uFF0C\u8131\u4E0D\u4E0B\u6765";
+      if (id2 === "off") return equip.off(c.slot) ? hero2 ? `${d.name}\u5DF2\u653E\u56DE\u80CC\u5305` : "" : "\u80CC\u5305\u6EE1\u4E86\uFF0C\u8131\u4E0D\u4E0B\u6765";
       if (id2 === "wear") {
         const old = worn(d.slot);
-        return equip.put(c.item) ? hero ? `\u5DF2\u7A7F\u4E0A${d.name}${old ? "\uFF0C" + old.name + "\u653E\u56DE\u80CC\u5305" : ""}` : "" : `\u7A7F\u4E0D\u4E0A${d.name}`;
+        return equip.put(c.item) ? hero2 ? `\u5DF2\u7A7F\u4E0A${d.name}${old ? "\uFF0C" + old.name + "\u653E\u56DE\u80CC\u5305" : ""}` : "" : `\u7A7F\u4E0D\u4E0A${d.name}`;
       }
-      if (id2 === "use") return bag.use(c.item) ? hero ? `\u5DF2\u4F7F\u7528${d.name}\uFF0C\u8FD8\u5269 ${bag.count(c.item)}` : "" : `\u73B0\u5728\u7528\u4E0D\u4E86${d.name}`;
+      if (id2 === "use") return bag.use(c.item) ? hero2 ? `\u5DF2\u4F7F\u7528${d.name}\uFF0C\u8FD8\u5269 ${bag.count(c.item)}` : "" : `\u73B0\u5728\u7528\u4E0D\u4E86${d.name}`;
       if (id2 === "drop") return bag.drop(c.item, c.n) ? "" : `\u6254\u4E0D\u6389${d.name}`;
       return "";
     }
@@ -50056,8 +52426,8 @@ function shopPanel(world2, shop, mode = null, { used = /* @__PURE__ */ new Set()
         const p = shop.sellPrice(s.item);
         return { name: items.get(s.item).name, n: s.n, sub: p ? `\u5356 ${p} \u91D1` : "\u4E0D\u6536", item: s.item, sell: true };
       });
-      const stock4 = shop.stock().filter((x) => on2(x.item));
-      const buy = { title: mode === "buy" ? "" : "\u4E70", kind: fitting || mode === "buy" ? "list" : "grid", cols: 3, cells: stock4.length ? stock4.map((x) => ({ name: items.get(x.item).name, sub: x.n ? `${x.price} \u91D1 \xB7 \u5269 ${x.n}` : "\u5356\u5B8C\u4E86", item: x.item, buy: true })) : [{ name: "\u6CA1\u6709\u8D27", empty: true }] };
+      const stock5 = shop.stock().filter((x) => on2(x.item));
+      const buy = { title: mode === "buy" ? "" : "\u4E70", kind: fitting || mode === "buy" ? "list" : "grid", cols: 3, cells: stock5.length ? stock5.map((x) => ({ name: items.get(x.item).name, sub: x.n ? `${x.price} \u91D1 \xB7 \u5269 ${x.n}` : "\u5356\u5B8C\u4E86", item: x.item, buy: true })) : [{ name: "\u6CA1\u6709\u8D27", empty: true }] };
       const sell = { title: mode === "sell" ? "" : "\u5356", kind: fitting ? "list" : "grid", cols: mode === "sell" ? 4 : 5, cells: mine.length ? mine : [{ name: "\u80CC\u5305\u662F\u7A7A\u7684", empty: true }] };
       return mode === "buy" ? [buy] : mode === "sell" ? [sell] : [buy, sell];
     },
@@ -50125,13 +52495,13 @@ function questPanel(world2, { title, ids: ids2 }) {
     }
   };
 }
-function restartPanel(world2, { keep: keep2 = 3, go }) {
+function restartPanel(world2, { keep: keep3 = 3, go }) {
   const { items } = world2;
   const held = () => world2.state.bag.filter((x) => x.n > 0 && items.get(x.item)?.kind === "relic").map((x) => x.item);
-  const chosen = new Set(held().slice(0, keep2));
+  const chosen = new Set(held().slice(0, keep3));
   return {
     title: "\u9A76\u5411\u66F4\u8FDC\u7684\u6D77",
-    info: () => `\u5E26\u8D70\u7684\u9057\u7269 ${chosen.size}/${keep2}\u3000\u94B1\u3001\u60AC\u8D4F\u548C\u9547\u5B50\u90FD\u91CD\u6765\uFF1B\u654C\u4EBA\u66F4\u5F3A\uFF0C\u6362\u4E86\u4EBA\u9A6C`,
+    info: () => `\u5E26\u8D70\u7684\u9057\u7269 ${chosen.size}/${keep3}\u3000\u94B1\u3001\u60AC\u8D4F\u548C\u9547\u5B50\u90FD\u91CD\u6765\uFF1B\u654C\u4EBA\u66F4\u5F3A\uFF0C\u6362\u4E86\u4EBA\u9A6C`,
     sections: () => [
       { title: "\u9057\u7269", kind: "list", cells: held().map((id2) => ({ name: items.get(id2).name, sub: chosen.has(id2) ? "\u5E26\u8D70" : "\u7559\u4E0B", relic: id2 })) },
       { title: "", kind: "list", cells: [{ name: "\u542F\u822A", sub: `\u5E26 ${chosen.size} \u4EF6\u9057\u7269\u91CD\u5F00`, go: true }] }
@@ -50144,7 +52514,7 @@ function restartPanel(world2, { keep: keep2 = 3, go }) {
     act(c, id2) {
       if (id2 === "toggle") {
         if (chosen.has(c.relic)) chosen.delete(c.relic);
-        else if (chosen.size >= keep2) return `\u6700\u591A\u5E26 ${keep2} \u4EF6`;
+        else if (chosen.size >= keep3) return `\u6700\u591A\u5E26 ${keep3} \u4EF6`;
         else chosen.add(c.relic);
         return "";
       }
@@ -50186,7 +52556,7 @@ function runPanel({ title, info = "", next: next2, lines = [], go, tree = null, 
 }
 
 // src/act/armsbar.js
-var HINTS = { bow: "\u53F3\u952E\u7784\u51C6 \xB7 \u6309\u4F4F\u5DE6\u952E\u62C9\u5F13", spear: "\u6309\u4F4F\u5DE6\u952E\u4E3E\u77DB \xB7 \u677E\u624B\u6295\u51FA", staff: "\u5DE6\u952E\u65BD\u6CD5 \xB7 \u4E0D\u7528\u7784\u51C6" };
+var HINTS2 = { bow: "\u53F3\u952E\u7784\u51C6 \xB7 \u6309\u4F4F\u5DE6\u952E\u62C9\u5F13", spear: "\u6309\u4F4F\u5DE6\u952E\u4E3E\u77DB \xB7 \u677E\u624B\u6295\u51FA", staff: "\u5DE6\u952E\u65BD\u6CD5 \xB7 \u4E0D\u7528\u7784\u51C6" };
 var NOTCH = 0.14;
 function armsOf({ bag, equip, items }, flung = []) {
   const worn = equip.slots.weapon;
@@ -50225,7 +52595,7 @@ function createArmsBar({ items, onPick }) {
       if (worn !== now?.item) {
         worn = now?.item;
         tell = 5;
-        line2.textContent = now ? now.name + (HINTS[now.weapon] ? " \xB7 " + HINTS[now.weapon] : "") : "\u7A7A\u624B";
+        line2.textContent = now ? now.name + (HINTS2[now.weapon] ? " \xB7 " + HINTS2[now.weapon] : "") : "\u7A7A\u624B";
       }
       tell = Math.max(0, tell - dt);
       line2.classList.toggle("on", tell > 0);
@@ -50351,8 +52721,8 @@ function nextThing({ level: level2, world: world2, quests: all = [] }) {
   const boards = level2.spots.filter((s) => s.kind === "board" && s.quests?.length);
   const giverOf = (id2) => people.find((p) => p.quests.includes(id2)) || null;
   const boatNow = level2.spots.find((s) => s.kind === "boat" && holds2(s.when, world2));
-  const by = level2.night?.by ?? RAID.by;
-  const viaBoat = (text) => boatNow ? { text: `${text}\uFF1A${by}${boatNow.name}`, at: boatNow.at, why: "boat" } : { text, at: null, why: "boat" };
+  const by2 = level2.night?.by ?? RAID.by;
+  const viaBoat = (text) => boatNow ? { text: `${text}\uFF1A${by2}${boatNow.name}`, at: boatNow.at, why: "boat" } : { text, at: null, why: "boat" };
   for (const q2 of quests) {
     if (stateOf(world2, q2.id) !== "ready") continue;
     const g = giverOf(q2.id) || boards.find((b) => b.quests.includes(q2.id));
@@ -50375,8 +52745,8 @@ function nextThing({ level: level2, world: world2, quests: all = [] }) {
     if (g) return { text: `\u627E${g.name}\u63A5\u60AC\u8D4F`, at: g.at, why: "take" };
   }
   const story = level2.spots.filter((s) => s.kind === "gate" && s.when && holds2(s.when, world2));
-  const gate = story.find((s) => s.restart) || story[0];
-  if (gate) return { text: `\u53BB${gate.name}`, at: gate.at, why: "gate" };
+  const gate2 = story.find((s) => s.restart) || story[0];
+  if (gate2) return { text: `\u53BB${gate2.name}`, at: gate2.at, why: "gate" };
   return null;
 }
 var hex = (h) => {
@@ -50578,21 +52948,21 @@ function homeTrail(places2, [x, , z], home2) {
 }
 function createMapView(level2, { coarse: coarse3 = false } = {}) {
   const pic = mapPicture(level2, { size: 512 });
-  const base2 = document.createElement("canvas");
-  base2.width = pic.w;
-  base2.height = pic.h;
-  base2.getContext("2d").putImageData(new ImageData(pic.data, pic.w, pic.h), 0, 0);
+  const base3 = document.createElement("canvas");
+  base3.width = pic.w;
+  base3.height = pic.h;
+  base3.getContext("2d").putImageData(new ImageData(pic.data, pic.w, pic.h), 0, 0);
   let lastStyle;
   function paintMap() {
     const id2 = document.body.dataset?.drawn;
     if (lastStyle === id2) return;
     if (artSet(id2) || lastStyle) {
       const image = artSet(id2) ? chart(pic, id2, !!(level2.waves?.watch?.trails || level2.waves?.watch?.clock)) : new ImageData(pic.data, pic.w, pic.h);
-      base2.getContext("2d").putImageData(image, 0, 0);
+      base3.getContext("2d").putImageData(image, 0, 0);
     }
     lastStyle = id2;
   }
-  const scale = pic.w / pic.span;
+  const scale3 = pic.w / pic.span;
   const mini = el("canvas", "hud minimap");
   const M = coarse3 ? 120 : 160;
   mini.width = M * 2;
@@ -50812,20 +53182,20 @@ function createMapView(level2, { coarse: coarse3 = false } = {}) {
     plotted = [];
     names4 = [];
     const size2 = ctx.canvas.width / s;
-    const spread2 = region.length > 4 ? Math.max(9, Math.min(12, size2 / 36)) : 14;
+    const spread3 = region.length > 4 ? Math.max(9, Math.min(12, size2 / 36)) : 14;
     const claimed = new Set(last2.spots.filter((spot) => spot.opened).map((spot) => spot.id));
     for (const a of last2.outings) if (a.taken) claimed.add(a.id);
     for (const w of wilds) if (w.site.done) claimed.add(w[4]);
-    const hero = toCanvas(last2.feet).map((n) => n / s);
+    const hero2 = toCanvas(last2.feet).map((n) => n / s);
     const actors2 = last2.foes.map((f) => toCanvas(f.at).map((n) => n / s));
     for (const [, x, z] of region) {
       const [a, b] = toCanvas([x, 0, z]).map((n) => n / s);
       let u = a, v = b;
       for (let step3 = 0; step3 < 32; step3++) {
-        if (Math.hypot(hero[0] - u, hero[1] - v) > spread2 + 12 && !actors2.some(([l, t]) => Math.hypot(l - u, t - v) < spread2 + 6) && !plotted.some(([l, t]) => Math.hypot(l - u, t - v) < 2 * spread2 + 3)) break;
-        const r = 2 * spread2 + 4 + Math.floor(step3 / 8) * spread2;
-        u = Math.max(spread2, Math.min(size2 - spread2, a + r * Math.cos(step3 * 0.785)));
-        v = Math.max(spread2, Math.min(size2 - spread2, b + r * Math.sin(step3 * 0.785)));
+        if (Math.hypot(hero2[0] - u, hero2[1] - v) > spread3 + 12 && !actors2.some(([l, t]) => Math.hypot(l - u, t - v) < spread3 + 6) && !plotted.some(([l, t]) => Math.hypot(l - u, t - v) < 2 * spread3 + 3)) break;
+        const r = 2 * spread3 + 4 + Math.floor(step3 / 8) * spread3;
+        u = Math.max(spread3, Math.min(size2 - spread3, a + r * Math.cos(step3 * 0.785)));
+        v = Math.max(spread3, Math.min(size2 - spread3, b + r * Math.sin(step3 * 0.785)));
       }
       plotted.push([u, v]);
       ctx.strokeStyle = "#163541";
@@ -50843,9 +53213,9 @@ function createMapView(level2, { coarse: coarse3 = false } = {}) {
         const [name2] = region[i];
         const w = em * name2.length + 14;
         const left = u < size2 / 2;
-        const l = left ? u - spread2 - w + 3 : u + spread2 - 3, r = l + w;
+        const l = left ? u - spread3 - w + 3 : u + spread3 - 3, r = l + w;
         const blocked = ([p, q2]) => p > l - 14 && p < r + 14 && Math.abs(q2 - v) < 25;
-        if (l < 0 || r > size2 || blocked(hero) || actors2.some(blocked) || plotted.some((p, j) => i !== j && blocked(p)) || names4.some(([, a, b, y]) => l < b + 5 && r > a - 5 && Math.abs(y - v) < 23)) continue;
+        if (l < 0 || r > size2 || blocked(hero2) || actors2.some(blocked) || plotted.some((p, j) => i !== j && blocked(p)) || names4.some(([, a, b, y]) => l < b + 5 && r > a - 5 && Math.abs(y - v) < 23)) continue;
         names4.push([i, l, r, v]);
         ctx.fillStyle = "#102c3fee";
         ctx.beginPath();
@@ -50857,7 +53227,7 @@ function createMapView(level2, { coarse: coarse3 = false } = {}) {
     }
     for (const [i, [u, v]] of plotted.entries()) {
       ctx.beginPath();
-      ctx.arc(u * s, v * s, spread2 * s, 0, 2 * Math.PI);
+      ctx.arc(u * s, v * s, spread3 * s, 0, 2 * Math.PI);
       const selected = region[i] === (waypoint || leg || route), fire2 = beaconAt(region[i]);
       ctx.fillStyle = selected ? "#fac066" : claimed.has(region[i][4]) || fire2 && last2.lit.includes(fire2.id) ? "#207761" : "#123443";
       ctx.fill();
@@ -50871,7 +53241,7 @@ function createMapView(level2, { coarse: coarse3 = false } = {}) {
     }
   }
   let last2 = null;
-  function marks2(ctx, toCanvas, s, { names: names5 = false } = {}) {
+  function marks3(ctx, toCanvas, s, { names: names5 = false } = {}) {
     const { feet, yaw, next: next2, spots, foes } = last2;
     const dot2 = (p, r, fill, stroke = "rgba(0,0,0,0.55)") => {
       const [x, y] = toCanvas(p);
@@ -51026,7 +53396,7 @@ function createMapView(level2, { coarse: coarse3 = false } = {}) {
     const W3 = mini.width;
     const s = W3 / M;
     const [cx, cy] = pic.toPx(last2.feet[0], last2.feet[2]);
-    const half = MAP_RADIUS * scale;
+    const half = MAP_RADIUS * scale3;
     ctx.save();
     ctx.clearRect(0, 0, W3, W3);
     ctx.imageSmoothingEnabled = !pixel;
@@ -51036,20 +53406,20 @@ function createMapView(level2, { coarse: coarse3 = false } = {}) {
     ctx.clip();
     ctx.fillStyle = "#3f6f8f";
     ctx.fillRect(0, 0, W3, W3);
-    ctx.drawImage(base2, cx - half, cy - half, half * 2, half * 2, 0, 0, W3, W3);
+    ctx.drawImage(base3, cx - half, cy - half, half * 2, half * 2, 0, 0, W3, W3);
     const toCanvas = (p) => {
       const [x, y] = pic.toPx(p[0], p[2]);
       return [(x - cx) / (half * 2) * W3 + W3 / 2, (y - cy) / (half * 2) * W3 + W3 / 2];
     };
-    marks2(ctx, toCanvas, s);
+    marks3(ctx, toCanvas, s);
     if (!last2.defending) {
       for (const { site } of wilds) if (site.pays && !site.done) {
         const [x, y] = toCanvas([site.at[0], 0, site.at[1]]);
         let dx = x - W3 / 2, dy = y - W3 / 2;
-        const d = pixel ? Math.max(Math.abs(dx), Math.abs(dy)) : Math.hypot(dx, dy), rim = W3 / 2 - 8 * s;
-        if (d > rim) {
-          dx *= rim / d;
-          dy *= rim / d;
+        const d = pixel ? Math.max(Math.abs(dx), Math.abs(dy)) : Math.hypot(dx, dy), rim3 = W3 / 2 - 8 * s;
+        if (d > rim3) {
+          dx *= rim3 / d;
+          dy *= rim3 / d;
         }
         badge(ctx, site.kind, W3 / 2 + dx, W3 / 2 + dy, 5.2 * s, site.color);
       }
@@ -51103,12 +53473,12 @@ function createMapView(level2, { coarse: coarse3 = false } = {}) {
     }
     const bounds2 = list4 && (region === watch.town ? watch.street : nearby() ? localBounds : watch.chart);
     const px2 = bounds2 && pic.toPx(bounds2[0], bounds2[1]);
-    const span = px2 ? scale * bounds2[2] : pic.w;
+    const span = px2 ? scale3 * bounds2[2] : pic.w;
     const left = px2 ? px2[0] - span / 2 : 0, top = px2 ? px2[1] - span / 2 : 0;
     ctx.fillStyle = "#184759";
     ctx.fillRect(0, 0, W3, W3);
     unproject = (x, y) => pic.toWorld(left + x * span, top + y * span);
-    ctx.drawImage(base2, left, top, span, span, 0, 0, W3, W3);
+    ctx.drawImage(base3, left, top, span, span, 0, 0, W3, W3);
     if (outdoors() && !nearby()) {
       const t = level2.terrains[0];
       const edge4 = (pic.toPx(t.x0 + (t.nx - 1) * t.cell, 0)[0] - left) * W3 / span;
@@ -51128,7 +53498,7 @@ function createMapView(level2, { coarse: coarse3 = false } = {}) {
       const [x, y] = pic.toPx(p[0], p[2]);
       return [(x - left) * W3 / span, (y - top) * W3 / span];
     };
-    marks2(ctx, toCanvas, s * Math.max(1, size2 / 420), { names: true });
+    marks3(ctx, toCanvas, s * Math.max(1, size2 / 420), { names: true });
     if (list4) {
       updateList();
       pin(ctx, toCanvas, s);
@@ -51181,7 +53551,7 @@ function createMapView(level2, { coarse: coarse3 = false } = {}) {
     },
     toggle,
     /** Each frame: feet, yaw (the hero's), camYaw, next (guide.js nextThing), spots and foes as they are now. */
-    update({ feet, yaw, camYaw, next: next2, spots = [], foes = [], lit = [], outings = [], defending = false, overhead, pressure, fallen = [], sites = [] }) {
+    update({ feet, yaw, camYaw, next: next2, spots = [], foes = [], lit: lit2 = [], outings = [], defending = false, overhead, pressure, fallen = [], sites = [] }) {
       if (list4) markSites(sites);
       if (list4) {
         markFallen(fallen);
@@ -51235,7 +53605,7 @@ function createMapView(level2, { coarse: coarse3 = false } = {}) {
           next2 = { text: current && !leg ? current.text : leg ? leg[0] + " \u2192 " + route[0] : route[0] + (chest ? " \xB7 \u8865\u7ED9\u7BB1" : stops.length > 1 ? " \xB7 \u9014\u7ECF\u70B9" : ""), at: [x, 0, z] };
         }
       }
-      last2 = { feet, yaw, next: next2, spots, foes, lit, outings, defending };
+      last2 = { feet, yaw, next: next2, spots, foes, lit: lit2, outings, defending };
       paintMap();
       if ((!list4 || panel2.hidden) && !(performance.now() - drawnAt < 48)) {
         drawnAt = performance.now();
@@ -52017,11 +54387,11 @@ function battlePaint({ vertex: vertex2, band, offset, ring: ring2, right, up, re
         for (let i = 0; i < 5; i++) {
           const ang = i * 1.257, h = (i % 2 ? 0.87 : 1.22) * (0.69 + 0.31 * Math.min(1, u * 4));
           const at3 = (d, y, t = 0) => local(sin(ang + t) * d, cos(ang + t) * d, y);
-          const tip = at3(r * 1.56, h);
-          vertex2(tip, white);
+          const tip2 = at3(r * 1.56, h);
+          vertex2(tip2, white);
           vertex2(at3(r, 0.08, -0.56), heavy);
           vertex2(at3(r, 0.08), cold);
-          vertex2(tip, cold);
+          vertex2(tip2, cold);
           vertex2(at3(r, 0.08), shadow);
           vertex2(at3(r, 0.08, 0.56), heavy);
         }
@@ -52081,14 +54451,14 @@ function battlePaint({ vertex: vertex2, band, offset, ring: ring2, right, up, re
       case "flare":
       case "shield":
       case "chip": {
-        const block = q2.fx === "shield", stuck = q2.fx === "chip";
-        const ink2 = block ? heavy : stuck ? dust : q2.pierce ? heavy : gold7;
+        const block6 = q2.fx === "shield", stuck = q2.fx === "chip";
+        const ink2 = block6 ? heavy : stuck ? dust : q2.pierce ? heavy : gold7;
         const r = (0.39 + 0.47 * u) * w * (stuck ? 0.59 : 1);
-        if (block) stroke(offset(a, -0.48, 0.46), offset(a, 0.48, -0.46), 0.12 * k, 0.12 * k, white);
+        if (block6) stroke(offset(a, -0.48, 0.46), offset(a, 0.48, -0.46), 0.12 * k, 0.12 * k, white);
         for (let i = 0; i < (stuck ? 2 : 4); i++) {
-          const ang = block ? 0.4 + i * 0.79 : i * 1.571 + 0.53;
+          const ang = block6 ? 0.4 + i * 0.79 : i * 1.571 + 0.53;
           const p = (d) => offset(a, sin(ang) * d, cos(ang) * d + 0.15 * u);
-          stroke(p(block ? r * 0.59 : 0.02), p(r), 0.155 * k, 0.01, ink2);
+          stroke(p(block6 ? r * 0.59 : 0.02), p(r), 0.155 * k, 0.01, ink2);
           if (!stuck) stroke(p(0.04), p(r * 0.8), 0.076 * k, 0, white);
         }
         break;
@@ -52133,15 +54503,15 @@ function approachMarks(scene, level2, reduced2) {
   const geom = new THREE16.BufferGeometry();
   geom.setAttribute("position", new THREE16.Float32BufferAttribute(points, 3));
   const material2 = new THREE16.MeshBasicMaterial({ side: THREE16.DoubleSide, color: "#b33c21", transparent: true, depthWrite: false });
-  const marks2 = new THREE16.Mesh(geom, material2);
-  marks2.visible = false;
-  scene.add(marks2);
+  const marks3 = new THREE16.Mesh(geom, material2);
+  marks3.visible = false;
+  scene.add(marks3);
   let time = 0, last2 = null;
   const index = level2.line.showApproach && new THREE16.BufferAttribute(new Uint16Array(points.length / 3), 1);
   if (index) geom.setIndex(index);
   return (dt, show3, incoming = null) => {
-    marks2.visible = !!show3 && (!index || !!incoming?.size);
-    if (marks2.visible && index && last2 !== incoming) {
+    marks3.visible = !!show3 && (!index || !!incoming?.size);
+    if (marks3.visible && index && last2 !== incoming) {
       let n = 0;
       for (const { lane, start, end } of spans) if (incoming.has(lane))
         for (let v = start; v < end; v++) index.array[n++] = v;
@@ -52219,7 +54589,7 @@ function createEffects(scene, reduced2, style = () => null, drawing2 = () => nul
   const right = new THREE16.Vector3(), up = new THREE16.Vector3();
   const v = new THREE16.Vector3();
   const active = [];
-  let n, base2, alpha;
+  let n, base3, alpha;
   function vertex2(point3, c, a = 1) {
     if (n >= capacity) return;
     pos.setXYZ(n, ...point3);
@@ -52234,7 +54604,7 @@ function createEffects(scene, reduced2, style = () => null, drawing2 = () => nul
     vertex2(a, color3, fade);
   }
   function radial2(a, r, h) {
-    return [base2[0] + sin2(a) * r, base2[1] + h, base2[2] + cos2(a) * r];
+    return [base3[0] + sin2(a) * r, base3[1] + h, base3[2] + cos2(a) * r];
   }
   function ring2(r, h, w, color3, begin = 0, arc2 = TAU4, slant = 0) {
     let a, b;
@@ -52303,7 +54673,7 @@ function createEffects(scene, reduced2, style = () => null, drawing2 = () => nul
   const battle = battlePaint({ vertex: vertex2, band, offset, ring: ring2, right, up, reduced: reduced2 });
   function paint2(q2, overhead) {
     const { fx, yaw = 0 } = q2;
-    base2 = q2.at;
+    base3 = q2.at;
     const t = Math.min(1, q2.age / q2.life), k = 1 - t;
     const u = reduced2 ? 0.22 : 1 - k * k;
     alpha = reduced2 ? 0.74 * k : Math.min(1, 1.8 * k);
@@ -52343,13 +54713,13 @@ function createEffects(scene, reduced2, style = () => null, drawing2 = () => nul
     } else if (fx === "burn") {
       const heat = q2.heat || 1;
       if (!reduced2) ring2(0.3 + (0.5 + 0.28 * heat) * u, -0.35 + u * 0.12, 0.12 + 0.05 * heat, flames[heat]);
-      star(base2, (0.3 + 0.13 * heat) * k, flames[heat]);
+      star(base3, (0.3 + 0.13 * heat) * k, flames[heat]);
       for (let i = 0, num5 = reduced2 ? 3 : 5 + 5 * heat; i < num5; i++) {
         const a = i * TAU4 / num5 + i % 3, r = 0.2 + u * (0.5 + 0.22 * heat + i % 4 * 0.13);
         star(radial2(a, r, u * (0.4 + i % 5 * 0.24) - 0.2 - t * t * 0.3), (0.07 + 0.02 * heat) * k * (1 + i % 3 * 0.4), flames[(i + heat) % 4], a + t * 3);
       }
     } else if (fx === "crack") {
-      const heat = q2.heat || 0, glow = heat ? flames[heat] : gold9, n2 = reduced2 ? 3 : 7, wide = q2.arc * 0.8, out = q2.r * Math.min(1, t * 2.6);
+      const heat = q2.heat || 0, glow2 = heat ? flames[heat] : gold9, n2 = reduced2 ? 3 : 7, wide = q2.arc * 0.8, out = q2.r * Math.min(1, t * 2.6);
       for (let i = 0; i < n2; i++) {
         const a = yaw + wide * (i / (n2 - 1) - 0.5);
         let was = radial2(a, 0.7, 0);
@@ -52359,14 +54729,14 @@ function createEffects(scene, reduced2, style = () => null, drawing2 = () => nul
           const at3 = radial2(a + (j % 2 ? 0.07 : -0.07) * (i % 2 ? 1 : -1), r, 0), w = 0.075 * k * (1.15 - j / 6);
           const side4 = [cos2(a) * w, 0, -sin2(a) * w], p = (o, m) => [o[0] + side4[0] * m, o[1], o[2] + side4[2] * m];
           band(p(was, 1.9), p(was, -1.9), p(at3, -1.9), p(at3, 1.9), earth, 0.85);
-          band(p(was, 0.8), p(was, -0.8), p(at3, -0.8), p(at3, 0.8), glow, 1);
+          band(p(was, 0.8), p(was, -0.8), p(at3, -0.8), p(at3, 0.8), glow2, 1);
           was = at3;
         }
       }
       if (!reduced2) ring2(Math.max(0.5, out), 0.05 + 0.22 * k, 0.3 * k, earth, yaw - wide / 2, wide);
       for (let i = 0, num5 = reduced2 ? 3 : 9 + 2 * heat; i < num5; i++) {
         const a = yaw + wide * (i * 0.618 % 1 - 0.5), r = out * (0.45 + 0.55 * (i * 0.37 % 1));
-        star(radial2(a, r, u * (0.35 + i % 4 * 0.22) - t * t * 0.5), (0.07 + 0.02 * (i % 3)) * k * 1.5, i % 3 ? earth : glow, a + t * 3);
+        star(radial2(a, r, u * (0.35 + i % 4 * 0.22) - t * t * 0.5), (0.07 + 0.02 * (i % 3)) * k * 1.5, i % 3 ? earth : glow2, a + t * 3);
       }
     } else if (fx === "dust" || fx === "skid") {
       if (fx === "skid") ring2(0.4 + 0.25 * u, 0.055, 0.13, earth, yaw + 1.55, 3.2);
@@ -52392,10 +54762,10 @@ function createEffects(scene, reduced2, style = () => null, drawing2 = () => nul
         for (let i = 0; i < count3; i++) {
           const a = TAU4 * i / count3 + 0.27;
           const r = (i % 2 ? 0.33 : 0.49) + u * 0.24;
-          stamp(offset(base2, sin2(a) * r, cos2(a) * r), (0.11 + 0.12 * (i % 2)) * k, i % 2 ? sky3 : gold9, motif === "cross" ? 0 : -a);
+          stamp(offset(base3, sin2(a) * r, cos2(a) * r), (0.11 + 0.12 * (i % 2)) * k, i % 2 ? sky3 : gold9, motif === "cross" ? 0 : -a);
         }
       }
-      if (!grand) star(base2, (fx === "glint" ? 0.14 : 0.35) * k, c);
+      if (!grand) star(base3, (fx === "glint" ? 0.14 : 0.35) * k, c);
       const num5 = reduced2 ? 4 : grand ? 22 : 10;
       for (let i = 0; i < num5; i++) {
         const a = i * TAU4 / num5 + (grand ? 1.5 * u : 0);
@@ -52406,14 +54776,14 @@ function createEffects(scene, reduced2, style = () => null, drawing2 = () => nul
     }
   }
   let flicker = 0;
-  function blaze({ edge: [root2, tip], embers: embers2 }, dt) {
+  function blaze({ edge: [root2, tip2], embers: embers2 }, dt) {
     flicker += dt;
-    base2 = root2;
+    base3 = root2;
     alpha = 0.9;
     const num5 = reduced2 ? embers2 : 2 + embers2 * 3;
     for (let i = 0; i < num5; i++) {
       const life3 = reduced2 ? 0.4 : (flicker * (1.7 + i % 3 * 0.35) + i * 0.37) % 1, along2 = 0.12 + 0.88 * (i + 0.5) / num5;
-      const at3 = root2.map((x, j) => x + (tip[j] - x) * along2);
+      const at3 = root2.map((x, j) => x + (tip2[j] - x) * along2);
       at3[1] += life3 * (0.12 + 0.07 * embers2);
       star(offset(at3, reduced2 ? 0 : sin2(flicker * 9 + i * 2.1) * 0.025, 0), (0.05 + 0.017 * embers2) * (1 - life3) + 0.012, flames[(i + embers2) % 2 ? embers2 : embers2 - 1], i);
     }
@@ -52445,8 +54815,8 @@ function createEffects(scene, reduced2, style = () => null, drawing2 = () => nul
       }
       active.push({ ...e, fx, sound, age: 0, life: life2[fx] || 0.54 });
     },
-    frame(camera, dt, trace2, frame3, arrows, overhead = false, lit = null, held = false) {
-      if (!active.length && !lit && (!arrows?.length || reduced2)) {
+    frame(camera, dt, trace2, frame3, arrows, overhead = false, lit2 = null, held = false) {
+      if (!active.length && !lit2 && (!arrows?.length || reduced2)) {
         mesh.visible = false;
         return;
       }
@@ -52475,7 +54845,7 @@ function createEffects(scene, reduced2, style = () => null, drawing2 = () => nul
           if (++count3 >= 16) break;
         }
       }
-      if (lit) blaze(lit, dt);
+      if (lit2) blaze(lit2, dt);
       for (let i = active.length - 1; i >= 0; i--) {
         const q2 = active[i];
         const first2 = n;
@@ -52518,7 +54888,7 @@ function observeActions({ cb: cb2, ch: ch2, mods: mods2 }, emit, combatOnly = fa
   const mod = (id2) => combatOnly ? null : mods2.find((m) => m.id === id2);
   const line2 = mods2.find((m) => m.id === "line" && m.placements), waves3 = mod("waves"), pets3 = mod("pets"), capture2 = mod("catch"), things = mod("things");
   const battle = observeBattle({ cb: cb2, mods: mods2 }, emit);
-  let running = false, heading = 0, jump = false, swing = null, cut5 = 0, stride2 = 0;
+  let running = false, heading2 = 0, jump = false, swing = null, cut5 = 0, stride2 = 0;
   let built = /* @__PURE__ */ new Map();
   const orders = /* @__PURE__ */ new Map();
   const at3 = (f) => above(f.ch.feet, (f.ch.T.hover || 0) + f.ch.T.height * 0.58);
@@ -52527,12 +54897,12 @@ function observeActions({ cb: cb2, ch: ch2, mods: mods2 }, emit, combatOnly = fa
     if (ch2.grounded && ch2.mode === "ground" && speed > 2.4) {
       if (!running || dist7 - stride2 > 1.55) {
         emit("run", "hero", ch2.feet, { yaw: ch2.yaw });
-        if (!running) heading = ch2.yaw;
+        if (!running) heading2 = ch2.yaw;
         stride2 = dist7;
       }
-      if (Math.abs(angle2(ch2.yaw - heading)) > 0.68) {
-        emit("turn", "hero", ch2.feet, { yaw: heading });
-        heading = ch2.yaw;
+      if (Math.abs(angle2(ch2.yaw - heading2)) > 0.68) {
+        emit("turn", "hero", ch2.feet, { yaw: heading2 });
+        heading2 = ch2.yaw;
       }
       running = true;
     } else running = false;
@@ -52565,7 +54935,7 @@ function observeActions({ cb: cb2, ch: ch2, mods: mods2 }, emit, combatOnly = fa
     }
     for (const e of things?.events || []) if (e.type === "chip") emit("impact", "hero", above(e.at, 0.75), { target: e.id });
   }
-  function companions2() {
+  function companions3() {
     const find2 = (id2) => cb2.foes.find((f) => f.id === id2);
     for (const e of pets3.events) {
       if (e.type !== "spotted-wild" && e.type !== "escaped") continue;
@@ -52617,7 +54987,7 @@ function observeActions({ cb: cb2, ch: ch2, mods: mods2 }, emit, combatOnly = fa
     step() {
       if (!combatOnly) motion();
       combat();
-      if (pets3) companions2();
+      if (pets3) companions3();
       if (line2) defense();
       battle();
     }
@@ -52629,7 +54999,7 @@ function createPerformance(context, { audio: audio2, view: view2, reduced: reduc
   const makeEffects = () => createEffects(view2.scene, reduced2, () => view2.presentation.id, () => view2.drawing?.active);
   let effects = context.warm ? makeEffects() : null;
   let waves3 = combatOnly ? null : context.mods.find((m) => m.id === "waves");
-  const marks2 = waves3 && approachMarks(view2.scene, context.level, reduced2);
+  const marks3 = waves3 && approachMarks(view2.scene, context.level, reduced2);
   let sample3 = bladeTrack(reduced2);
   const queue = [], hilt = new Vector329();
   const emit = (key, subject, at3, detail = {}) => {
@@ -52671,7 +55041,7 @@ function createPerformance(context, { audio: audio2, view: view2, reduced: reduc
     },
     draw(dt, camera, rig, roaming, arrival, fromAbove) {
       const root2 = rig.root;
-      marks2?.(dt, fromAbove && (context.level.line.showApproach || waves3.waitingForCall()), waves3.incoming);
+      marks3?.(dt, fromAbove && (context.level.line.showApproach || waves3.waitingForCall()), waves3.incoming);
       const { ch: ch2 } = context;
       if (!combatOnly && !reduced2) {
         const delta = angle2(ch2.yaw - previous);
@@ -52716,8 +55086,8 @@ function createPerformance(context, { audio: audio2, view: view2, reduced: reduc
         effects.start(q2, q2.fx, q2.sound);
       }
       if (context.cb.arrows?.length) effects ??= makeEffects();
-      const lit = rig.inHand?.visible && root2.visible && rig.edge && context.cb.hero.embers;
-      if (lit) {
+      const lit2 = rig.inHand?.visible && root2.visible && rig.edge && context.cb.hero.embers;
+      if (lit2) {
         effects ??= makeEffects();
         rig.inHand.updateWorldMatrix(true, false);
       }
@@ -52728,7 +55098,7 @@ function createPerformance(context, { audio: audio2, view: view2, reduced: reduc
         frame3,
         context.cb.arrows,
         fromAbove,
-        lit ? { edge: rig.edge.map((p) => hilt.fromArray(p).applyMatrix4(rig.inHand.matrixWorld).toArray()), embers: lit } : null,
+        lit2 ? { edge: rig.edge.map((p) => hilt.fromArray(p).applyMatrix4(rig.inHand.matrixWorld).toArray()), embers: lit2 } : null,
         held
       );
       queue.length = 0;
@@ -52738,7 +55108,7 @@ function createPerformance(context, { audio: audio2, view: view2, reduced: reduc
 }
 
 // src/act/artbar.js
-var marks = {
+var marks2 = {
   valley: '<path d="M2 20L10 5l4 7 3-5 5 13z M7 11l3 2 2-2M16 4h1"/>',
   coast: '<path d="M12 3v14M4 17h16l-3 4H7zM5 14l5-9v9zm10-9 5 9h-5z"/>',
   lunar: '<path d="M12 3A9 9 0 1021 13 8 8 0 0112 3zM18 3v6m-3-3h6"/>',
@@ -52770,7 +55140,7 @@ function artBar({ view: view2, audio: audio2, pets: pets3, notify, store: store2
     b.title = name2;
     b.dataset.look = key;
     b.setAttribute("aria-label", name2);
-    if (marks[key]) b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + marks[key] + "</svg>";
+    if (marks2[key]) b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + marks2[key] + "</svg>";
     if (key !== "close") b.append(document.createTextNode(name2));
     b.onclick = () => {
       b.blur();
@@ -52829,15 +55199,15 @@ function artBar({ view: view2, audio: audio2, pets: pets3, notify, store: store2
   document.addEventListener("pointerdown", (e) => {
     if (wrap.classList.contains("expanded") && !wrap.contains(e.target)) expand(false);
   });
-  function show3(id2, keep2) {
+  function show3(id2, keep3) {
     if (!wrap.isConnected) document.body.append(wrap);
     wrap.hidden = false;
     let active;
     try {
-      active = view2.setPresentation(id2, keep2, (notes, pitch) => audio2.sfx("companion", { notes, pitch }));
+      active = view2.setPresentation(id2, keep3, (notes, pitch) => audio2.sfx("companion", { notes, pitch }));
     } catch (error) {
       console.warn("\u753B\u98CE\u52A0\u8F7D\u5931\u8D25", error);
-      active = view2.setPresentation("plain", keep2);
+      active = view2.setPresentation("plain", keep3);
       notify("\u8FD9\u5957\u753B\u98CE\u6682\u4E0D\u53EF\u7528\uFF0C\u5DF2\u56DE\u5230\u767D\u6A21");
     }
     settle(!!active.world);
@@ -52876,7 +55246,7 @@ function createTally(cfg = NUMBERS) {
   const seen = /* @__PURE__ */ new Map();
   let turn3 = 0;
   return {
-    look(things, dt, marks2 = null) {
+    look(things, dt, marks3 = null) {
       const out = [];
       turn3++;
       for (const t of things) {
@@ -52899,7 +55269,7 @@ function createTally(cfg = NUMBERS) {
         const size2 = Math.abs(s.owed);
         if (size2 < 0.05) continue;
         if (Math.abs(d) >= cfg.whole || t.hp <= 0 || size2 >= 1 && s.t >= cfg.wait) {
-          out.push({ id: t.id, n: s.owed, at: t.at, side: t.side, big: !!marks2?.has(t.id) });
+          out.push({ id: t.id, n: s.owed, at: t.at, side: t.side, big: !!marks3?.has(t.id) });
           s.owed = 0;
           s.t = 0;
         }
@@ -53007,7 +55377,7 @@ function tradePage({ current, pets: pets3, preview = null, sound = () => {
     said = text;
     tone2 = kind;
   };
-  const clock = () => performance.now() / 1e3;
+  const clock2 = () => performance.now() / 1e3;
   function pot(g, now) {
     const s = homes2().brew.bowl, t = view2.pour != null ? now - view2.pour : 9, broth = t < 1.15 ? mixed(now, reduced2) : s?.color || "#c98a4a";
     px(g, 0, 0, W2, H2, "#1d1830");
@@ -53064,10 +55434,10 @@ function tradePage({ current, pets: pets3, preview = null, sound = () => {
     for (let i = 0; i < 26; i++) px(g, i * 53 % W2, i * 31 % 70, 1, 1, i % 4 ? "#8a86c8" : "#fff2c0");
     px(g, 0, 108, W2, 22, "#2d3a2f");
     px(g, 0, 108, W2, 2, "#48604a");
-    const glow = g.createRadialGradient(100, 96, 4, 100, 96, 90);
-    glow.addColorStop(0, "rgba(255,150,60,.5)");
-    glow.addColorStop(1, "rgba(255,90,30,0)");
-    g.fillStyle = glow;
+    const glow2 = g.createRadialGradient(100, 96, 4, 100, 96, 90);
+    glow2.addColorStop(0, "rgba(255,150,60,.5)");
+    glow2.addColorStop(1, "rgba(255,90,30,0)");
+    g.fillStyle = glow2;
     g.fillRect(0, 0, W2, H2);
     for (const [x, y2, l] of [[72, 104, 56], [78, 100, 44], [84, 107, 34]]) {
       px(g, x, y2, l, 5, "#7a4630");
@@ -53093,7 +55463,7 @@ function tradePage({ current, pets: pets3, preview = null, sound = () => {
   function loop() {
     if (!dlg.open) return;
     raf = requestAnimationFrame(loop);
-    const now = clock();
+    const now = clock2();
     if (now - last2 < 1 / 30) return;
     last2 = now;
     const c = dlg.querySelector("canvas.scene");
@@ -53120,7 +55490,7 @@ function tradePage({ current, pets: pets3, preview = null, sound = () => {
     s.setAttribute("role", "status");
   };
   function drawBrew() {
-    const b = homes2().brew, s = b.bowl, pouring = view2.pour != null && clock() - view2.pour < 1.5;
+    const b = homes2().brew, s = b.bowl, pouring = view2.pour != null && clock2() - view2.pour < 1.5;
     head(homes2().who("brew"), "\u559D\u4E0B\u53BB\uFF0C\u7BA1\u5230\u660E\u65E9");
     const body2 = node(dlg, "div", "hearth"), left = node(body2, "div", "stage"), side4 = node(body2, "div", "side");
     scene(left);
@@ -53139,7 +55509,7 @@ function tradePage({ current, pets: pets3, preview = null, sound = () => {
         return;
       }
       saved2();
-      view2.pour = clock();
+      view2.pour = clock2();
       busy = 1;
       sound("cast");
       say2("");
@@ -53290,7 +55660,7 @@ function tradePage({ current, pets: pets3, preview = null, sound = () => {
         }
         saved2();
         busy = 1;
-        view2.reel = { from: clock(), next: 0, k: 0, el: null };
+        view2.reel = { from: clock2(), next: 0, k: 0, el: null };
         sound("cast");
         say2("\u6362\u4E2A\u6027\u5B50\u8BD5\u8BD5\u2026\u2026");
         draw();
@@ -53328,13 +55698,13 @@ function tradePage({ current, pets: pets3, preview = null, sound = () => {
     r.el.style.setProperty("--tone", TONE[t.tone]);
   }
   function draw() {
-    const keep2 = dlg.querySelector(".side")?.scrollTop || 0;
+    const keep3 = dlg.querySelector(".side")?.scrollTop || 0;
     dlg.replaceChildren();
     dlg.dataset.trade = what;
     dlg.setAttribute("aria-label", homes2().who(what));
     ({ brew: drawBrew, wager: drawWager, tame: drawTame })[what]();
     const s = dlg.querySelector(".side");
-    if (s) s.scrollTop = keep2;
+    if (s) s.scrollTop = keep3;
   }
   function open(trade) {
     what = trade;
@@ -53479,23 +55849,23 @@ function drawField({
       path(edge4);
       stroke("#95f4eead", 1.5, [4, 5]);
     }
-    const gun = plan && staging.get(who);
-    if (gun && who.squadRole === "battery") {
-      path(ring2(gun.at, battery.range));
+    const gun2 = plan && staging.get(who);
+    if (gun2 && who.squadRole === "battery") {
+      path(ring2(gun2.at, battery.range));
       stroke("#ffe1a493", 1.4, [2, 5]);
     }
   }
   function drawRoute(t) {
     const enabled = t === selected;
     const cmd = plan ? t : enabled && (focus || route) ? { target: focus } : orders.get(orders.leader(t));
-    const start = centre(t), bend = !plan && enabled && route ? ground2(route) : cmd?.via || cmd?.at;
+    const start = centre(t), bend2 = !plan && enabled && route ? ground2(route) : cmd?.via || cmd?.at;
     const end = cmd?.target?.at || cmd?.guide?.ch.feet || origin;
-    const stop = bend && (!plan && enabled && route ? stay : cmd?.kind === "hold");
-    const points = [start, ...bend ? [bend] : [], ...stop ? [] : [end]].map(xy);
+    const stop = bend2 && (!plan && enabled && route ? stay : cmd?.kind === "hold");
+    const points = [start, ...bend2 ? [bend2] : [], ...stop ? [] : [end]].map(xy);
     path(points);
     stroke(enabled ? "#18252c96" : "#20273066", enabled ? 3.5 : 2);
     stroke(enabled ? gold8 : "#ffdaa3a8", enabled ? 2 : 1.3, [6, 6]);
-    if (bend) disc(xy(bend), 5, gold8);
+    if (bend2) disc(xy(bend2), 5, gold8);
     if (enabled && points[0] && points[1]) {
       const [a, c] = points;
       const l = dist6(a, c) || 1;
@@ -53515,10 +55885,10 @@ function drawField({
     for (const obj of [...forts, ...guard2 ? [guard2] : []]) {
       const p = xy(obj.at);
       if (!p) continue;
-      const main = obj === guard2, tower2 = obj.def?.shoots;
-      const active = target === obj, r = main ? 10 : active ? 8 : tower2 ? 5 : 3;
+      const main = obj === guard2, tower3 = obj.def?.shoots;
+      const active = target === obj, r = main ? 10 : active ? 8 : tower3 ? 5 : 3;
       spots.push({ kind: "fort", obj, xy: p, r: main ? 17 : 15 });
-      if (!main && !active && !tower2 && !obj.def.span) {
+      if (!main && !active && !tower3 && !obj.def.span) {
         disc(p, 2.5, ice2);
         continue;
       }
@@ -53531,7 +55901,7 @@ function drawField({
       ctx.fill();
       stroke(active ? gold8 : ice2, main || active ? 2 : 1.4);
       ctx.restore();
-      if (main || tower2) disc(p, main ? 3.4 : 2, main ? gold8 : ice2, ink, 0.6);
+      if (main || tower3) disc(p, main ? 3.4 : 2, main ? gold8 : ice2, ink, 0.6);
       if (active) {
         ctx.beginPath();
         ctx.arc(...p, 15, 0, tau3);
@@ -53589,10 +55959,10 @@ function drawField({
       if (p && q2) {
         const a = Math.atan2(q2[1] - p[1], q2[0] - p[0]);
         const l = Math.max(49, dist6(p, q2));
-        const tip = [p[0] + l * Math.cos(a), p[1] + l * Math.sin(a)];
-        spots.push({ kind: "turn", xy: tip, r: 15, team: selected });
+        const tip2 = [p[0] + l * Math.cos(a), p[1] + l * Math.sin(a)];
+        spots.push({ kind: "turn", xy: tip2, r: 15, team: selected });
         ctx.save();
-        ctx.translate(...tip);
+        ctx.translate(...tip2);
         ctx.rotate(a);
         path([[-6, 9], [5, 0], [-6, -9]]);
         stroke(ink, 6);
@@ -53761,9 +56131,9 @@ function commandField(state, { done, back: back3, stages, settings, leave: leave
         const card = button(all, "", (e) => {
           if (e.detail !== 0) return;
           const armed2 = pending?.role === role && pending.team === t;
-          const part3 = !armed2 && unit.length < t.soldiers.length ? { team: t, unit, role, split: !!pending?.split } : null;
-          select(t, unit[(i + 1) % unit.length], part3);
-          if (!part3) message(plan.selected.name + " \xB7 \u70B9\u5730\u79FB\u52A8\u5168\u961F");
+          const part8 = !armed2 && unit.length < t.soldiers.length ? { team: t, unit, role, split: !!pending?.split } : null;
+          select(t, unit[(i + 1) % unit.length], part8);
+          if (!part8) message(plan.selected.name + " \xB7 \u70B9\u5730\u79FB\u52A8\u5168\u961F");
         }, "unit-card", unit[0].name + " \xD7 " + unit.length);
         card.dataset.role = role;
         card.classList.toggle("lifted", pending?.role === role && pending.team === t);
@@ -53783,9 +56153,9 @@ function commandField(state, { done, back: back3, stages, settings, leave: leave
         }, "formation", "\u5207\u6362\u9635\u5F62");
         form.dataset.form = t.kind || "";
         const mates = group(t).filter((f) => f.squadRole === plan.selected.squadRole);
-        const part3 = pending || { team: t, ...mates.length < t.soldiers.length ? { unit: mates, role: plan.selected.squadRole } : { unit: [plan.selected], single: plan.selected } };
+        const part8 = pending || { team: t, ...mates.length < t.soldiers.length ? { unit: mates, role: plan.selected.squadRole } : { unit: [plan.selected], single: plan.selected } };
         button(tools4, "\u5206\u961F", () => {
-          pending = pending?.split ? null : { ...part3, split: true };
+          pending = pending?.split ? null : { ...part8, split: true };
           refresh();
         }, "split", "\u8BA9\u9009\u4E2D\u7684\u58EB\u5175\u5355\u72EC\u6210\u961F").setAttribute("aria-pressed", String(!!pending?.split));
       }
@@ -53796,24 +56166,24 @@ function commandField(state, { done, back: back3, stages, settings, leave: leave
       button(tools4, "\u89C2\u6218", () => go(false), "observe");
       button(tools4, "\u51FA\u51FB", () => go(true), "march", "\u64CD\u63A7" + plan.selected.name + "\u51FA\u51FB");
       const target = t.order === "press" ? guard2 : t.target;
-      const gun = staging.get(plan.selected);
-      const range2 = target && gun && ["battery", "archer"].includes(plan.selected.squadRole) ? " \xB7 " + Math.ceil(distance5(xp(gun.at), xp(target.at))) + " / " + (plan.selected.squadRole === "battery" ? level2.line.squad.battery : level2.line.squad).range + " \u7C73" : "";
+      const gun2 = staging.get(plan.selected);
+      const range2 = target && gun2 && ["battery", "archer"].includes(plan.selected.squadRole) ? " \xB7 " + Math.ceil(distance5(xp(gun2.at), xp(target.at))) + " / " + (plan.selected.squadRole === "battery" ? level2.line.squad.battery : level2.line.squad).range + " \u7C73" : "";
       const who = pending && (pending.role ? names3[pending.role] + " \xD7" + pending.unit.length : pending.unit[0].name);
       if (pending) message(who + (pending.split ? " \xB7 \u70B9\u91D1\u7EBF\u95F4\u7A7A\u5730\uFF0C\u5355\u72EC\u6210\u961F" : " \xB7 \u70B9\u5730\u5728\u961F\u91CC\u632A\u4F4D"));
       else message(text || (target ? "\u7B2C " + (teams().indexOf(t) + 1) + " \u961F \xB7 " + (t.via ? "\u7ED5\u884C \u2192 " : "\u9996\u653B ") + targetName(target) + range2 : "\u62D6\u65D7\u79FB\u52A8\u5168\u961F \xB7 \u62D6\u5175\u79CD\u6216\u58EB\u5175\u5728\u961F\u91CC\u632A\u4F4D"));
     } else if (picking) {
-      const hero = state.cb.hero;
+      const hero2 = state.cb.hero;
       const pick = (manual) => {
         if (b.choose(focus, manual)) back3();
       };
-      if (focus !== hero) {
+      if (focus !== hero2) {
         button(deck, "\u770B\u4E3B\u89D2", () => {
-          if (b.choose(hero, false)) back3();
+          if (b.choose(hero2, false)) back3();
         });
         button(deck, "\u8DDF\u770B", () => pick(false));
         button(deck, "\u63A5\u624B", () => pick(true), "march");
       } else button(deck, "\u8DDF\u770B\u4E3B\u89D2", () => pick(false), "march");
-      message((focus === hero ? "\u4E3B\u89D2" : focus.name) + " \xB7 " + Math.ceil(Math.max(0, focus.hp)) + "/" + focus.hpMax + "\u3000\u70B9\u4EBA\u5207\u6362");
+      message((focus === hero2 ? "\u4E3B\u89D2" : focus.name) + " \xB7 " + Math.ceil(Math.max(0, focus.hp)) + "/" + focus.hpMax + "\u3000\u70B9\u4EBA\u5207\u6362");
     } else if (attack) {
       const all = add4(deck, "div", "field-types");
       for (const [id2, label] of Object.entries(divisions)) {
@@ -53929,8 +56299,8 @@ function commandField(state, { done, back: back3, stages, settings, leave: leave
     redraw();
   };
   root2.onpointerdown = (e) => {
-    const card = e.target.closest(".unit-card"), flag2 = e.target.closest(".field-flag");
-    if (e.target !== surface2 && !card && !flag2) return;
+    const card = e.target.closest(".unit-card"), flag3 = e.target.closest(".field-flag");
+    if (e.target !== surface2 && !card && !flag3) return;
     e.preventDefault();
     const xy = point2(e);
     touches.set(e.pointerId, xy);
@@ -53940,7 +56310,7 @@ function commandField(state, { done, back: back3, stages, settings, leave: leave
       duo = pinch();
       return;
     }
-    const s = flag2 ? { kind: "flag", team: flag2.team, edge: flag2.edge } : card ? { kind: "card", card, team: selected() } : hit(xy);
+    const s = flag3 ? { kind: "flag", team: flag3.team, edge: flag3.edge } : card ? { kind: "card", card, team: selected() } : hit(xy);
     const t = s?.team || attack && selected();
     drag = { start: xy, last: xy, spot: s, t, slop: e.pointerType === "touch" ? 10 : 5, rotate: e.button === 2 || e.button === 1 };
   };
@@ -53956,17 +56326,17 @@ function commandField(state, { done, back: back3, stages, settings, leave: leave
       const yaw = Math.atan2(at3[0] - a, at3[1] - z);
       return { heading: d.t.heading + (yaw - rankGrid(d.t, level2).yaw) * 9 / Math.PI };
     }
-    let part3 = s.card?.unit;
+    let part8 = s.card?.unit;
     if (s.kind === "man") {
       const empty = hit(xy, "slot");
       if (empty) return { swap: [d.t.slots.indexOf(s.f), empty.i] };
       const other = hit(xy, "man");
       if (other && other.team === d.t && other.f !== s.f)
         return { swap: [d.t.slots.indexOf(s.f), d.t.slots.indexOf(other.f)] };
-      part3 = [s.f];
+      part8 = [s.f];
     }
-    if (!part3 || part3.length === d.t.soldiers.length) return { at: at3, split: false };
-    return pending?.split ? { at: at3, split: part3 } : { at: at3, shift: part3 };
+    if (!part8 || part8.length === d.t.soldiers.length) return { at: at3, split: false };
+    return pending?.split ? { at: at3, split: part8 } : { at: at3, shift: part8 };
   }
   root2.onpointermove = (e) => {
     if (!touches.has(e.pointerId)) return;
@@ -54002,8 +56372,8 @@ function commandField(state, { done, back: back3, stages, settings, leave: leave
     if (d.rotate && d.moved) return;
     if (d.moved) {
       if (!plan || !["flag", "card", "man", "turn"].includes(s?.kind)) return;
-      const { other, heading, swap, at: at4, split, shift } = intent(d, xy);
-      const ok2 = other ? b.merge(t, other) : swap || heading != null ? b.reform(t, { swap, heading }) : at4 && (shift ? b.shift(t, shift, at4) : b.deploy(t, at4, split));
+      const { other, heading: heading2, swap, at: at4, split, shift } = intent(d, xy);
+      const ok2 = other ? b.merge(t, other) : swap || heading2 != null ? b.reform(t, { swap, heading: heading2 }) : at4 && (shift ? b.shift(t, shift, at4) : b.deploy(t, at4, split));
       if (!ok2) return message(shift ? "\u8FD9\u91CC\u7AD9\u4E0D\u4E0B\uFF0C\u6362\u4E2A\u4F4D\u7F6E" : "\u8FD9\u91CC\u653E\u4E0D\u4E0B\uFF0C\u6362\u4E00\u5904\u91D1\u7EBF\u4E4B\u95F4\u7684\u7A7A\u5730", true);
       pending = null;
       if (other) plan.selected = other.soldiers[0];
@@ -54028,9 +56398,9 @@ function commandField(state, { done, back: back3, stages, settings, leave: leave
         refresh("\u5DF2\u6362\u4F4D");
         return;
       }
-      const part3 = t.soldiers.length > 1 && pending?.single !== s.f ? { team: t, unit: [s.f], single: s.f, split: !!pending?.split } : null;
-      select(t, s.f, part3);
-      if (!part3) message(s.f.name + " \xB7 \u5DF2\u9009\u4E2D");
+      const part8 = t.soldiers.length > 1 && pending?.single !== s.f ? { team: t, unit: [s.f], single: s.f, split: !!pending?.split } : null;
+      select(t, s.f, part8);
+      if (!part8) message(s.f.name + " \xB7 \u5DF2\u9009\u4E2D");
       return;
     }
     if (s?.kind === "slot" && pending?.single && !pending.split) {
@@ -54293,7 +56663,7 @@ function createBattleUI({ current, sync, exit, retry, start, settings, resumeOrd
     if (document.pointerLockElement) document.exitPointerLock();
     field3 = commandField(current(), { done, back: back3, stages, settings: settings(), leave: leave2, picking: kind === "troops", fallen });
   }
-  function troops(fallen) {
+  function troops2(fallen) {
     const { battle, cb: cb2 } = current();
     if (!battle.exercise || battle.result || battle.plan) return;
     showField("troops", fallen);
@@ -54342,7 +56712,7 @@ function createBattleUI({ current, sync, exit, retry, start, settings, resumeOrd
       receipt = "";
       return;
     }
-    const w = waves3.readout(), hero = f === cb2.hero;
+    const w = waves3.readout(), hero2 = f === cb2.hero;
     const tag = manual ? "\u624B\u64CD" : above2 ? "\u4FEF\u89C6" : "\u65C1\u89C2";
     const keys3 = device === "touch" ? "" : device === "pad" ? "X " : "J ";
     const special = device === "touch" ? "" : device === "pad" ? "RB " : "K ";
@@ -54380,11 +56750,11 @@ function createBattleUI({ current, sync, exit, retry, start, settings, resumeOrd
       button2(buttons, "\u4FEF\u89C6\u5B88\u8425", () => sync(true));
       if (b.defending) button2(buttons, "\u9000\u51FA\u6311\u6218", leave2);
     } else {
-      if (!hero) button2(buttons, manual ? "\u4EA4\u7ED9 AI" : "\u63A5\u624B\u6B64\u4EBA", () => {
+      if (!hero2) button2(buttons, manual ? "\u4EA4\u7ED9 AI" : "\u63A5\u624B\u6B64\u4EBA", () => {
         b.choose(f, !manual);
         sync();
       }, null, "primary");
-      button2(buttons, "\u6362\u4EBA", () => troops());
+      button2(buttons, "\u6362\u4EBA", () => troops2());
       button2(buttons, above2 ? "\u8DDF\u968F" : "\u4FEF\u89C6", () => {
         if (manual) b.choose(f, false);
         sync(!above2);
@@ -54395,7 +56765,7 @@ function createBattleUI({ current, sync, exit, retry, start, settings, resumeOrd
   return {
     update,
     close,
-    troops,
+    troops: troops2,
     result: result2,
     command: command2,
     stages,
@@ -54453,14 +56823,14 @@ var triedGames = {};
 var fromGame = async (g, name2) => {
   const e = handed ? null : readEdits(store, g);
   const camp = rootOf(g);
-  let made2 = e?.game;
+  let made3 = e?.game;
   const t = !e && !handed ? tryOfGame(g) : null;
-  if (t?.changes) made2 = await (triedGames[g] ||= gameOf(camp, loadLevel).then((base2) => {
-    const a = apply3(camp, base2, t.changes);
+  if (t?.changes) made3 = await (triedGames[g] ||= gameOf(camp, loadLevel).then((base3) => {
+    const a = apply3(camp, base3, t.changes);
     if (a.why) console.warn(`\u8BD5\u73A9\u300C${t.name}\u300D\u52A0\u4E0D\u4E0A\uFF1A${a.why}`);
     return a.why ? null : a.game;
   }));
-  return structuredClone(made2 && (name2 === camp ? made2.camp : made2.dungeons?.[name2])) || loadLevel(name2);
+  return structuredClone(made3 && (name2 === camp ? made3.camp : made3.dungeons?.[name2])) || loadLevel(name2);
 };
 var tried = !handed && levelName === tryOf(params.get("try"))?.level ? tryOf(params.get("try")) : null;
 var tryGame = tried ? `${tried.level}~${tried.id}` : null;
@@ -54667,7 +57037,9 @@ var levels = [
   { id: "snowpost", name: "\u96EA\u591C\u9A7F\u7AD9\uFF08\u7B2C\u4E00\u4EBA\u79F0\u5B88\u7EBF\uFF09" },
   { id: "oasis", name: "\u6C99\u6CC9\u5B88\u536B\uFF08\u5854\u9632\uFF09" },
   { id: "harbor", name: "\u6D77\u76D7\u5C9B\u5C0F\u9547\uFF08\u6837\u677F\u5173\uFF09" },
-  { id: "camp", name: "\u8425\u5730\uFF1A\u8425\u5730\u548C\u5730\u7262\u6765\u56DE" }
+  { id: "camp", name: "\u8425\u5730\uFF1A\u8425\u5730\u548C\u5730\u7262\u6765\u56DE" },
+  // written out when the site is built (scripts/daybreak.mjs, rebuild.mjs): there only where it has been
+  ...[{ id: "twilight", name: "\u66AE\u5149\u8425\u5730\uFF08\u624B\u505A\uFF09" }, { id: "rebuild", name: "\u66AE\u5149\u8425\u5730\uFF08\u6309\u613F\u671B\u91CD\u5EFA\uFF09" }].filter((l) => build2?.routes?.[l.id])
 ].filter((l) => !build2?.only || build2.only.includes(l.id));
 var openLevel = (id2) => leave(`level=${id2}`);
 var toYard = () => {
@@ -54681,12 +57053,12 @@ var toYard = () => {
 var waves2 = mods.find((m) => m.id === "waves");
 function watchSaver() {
   const defence2 = mods.find((m) => m.id === "line");
-  let opening2;
+  let opening3;
   function checkpoint(meta) {
     if (!waves2?.clock) return seamless && waves2?.held ? nextRun(meta, spec, { rest: true }).meta : meta;
-    if (waves2.clock.raid && opening2) {
-      if (meta.crew && opening2.crew) for (const r of meta.crew.roster) {
-        const prior = opening2.crew.roster.find((p) => p.id === r.id);
+    if (waves2.clock.raid && opening3) {
+      if (meta.crew && opening3.crew) for (const r of meta.crew.roster) {
+        const prior = opening3.crew.roster.find((p) => p.id === r.id);
         if (!prior) continue;
         if (r.fallen) Object.assign(prior, { life: 0, fallen: [...r.fallen], stored: false });
         else if (prior.fallen && r.stored) {
@@ -54694,14 +57066,14 @@ function watchSaver() {
           Object.assign(prior, { stored: true, life: 0, recover: r.recover });
         }
       }
-      return opening2;
+      return opening3;
     }
     const snapshot = structuredClone(meta);
     (snapshot.world[level.name] ??= {}).forts = defence2.fortRows();
     snapshot.world[level.name].garrison = defence2.garrison();
     if (cb.hero.hp > 0) snapshot.world[level.name].traveller = [...ch.feet];
     else delete snapshot.world[level.name].traveller;
-    if (waves2.clock.raid) opening2 = snapshot;
+    if (waves2.clock.raid) opening3 = snapshot;
     return snapshot;
   }
   return createSaver({ store: staged || modes.battle?.exercise || modes.battle?.defending ? null : progress, game: saveSlot, world, canSave: () => !!waves2?.clock || plays.canSave, checkpoint });
@@ -54852,8 +57224,8 @@ var chat = asName && !ownWork || staged || trial ? null : campSpec && !handed &&
   hint: `\u6BD4\u5982\uFF1A${hintsOf(campSpec).join(" / ")}`,
   send: async (text, onStep) => {
     const e = readEdits(store, game);
-    const base2 = await gameOf(root, (n) => fromGame(game, n), e?.game || campGame);
-    const r = await remakeAndKeep(RAPIER, store, root, base2, e?.history || [], text, {
+    const base3 = await gameOf(root, (n) => fromGame(game, n), e?.game || campGame);
+    const r = await remakeAndKeep(RAPIER, store, root, base3, e?.history || [], text, {
       answer: (m) => ask(keyStore.get(), m),
       onStep,
       as: game,
@@ -55264,7 +57636,7 @@ var estate = estateMenu({
   }
 });
 var trades = homes ? tradePage({ current: () => homes, pets: () => mods.find((m) => m.id === "pets"), preview: view.preview, sound: (id2, o) => audio.sfx(id2, o), saved: () => saver.now(), reduced }) : null;
-var smithy = homes?.forge ? forgePage({ current: () => homes, icon: itemIcon, piece: (c, d, t, how) => view.piece(c, pieceLook(d, t), how), sound: (id2, o) => audio.sfx(id2, o), saved: () => saver.now(), reduced }) : null;
+var smithy2 = homes?.forge ? forgePage({ current: () => homes, icon: itemIcon, piece: (c, d, t, how) => view.piece(c, pieceLook(d, t), how), sound: (id2, o) => audio.sfx(id2, o), saved: () => saver.now(), reduced }) : null;
 function useElement() {
   if (!field2 || waiting() || turning2 || line?.moving || !fieldOpen()) return;
   focusingFire = false;
@@ -55318,7 +57690,7 @@ function showMode() {
     return;
   }
   const extras = mods.map((m2) => m2.extra?.()).filter(Boolean);
-  if (line?.industry?.open && !field2?.held && !field2?.armed) extras.push({ name: "\u8425\u5EFA", icon: "estate", press: () => estate.open() });
+  if (line?.industry?.open && line.industry.sites.length && !field2?.held && !field2?.armed) extras.push({ name: "\u8425\u5EFA", icon: "estate", press: () => estate.open() });
   if (finished && regroup && waves2?.canExplore()) extras.unshift({ name: "\u6218\u62A5 \xB7 \u56DE\u8425", icon: "advance", press: () => openNextRun(finished) });
   if (command && fieldOpen()) extras.unshift({ name: (!hasBag && input.device === "key" ? "B \xB7 " : "") + command.shortcut, icon: command.id, press: () => command.open() });
   if (hasBag && input.device === "key" && modes.now.id === "body" && world.equip.spareWeapon())
@@ -55412,9 +57784,9 @@ function enterMode() {
     const near4 = nearestTarget(targetsOf(mods), ch.feet, Infinity);
     const d = near4 ? Math.hypot(near4.at[0] - ch.feet[0], near4.at[2] - ch.feet[2]) : 0;
     const focus = level.waves?.watch?.focus;
-    const base2 = focus && Math.hypot(ch.feet[0] - focus[0], ch.feet[2] - focus[1]) < CAMP_RADIUS ? [focus[0], level.groundAt(...focus) ?? 0, focus[1]] : null;
-    topView.start(base2 || (d > 30 ? near4.at : d > 8 ? ch.feet.map((v, i) => (v + near4.at[i]) / 2) : ch.feet), base2 ? 0 : cam.yaw);
-    topView.height = base2 ? Math.min(45, Math.max(29, 37 * innerHeight / innerWidth)) : modes.now.view.height * (innerHeight > innerWidth ? 1.5 : 1);
+    const base3 = focus && Math.hypot(ch.feet[0] - focus[0], ch.feet[2] - focus[1]) < CAMP_RADIUS ? [focus[0], level.groundAt(...focus) ?? 0, focus[1]] : null;
+    topView.start(base3 || (d > 30 ? near4.at : d > 8 ? ch.feet.map((v, i) => (v + near4.at[i]) / 2) : ch.feet), base3 ? 0 : cam.yaw);
+    topView.height = base3 ? Math.min(45, Math.max(29, 37 * innerHeight / innerWidth)) : modes.now.view.height * (innerHeight > innerWidth ? 1.5 : 1);
     if (document.pointerLockElement) document.exitPointerLock();
   } else cam.reset({ target: ch.feet, yaw: cam.yaw, pitch: cam.first ? cam.pitch / 0.3 : cam.pitch, dist: cam.dist });
   edge3 = { ...NO_EDGE };
@@ -55476,15 +57848,15 @@ var peopleMod = mods.find((m) => m.id === "people");
 var tally = createTally();
 var numberLayer = null;
 function jumpNumbers(dt, events, more) {
-  const things = [], marks2 = /* @__PURE__ */ new Set();
-  for (const e of events) if (e.type === "takedown" || e.type === "counter" || e.type === "hit" && e.heavy) marks2.add(e.to);
+  const things = [], marks3 = /* @__PURE__ */ new Set();
+  for (const e of events) if (e.type === "takedown" || e.type === "counter" || e.type === "hit" && e.heavy) marks3.add(e.to);
   for (const f of cb.fighters) if (!f.dormant && !f.gone && !(f.obscured && f.side === "foe")) things.push({ id: f.id, hp: f.hp, hpMax: f.hpMax, side: f.side, at: [f.ch.feet[0], f.ch.feet[1] + f.ch.T.height + 0.25, f.ch.feet[2]] });
   if (line) {
     const top = (t, h) => [t.at[0], t.at[1] + h, t.at[2]];
     for (const t of line.standing()) things.push({ id: t.id || "guard", hp: t.hp, hpMax: t.hpMax, side: "fort", at: top(t, Math.min(2.6, (t.def || t).solid || 1) + 0.5) });
   }
   numberLayer ??= createNumberLayer({ project: view.project });
-  for (const p of tally.look(things, dt, marks2)) numberLayer.pop(p);
+  for (const p of tally.look(things, dt, marks3)) numberLayer.pop(p);
   for (const e of events) if (e.type === "chain" || e.type === "turn") numberLayer.pop({ word: e.name, at: [ch.feet[0], ch.feet[1] + ch.T.height + 0.55, ch.feet[2]] });
   for (const e of events) if (e.type === "parry" && e.clash) numberLayer.pop({ word: "\u9876\u5F00\uFF01", at: [e.at[0], e.at[1] + 1.5, e.at[2]] });
   for (const e of events) if (e.type === "slip") numberLayer.pop({ word: "\u95EA\u8FC7\uFF01", at: [e.at[0], e.at[1] + ch.T.height + 0.55, e.at[2]] });
@@ -55766,7 +58138,7 @@ function chooseOption(index) {
   }
 }
 var choosing = () => !!chooser();
-var dialog = () => war?.open || estate.visible || smithy?.visible || trades?.visible || dev.visible || regroup && (hud.menuOpen || hud.reading) || choosing() || panel.isOpen() || !!chat?.isOpen();
+var dialog = () => war?.open || estate.visible || smithy2?.visible || trades?.visible || dev.visible || regroup && (hud.menuOpen || hud.reading) || choosing() || panel.isOpen() || !!chat?.isOpen();
 var waiting = () => practice?.paused || seamless && advancing || dialog() || !!(level.waves?.watch?.places && mapView?.open);
 var pausedBackdrop = null;
 function frame2(now) {
@@ -55802,7 +58174,7 @@ function frame2(now) {
       syncBattle();
     }
   }
-  if (delegated || war?.open || practice?.paused || dev.visible || estate.visible || smithy?.visible || trades?.visible) {
+  if (delegated || war?.open || practice?.paused || dev.visible || estate.visible || smithy2?.visible || trades?.visible) {
     inp.pressed.clear();
     inp.talkPressed = false;
   }
@@ -56002,12 +58374,12 @@ function frame2(now) {
   const hookAim = !delegated && !!(hk?.has && inp.hook);
   const gunAim = !delegated && !!cb.readout().aiming;
   const aiming = hookAim || gunAim;
-  const scale = (flags.\u6162\u653E ? 0.25 : 1) * timeScaleOf({ aiming, mode: ch.mode, wheel: wheel2.isOpen });
+  const scale3 = (flags.\u6162\u653E ? 0.25 : 1) * timeScaleOf({ aiming, mode: ch.mode, wheel: wheel2.isOpen });
   if (waiting()) {
     acc = 0;
     edge3 = { ...NO_EDGE };
     if (document.pointerLockElement) document.exitPointerLock();
-  } else if (!flags.\u6682\u505C) acc += dt * scale;
+  } else if (!flags.\u6682\u505C) acc += dt * scale3;
   else if (inp.pressed.has("KeyN")) acc += DT3;
   const move = fromAbove ? [0, 0] : cam.toWorld(inp.stick);
   const events = [];
@@ -56063,7 +58435,7 @@ function frame2(now) {
     {
       const at3 = homes?.visit();
       if (at3) {
-        if (at3 === "forge") smithy?.open();
+        if (at3 === "forge") smithy2?.open();
         else trades?.open(at3);
         acc = 0;
       }
@@ -56168,9 +58540,9 @@ function frame2(now) {
       if (seamless && turn3.why === "lost") {
         advancing = true;
         setTimeout(async () => {
-          const opening2 = readSave(progress, saveSlot, { items: world.items, quests: level.quests.map((q3) => q3.id) }).meta;
+          const opening3 = readSave(progress, saveSlot, { items: world.items, quests: level.quests.map((q3) => q3.id) }).meta;
           try {
-            await resumeWatch(opening2 || meta0 || startMeta(spec), false);
+            await resumeWatch(opening3 || meta0 || startMeta(spec), false);
           } catch (err) {
             console.warn("\u65E0\u6CD5\u539F\u573A\u91CD\u8BD5", err);
             leave(location.hash.slice(1));
@@ -56409,7 +58781,7 @@ function frame2(now) {
     pulse.part("\u753B\u9762");
     if (rack) dressing();
     else if (spec.wardrobe) view.outfit(dressed().outfit);
-    steady.guard("\u753B\u9762", () => view.render(ch, c, flags.\u6682\u505C || commandField2 ? 0 : dt * scale, {
+    steady.guard("\u753B\u9762", () => view.render(ch, c, flags.\u6682\u505C || commandField2 ? 0 : dt * scale3, {
       staging: commandField2?.staging,
       feet,
       soldier: !fromAbove && soldier,
@@ -56443,8 +58815,8 @@ function frame2(now) {
     document.body.toggleAttribute("data-hauling", !!held);
     document.body.toggleAttribute("data-casting", !!field2.armed);
   }
-  const bow2 = sit.handAims && !!WEAPONS[cb.weapon].draw;
-  const primary = fr.raised ? "\u6295\u51FA" : !sit.handAims ? WEAPONS[cb.weapon]?.cast ? "\u65BD\u6CD5" : BUTTONS.attack.touch : fr.reload > 0 && !bow2 ? "\u88C5\u586B" : fr.draw > 0 || !bow2 && fr.aiming ? "\u677E\u624B" : bow2 ? "\u62C9\u5F13" : "\u7784\u51C6";
+  const bow3 = sit.handAims && !!WEAPONS[cb.weapon].draw;
+  const primary = fr.raised ? "\u6295\u51FA" : !sit.handAims ? WEAPONS[cb.weapon]?.cast ? "\u65BD\u6CD5" : BUTTONS.attack.touch : fr.reload > 0 && !bow3 ? "\u88C5\u586B" : fr.draw > 0 || !bow3 && fr.aiming ? "\u677E\u624B" : bow3 ? "\u62C9\u5F13" : "\u7784\u51C6";
   const keyName2 = (b) => input.device === "pad" ? BUTTONS[b].padShow : BUTTONS[b].show;
   if (hasBag) input.showWeapon(battle?.controlled ? battle.info.gun ? "\u5C04\u51FB" : "\u653B\u51FB" : primary, battle?.controlled ? true : actionFor("guard", "held", sit)?.id === "guard" && !sit.handAims ? actionFor("guard", "held", sit).name : null);
   input.showButtons(available(sit).filter((b) => b.button !== "power" || !fieldPower), { power: !!powersMod && (powersMod.ready("thunder") || powersMod.ready("slow")) });
@@ -56479,7 +58851,7 @@ function frame2(now) {
   const status = {
     gold: hasBag || command || level.line ? world.state.wallet?.gold : null,
     // nothing in the hand says so; a gun reloading says so (SC.17: empty, it fires nothing)
-    weapon: wName && (fr.reload > 0 && !bow2 && !WEAPONS[cb.weapon]?.cast ? `${wName}\u3000\u88C5\u586B ${fr.reload.toFixed(1)} \u79D2` : input.device !== "touch" && sit.handAims && !fr.aiming ? wName + " \xB7 " + keyName2("guard") + " \u7784\u51C6" : wName),
+    weapon: wName && (fr.reload > 0 && !bow3 && !WEAPONS[cb.weapon]?.cast ? `${wName}\u3000\u88C5\u586B ${fr.reload.toFixed(1)} \u79D2` : input.device !== "touch" && sit.handAims && !fr.aiming ? wName + " \xB7 " + keyName2("guard") + " \u7784\u51C6" : wName),
     night: rd?.night ? { left: rd.left } : null,
     alarm: !!cb.alarm,
     seen: !!w.seen,
@@ -56495,7 +58867,7 @@ function frame2(now) {
     const held2 = arms.find((a2) => a2.worn);
     input.showWeaponIcon(held2 ? itemIcon(world.items.get(held2.item)) : "", held2?.name || "\u6B66\u5668");
   }
-  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps: pulse.fps, flags, dt, fight: { ...fr, joint: pets2?.joint?.() ?? null, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn && !bow2, draw: fr.draw, on: !!fr.aimOn, wall: fr.aimWall, tone: field2?.load?.color, struck: struckAt } : firstPerson && !cb.hero.act ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
+  hud.update({ ...ch.readout(), fight: ch.anim.fight?.pose }, { fps: pulse.fps, flags, dt, fight: { ...fr, joint: pets2?.joint?.() ?? null, lockName: lk?.name }, mechs: mx.readout(), mods: mods.map((m) => m.text?.()).filter(Boolean), tasks: world.quests.lines(), status, act, spot, fromAbove, project: view.project, aim: fromAbove ? null : hookAim ? { ok: !!hookMod.target()?.ok } : gunAim ? { ok: !!fr.aimOn && !bow3, draw: fr.draw, on: !!fr.aimOn, wall: fr.aimWall, tone: field2?.load?.color, struck: struckAt } : firstPerson && !cb.hero.act ? { ok: false } : null, talk, cards: cardsOut, minds: cb.minds?.(hud.ui.marks.near), loud: cb.heroLoud || 0 });
   if (mapView) {
     const lost = thingsMod?.readout?.().flung?.length ? thingsMod.guide?.() : null;
     const live = lost || field2?.guide() || mods.map((m) => m.guide?.()).find(Boolean);
@@ -56526,7 +58898,7 @@ function frame2(now) {
     });
   }
   war?.update();
-  feel.sample(flags.\u6682\u505C ? 0 : dt * scale, ch);
+  feel.sample(flags.\u6682\u505C ? 0 : dt * scale3, ch);
   con?.frame(dt);
 }
 var trouble = (text) => {
