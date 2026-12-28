@@ -1,11 +1,11 @@
 {
-  "commit": "0d6ad23",
+  "commit": "6d94cdb",
   "dirty": false,
-  "date": "2026-12-27",
-  "built": "2026-12-27T10:03:23.192Z",
+  "date": "2026-12-28",
+  "built": "2026-12-28T01:15:56.353Z",
   "runtime": {
     "file": "runtime.bin",
-    "integrity": "sha384-i+q4lY8iX5Tfs+BUaDbYNiV0n+BnKVF9qKx0telQabT0qJOgZOEHpb1h1BNrb++Q"
+    "integrity": "sha384-uKt2vVDfWjQpCa0o9He0JtL/7zd0744qzh8rdBOhyrCBIpsKxxXboaZRuMZ7CJiJ"
   },
   "models": {
     "assets/expedition.glb": {

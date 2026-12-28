@@ -76,33 +76,39 @@ export function noiseTexture(n = 256) {
 // Sky colour and height fog share one description, so a far ridge always
 // dissolves into the sky that is really behind it.
 export const air = `
-  uniform vec3 lkSun,lkSunCol,lkSky,lkBounce,lkZenith,lkHorizon,lkFog,lkGlow;
-  uniform vec4 lkAir; // density, height falloff, base height, clouds in play
+  uniform vec3 lkSun,lkOrb,lkSunCol,lkSky,lkBounce,lkZenith,lkMid,lkHorizon,lkFog,lkGlow; // lkOrb: where the sun is seen, lower than its light comes from
+  uniform vec4 lkAir; // density at the lens, height falloff, base height, clouds in play
   uniform float lkTime,lkNight,lkFar,lkShown;
   uniform sampler2D lkNoise;
   vec3 lkSkyAt(vec3 d){
-    float y=max(0.,d.y), s=max(0.,dot(d,lkSun));
-    return mix(lkHorizon,lkZenith,1.-exp(-y*3.4))+lkGlow*(.34*pow(s,9.)+.3*pow(s,64.));
+    float y=max(0.,d.y), s=max(0.,dot(d,lkOrb)), s2=s*s, s4=s2*s2, s8=s4*s4, s16=s8*s8, s32=s16*s16;
+    return mix(mix(lkHorizon,lkMid,smoothstep(0.,.24,y)),lkZenith,smoothstep(.1,.78,y))+lkGlow*(.13*s8*s+.1*s32*s32);
   }
   vec3 lkHaze(vec3 c,vec3 p){
-    vec3 v=p-cameraPosition; float l=length(v), d=max(0.,l-lkFar-10.); vec3 n=v/max(.001,l);
-    float base=exp(-max(0.,cameraPosition.y-lkAir.z)*lkAir.y), k=v.y*lkAir.y, q=abs(k)>.01?(1.-exp(-k))/k:1.;
-    float f=min(.96,1.-exp(-d*lkAir.x*base*clamp(q,0.,6.)));
-    vec3 a=mix(lkFog,lkHorizon,smoothstep(15.,120.,d)*.7)+lkGlow*.7*pow(max(0.,dot(n,lkSun)),5.);
+    vec3 v=p-cameraPosition; float l=length(v), d=l-lkFar-10.; if(d<=0.) return c; vec3 n=v/l; // no air to see this close
+    float k=v.y*lkAir.y, q=abs(k)>.01?(1.-exp(-k))/k:1.;
+    float f=min(.96,1.-exp(-d*lkAir.x*clamp(q,0.,6.))), s=max(0.,dot(n,lkOrb)), s2=s*s;
+    vec3 a=mix(lkFog,lkHorizon,smoothstep(15.,120.,d)*.7)+lkGlow*.7*s2*s2*s;
     return mix(c,a,f);
   }`;
 
 // One shadow lookup for every surface. A drawing made of cells gets its shadows in the same cells.
 const cast = `
-  uniform highp sampler2DShadow lkDepth; uniform mat4 lkCast; uniform float lkCell,lkCrisp,lkShadeOn;
+  uniform highp sampler2DShadow lkDepth; uniform mat4 lkCast; uniform float lkCell,lkCrisp,lkShadeOn; uniform vec4 lkHere; // the middle of the shaded ground on the map, and where it fades
   vec3 lkCellAt(vec3 p){ return lkCell>0.?(floor(p*lkCell)+.5)/lkCell:p; }
   float lkShade(vec3 p,vec3 n,float still){
     if(lkShadeOn<.5) return 1.;
     if(lkCell>0.&&still>.5) p=lkCellAt(p+n*.004)+n*.5/lkCell;
-    vec3 q=(lkCast*vec4(p+n*.12,1.)).xyz; float e=max(abs(q.x-.5),abs(q.y-.5)); if(e>.49||q.z<0.||q.z>1.) return 1.;
+    vec3 q=(lkCast*vec4(p+n*.12,1.)).xyz; float e=max(abs(q.x-lkHere.x),abs(q.y-lkHere.y)); if(e>lkHere.w||q.z<0.||q.z>1.) return 1.;
     vec2 d=vec2(.0009,.0003); q.z-=.0006;
     float s=.25*(texture(lkDepth,q+vec3(d,0.))+texture(lkDepth,q-vec3(d,0.))+texture(lkDepth,q+vec3(-d.y,d.x,0.))+texture(lkDepth,q+vec3(d.y,-d.x,0.)));
-    return mix(mix(s,smoothstep(.36,.64,s),lkCrisp),1.,smoothstep(.4,.49,e));
+    // Only where an edge runs through: nine looks weighed as one wide soft square, or a slanting edge comes out like a saw.
+    if(s>.01&&s<.99&&lkCell<=0.){
+      vec2 z=vec2(textureSize(lkDepth,0)), t=q.xy*z+.5, b=floor(t), f=t-b, r=1./z; b=(b-.5)*r;
+      vec3 wx=vec3(4.-3.*f.x,7.,1.+3.*f.x), wy=vec3(4.-3.*f.y,7.,1.+3.*f.y), ux=vec3((3.-2.*f.x)/wx.x-2.,(3.+f.x)/7.,f.x/wx.z+2.)*r.x, uy=vec3((3.-2.*f.y)/wy.x-2.,(3.+f.y)/7.,f.y/wy.z+2.)*r.y; s=0.;
+      for(int i=0;i<3;i++) for(int j=0;j<3;j++) s+=wx[i]*wy[j]*texture(lkDepth,vec3(b+vec2(ux[i],uy[j]),q.z)); s/=144.;
+    }
+    return mix(mix(s,smoothstep(.36,.64,s),lkCrisp),1.,smoothstep(lkHere.z,lkHere.w,e));
   }`;
 
 const light = `
@@ -121,31 +127,37 @@ const light = `
   vec3 lkLight(vec3 a,vec3 n,vec3 p,float leaf,float fill,float still){
     vec3 v=normalize(cameraPosition-p); float nl=dot(n,lkSun), nv=max(0.,dot(n,v)), shadow=lkShade(p,n,still);
     vec3 at=still>.5?lkCellAt(p):p;
-    float cloud=texture2D(lkNoise,at.xz*.0085+lkTime*.0021).r; cloud=mix(smoothstep(.34,.6,cloud),smoothstep(.45,.49,cloud),lkCrisp);
+    float cloud=texture2DLodEXT(lkNoise,at.xz*.0085+lkTime*.0021,0.).r; cloud=mix(smoothstep(.34,.6,cloud),smoothstep(.45,.49,cloud),lkCrisp);
     shadow*=mix(1.,mix(.42,1.,cloud),lkAir.w);
     // At a grazing angle the shadow map only sees its own steps, and the light is nearly gone anyway.
     float lights=mix(max(0.,nl),smoothstep(lkBand.x,lkBand.y,nl)*mix(.98,.78,lkCrisp),lkBand.z)*mix(1.,shadow,smoothstep(-.04,.2,nl));
     // Less sky means less of everything, and what is left leans to the colour of the shade.
     float open=smoothstep(.12,.92,lkOpen); open=mix(open,floor(open*3.+.5)/3.,lkCrisp*.6);
     vec3 c=a*lkSunCol*lights*mix(.62,1.,open)+a*mix(lkBounce,lkSky,.5+.5*n.y)*mix(vec3(.34,.40,.52),vec3(1.),open);
-    c+=a*a*lkSunCol*leaf*lkSurf.z*(pow(max(0.,dot(-v,lkSun)),3.)*.55+.2)*mix(.35,1.,shadow)*1.5;
+    if(leaf>0.){ float back=max(0.,dot(-v,lkSun)); c+=a*a*lkSunCol*leaf*lkSurf.z*(back*back*back*.55+.2)*mix(.35,1.,shadow)*1.5; }
     if(lkSurf.x>0.) c+=lkSunCol*lights*pow(max(0.,dot(n,normalize(v+lkSun))),24.)*lkSurf.x;
-    float rim=pow(1.-nv,3.)*smoothstep(-.35,.5,nl+.4*n.y); rim=mix(rim,smoothstep(.2,.3,rim)*.7,lkCrisp);
-    c+=(lkSunCol*.7*shadow+lkSky*.45)*rim*lkSurf.y*fill*(a*.8+.2);
-    // A soft reflector beside the lens keeps faces and gear readable against the light.
-    c+=a*lkFill*fill*(nv*.8+.2);
+    if(fill>0.){ // the ground and the houses have none of this
+      float turn=1.-nv, rim=turn*turn*turn*smoothstep(-.35,.5,nl+.4*n.y); rim=mix(rim,smoothstep(.2,.3,rim)*.7,lkCrisp);
+      c+=(lkSunCol*.7*shadow+lkSky*.45)*rim*lkSurf.y*fill*(a*.8+.2);
+      // A soft reflector beside the lens keeps faces and gear readable against the light.
+      c+=a*lkFill*fill*(nv*.8+.2);
+    }
+    // A flame or a lantern reaches only so far. Beyond that, and by day, nothing is worked out for it.
     vec3 f=lkFire.xyz-at; float r=length(f);
-    c+=a*vec3(1.,.44,.13)*lkFire.w*(max(0.,dot(n,f/r))*.75+.25)*5.4/(1.+.085*r*r)*smoothstep(30.,6.,r);
+    if(r<30.) c+=a*vec3(1.,.44,.13)*lkFire.w*(max(0.,dot(n,f/r))*.75+.25)*5.4/(1.+.085*r*r)*smoothstep(30.,6.,r);
     for(int i=0;i<4;i++) if(lkLamps[i].w>0.){
       vec3 q=lkLamps[i].xyz-at; float e=length(q);
-      c+=a*vec3(1.,.58,.24)*lkLamps[i].w*(max(0.,dot(n,q/e))*.7+.3)*2.3/(1.+.3*e*e)*smoothstep(10.,3.,e);
+      if(e<10.) c+=a*vec3(1.,.58,.24)*lkLamps[i].w*(max(0.,dot(n,q/e))*.7+.3)*2.3/(1.+.3*e*e)*smoothstep(10.,3.,e);
     }
     return c;
   }`;
 
+/** Materials whose colour a drawing works out itself. No single colour stands for them (crowd.js). */
+export const painted = new WeakSet();
 const own = (m, k) => Object.hasOwn(m, k) ? m[k] : undefined;
 function remember(m, book) {
   const was = { onBeforeCompile: own(m, 'onBeforeCompile'), customProgramCacheKey: own(m, 'customProgramCacheKey') }, once = m.forceSinglePass;
+  if (was.onBeforeCompile && !m.userData.shadedOnly) painted.add(m); else painted.delete(m);
   book.add(m, o => { for (const k in was) { if (was[k]) o[k] = was[k]; else delete o[k]; } o.forceSinglePass = once; o.needsUpdate = true; });
 }
 
@@ -228,8 +240,8 @@ export function adopt(m, U, book) {
     vec3 n=normalize(vec3((w1.b+w2.b-1.)*.5,1.,(w1.a+w2.a-1.)*.5)), r=reflect(-e,n); r.y=abs(r.y); float s=lkShade(at,vec3(0.,1.,0.),0.);
     float f=.04+.96*pow(1.-max(0.,dot(n,e)),5.), g=pow(max(0.,dot(r,lkSun)),240.)*2.4; g=mix(g,smoothstep(.3,.5,g),lkCrisp);
     b=mix(b*(lkSunCol*(.4+.4*s)+lkSky*.9),lkSkyAt(r),f*.55)+lkSunCol*min(1.,g)*s*1.4;`;
-  const ground = normal === 'norm' && U.lkTilt ? `vec3 n=texture2D(lkTilt,((lkCell>0.?lkCellAt(${at}):${at}).xz-lkArea.xy)*lkArea.zw).xyz; n.xz=n.xz*2.-1.; n=normalize(n);` : `vec3 n=normalize(${normal});`;
-  const lit = water ? pond : normal ? `${ground} if(!gl_FrontFacing&&${box})n=-n; lkOpen=lkOpenAt(${at},1.); b=lkLight(b,n,${at},0.,0.,1.);` : at ? `b*=lkSunCol*(.2+.6*lkShade(${at},vec3(0.,1.,0.),0.))+lkSky*.9;` : 'b*=lkSunCol*.6+lkSky*.9;';
+  const ground = normal === 'norm' && U.lkTilt ? `vec4 tl=texture2D(lkTilt,((lkCell>0.?lkCellAt(${at}):${at}).xz-lkArea.xy)*lkArea.zw); vec3 n=tl.xyz; n.xz=n.xz*2.-1.; n=normalize(n); if(lkOpenOn>.5) lkOpen=tl.a;` : `vec3 n=normalize(${normal}); lkOpen=lkOpenAt(${at},1.);`; // the ground's own slope comes with how much sky it sees, in one look
+  const lit = water ? pond : normal ? `${ground} if(!gl_FrontFacing&&${box})n=-n; b=lkLight(b,n,${at},0.,0.,1.);` : at ? `b*=lkSunCol*(.2+.6*lkShade(${at},vec3(0.,1.,0.),0.))+lkSky*.9;` : 'b*=lkSunCol*.6+lkSky*.9;';
   // Some of these write display colours straight to the screen. The layer needs light, not display values.
   const linear = /colorspace_fragment|sRGBTransferEOTF|linearToOutputTexel/.test(src) ? '' : 'b=sRGBTransferEOTF(vec4(b,1.)).rgb;';
   m.fragmentShader = paint.replace('void main()', `${air}${cast}${light}\nvoid lkPaint()`) + `
